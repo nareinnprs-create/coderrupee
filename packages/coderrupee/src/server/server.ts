@@ -5,6 +5,7 @@ import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { ConfigProvider, Context, Effect, Exit, Layer, Scope } from "effect"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { Schedule } from "@/session/schedule"
+import { SessionPrompt } from "@/session/prompt"
 import { HttpRouter, HttpServer } from "effect/unstable/http"
 import { OpenApi } from "effect/unstable/httpapi"
 import { createServer } from "node:http"
@@ -104,7 +105,7 @@ function listenerLayer(opts: ListenOptions, port: number) {
     disableLogger: true,
     disableListenLog: true,
   }).pipe(
-    Layer.provideMerge(AppNodeBuilder.build(LayerNode.group([WebSocketTracker.node, Schedule.node]))),
+    Layer.provideMerge(AppNodeBuilder.build(LayerNode.group([WebSocketTracker.node, Schedule.node, SessionPrompt.node]))),
     Layer.provideMerge(serverLayer({ port, hostname: opts.hostname })),
     // Install a fresh `ConfigProvider` per listener so `Config.string(...)`
     // reads reflect the current `process.env`. Effect's default
@@ -127,8 +128,7 @@ function startListener(opts: ListenOptions, port: number) {
   return Layer.buildWithMemoMap(listenerLayer(opts, port), Layer.makeMemoMapUnsafe(), scope).pipe(
     Effect.provide(HttpApiApp.context),
     // Schedules fire from the server process; the table holds all their state, so exactly one process runs the loop.
-    Effect.tap((ctx) => Effect.forkIn(Context.get(ctx, Schedule.Service).run, scope)),
-    Effect.onError(() => Scope.close(scope, Exit.void).pipe(Effect.ignore)),
+    Effect.tap((ctx) => Effect.forkIn(Context.get(ctx, Schedule.Service).run, scope)),    Effect.onError(() => Scope.close(scope, Exit.void).pipe(Effect.ignore)),
     Effect.map(
       (ctx): ListenerState => ({
         scope,

@@ -3,6 +3,7 @@ import { httpClient } from "@coderrupee/core/effect/app-node-platform"
 import { Ripgrep } from "@coderrupee/core/ripgrep"
 import { PlanExitTool } from "./plan"
 import { Session } from "@/session/session"
+import { Schedule } from "@/session/schedule"
 import { QuestionTool } from "./question"
 import { ShellTool } from "./shell"
 import { EditTool } from "./edit"
@@ -26,6 +27,7 @@ import { Plugin } from "../plugin"
 import { Provider } from "@/provider/provider"
 
 import { WebSearchTool } from "./websearch"
+import { ScheduleCreateTool, ScheduleDeleteTool, ScheduleListTool, SchedulePauseTool, ScheduleResumeTool } from "./schedule"
 import { LspTool } from "./lsp"
 import * as Truncate from "./truncate"
 import { ApplyPatchTool } from "./apply_patch"
@@ -109,6 +111,12 @@ const layer = Layer.effect(
     const websearch = yield* WebSearchTool
     const shell = yield* ShellTool
     const globtool = yield* GlobTool
+    const schedulesEnabled = (yield* config.get()).experimental?.schedules === true
+    const scheduleCreate = schedulesEnabled ? yield* ScheduleCreateTool : undefined
+    const scheduleList = schedulesEnabled ? yield* ScheduleListTool : undefined
+    const schedulePause = schedulesEnabled ? yield* SchedulePauseTool : undefined
+    const scheduleResume = schedulesEnabled ? yield* ScheduleResumeTool : undefined
+    const scheduleDelete = schedulesEnabled ? yield* ScheduleDeleteTool : undefined
     const writetool = yield* WriteTool
     const edit = yield* EditTool
     const greptool = yield* GrepTool
@@ -217,6 +225,11 @@ const layer = Layer.effect(
           task: Tool.init(task),
           fetch: Tool.init(webfetch),
           todo: Tool.init(todo),
+          ...(scheduleCreate ? { schedule_create: Tool.init(scheduleCreate) } : {}),
+          ...(scheduleList ? { schedule_list: Tool.init(scheduleList) } : {}),
+          ...(schedulePause ? { schedule_pause: Tool.init(schedulePause) } : {}),
+          ...(scheduleResume ? { schedule_resume: Tool.init(scheduleResume) } : {}),
+          ...(scheduleDelete ? { schedule_delete: Tool.init(scheduleDelete) } : {}),
           search: Tool.init(websearch),
           skill: Tool.init(skilltool),
           patch: Tool.init(patchtool),
@@ -429,6 +442,7 @@ export const node = LayerNode.make({
   layer,
   deps: [
     Config.node,
+    Schedule.node,
     Plugin.node,
     Question.node,
     Todo.node,

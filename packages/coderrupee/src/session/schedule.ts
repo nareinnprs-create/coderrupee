@@ -158,7 +158,6 @@ const layer = Layer.effect(
   Effect.gen(function* () {
     const { db } = yield* Database.Service
     const sessions = yield* Session.Service
-    const prompt = yield* SessionPrompt.Service
     const config = yield* Config.Service
     const doorbell = yield* Latch.make()
 
@@ -190,10 +189,19 @@ const layer = Layer.effect(
       const late = now - due >= LATE_AFTER
       const next = following(row, now)
       const run = row.run_count + 1
-      yield* prompt.prompt({
-        sessionID: session.id,
-        parts: [{ type: "text", text: row.action.prompt }],
-      }).pipe(Effect.orDie)
+      // SessionPrompt is resolved lazily from the fiber context: it depends on the tool registry, which depends
+      // back on Schedule, so Schedule cannot require it at layer level. The app runtime always has it in scope.
+      const promptSvc = yield* Effect.serviceOption(SessionPrompt.Service)
+      if (Option.isNone(promptSvc)) {
+        yield* update(row, { last_outcome: "failed", retry_at: now + FAILED_RETRY, time_updated: now })
+        return
+      }
+      yield* promptSvc.value
+        .prompt({
+          sessionID: session.id,
+          parts: [{ type: "text", text: row.action.prompt }],
+        })
+        .pipe(Effect.orDie)
       const remaining = row.remaining_runs === null ? null : row.remaining_runs - 1
       const done = finished(row, next, remaining)
       yield* db
@@ -428,5 +436,5 @@ const layer = Layer.effect(
 export const node = LayerNode.make({
   service: Service,
   layer,
-  deps: [Database.node, Session.node, SessionPrompt.node, Config.node],
+  deps: [Database.node, Session.node, Config.node],
 })
