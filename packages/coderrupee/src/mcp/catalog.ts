@@ -7,12 +7,16 @@ import {
 } from "@modelcontextprotocol/sdk/types.js"
 import { dynamicTool, jsonSchema, type JSONSchema7, type Tool } from "ai"
 import { Effect } from "effect"
+import { z } from "zod"
 
 const DEFAULT_TIMEOUT = 30_000
 const MAX_LIST_PAGES = 1_000
 
+// A tool that breaks its own schema is skipped instead of failing the whole list (2dc8db4a9d).
 const TolerantListToolsResultSchema = ListToolsResultSchema.extend({
-  tools: ToolSchema.omit({ outputSchema: true }).array(),
+  tools: z
+    .array(ToolSchema.omit({ outputSchema: true }).nullable().catch(null))
+    .transform((tools) => tools.filter((tool) => tool !== null)),
 })
 
 export async function paginate<T, R extends { nextCursor?: string }>(
@@ -51,20 +55,25 @@ export function convertTool(mcpTool: MCPToolDef, client: Client, timeout?: numbe
     description: mcpTool.description ?? "",
     inputSchema: jsonSchema(inputSchema),
     execute: async (args: unknown, options) => {
-      const result = await client.callTool(
-        {
-          name: mcpTool.name,
-          arguments: (args || {}) as Record<string, unknown>,
-        },
-        CallToolResultSchema,
-        {
-          resetTimeoutOnProgress: true,
-          signal: options.abortSignal,
-          timeout,
-          // The MCP SDK only sends a progress token when this hook is present, enabling timeout resets.
-          onprogress: () => {},
-        },
-      )
+      const callArgs = {
+        name: mcpTool.name,
+        arguments: (args || {}) as Record<string, unknown>,
+      }
+      const callOptions = {
+        resetTimeoutOnProgress: true,
+        signal: options.abortSignal,
+        timeout,
+        // The MCP SDK only sends a progress token when this hook is present, enabling timeout resets.
+        onprogress: () => {},
+      }
+      let result: Awaited<ReturnType<Client["callTool"]>>
+      try {
+        result = await client.callTool(callArgs, CallToolResultSchema, callOptions)
+      } catch {
+        // Servers return results that miss or break their own schemas; the call itself may have succeeded,
+        // so fall back to the raw unchecked result instead of failing the tool call (10bc5cbebb).
+        result = await client.callTool(callArgs, undefined, callOptions)
+      }
       if (result.isError)
         throw new Error(
           result.content

@@ -1,4 +1,5 @@
 import path from "node:path"
+import os from "node:os"
 import { pathToFileURL } from "node:url"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { ConfigV1 } from "@coderrupee/core/v1/config/config"
@@ -349,7 +350,10 @@ const layer = Layer.effect(
     ) {
       const [cmd, ...args] = mcp.command
       const baseDir = yield* InstanceState.directory
-      const cwd = mcp.cwd ? path.resolve(baseDir, mcp.cwd) : baseDir
+      // `~` in a configured cwd means the user's home, not a literal directory name (922994ac1e).
+      const cwd = mcp.cwd
+        ? path.resolve(baseDir, mcp.cwd === "~" ? os.homedir() : mcp.cwd.startsWith("~/") ? path.join(os.homedir(), mcp.cwd.slice(2)) : mcp.cwd)
+        : baseDir
       const transport = new StdioClientTransport({
         stderr: "pipe",
         command: cmd,
@@ -406,7 +410,12 @@ const layer = Layer.effect(
           } satisfies CreateResult
         }).pipe(
           Effect.catchCause((cause) =>
-            Effect.tryPromise(() => mcpClient.close()).pipe(Effect.ignore, Effect.andThen(Effect.failCause(cause))),
+            // Finish the connection cleanup even when the caller is interrupted (88cc1e71af), or the
+            // transport's stdio child process outlives the request.
+            Effect.tryPromise(() => mcpClient.close()).pipe(
+              Effect.ignore,
+              Effect.andThen(Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.failCause(cause)),
+            ),
           ),
         )
       },
