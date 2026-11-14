@@ -3,6 +3,7 @@ import { SessionV1 } from "@coderrupee/core/v1/session"
 import { Provider } from "@/provider/provider"
 import { ProviderTransform } from "@/provider/transform"
 import { MCP } from "@/mcp"
+import { PermissionV2 } from "@coderrupee/core/permission"
 import { McpCatalog } from "@/mcp/catalog"
 import { Permission } from "@/permission"
 import { Tool } from "@/tool/tool"
@@ -405,9 +406,16 @@ export const resolve = Effect.fn("SessionTools.resolve")(function* (input: {
             { args },
           )
           const result: Awaited<ReturnType<NonNullable<typeof execute>>> = yield* Effect.gen(function* () {
-            yield* ctx.ask({ permission: key, metadata: {}, patterns: ["*"], always: ["*"] })
-            return yield* Effect.promise(() => execute(args, opts))
+            yield* ctx.ask({ permission: key, metadata: { input: args ?? {} }, patterns: ["*"], always: ["*"] })
+            return yield* Effect.try({ try: () => execute(args, opts), catch: (error) => error })
           }).pipe(
+            // Permission reasons and feedback must reach the model instead of a generic failure (60102).
+            Effect.mapError((error) => {
+              if (error instanceof PermissionV2.BlockedError) return new Error("Permission blocked")
+              if (error instanceof PermissionV2.CorrectedError) return new Error(error.feedback)
+              if (error instanceof PermissionV2.DeclinedError) return new Error("Permission declined")
+              return error instanceof Error ? error : new Error(`Unable to execute ${key}`)
+            }),
             Effect.withSpan("Tool.execute", {
               attributes: {
                 "tool.name": key,
