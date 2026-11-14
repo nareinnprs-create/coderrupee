@@ -16,6 +16,7 @@ import { ConfigPluginV1 } from "./plugin"
 import { ConfigProviderV1 } from "./provider"
 import { ConfigServerV1 } from "./server"
 import { ConfigSkillsV1 } from "./skills"
+import { ConfigWarmingV1 } from "./warming"
 
 export type Layout = ConfigLayoutV1.Layout
 
@@ -77,6 +78,7 @@ export const Info = Schema.Struct({
     description:
       "Update channel followed by /update and `coderrupee upgrade` checks. 'stable' tracks the latest release, 'beta' tracks pre-release builds published to the npm beta dist-tag. Defaults to stable",
   }),
+  warming: Schema.optional(ConfigWarmingV1.Warming),
   disabled_providers: Schema.optional(Schema.mutable(Schema.Array(Schema.String))).annotate({
     description: "Disable providers that are loaded automatically",
   }),
