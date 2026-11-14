@@ -96,9 +96,10 @@ describe("resolveReserved", () => {
 
 describe("usable", () => {
   test("is measured against the capped window", () => {
-    // input 200k is unusable beyond the 100k context window
+    // input 200k is unusable beyond the 100k context window; 100k is small enough that the default
+    // reserve falls back to a 15% share.
     const result = usable({ cfg: cfg({}), model: model({ context: 100_000, input: 200_000, output: 32_000 }) })
-    expect(result).toBe(100_000 - 20_000)
+    expect(result).toBe(100_000 - 15_000)
   })
 
   test("a window share reserve resolves against the capped window", () => {
@@ -108,14 +109,31 @@ describe("usable", () => {
     })
     expect(result).toBe(80_000)
   })
+
+  test("small windows keep usable space: the reserve falls back to a 15% share", () => {
+    // 24k context, 24k output: a 20k reserve would trigger compaction at 4k; the share keeps 20.4k usable.
+    const small = usable({ cfg: cfg({}), model: model({ context: 24_000, input: 24_000, output: 24_000 }) })
+    expect(small).toBe(24_000 - Math.floor(24_000 * 0.15))
+  })
+
+  test("tiny windows keep at least 1k of headroom, so compaction never thrashes", () => {
+    const tiny = usable({ cfg: cfg({}), model: model({ context: 8_000, input: 8_000, output: 8_000 }) })
+    expect(tiny).toBe(8_000 - 1_200)
+    expect(isOverflow({ cfg: cfg({}), model: model({ context: 8_000, input: 8_000, output: 8_000 }), tokens: tokens(0) })).toBe(false)
+  })
+
+  test("large windows keep the full default reserve", () => {
+    const large = usable({ cfg: cfg({}), model: model({ context: 1_000_000, input: 1_000_000, output: 64_000 }) })
+    expect(large).toBe(1_000_000 - 20_000)
+  })
 })
 
 describe("isLead", () => {
   const base = { model: model({ context: 100_000, input: 0, output: 32_000 }), outputTokenMax: undefined }
 
   test("fires within the lead of the ceiling", () => {
-    // usable = 80k, lead capped at 40k -> fires at 41k
-    expect(isLead({ ...base, cfg: cfg({}), tokens: tokens(41_000) })).toBe(true)
+    // usable = 85k, lead capped at 42.5k -> fires at 45k
+    expect(isLead({ ...base, cfg: cfg({}), tokens: tokens(45_000) })).toBe(true)
   })
 
   test("stays off below the lead", () => {

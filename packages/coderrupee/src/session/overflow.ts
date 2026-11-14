@@ -42,13 +42,12 @@ export function usable(input: {
   const window = contextWindow(input.model)
   if (window === 0) return 0
 
-  const reserved = resolveReserved(
-    input.cfg.compaction?.reserved,
-    window,
-    input.model.limit.input
-      ? Math.min(COMPACTION_BUFFER, ProviderTransform.maxOutputTokens(input.model, input.outputTokenMax))
-      : ProviderTransform.maxOutputTokens(input.model, input.outputTokenMax),
-  )
+  const maxOutput = ProviderTransform.maxOutputTokens(input.model, input.outputTokenMax)
+  const defaultReserve = input.model.limit.input ? Math.min(COMPACTION_BUFFER, maxOutput) : maxOutput
+  // On small windows a full reserve would leave no usable space (or none at all, compacting on every step),
+  // so the default falls back to a 15% share, never below 1k of headroom for the reply.
+  const fallback = Math.min(defaultReserve, Math.max(Math.floor(window * 0.15), 1_000))
+  const reserved = resolveReserved(input.cfg.compaction?.reserved, window, fallback)
   return Math.max(0, window - reserved)
 }
 
