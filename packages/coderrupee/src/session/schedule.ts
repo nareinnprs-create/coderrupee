@@ -8,8 +8,11 @@ import { Schedule as ScheduleSchema } from "@coderrupee/schema/schedule"
 import { ScheduleTable } from "@coderrupee/core/session/schedule.sql"
 import { SessionID } from "./schema"
 import { Session } from "./session"
-import { SessionPrompt } from "./prompt"
 import { Config } from "@/config/config"
+import { ScheduleCheck } from "./schedule/check"
+import { AppProcess } from "@coderrupee/core/process"
+import { Shell } from "@coderrupee/core/shell"
+import type { SessionPrompt } from "./prompt"
 
 const ID = ScheduleSchema.ID
 type When = ScheduleSchema.When
@@ -68,6 +71,8 @@ const MAX_SLEEP = 30_000
 const DISABLED_RETRY = HOUR
 /** How long a schedule whose prompt failed waits before trying again. */
 const FAILED_RETRY = 5 * MINUTE
+const CHECK_FAILED_RETRY = MINUTE
+const MAX_CHECK_FAILURES = 3
 const TICK_CONCURRENCY = 4
 
 const decodeDuration = Schema.decodeUnknownOption(Schema.DurationFromString)
@@ -142,6 +147,8 @@ const toInfo = (row: Row): ScheduleSchema.Info => ({
   name: row.name ?? undefined,
   when: row.when,
   tz: row.tz,
+  if: row.check?.mode === "if" ? row.check.condition : undefined,
+  until: row.check?.mode === "until" ? row.check.condition : undefined,
   action: row.action,
   status: row.status,
   nextDueAt: optionalTime(row.next_due_at),
@@ -160,11 +167,34 @@ const layer = Layer.effect(
     const sessions = yield* Session.Service
     const config = yield* Config.Service
     const doorbell = yield* Latch.make()
+const appProcess = yield* AppProcess.Service
+const shell = Shell.acceptable((yield* config.get()).shell)
+
+    const admitWake = (prompt: SessionPrompt.Interface, sessionID: SessionID, text: string) =>
+      prompt.prompt({ sessionID, parts: [{ type: "text", text }] }).pipe(Effect.orDie)
 
     const settings = Effect.gen(function* () {
       const cfg = yield* config.get()
       return { enabled: cfg.experimental?.schedules === true, timezone: cfg.timezone }
     })
+
+    const resolveStoredCheck = (
+      input: ScheduleSchema.CreateInput,
+    ): Effect.Effect<ScheduleSchema.StoredCheck | undefined, InvalidError> =>
+      Effect.gen(function* () {
+        if (input.if !== undefined && input.until !== undefined)
+          return yield* new InvalidError({ reason: "Choose either if or until, not both" })
+        const resolvedCheck =
+          input.if !== undefined
+            ? ({ mode: "if" as const, condition: input.if } as ScheduleSchema.StoredCheck)
+            : input.until !== undefined
+              ? ({ mode: "until" as const, condition: input.until } as ScheduleSchema.StoredCheck)
+              : undefined
+        if (resolvedCheck === undefined) return undefined
+        const validated = ScheduleCheck.validate(resolvedCheck.condition)
+        if (Result.isFailure(validated)) return yield* new InvalidError({ reason: validated.failure })
+        return resolvedCheck
+      })
 
     const find = (id: ScheduleSchema.ID) =>
       db
@@ -190,18 +220,53 @@ const layer = Layer.effect(
       const next = following(row, now)
       const run = row.run_count + 1
       // SessionPrompt is resolved lazily from the fiber context: it depends on the tool registry, which depends
-      // back on Schedule, so Schedule cannot require it at layer level. The app runtime always has it in scope.
+      // back on Schedule, so Schedule cannot require it at layer level nor import it statically (module cycle).
+      // The app runtime always has the service in scope.
+      // SessionPrompt is resolved lazily from the fiber context: it depends on the tool registry, which depends
+      // back on Schedule, so Schedule cannot require it at layer level nor import it statically (module cycle).
+      // The app runtime always has the service in scope.
+      const { SessionPrompt } = yield* Effect.promise(() => import("./prompt"))
       const promptSvc = yield* Effect.serviceOption(SessionPrompt.Service)
       if (Option.isNone(promptSvc)) {
         yield* update(row, { last_outcome: "failed", retry_at: now + FAILED_RETRY, time_updated: now })
         return
       }
-      yield* promptSvc.value
-        .prompt({
-          sessionID: session.id,
-          parts: [{ type: "text", text: row.action.prompt }],
-        })
-        .pipe(Effect.orDie)
+      if (row.check !== null) {
+        const check = row.check
+        const outcome = yield* ScheduleCheck.evaluate(appProcess, session.directory, shell, check, row.state ?? null)
+        if (!outcome.ok) {
+          const strikes = row.failures + 1
+          if (!outcome.invalid && strikes < MAX_CHECK_FAILURES) {
+            yield* update(row, { failures: strikes, last_outcome: "failed", retry_at: now + CHECK_FAILED_RETRY, time_updated: now })
+            return
+          }
+          const note = outcome.invalid
+            ? `[Schedule paused after invalid check: ${outcome.error}]`
+            : `[Schedule paused after ${strikes} failed checks: ${outcome.error}]`
+          yield* admitWake(promptSvc.value, session.id, `${row.action.prompt}\n\\n\\n${note}`)
+          yield* db.update(ScheduleTable).set({ status: "paused", failures: strikes, run_count: run, last_fired_at: now, last_outcome: "failed", retry_at: null, time_updated: now }).where(eq(ScheduleTable.id, row.id)).run().pipe(Effect.orDie)
+          return
+        }
+        if (!outcome.wake) {
+          const checks = row.checks + 1
+          const ended = next === undefined || (row.ends_at !== null && next > row.ends_at)
+          if (check.mode === "until" && ended) {
+            yield* admitWake(promptSvc.value, session.id, `${row.action.prompt}\n\\n\\n[Schedule timed out without matching: ${ScheduleCheck.describe(check.condition)}]`)
+            yield* db.update(ScheduleTable).set({ status: "done", checks, failures: 0, state: outcome.state, run_count: run, last_message_id: null, last_fired_at: now, last_outcome: "expired", next_due_at: null, remaining_runs: 0, retry_at: null, time_updated: now }).where(eq(ScheduleTable.id, row.id)).run().pipe(Effect.orDie)
+            return
+          }
+          yield* update(row, { checks, failures: 0, state: outcome.state, last_outcome: "checked", retry_at: null, ...(ended ? { status: "done" as const, next_due_at: null } : { next_due_at: next }), time_updated: now })
+          return
+        }
+        const text = outcome.message === undefined ? row.action.prompt : `${row.action.prompt}\n\\n\\n${outcome.message}`
+        yield* admitWake(promptSvc.value, session.id, text)
+        const remaining = check.mode === "until" ? 0 : row.remaining_runs === null ? null : row.remaining_runs - 1
+        const done = check.mode === "until" || finished(row, next, remaining)
+        yield* db.update(ScheduleTable).set({ run_count: run, checks: row.checks + 1, failures: 0, state: outcome.state, last_fired_at: now, last_outcome: late ? "late" : "fired", retry_at: null, remaining_runs: remaining, ...(done ? { status: "done" as const } : {}), next_due_at: done ? null : next, time_updated: now }).where(eq(ScheduleTable.id, row.id)).run().pipe(Effect.orDie)
+        return
+      }
+
+      yield* admitWake(promptSvc.value, session.id, row.action.prompt)
       const remaining = row.remaining_runs === null ? null : row.remaining_runs - 1
       const done = finished(row, next, remaining)
       yield* db
@@ -345,8 +410,9 @@ const layer = Layer.effect(
             reason: "Schedule conditions (if/until) are not supported yet; omit them for now",
           })
         if (!(yield* settings).enabled) return yield* new DisabledError()
-        const when = input.when
-        if (when === undefined) return yield* new InvalidError({ reason: "when is required" })
+        const check = yield* resolveStoredCheck(input)
+        const when = input.when ?? (check?.mode === "until" ? DEFAULT_UNTIL_EVERY : undefined)
+        if (when === undefined) return yield* new InvalidError({ reason: "when is required unless until is set" })
         if (input.ends?.times !== undefined && input.ends.times < 1)
           return yield* new InvalidError({ reason: "ends.times must be at least 1" })
         const zone = yield* resolveZone(when.tz)
@@ -363,6 +429,7 @@ const layer = Layer.effect(
             id: scheduleID,
             session_id: input.sessionID,
             name: input.name ?? null,
+            check: check ?? null,
             action: input.action,
             when,
             tz: DateTime.zoneToString(zone),
@@ -433,8 +500,13 @@ const layer = Layer.effect(
   }),
 )
 
-export const node = LayerNode.make({
+export const node: LayerNode.Node<Service> = LayerNode.make({
   service: Service,
   layer,
-  deps: [Database.node, Session.node, Config.node],
+  deps: [Database.node, Session.node, Config.node, AppProcess.node],
 })
+
+
+
+
+
