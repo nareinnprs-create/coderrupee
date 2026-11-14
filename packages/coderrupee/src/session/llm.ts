@@ -215,6 +215,9 @@ const live: Layer.Layer<
               return (...args: Parameters<typeof target.startSpan>) => {
                 const span = target.startSpan(...args)
                 span.setAttribute("session.id", input.sessionID)
+                span.setAttribute("model.id", input.model.id)
+                span.setAttribute("model.provider", input.model.providerID)
+                span.setAttribute("agent.name", input.agent.name)
                 return span
               }
             },

@@ -522,6 +522,11 @@ const layer = Layer.effect(
             ctx.assistantMessage.finish = value.reason
             ctx.assistantMessage.cost += usage.cost
             ctx.assistantMessage.tokens = usage.tokens
+            yield* Effect.annotateSpans(Effect.void, {
+              "step.cost": usage.cost,
+              "step.tokens.total": usage.tokens.total,
+              "step.finish": ctx.assistantMessage.finish ?? "unknown",
+            }).pipe(Effect.ignore)
             yield* enforceBudget()
             yield* session.updatePart({
               id: PartID.ascending(),
@@ -723,11 +728,22 @@ const layer = Layer.effect(
             yield* status.set(ctx.sessionID, { type: "busy" })
             const stream = llm.stream(streamInput)
 
-            yield* stream.pipe(
-              Stream.tap((event) => handleEvent(event)),
-              Stream.takeUntil(() => ctx.needsCompaction || ctx.budgetStop),
-              Stream.runDrain,
-            )
+            yield* stream
+              .pipe(
+                Stream.tap((event) => handleEvent(event)),
+                Stream.takeUntil(() => ctx.needsCompaction || ctx.budgetStop),
+                Stream.runDrain,
+              )
+              .pipe(
+                Effect.withSpan("Session.step", {
+                  attributes: {
+                    "session.id": ctx.sessionID,
+                    "model.id": input.model.id,
+                    "model.provider": input.model.providerID,
+                    "agent.name": streamInput.agent.name,
+                  },
+                }),
+              )
           }).pipe(
             Effect.onInterrupt(() =>
               Effect.gen(function* () {
@@ -746,13 +762,15 @@ const layer = Layer.effect(
                 provider: input.model.providerID,
                 parse,
                 set: (info) => {
-                  return status.set(ctx.sessionID, {
-                    type: "retry",
-                    attempt: info.attempt,
-                    message: info.message,
-                    action: info.action,
-                    next: info.next,
-                  })
+                  return status
+                    .set(ctx.sessionID, {
+                      type: "retry",
+                      attempt: info.attempt,
+                      message: info.message,
+                      action: info.action,
+                      next: info.next,
+                    })
+                    .pipe(Effect.andThen(Effect.annotateSpans(Effect.void, { "request.retries": info.attempt })))
                 },
               }),
             ),
