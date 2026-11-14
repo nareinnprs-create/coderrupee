@@ -31,6 +31,7 @@ import { SessionCheckpoint } from "@/session/checkpoint"
 import { SessionSummary } from "@/session/summary"
 import { SessionPrompt } from "@/session/prompt"
 import { Warming } from "@/session/warming"
+import { Schedule } from "@/session/schedule"
 import { Instruction } from "@/session/instruction"
 import { LLM } from "@/session/llm"
 import { LSP } from "@/lsp/lsp"
@@ -94,6 +95,7 @@ export const AppLayer = AppNodeBuilderV1.build(
     SessionSummary.node,
     SessionPrompt.node,
     Warming.node,
+    Schedule.node,
     Instruction.node,
     LLM.node,
     LSP.node,
