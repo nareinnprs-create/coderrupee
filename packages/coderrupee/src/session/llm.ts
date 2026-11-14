@@ -279,6 +279,7 @@ const live: Layer.Layer<
         type: "ai-sdk" as const,
         result: streamText({
           onError(error) {
+            const detail = (error as { error?: { responseBody?: string; url?: string } }).error
             bridge.fork(
               Effect.logError("stream error", {
                 providerID: input.model.providerID,
@@ -288,6 +289,8 @@ const live: Layer.Layer<
                 agent: input.agent.name,
                 mode: input.agent.mode,
                 error,
+                ...(detail?.responseBody ? { responseBody: String(detail.responseBody).slice(0, 2000) } : {}),
+                ...(detail?.url ? { url: detail.url } : {}),
               }),
             )
           },
