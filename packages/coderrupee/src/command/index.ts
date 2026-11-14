@@ -9,6 +9,7 @@ import { MCP } from "../mcp"
 import { Skill } from "../skill"
 import PROMPT_INITIALIZE from "./template/initialize.txt"
 import PROMPT_REVIEW from "./template/review.txt"
+import PROMPT_SCHEDULE from "./template/schedule.txt"
 import { LegacyEvent } from "@coderrupee/schema/legacy-event"
 
 type State = {
@@ -46,6 +47,7 @@ export function hints(template: string) {
 export const Default = {
   INIT: "init",
   REVIEW: "review",
+  SCHEDULE: "schedule",
 } as const
 
 export interface Interface {
@@ -85,6 +87,13 @@ const layer = Layer.effect(
         },
         subtask: true,
         hints: hints(PROMPT_REVIEW),
+      }
+      commands[Default.SCHEDULE] = {
+        name: Default.SCHEDULE,
+        description: "manage scheduled prompts [create|list|pause|resume|delete]",
+        source: "command",
+        template: PROMPT_SCHEDULE,
+        hints: hints(PROMPT_SCHEDULE),
       }
 
       for (const [name, command] of Object.entries(cfg.command ?? {})) {

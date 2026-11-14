@@ -8,7 +8,6 @@ import { Schedule as ScheduleSchema } from "@coderrupee/schema/schedule"
 import { ScheduleTable } from "@coderrupee/core/session/schedule.sql"
 import { SessionID } from "./schema"
 import { Session } from "./session"
-import { SessionPrompt } from "./prompt"
 import { Config } from "@/config/config"
 
 const ID = ScheduleSchema.ID
@@ -190,7 +189,9 @@ const layer = Layer.effect(
       const next = following(row, now)
       const run = row.run_count + 1
       // SessionPrompt is resolved lazily from the fiber context: it depends on the tool registry, which depends
-      // back on Schedule, so Schedule cannot require it at layer level. The app runtime always has it in scope.
+      // back on Schedule, so Schedule cannot require it at layer level nor import it statically (module cycle).
+      // The app runtime always has the service in scope.
+      const { SessionPrompt } = yield* Effect.promise(() => import("./prompt"))
       const promptSvc = yield* Effect.serviceOption(SessionPrompt.Service)
       if (Option.isNone(promptSvc)) {
         yield* update(row, { last_outcome: "failed", retry_at: now + FAILED_RETRY, time_updated: now })
@@ -433,7 +434,7 @@ const layer = Layer.effect(
   }),
 )
 
-export const node = LayerNode.make({
+export const node: LayerNode.Node<Service> = LayerNode.make({
   service: Service,
   layer,
   deps: [Database.node, Session.node, Config.node],
