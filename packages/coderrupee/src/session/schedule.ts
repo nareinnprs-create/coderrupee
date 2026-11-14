@@ -422,7 +422,56 @@ const shell = Shell.acceptable((yield* config.get()).shell)
         if (ends !== null && due > ends)
           return yield* new InvalidError({ reason: "The schedule ends before it first fires" })
         const scheduleID = ID.create()
-        const remaining = input.ends?.times ?? null
+        // `until` matches immediately and `changes` baselines its state, so both run their first check at creation.
+        const seeded =
+          check === undefined
+            ? { matched: false as const, state: null as Schema.Json, checks: 0 }
+            : yield* Effect.gen(function* () {
+                const shouldSeed =
+                  check.mode === "until" ||
+                  (check.condition.type === "shell" && check.condition.changes === true)
+                if (!shouldSeed) return { matched: false as const, state: null as Schema.Json, checks: 0 }
+                const session = yield* sessions.get(input.sessionID).pipe(Effect.orDie)
+                const init = yield* ScheduleCheck.evaluate(appProcess, session.directory, shell, check, null)
+                if (!init.ok) {
+                  if (init.invalid) return yield* new InvalidError({ reason: init.error })
+                  return { matched: false as const, state: null as Schema.Json, checks: 0 }
+                }
+                if (check.mode === "until" && init.wake)
+                  return { matched: true as const, state: init.state, message: init.message }
+                return { matched: false as const, state: init.state, checks: 1 }
+              })
+
+        if (seeded.matched) {
+          const row = yield* db
+            .insert(ScheduleTable)
+            .values({
+              id: scheduleID,
+              session_id: input.sessionID,
+              name: input.name ?? null,
+              check: check ?? null,
+              state: seeded.state,
+              checks: 1,
+              action: input.action,
+              when,
+              tz: DateTime.zoneToString(zone),
+              status: "done",
+              next_due_at: null,
+              ends_at: ends,
+              remaining_runs: 0,
+              run_count: 1,
+              last_fired_at: now,
+              last_outcome: "fired",
+              time_created: now,
+              time_updated: now,
+            })
+            .returning()
+            .get()
+            .pipe(Effect.orDie)
+          return toInfo(row)
+        }
+
+        const remaining = check?.mode === "until" ? 1 : (input.ends?.times ?? null)
         const row = yield* db
           .insert(ScheduleTable)
           .values({
@@ -430,6 +479,8 @@ const shell = Shell.acceptable((yield* config.get()).shell)
             session_id: input.sessionID,
             name: input.name ?? null,
             check: check ?? null,
+            state: seeded.state,
+            checks: seeded.checks,
             action: input.action,
             when,
             tz: DateTime.zoneToString(zone),
