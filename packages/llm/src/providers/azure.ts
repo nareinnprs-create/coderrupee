@@ -4,6 +4,7 @@ import type { Route as RouteDef, RouteDefaultsInput } from "../route/client"
 import { ProviderID, type ModelID } from "../schema"
 import * as OpenAIChat from "../protocols/openai-chat"
 import * as OpenAIResponses from "../protocols/openai-responses"
+import { AnthropicMessages } from "../protocols/anthropic-messages"
 import { withOpenAIOptions, type OpenAIProviderOptionsInput } from "./openai-options"
 
 export const id = ProviderID.make("azure")
@@ -43,7 +44,11 @@ const chatRoute = OpenAIChat.route.with({
   },
 })
 
-export const routes = [responsesRoute, chatRoute]
+// Claude on Foundry serves Anthropic Messages under the resource's `services.ai.azure.com` host and accepts the
+// resource key as `x-api-key`; it rejects `api-key`.
+const messagesRoute = AnthropicMessages.route.with({ id: "azure-anthropic-messages", provider: id })
+
+export const routes = [responsesRoute, chatRoute, messagesRoute]
 
 const defaults = (input: Config) => {
   const {
@@ -62,12 +67,12 @@ const defaults = (input: Config) => {
   return rest
 }
 
-const auth = (input: Config) => {
+const auth = (input: Config, header = "api-key") => {
   if ("auth" in input && input.auth) return input.auth
   return Auth.remove("authorization").andThen(
     Auth.optional("apiKey" in input ? input.apiKey : undefined, "apiKey")
       .orElse(Auth.config("AZURE_OPENAI_API_KEY"))
-      .pipe(Auth.header("api-key")),
+      .pipe(Auth.header(header)),
   )
 }
 
@@ -95,11 +100,22 @@ export const configure = (input: Config) => {
   const chat = (modelID: string | ModelID) =>
     configuredChatRoute.with(withOpenAIOptions(modelID, modelDefaults)).model({ id: modelID })
 
+  // Claude on Foundry: Anthropic Messages on the `services.ai.azure.com` host with `x-api-key` auth.
+  const messages = (modelID: string | ModelID) =>
+    messagesRoute.with({
+      auth: auth(input, "x-api-key"),
+      endpoint: {
+        baseURL: input.baseURL ?? `https://${(input.resourceName ?? "").trim()}.services.ai.azure.com/anthropic/v1`,
+        query: input.queryParams,
+      },
+    }).model({ id: modelID })
+
   return {
     id,
     model: (modelID: string | ModelID) => (input.useCompletionUrls === true ? chat(modelID) : responses(modelID)),
     responses,
     chat,
+    messages,
     configure,
   }
 }
