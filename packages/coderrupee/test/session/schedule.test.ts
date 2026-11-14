@@ -44,9 +44,9 @@ describe("following", () => {
 describe("nextCron", () => {
   test("returns the next matching slot strictly after now", () => {
     const cron = Cron.parseUnsafe("0 9 * * *", "UTC")
-    const now = DateTime.makeUnsafe("2026-11-16T10:00:00Z").epochMillis
+    const now = DateTime.toEpochMillis(DateTime.makeUnsafe("2026-11-16T10:00:00Z"))
     const next = nextCron(cron, now)
-    expect(next).toBe(DateTime.makeUnsafe("2026-11-17T09:00:00Z").epochMillis)
+    expect(next).toBe(DateTime.toEpochMillis(DateTime.makeUnsafe("2026-11-17T09:00:00Z")))
   })
 })
 
