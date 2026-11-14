@@ -293,6 +293,7 @@ const live: Layer.Layer<
                 ...(detail?.url ? { url: detail.url } : {}),
               }),
             )
+            console.error("[stream-error]", input.model.providerID, input.model.id, detail?.responseBody ?? error)
           },
           // Copilot returns the authoritative billed amount only in provider-specific response fields.
           includeRawChunks: input.model.providerID.includes("github-copilot"),

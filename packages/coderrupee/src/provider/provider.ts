@@ -800,6 +800,13 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
           headers: {
             "User-Agent": `coderrupee/${InstallationVersion} cloudflare-workers-ai (${os.platform()} ${os.release()}; ${os.arch()})`,
           },
+          // Debug: CODERRUPEE_DEBUG_FETCH=1 prints every request body to stderr.
+          fetch: process.env.CODERRUPEE_DEBUG_FETCH
+            ? async (url: any, init: any) => {
+                console.error("[cf-fetch]", String(url).slice(0, 120), String(init?.body ?? "").slice(0, 2000))
+                return fetch(url, init)
+              }
+            : undefined,
         },
         async getModel(sdk: any, modelID: string) {
           return sdk.languageModel(modelID)

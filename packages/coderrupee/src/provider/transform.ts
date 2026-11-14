@@ -1486,9 +1486,10 @@ export function providerOptions(model: Provider.Model, options: { [x: string]: a
 export function maxOutputTokens(model: Provider.Model, outputTokenMax = OUTPUT_TOKEN_MAX): number {
   const result = Math.min(model.limit.output, outputTokenMax) || outputTokenMax
   // The reply must fit beside the prompt: catalogs that report output >= the context window (some Cloudflare
-  // Workers AI entries) are clamped to leave prompt headroom, or every request would overflow the window.
+  // Workers AI entries) are clamped to 60% of the window - every well-formed model keeps output well under that,
+  // so only the broken entries change.
   const window = model.limit.context ?? model.limit.input ?? 0
-  return window > 0 ? Math.min(result, Math.max(1, window - 1_000)) : result
+  return window > 0 ? Math.min(result, Math.floor(window * 0.6)) : result
 }
 
 type JsonRecord = Record<string, unknown>
