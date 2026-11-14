@@ -800,13 +800,23 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
           headers: {
             "User-Agent": `coderrupee/${InstallationVersion} cloudflare-workers-ai (${os.platform()} ${os.release()}; ${os.arch()})`,
           },
-          // Debug: CODERRUPEE_DEBUG_FETCH=1 prints every request body to stderr.
-          fetch: process.env.CODERRUPEE_DEBUG_FETCH
-            ? async (url: any, init: any) => {
-                console.error("[cf-fetch]", String(url).slice(0, 120), String(init?.body ?? "").slice(0, 2000))
-                return fetch(url, init)
-              }
-            : undefined,
+          // CF's compat endpoint rejects the request when prompt + max_tokens exceeds the window and reports the
+          // real input count in the error. The catalog's output limit for these models equals the whole window, so
+          // the first request can overflow; rewrite max_tokens from the reported input and retry once.
+          fetch: async (url: any, init: any) => {
+            const res = await fetch(url, init)
+            if (res.status !== 400) return res
+            const text = await res.clone().text()
+            const window = Number(text.match(/maximum context length is (\d+) tokens/)?.[1])
+            const input = Number(text.match(/input_tokens, value=(\d+)/)?.[1])
+            if (!Number.isFinite(window) || !Number.isFinite(input)) return res
+            const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined
+            const next = window - input - 100
+            if (!body || !Number.isFinite(next) || next <= 0 || body.max_tokens <= next) return res
+            console.error("[cf-retry] max_tokens", body.max_tokens, "->", next)
+            // Not peeking the retry response: clone().text() would block until the whole generation finishes.
+            return fetch(url, { ...init, body: JSON.stringify({ ...body, max_tokens: next }) })
+          },
         },
         async getModel(sdk: any, modelID: string) {
           return sdk.languageModel(modelID)
