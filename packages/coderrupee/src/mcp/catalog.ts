@@ -13,7 +13,7 @@ const DEFAULT_TIMEOUT = 30_000
 const MAX_LIST_PAGES = 1_000
 
 // A tool that breaks its own schema is skipped instead of failing the whole list (2dc8db4a9d).
-const TolerantListToolsResultSchema = ListToolsResultSchema.extend({
+export const TolerantListToolsResultSchema = ListToolsResultSchema.extend({
   tools: z
     .array(ToolSchema.omit({ outputSchema: true }).nullable().catch(null))
     .transform((tools) => tools.filter((tool) => tool !== null)),

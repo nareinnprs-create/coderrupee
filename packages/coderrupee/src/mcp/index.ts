@@ -74,6 +74,14 @@ export class NotFoundError extends Schema.TaggedErrorClass<NotFoundError>()("MCP
 
 type MCPClient = Client
 
+/** `~` in a configured cwd means the user's home, not a literal directory name (922994ac1e). */
+export function expandTilde(input: string): string {
+  const home = os.homedir()
+  if (input === "~") return home
+  if (input.startsWith("~/") || input.startsWith("~\\")) return path.join(home, input.slice(2))
+  return input
+}
+
 function createClient(directory: string) {
   const client = new Client({ name: "coderrupee", version: InstallationVersion }, CLIENT_OPTIONS)
   client.setRequestHandler(ListRootsRequestSchema, () =>
@@ -350,10 +358,7 @@ const layer = Layer.effect(
     ) {
       const [cmd, ...args] = mcp.command
       const baseDir = yield* InstanceState.directory
-      // `~` in a configured cwd means the user's home, not a literal directory name (922994ac1e).
-      const cwd = mcp.cwd
-        ? path.resolve(baseDir, mcp.cwd === "~" ? os.homedir() : mcp.cwd.startsWith("~/") ? path.join(os.homedir(), mcp.cwd.slice(2)) : mcp.cwd)
-        : baseDir
+      const cwd = mcp.cwd ? path.resolve(baseDir, expandTilde(mcp.cwd)) : baseDir
       const transport = new StdioClientTransport({
         stderr: "pipe",
         command: cmd,
