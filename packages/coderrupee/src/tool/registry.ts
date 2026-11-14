@@ -27,6 +27,7 @@ import { Plugin } from "../plugin"
 import { Provider } from "@/provider/provider"
 
 import { WebSearchTool } from "./websearch"
+import { ModelsTool } from "./models"
 import { ScheduleCreateTool, ScheduleDeleteTool, ScheduleListTool, SchedulePauseTool, ScheduleResumeTool } from "./schedule"
 import { LspTool } from "./lsp"
 import * as Truncate from "./truncate"
@@ -111,6 +112,7 @@ const layer = Layer.effect(
     const websearch = yield* WebSearchTool
     const shell = yield* ShellTool
     const globtool = yield* GlobTool
+    const models = yield* ModelsTool
     const schedulesEnabled = (yield* config.get()).experimental?.schedules === true
     const scheduleCreate = schedulesEnabled ? yield* ScheduleCreateTool : undefined
     const scheduleList = schedulesEnabled ? yield* ScheduleListTool : undefined
@@ -224,6 +226,7 @@ const layer = Layer.effect(
           write: Tool.init(writetool),
           task: Tool.init(task),
           fetch: Tool.init(webfetch),
+          models: Tool.init(models),
           todo: Tool.init(todo),
           ...(scheduleCreate ? { schedule_create: Tool.init(scheduleCreate) } : {}),
           ...(scheduleList ? { schedule_list: Tool.init(scheduleList) } : {}),
