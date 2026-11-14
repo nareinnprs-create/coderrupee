@@ -14,7 +14,7 @@ import { Snapshot } from "@/snapshot"
 import { Session } from "./session"
 import { LLM } from "./llm"
 import { MessageV2 } from "./message-v2"
-import { isOverflow } from "./overflow"
+import { isLead } from "./overflow"
 import { SessionBudget } from "./budget"
 import { PartID } from "./schema"
 import type { SessionID } from "./schema"
@@ -556,11 +556,13 @@ const layer = Layer.effect(
                 messageID: ctx.assistantMessage.parentID,
               })
               .pipe(Effect.ignore, Effect.forkIn(scope))
-            if (
-              !ctx.assistantMessage.summary &&
-              isOverflow({ cfg: yield* config.get(), tokens: usage.tokens, model: ctx.model })
-            ) {
-              ctx.needsCompaction = true
+            if (!ctx.assistantMessage.summary) {
+              const cfg = yield* config.get()
+              const check = { cfg, tokens: usage.tokens, model: ctx.model }
+              // Within PRECOMPUTE_LEAD of the ceiling, compact before the wall: upstream starts the summary in the
+              // background at this distance; our compaction cannot be held for a later swap-in, so it runs through
+              // the normal path early instead. isLead subsumes isOverflow.
+              if (isLead(check)) ctx.needsCompaction = true
             }
             return
           }

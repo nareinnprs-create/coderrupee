@@ -197,8 +197,11 @@ export const Info = Schema.Struct({
       preserve_recent_tokens: Schema.optional(NonNegativeInt).annotate({
         description: "Maximum number of tokens from recent turns to preserve verbatim after compaction",
       }),
-      reserved: Schema.optional(NonNegativeInt).annotate({
-        description: "Token buffer for compaction. Leaves enough window to avoid overflow during compaction.",
+      reserved: Schema.optional(
+        Schema.Union([NonNegativeInt, Schema.String.check(Schema.isPattern(/^\d+(\.\d+)?%$/))]),
+      ).annotate({
+        description:
+          'Token buffer for compaction, or a share of the context window such as "20%". A reserve that leaves no room is ignored. Defaults to enough window to avoid overflow during compaction.',
       }),
     }),
   ),

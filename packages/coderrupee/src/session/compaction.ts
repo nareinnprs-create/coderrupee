@@ -14,7 +14,8 @@ import { NotFoundError } from "@/storage/storage"
 
 import { Effect, Layer, Context } from "effect"
 import { InstanceState } from "@/effect/instance-state"
-import { isOverflow as overflow, usable } from "./overflow"
+import { isOverflow as overflow, usable, contextWindow } from "./overflow"
+import { ProviderTransform } from "@/provider/transform"
 import { serviceUse } from "@coderrupee/core/effect/service-use"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 import { EventV2Bridge } from "@/event-v2-bridge"
@@ -51,37 +52,108 @@ type CompletedCompaction = {
 const truncate = (value: string) =>
   value.length <= TOOL_OUTPUT_MAX_CHARS ? value : `${value.slice(0, TOOL_OUTPUT_MAX_CHARS)}\n[truncated]`
 
-const serialize = (message: SessionV1.WithParts) => {
+/** Characters kept, from the start and end, of a cut tool input, tool output, or user message. */
+const TRANSCRIPT_CLIP = 2_000
+/**
+ * How far one exchange of a summary transcript is shortened, in the order the levels apply: whole; tool outputs cut;
+ * tool outputs left out and tool inputs cut; only the user's text, cut; omitted.
+ */
+const OUTPUTS_CLIPPED = 1
+const OUTPUTS_REMOVED = 2
+const USER_ONLY = 3
+const OMITTED = 4
+const TRANSCRIPT_LEVELS = [0, OUTPUTS_CLIPPED, OUTPUTS_REMOVED, USER_ONLY, OMITTED]
+
+/** `value` cut to `TRANSCRIPT_CLIP` characters from its start and end, never splitting a surrogate pair. */
+const clip = (value: string) => {
+  const chars = Array.from(value)
+  if (chars.length <= TRANSCRIPT_CLIP * 2) return value
+  return `${chars.slice(0, TRANSCRIPT_CLIP).join("")}\n[clipped]\n${chars.slice(-TRANSCRIPT_CLIP).join("")}`
+}
+
+const serialize = (message: SessionV1.WithParts, level = 0): string => {
+  if (level >= OMITTED) return ""
   if (message.info.role === "user") {
     const text = message.parts
       .filter((part): part is SessionV1.TextPart => part.type === "text" && !part.ignored)
-      .map((part) => part.text)
+      .map((part) => (level >= USER_ONLY ? clip(part.text) : part.text))
       .filter(Boolean)
       .join("\n")
-    const files = message.parts.flatMap((part) =>
-      part.type === "file" ? [`[Attached ${part.mime}: ${part.filename ?? "file"}]`] : [],
-    )
+    const files =
+      level >= OUTPUTS_REMOVED
+        ? []
+        : message.parts.flatMap((part) =>
+            part.type === "file" ? [`[Attached ${part.mime}: ${part.filename ?? "file"}]`] : [],
+          )
     return [...(text ? [`[User]: ${text}`] : []), ...files].join("\n")
   }
+  // Only the user's text remains at `USER_ONLY`, cut.
+  if (level >= USER_ONLY) return ""
   return message.parts
     .flatMap((part) => {
       if (part.type === "text") return part.text ? [`[Assistant]: ${part.text}`] : []
       if (part.type === "reasoning") return part.text ? [`[Assistant reasoning]: ${part.text}`] : []
       if (part.type !== "tool") return []
-      const call = `[Assistant tool call]: ${part.tool}(${JSON.stringify(part.state.input)})`
+      const input = JSON.stringify(part.state.input)
+      const call = `[Assistant tool call]: ${part.tool}(${level >= OUTPUTS_REMOVED ? clip(input) : input})`
       if (part.state.status === "completed") {
+        if (level >= OUTPUTS_REMOVED) return [call, "[Tool result omitted]"]
         const attachments = (part.state.attachments ?? []).map(
           (item) => `[Attached ${item.mime}: ${item.filename ?? "file"}]`,
         )
         const output = part.state.time.compacted
           ? "[Old tool result content cleared]"
           : truncate([part.state.output, ...attachments].join("\n"))
-        return [call, `[Tool result]: ${output}`]
+        return [call, `[Tool result]: ${level >= OUTPUTS_CLIPPED ? clip(output) : output}`]
       }
-      if (part.state.status === "error") return [call, `[Tool error]: ${part.state.error}`]
+      if (part.state.status === "error")
+        return [
+          call,
+          level >= OUTPUTS_REMOVED
+            ? "[Tool error omitted]"
+            : `[Tool error]: ${level >= OUTPUTS_CLIPPED ? clip(part.state.error) : part.state.error}`,
+        ]
       return [call]
     })
     .join("\n")
+}
+
+const tokenSize = (text: string) => (text ? Token.estimate(text) + 1 : 0)
+
+/**
+ * Renders `messages` as one transcript within `room`, shortening oldest first, one level at a time, until it does:
+ * every exchange reaches a level before any reaches the next, so detail is lost from the oldest history first and
+ * whole exchanges are omitted only as a last resort. The newest exchange is never omitted. Undefined when even the
+ * newest exchange, shortened as far as it can be, does not fit. `startLevel` begins every exchange already shortened,
+ * for a trigger that the provider just rejected (see the overflow path).
+ */
+export function flattenTranscript(
+  messages: SessionV1.WithParts[],
+  input: { room: number; startLevel?: number },
+): { text: string; omitted: number } | undefined {
+  if (messages.length === 0) return undefined
+  const levels = messages.map(() => input.startLevel ?? 0)
+  const render = (index: number) => serialize(messages[index], levels[index])
+  let total = messages.reduce((sum, _, index) => sum + tokenSize(render(index)), 0)
+  const newest = messages.length - 1
+  for (const level of TRANSCRIPT_LEVELS.slice(1)) {
+    for (let index = 0; index < messages.length && total > input.room; index++) {
+      const next = Math.max(levels[index], level)
+      if (next === levels[index]) continue
+      // The newest exchange is what the summary most needs; it is shortened but never left out, so a level that
+      // would render it empty does not apply.
+      if (index === newest && !serialize(messages[index], next)) continue
+      const before = tokenSize(render(index))
+      levels[index] = next
+      total += tokenSize(render(index)) - before
+    }
+    if (total <= input.room) break
+  }
+  if (total > input.room) return undefined
+  const omitted = messages.filter((_, index) => !render(index)).length
+  const note = omitted ? `[${omitted} older ${omitted === 1 ? "exchange" : "exchanges"} omitted]\n\n` : ""
+  const text = note + messages.map((_, index) => render(index)).filter(Boolean).join("\n\n")
+  return { text, omitted }
 }
 
 function summaryText(message: SessionV1.WithParts) {
@@ -364,20 +436,34 @@ const layer = Layer.effect(
       const prior = completedCompactions(history)
       const hidden = new Set(prior.flatMap((item) => [item.userIndex, item.assistantIndex]))
       const previousSummary = prior.at(-1)?.summary
-      const selected = yield* select({
-        messages: history.filter((_, index) => !hidden.has(index)),
-        cfg,
-        model,
-      })
+      const visible = history.filter((_, index) => !hidden.has(index))
+      const selected = yield* select({ messages: visible, cfg, model })
       // Allow plugins to inject context or replace compaction prompt.
       const compacting = yield* plugin.trigger(
         "experimental.session.compacting",
         { sessionID: input.sessionID },
         { context: [], prompt: undefined },
       )
-      const msgs = structuredClone(selected.head)
+      // Room for the summary request: the window minus the least kept free for the reply.
+      const window = contextWindow(model)
+      const room =
+        window > 0 ? window - Math.min(16_000, ProviderTransform.maxOutputTokens(model)) : Number.POSITIVE_INFINITY
+      // Summarize the whole conversation when its transcript fits, so no exchange is lost (upstream sends the whole
+      // conversation unchanged while the window can still fit the summary). Otherwise the history before the
+      // retained tail is summarized, as before, shortened oldest first when even that is too big. An overflow
+      // trigger has already been rejected once, so its transcript starts with tool outputs clipped.
+      const transcriptSize = (msgs: SessionV1.WithParts[]) =>
+        tokenSize(msgs.map((message) => serialize(message)).filter(Boolean).join("\n\n"))
+      const whole = !input.overflow && transcriptSize(visible) <= room
+      const source = whole || transcriptSize(selected.head) > room ? visible : selected.head
+      const startLevel = whole ? 0 : input.overflow ? OUTPUTS_CLIPPED : 0
+      const msgs = structuredClone(source)
       yield* plugin.trigger("experimental.chat.messages.transform", {}, { messages: msgs })
-      const conversation = msgs.map(serialize).filter(Boolean).join("\n\n")
+      const flattened =
+        startLevel > 0 || transcriptSize(msgs) > room
+          ? flattenTranscript(msgs, { room, startLevel })
+          : undefined
+      const conversation = flattened?.text ?? msgs.map((message) => serialize(message)).filter(Boolean).join("\n\n")
       const nextPrompt =
         compacting.prompt ??
         [
