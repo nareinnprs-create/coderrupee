@@ -35,7 +35,7 @@ import { useEvent } from "./context/event"
 import { SDKProvider, useSDK } from "./context/sdk"
 import { StartupLoading } from "./component/startup-loading"
 import { SyncProvider, useSync } from "./context/sync"
-import { DataProvider } from "./context/data"
+import { DataProvider, useData } from "./context/data"
 import { LocationProvider } from "./context/location"
 import { LocalProvider, useLocal } from "./context/local"
 import { PermissionProvider } from "./context/permission"
@@ -361,6 +361,7 @@ function App(props: { onSnapshot?: () => Promise<string[]>; pluginHost: TuiPlugi
   const keymap = useCoderrupeeKeymap()
   const event = useEvent()
   const sdk = useSDK()
+  const data = useData()
   const toast = useToast()
   const themeState = useTheme()
   const { theme, mode, setMode, locked, lock, unlock } = themeState
@@ -774,6 +775,30 @@ function App(props: { onSnapshot?: () => Promise<string[]>; pluginHost: TuiPlugi
         slashName: "debug",
         run: () => {
           dialog.replace(() => <DialogDebug />)
+        },
+        category: "System",
+      },
+      {
+        name: "coderrupee.reload",
+        title: "Reload configuration",
+        slashName: "reload",
+        run: async () => {
+          try {
+            await sdk.client.v2.location.reload({}, { throwOnError: true })
+            await Promise.allSettled([
+              data.location.refresh(),
+              data.location.agent.refresh(),
+              data.location.integration.refresh(),
+              data.location.model.refresh(),
+              data.location.provider.refresh(),
+              data.location.reference.refresh(),
+              data.location.command.refresh(),
+              data.location.skill.refresh(),
+            ])
+            toast.show({ message: "Configuration reloaded", variant: "success" })
+          } catch {
+            toast.show({ message: "Failed to reload configuration", variant: "error" })
+          }
         },
         category: "System",
       },
