@@ -4,9 +4,10 @@ import {
   isExitCommand,
   isNewCommand,
   movePromptHistory,
+  promptAppend,
   pushPromptHistory,
 } from "@/cli/cmd/run/prompt.shared"
-import type { RunPrompt } from "@/cli/cmd/run/types"
+import type { RunPrompt, RunPromptPart } from "@/cli/cmd/run/types"
 
 function prompt(text: string, parts: RunPrompt["parts"] = []): RunPrompt {
   return { text, parts }
@@ -97,5 +98,34 @@ describe("run prompt shared", () => {
     expect(isNewCommand("/new")).toBe(true)
     expect(isNewCommand(" /NEW ")).toBe(true)
     expect(isNewCommand("/new now")).toBe(false)
+  })
+
+  test("appends a queued prompt to the draft with a blank-line separator", () => {
+    expect(promptAppend(prompt("first"), prompt("second"))).toEqual(prompt("first\n\nsecond"))
+  })
+
+  test("appends to an empty draft without a separator", () => {
+    expect(promptAppend(prompt(""), prompt("hello"))).toEqual(prompt("hello"))
+  })
+
+  test("shifts appended part sources by the separator display width", () => {
+    const following: RunPrompt = {
+      text: "check 中文 and this",
+      parts: [
+        {
+          type: "file",
+          mime: "text/plain",
+          filename: "a.ts",
+          url: "file:///a.ts",
+          source: { type: "file", path: "a.ts", text: { start: 0, end: 3, value: "" } },
+        } as unknown as RunPromptPart,
+      ],
+    }
+
+    const merged = promptAppend(prompt("draft"), following)
+    const part = merged.parts[0] as { source: { text: { start: number; end: number } } }
+    // "draft\n\n" spans 7 textarea offsets.
+    expect(part.source.text.start).toBe(7)
+    expect(part.source.text.end).toBe(10)
   })
 })

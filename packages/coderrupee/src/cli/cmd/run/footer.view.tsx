@@ -24,6 +24,8 @@ import {
 import { FOOTER_MENU_ROWS, RunFooterMenu } from "./footer.menu"
 import { RunFooterSubagentBody } from "./footer.subagent"
 import { RunPromptBody, createPromptState } from "./footer.prompt"
+import { promptAppend } from "./prompt.shared"
+import { promptOffsetWidth } from "../prompt-display"
 import { RunPermissionBody } from "./footer.permission"
 import { RunQuestionBody } from "./footer.question"
 import { footerWidthPolicy } from "./footer.width"
@@ -698,6 +700,19 @@ export function RunFooterView(props: RunFooterViewProps) {
                               if (!(await props.onQueuedRemove(item.messageID))) return
                               closePanel()
                               queueMicrotask(() => composer.replacePrompt(item.prompt))
+                            }}
+                            onUndo={async (item) => {
+                              const current = composer.current()
+                              if (current.mode === "shell" && current.text) {
+                                props.onStatus("leave shell mode before undoing a queued prompt")
+                                return
+                              }
+                              if (!(await props.onQueuedRemove(item.messageID))) return
+                              closePanel()
+                              queueMicrotask(() => {
+                                const next = promptAppend(composer.current(), item.prompt)
+                                composer.replacePrompt(next, promptOffsetWidth(next.text))
+                              })
                             }}
                             onRows={setSubagentMenuRows}
                           />

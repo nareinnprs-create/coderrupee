@@ -7,7 +7,8 @@
 // the current browse position. When the user arrows up at cursor offset 0,
 // the current draft is saved and history begins. Arrowing past the end
 // restores the draft.
-export { displayCharAt, displaySlice, mentionTriggerIndex } from "../prompt-display"
+export { displayCharAt, displaySlice, mentionTriggerIndex, promptOffsetWidth } from "../prompt-display"
+import { promptOffsetWidth } from "../prompt-display"
 import type { RunPrompt } from "./types"
 
 const HISTORY_LIMIT = 200
@@ -41,6 +42,30 @@ export function promptSame(a: RunPrompt, b: RunPrompt): boolean {
     JSON.stringify(a.parts) === JSON.stringify(b.parts) &&
     JSON.stringify(a.command) === JSON.stringify(b.command)
   )
+}
+
+// Part ranges are textarea offsets, so shift by display width rather than string length.
+export function promptAppend(prompt: RunPrompt, following: RunPrompt): RunPrompt {
+  const text = prompt.text ? `${prompt.text}\n\n` : ""
+  const offset = promptOffsetWidth(text)
+  const shift = <T extends { start: number; end: number }>(range: T) => ({
+    ...range,
+    start: range.start + offset,
+    end: range.end + offset,
+  })
+  const command = prompt.text ? prompt.command : following.command
+  return {
+    text: text + following.text,
+    parts: [
+      ...structuredClone(prompt.parts),
+      ...structuredClone(following.parts).map((part) => {
+        if (!("source" in part) || !part.source) return part
+        if (part.type === "file") return { ...part, source: { ...part.source, text: shift(part.source.text) } }
+        return { ...part, source: shift(part.source) }
+      }),
+    ],
+    ...(command ? { command } : {}),
+  }
 }
 
 export function isExitCommand(input: string): boolean {

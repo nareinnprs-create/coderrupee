@@ -694,6 +694,7 @@ export function RunQueuedPromptSelectBody(props: {
   prompts: Accessor<FooterQueuedPrompt[]>
   onClose: () => void
   onEdit: (prompt: FooterQueuedPrompt) => void | Promise<void>
+  onUndo: (prompt: FooterQueuedPrompt) => void | Promise<void>
   onDelete: (prompt: FooterQueuedPrompt) => void | Promise<void>
   onRows?: (rows: number) => void
 }) {
@@ -703,7 +704,7 @@ export function RunQueuedPromptSelectBody(props: {
     props.prompts().map((prompt) => ({
       category: "",
       display: prompt.prompt.text.replaceAll("\n", " "),
-      footer: "queued · ctrl+e edit · ctrl+d remove",
+      footer: "queued · ctrl+e edit · ctrl+d remove · ctrl+u undo",
       keywords: prompt.prompt.text,
       prompt,
     })),
@@ -731,6 +732,12 @@ export function RunQueuedPromptSelectBody(props: {
     if (item && (event.name === "delete" || (ctrl && event.name === "d"))) {
       event.preventDefault()
       props.onDelete(item.prompt)
+      return
+    }
+
+    if (item && ctrl && event.name === "u") {
+      event.preventDefault()
+      props.onUndo(item.prompt)
       return
     }
 

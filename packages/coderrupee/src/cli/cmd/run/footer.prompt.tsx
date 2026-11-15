@@ -94,8 +94,9 @@ export type PromptState = {
   openEditor: (input?: { value?: string }) => Promise<void>
   onKeyDown: (event: KeyEvent) => void
   onContentChange: () => void
+  current: () => RunPrompt
   replaceDraft: (text: string) => void
-  replacePrompt: (prompt: RunPrompt) => void
+  replacePrompt: (prompt: RunPrompt, cursor?: number) => void
   bind: (area?: TextareaRenderable) => void
 }
 
@@ -1014,6 +1015,23 @@ export function createPromptState(input: PromptInput): PromptState {
     enabled: input.prompt() && !visible(),
     commands: [
       {
+        name: "prompt.queue",
+        title: "Queue prompt",
+        category: "Prompt",
+        run() {
+          syncDraft()
+          submitPrompt(clonePrompt(draft), "queue")
+        },
+      },
+    ],
+    bindings: input.tuiConfig.keybinds.get("prompt.queue"),
+  }))
+
+  useBindings(() => ({
+    mode: CODERRUPEE_BASE_MODE,
+    enabled: input.prompt() && !visible(),
+    commands: [
+      {
         name: "prompt.editor",
         title: "Open editor",
         category: "Prompt",
@@ -1160,7 +1178,7 @@ export function createPromptState(input: PromptInput): PromptState {
     }
   }
 
-  const submitPrompt = (next: RunPrompt) => {
+  const submitPrompt = (next: RunPrompt, delivery: "steer" | "queue" = "steer") => {
     if (!area || area.isDestroyed) {
       draft = clonePrompt(next)
     }
@@ -1180,6 +1198,13 @@ export function createPromptState(input: PromptInput): PromptState {
     }
 
     const command = next.mode === "shell" ? undefined : selectedCommand(next.text, next.command)
+    if (
+      delivery === "queue" &&
+      (next.mode === "shell" || command || isNewCommand(next.text) || isExitCommand(next.text))
+    ) {
+      input.onStatus("this prompt cannot be queued")
+      return
+    }
     if (!command && next.mode !== "shell" && isExitCommand(next.text)) {
       input.onExit()
       return
@@ -1195,10 +1220,10 @@ export function createPromptState(input: PromptInput): PromptState {
     }
 
     const submit = command
-      ? { ...next, command }
+      ? { ...next, command, delivery }
       : parsed?.type === "command"
-        ? { ...next, command: parsed.command }
-        : next
+        ? { ...next, command: parsed.command, delivery }
+        : { ...next, delivery }
     const shellMode = next.mode === "shell"
 
     resetDraft()
@@ -1298,6 +1323,10 @@ export function createPromptState(input: PromptInput): PromptState {
       syncDraft()
       refresh()
       scheduleRows()
+    },
+    current: () => {
+      syncDraft()
+      return clonePrompt(draft)
     },
     replaceDraft,
     replacePrompt: restore,

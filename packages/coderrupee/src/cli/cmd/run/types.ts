@@ -36,6 +36,7 @@ export type RunPrompt = {
   text: string
   parts: RunPromptPart[]
   mode?: "shell"
+  delivery?: "steer" | "queue"
   command?: {
     name: string
     arguments: string

@@ -329,12 +329,13 @@ export async function runPromptQueue(input: QueueInput): Promise<void> {
 
     const active = state.active
     if (
-      active &&
-      active.mode !== "shell" &&
-      !active.command &&
-      prompt.mode !== "shell" &&
-      !prompt.command &&
-      !isNewCommand(prompt.text)
+      (active &&
+        active.mode !== "shell" &&
+        !active.command &&
+        prompt.mode !== "shell" &&
+        !prompt.command &&
+        !isNewCommand(prompt.text)) ||
+      prompt.delivery === "queue"
     ) {
       const queued: FooterQueuedPrompt = {
         messageID: MessageID.ascending(),
@@ -344,6 +345,8 @@ export async function runPromptQueue(input: QueueInput): Promise<void> {
       state.queued = [...state.queued, queued]
       state.queue.push(prompt)
       syncQueue()
+      // Explicitly queued prompts submitted while idle are served immediately.
+      if (!active) drain()
       return
     }
 

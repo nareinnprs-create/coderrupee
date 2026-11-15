@@ -694,6 +694,7 @@ test("direct queued prompt panel renders pending prompt actions", async () => {
           prompts={prompts}
           onClose={() => {}}
           onEdit={() => {}}
+          onUndo={() => {}}
           onDelete={() => {}}
         />
       </box>
@@ -709,6 +710,7 @@ test("direct queued prompt panel renders pending prompt actions", async () => {
     expect(frame).toContain("Queued prompts")
     expect(frame).toContain("fix the auth test")
     expect(frame).toContain("queued")
+    expect(frame).toContain("ctrl+u undo")
     expect(frame).not.toContain("┌")
     expect(frame).not.toContain("┃")
     expectPaletteList(list, 0)
