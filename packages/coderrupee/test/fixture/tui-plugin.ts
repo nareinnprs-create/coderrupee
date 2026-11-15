@@ -190,6 +190,11 @@ export function createTuiPluginApi(opts: Opts = {}): HostPluginApi {
         return opts.app?.version ?? "0.0.0-test"
       },
     },
+    markdown: {
+      registerCodeBlockRenderer() {
+        return () => {}
+      },
+    },
     attention: {
       async notify(input) {
         return opts.attention?.notify?.(input) ?? { ok: false, notification: false, sound: false }

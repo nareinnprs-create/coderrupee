@@ -1702,6 +1702,7 @@ function ReasoningHeader(props: {
 
 function TextPart(props: { last: boolean; part: TextPart; message: AssistantMessage }) {
   const ctx = use()
+  const pluginRuntime = usePluginRuntime()
   const { theme, syntax } = useTheme()
   return (
     <Show when={props.part.text.trim()}>
@@ -1715,6 +1716,7 @@ function TextPart(props: { last: boolean; part: TextPart; message: AssistantMess
           conceal={ctx.conceal()}
           fg={theme.markdownText}
           bg={theme.background}
+          renderNode={pluginRuntime.markdownRenderer()}
         />
       </box>
     </Show>

@@ -390,6 +390,7 @@ function App(props: { onSnapshot?: () => Promise<string[]>; pluginHost: TuiPlugi
       toast,
       renderer,
       attention,
+      markdown: pluginRuntime.markdown,
       Slot: pluginRuntime.Slot,
     }),
   )

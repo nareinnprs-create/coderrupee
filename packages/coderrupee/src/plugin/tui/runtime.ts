@@ -623,6 +623,11 @@ function pluginApi(runtime: RuntimeState, plugin: PluginEntry, scope: PluginScop
     kv: api.kv,
     state: api.state,
     theme,
+    markdown: {
+      registerCodeBlockRenderer(language, render) {
+        return scope.track(api.markdown.registerCodeBlockRenderer(language, render))
+      },
+    },
     get client() {
       return api.client
     },

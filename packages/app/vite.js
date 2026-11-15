@@ -31,6 +31,9 @@ export default [
         worker: {
           format: "es",
         },
+        optimizeDeps: {
+          include: ["@coderrupee/session-ui > mermaid", "@coderrupee/session-ui > mermaid > katex"],
+        },
       }
     },
   },

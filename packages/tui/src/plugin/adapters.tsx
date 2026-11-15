@@ -35,6 +35,7 @@ type Input = {
   toast: ReturnType<typeof useToast>
   renderer: TuiPluginApi["renderer"]
   attention: TuiPluginApi["attention"]
+  markdown: TuiPluginApi["markdown"]
   Slot: TuiPluginApi["ui"]["Slot"]
 }
 
@@ -306,6 +307,7 @@ export function createTuiApiAdapters(input: Input): Omit<TuiPluginApi, "lifecycl
     },
     event: input.event,
     renderer: input.renderer,
+    markdown: input.markdown,
     slots: {
       register() {
         throw new Error("slots.register is only available in plugin context")

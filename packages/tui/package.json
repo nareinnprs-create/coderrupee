@@ -49,6 +49,7 @@
   },
   "dependencies": {
     "@coderrupee/core": "workspace:*",
+    "@coderrupee/merman": "workspace:*",
     "@coderrupee/plugin": "workspace:*",
     "@coderrupee/sdk": "workspace:*",
     "@coderrupee/ui": "workspace:*",
