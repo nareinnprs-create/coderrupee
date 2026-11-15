@@ -14,6 +14,7 @@ import { PtyHandler } from "./handlers/pty"
 import { QuestionHandler } from "./handlers/question"
 import { ReferenceHandler } from "./handlers/reference"
 import { LocationHandler } from "./handlers/location"
+import { DebugHandler } from "./handlers/debug"
 import { IntegrationHandler } from "./handlers/integration"
 import { CredentialHandler } from "./handlers/credential"
 import { ProjectCopyHandler } from "./handlers/project-copy"
@@ -21,6 +22,7 @@ import { ProjectCopyHandler } from "./handlers/project-copy"
 export const handlers = Layer.mergeAll(
   HealthHandler,
   LocationHandler,
+  DebugHandler,
   AgentHandler,
   SessionHandler,
   MessageHandler,
