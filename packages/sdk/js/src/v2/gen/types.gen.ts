@@ -68,6 +68,7 @@ export type Event =
   | EventQuestionV2Replied
   | EventQuestionV2Rejected
   | EventTodoUpdated
+  | EventGoalUpdated
   | EventLspUpdated
   | EventPermissionAsked
   | EventPermissionReplied
@@ -1364,6 +1365,14 @@ export type GlobalEvent = {
         properties: {
           sessionID: string
           todos: Array<Todo>
+        }
+      }
+    | {
+        id: string
+        type: "goal.updated"
+        properties: {
+          sessionID: string
+          goal: GoalState
         }
       }
     | {
@@ -2969,6 +2978,7 @@ export type V2Event =
   | QuestionV2Replied
   | QuestionV2Rejected
   | TodoUpdated
+  | GoalUpdated
   | LspUpdated
   | PermissionAsked
   | PermissionReplied
@@ -3214,6 +3224,18 @@ export type QuestionV2Tool = {
 }
 
 export type QuestionV2Answer = Array<string>
+
+export type GoalState = {
+  id: string
+  objective: string
+  status: "active" | "paused" | "complete"
+  reason?: string
+  rounds: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  maxRounds: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  stalls?: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  boot: string
+  updatedAt: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+}
 
 export type ProjectVcs = "git"
 
@@ -5740,6 +5762,36 @@ export type TodoUpdated = {
   }
 }
 
+export type GoalState2 = {
+  id: string
+  objective: string
+  status: "active" | "paused" | "complete"
+  reason?: string
+  rounds: number | "NaN" | "Infinity" | "-Infinity"
+  maxRounds: number | "NaN" | "Infinity" | "-Infinity"
+  stalls?: number | "NaN" | "Infinity" | "-Infinity"
+  boot: string
+  updatedAt: number | "NaN" | "Infinity" | "-Infinity"
+}
+
+export type GoalUpdated = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "goal.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    sessionID: string
+    goal: GoalState2
+  }
+}
+
 export type LspUpdated = {
   id: string
   metadata?: {
@@ -6909,6 +6961,27 @@ export type EventTodoUpdated = {
   properties: {
     sessionID: string
     todos: Array<Todo>
+  }
+}
+
+export type GoalState3 = {
+  id: string
+  objective: string
+  status: "active" | "paused" | "complete"
+  reason?: string
+  rounds: number | "NaN" | "Infinity" | "-Infinity"
+  maxRounds: number | "NaN" | "Infinity" | "-Infinity"
+  stalls?: number | "NaN" | "Infinity" | "-Infinity"
+  boot: string
+  updatedAt: number | "NaN" | "Infinity" | "-Infinity"
+}
+
+export type EventGoalUpdated = {
+  id: string
+  type: "goal.updated"
+  properties: {
+    sessionID: string
+    goal: GoalState3
   }
 }
 
@@ -9993,6 +10066,76 @@ export type SessionTodoResponses = {
 }
 
 export type SessionTodoResponse = SessionTodoResponses[keyof SessionTodoResponses]
+
+export type SessionGoalData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/session/{sessionID}/goal"
+}
+
+export type SessionGoalErrors = {
+  /**
+   * BadRequest | InvalidRequestError
+   */
+  400: EffectHttpApiErrorBadRequest | InvalidRequestError
+  /**
+   * NotFoundError
+   */
+  404: NotFoundError
+}
+
+export type SessionGoalError = SessionGoalErrors[keyof SessionGoalErrors]
+
+export type SessionGoalResponses = {
+  /**
+   * Goal state, or null when no goal is set
+   */
+  200: GoalState
+}
+
+export type SessionGoalResponse = SessionGoalResponses[keyof SessionGoalResponses]
+
+export type SessionGoalSetData = {
+  body?: {
+    objective: string
+  }
+  path: {
+    sessionID: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/session/{sessionID}/goal"
+}
+
+export type SessionGoalSetErrors = {
+  /**
+   * BadRequest | InvalidRequestError
+   */
+  400: EffectHttpApiErrorBadRequest | InvalidRequestError
+  /**
+   * NotFoundError
+   */
+  404: NotFoundError
+}
+
+export type SessionGoalSetError = SessionGoalSetErrors[keyof SessionGoalSetErrors]
+
+export type SessionGoalSetResponses = {
+  /**
+   * The newly set goal
+   */
+  200: GoalState
+}
+
+export type SessionGoalSetResponse = SessionGoalSetResponses[keyof SessionGoalSetResponses]
 
 export type SessionDiffData = {
   body?: never
