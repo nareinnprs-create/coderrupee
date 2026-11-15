@@ -447,6 +447,30 @@ describe("HttpApi Server.listen", () => {
       await stop(listener, "timed out cleaning up no-auth listener").catch(() => undefined)
     }
   })
+
+  test("POST /api/location/reload returns 200 and the location still resolves", async () => {
+    await using tmp = await tmpdir({ config: { formatter: false, lsp: false } })
+    const listener = await startListener()
+    try {
+      const headers = { authorization: authorization(), "x-coderrupee-directory": tmp.path }
+      const before = await fetch(new URL("/api/location", listener.url), { headers })
+      expect(before.status).toBe(200)
+      expect(((await before.json()) as { location: { directory: string } }).location.directory).toBe(tmp.path)
+
+      const reloaded = await fetch(new URL("/api/location/reload", listener.url), {
+        method: "POST",
+        headers,
+      })
+      expect(reloaded.status).toBe(200)
+      expect(await reloaded.json()).toEqual({})
+
+      const after = await fetch(new URL("/api/location", listener.url), { headers })
+      expect(after.status).toBe(200)
+      expect(((await after.json()) as { location: { directory: string } }).location.directory).toBe(tmp.path)
+    } finally {
+      await stop(listener, "timed out cleaning up reload listener").catch(() => undefined)
+    }
+  })
 })
 
 function isPortFree(port: number) {

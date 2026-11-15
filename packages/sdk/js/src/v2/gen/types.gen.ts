@@ -1951,6 +1951,16 @@ export type Config = {
    */
   autoupdate?: boolean | "notify"
   channel?: "stable" | "beta"
+  warming?:
+    | boolean
+    | {
+        prompt?: string
+        /**
+         * Idle time between keep-alive requests. Defaults to "auto", which pings at 90% of the model's cache lifetime, or every 4 minutes when the lifetime is unknown
+         */
+        interval?: "auto" | string
+        duration?: string
+      }
   disabled_providers?: Array<string>
   enabled_providers?: Array<string>
   model?: string
@@ -1958,6 +1968,7 @@ export type Config = {
   default_agent?: string
   subagent_depth?: number
   username?: string
+  timezone?: string
   mode?: {
     build?: AgentConfig
     plan?: AgentConfig
@@ -2046,7 +2057,10 @@ export type Config = {
     prune?: boolean
     tail_turns?: number
     preserve_recent_tokens?: number
-    reserved?: number
+    /**
+     * Token buffer for compaction, or a share of the context window such as "20%". A reserve that leaves no room is ignored. Defaults to enough window to avoid overflow during compaction.
+     */
+    reserved?: number | string
   }
   experimental?: {
     disable_paste_summary?: boolean
@@ -2055,6 +2069,7 @@ export type Config = {
     primary_tools?: Array<string>
     continue_loop_on_deny?: boolean
     mcp_timeout?: number
+    schedules?: boolean
     policies?: Array<ConfigV2ExperimentalPolicy>
   }
 }
@@ -2516,6 +2531,10 @@ export type PermissionNotFoundError = {
   message: string
 }
 
+export type EffectHttpApiErrorConflict = {
+  _tag: "Conflict"
+}
+
 export type ProviderAuthMethod = {
   type: "oauth" | "api"
   label: string
@@ -2710,6 +2729,10 @@ export type WorkspaceWarpError = {
 export type UnauthorizedError = {
   _tag: "UnauthorizedError"
   message: string
+}
+
+export type LocationReloadOutput = {
+  [key: string]: unknown
 }
 
 export type SessionsResponse = {
@@ -3884,6 +3907,24 @@ export type PtyTicketConnectToken = {
   expires_in: number
 }
 
+export type PermissionSavedInfo = {
+  id: string
+  projectID: string
+  action: string
+  resource: string
+}
+
+export type PermissionSavedAddInput = {
+  projectID: string
+  action: string
+  resources: Array<string>
+}
+
+export type PermissionSavedUpdateInput = {
+  id: string
+  resource: string
+}
+
 export type WorkspaceEventConnectionStatus = {
   workspaceID: string
   status: "connected" | "connecting" | "disconnected" | "error"
@@ -5020,13 +5061,6 @@ export type PermissionV2Request = {
     [key: string]: unknown
   }
   source?: PermissionV2Source
-}
-
-export type PermissionSavedInfo = {
-  id: string
-  projectID: string
-  action: string
-  resource: string
 }
 
 export type FileSystemEntry = {
@@ -9409,6 +9443,134 @@ export type PermissionReplyResponses = {
 
 export type PermissionReplyResponse = PermissionReplyResponses[keyof PermissionReplyResponses]
 
+export type PermissionSavedListData = {
+  body?: never
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/permission/saved"
+}
+
+export type PermissionSavedListErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+}
+
+export type PermissionSavedListError = PermissionSavedListErrors[keyof PermissionSavedListErrors]
+
+export type PermissionSavedListResponses = {
+  /**
+   * List saved permission rules
+   */
+  200: Array<PermissionSavedInfo>
+}
+
+export type PermissionSavedListResponse = PermissionSavedListResponses[keyof PermissionSavedListResponses]
+
+export type PermissionSavedAddData = {
+  body?: PermissionSavedAddInput
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/permission/saved"
+}
+
+export type PermissionSavedAddErrors = {
+  /**
+   * BadRequest | InvalidRequestError
+   */
+  400: EffectHttpApiErrorBadRequest | InvalidRequestError
+}
+
+export type PermissionSavedAddError = PermissionSavedAddErrors[keyof PermissionSavedAddErrors]
+
+export type PermissionSavedAddResponses = {
+  /**
+   * Saved permission rule
+   */
+  200: boolean
+}
+
+export type PermissionSavedAddResponse = PermissionSavedAddResponses[keyof PermissionSavedAddResponses]
+
+export type PermissionSavedRemoveData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/permission/saved/{id}"
+}
+
+export type PermissionSavedRemoveErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+  /**
+   * Not found
+   */
+  404: NotFoundError
+}
+
+export type PermissionSavedRemoveError = PermissionSavedRemoveErrors[keyof PermissionSavedRemoveErrors]
+
+export type PermissionSavedRemoveResponses = {
+  /**
+   * Removed permission rule
+   */
+  200: boolean
+}
+
+export type PermissionSavedRemoveResponse = PermissionSavedRemoveResponses[keyof PermissionSavedRemoveResponses]
+
+export type PermissionSavedUpdateData = {
+  body?: PermissionSavedUpdateInput
+  path: {
+    id: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/permission/saved/{id}"
+}
+
+export type PermissionSavedUpdateErrors = {
+  /**
+   * BadRequest | InvalidRequestError
+   */
+  400: EffectHttpApiErrorBadRequest | InvalidRequestError
+  /**
+   * Not found
+   */
+  404: NotFoundError
+  /**
+   * Conflict
+   */
+  409: EffectHttpApiErrorConflict
+}
+
+export type PermissionSavedUpdateError = PermissionSavedUpdateErrors[keyof PermissionSavedUpdateErrors]
+
+export type PermissionSavedUpdateResponses = {
+  /**
+   * Updated permission rule
+   */
+  200: PermissionSavedInfo
+}
+
+export type PermissionSavedUpdateResponse = PermissionSavedUpdateResponses[keyof PermissionSavedUpdateResponses]
+
 export type ProviderListData = {
   body?: never
   path?: never
@@ -11402,6 +11564,40 @@ export type V2LocationGetResponses = {
 }
 
 export type V2LocationGetResponse = V2LocationGetResponses[keyof V2LocationGetResponses]
+
+export type V2LocationReloadData = {
+  body?: never
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/location/reload"
+}
+
+export type V2LocationReloadErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2LocationReloadError = V2LocationReloadErrors[keyof V2LocationReloadErrors]
+
+export type V2LocationReloadResponses = {
+  /**
+   * LocationReloadOutput
+   */
+  200: LocationReloadOutput
+}
+
+export type V2LocationReloadResponse = V2LocationReloadResponses[keyof V2LocationReloadResponses]
 
 export type V2AgentListData = {
   body?: never

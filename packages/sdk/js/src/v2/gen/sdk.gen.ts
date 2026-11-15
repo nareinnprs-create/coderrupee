@@ -132,6 +132,16 @@ import type {
   PermissionRespondErrors,
   PermissionRespondResponses,
   PermissionRuleset,
+  PermissionSavedAddErrors,
+  PermissionSavedAddInput,
+  PermissionSavedAddResponses,
+  PermissionSavedListErrors,
+  PermissionSavedListResponses,
+  PermissionSavedRemoveErrors,
+  PermissionSavedRemoveResponses,
+  PermissionSavedUpdateErrors,
+  PermissionSavedUpdateInput,
+  PermissionSavedUpdateResponses,
   PermissionV2Reply,
   PermissionV2Source,
   ProjectCommands,
@@ -301,6 +311,8 @@ import type {
   V2IntegrationListResponses,
   V2LocationGetErrors,
   V2LocationGetResponses,
+  V2LocationReloadErrors,
+  V2LocationReloadResponses,
   V2ModelListErrors,
   V2ModelListResponses,
   V2PermissionRequestListErrors,
@@ -3183,6 +3195,144 @@ export class Permission extends HeyApiClient {
   }
 
   /**
+   * List saved permission rules
+   */
+  public savedList<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<PermissionSavedListResponses, PermissionSavedListErrors, ThrowOnError>({
+      url: "/permission/saved",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Save a permission rule
+   */
+  public savedAdd<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+      permissionSavedAddInput?: PermissionSavedAddInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { key: "permissionSavedAddInput", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<PermissionSavedAddResponses, PermissionSavedAddErrors, ThrowOnError>({
+      url: "/permission/saved",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Delete a saved permission rule
+   */
+  public savedRemove<ThrowOnError extends boolean = false>(
+    parameters: {
+      id: string
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "id" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      PermissionSavedRemoveResponses,
+      PermissionSavedRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/permission/saved/{id}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Edit a saved permission rule
+   */
+  public savedUpdate<ThrowOnError extends boolean = false>(
+    parameters: {
+      id: string
+      directory?: string
+      workspace?: string
+      permissionSavedUpdateInput?: PermissionSavedUpdateInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "id" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { key: "permissionSavedUpdateInput", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      PermissionSavedUpdateResponses,
+      PermissionSavedUpdateErrors,
+      ThrowOnError
+    >({
+      url: "/permission/saved/{id}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
    * Respond to permission
    *
    * Approve or deny a permission request from the AI assistant.
@@ -5081,6 +5231,28 @@ export class Location extends HeyApiClient {
     const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
     return (options?.client ?? this.client).get<V2LocationGetResponses, V2LocationGetErrors, ThrowOnError>({
       url: "/api/location",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Reload location
+   *
+   * Rebuild the requested location's services (config, agents, commands, skills, MCP servers, plugins) so configuration changes apply without restarting the server.
+   */
+  public reload<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
+    return (options?.client ?? this.client).post<V2LocationReloadResponses, V2LocationReloadErrors, ThrowOnError>({
+      url: "/api/location/reload",
       ...options,
       ...params,
     })

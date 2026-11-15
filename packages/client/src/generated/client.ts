@@ -2,6 +2,8 @@ import type {
   HealthGetOutput,
   LocationGetInput,
   LocationGetOutput,
+  LocationReloadInput,
+  LocationReloadOutput,
   AgentsListInput,
   AgentsListOutput,
   SessionsListInput,
@@ -260,6 +262,18 @@ export function make(options: ClientOptions) {
           {
             method: "GET",
             path: `/api/location`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      reload: (input?: LocationReloadInput, requestOptions?: RequestOptions) =>
+        request<LocationReloadOutput>(
+          {
+            method: "POST",
+            path: `/api/location/reload`,
             query: { location: input?.["location"] },
             successStatus: 200,
             declaredStatuses: [401, 400],
