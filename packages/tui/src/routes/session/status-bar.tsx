@@ -31,9 +31,18 @@ export function StatusBar(props: { sessionID: string }) {
     return costWarned(sessionCost(), budget()) ? `${label} ▲` : label
   })
   const branch = createMemo(() => branchLabel(sync.data.vcs?.branch))
+  const goal = createMemo(() => {
+    const g = sync.data.goal[props.sessionID]
+    if (!g || g.status === "complete") return
+    const label = g.status === "paused" ? "goal paused" : "goal"
+    const rounds = `${g.rounds}/${g.maxRounds}`
+    return `${label} ${rounds}`
+  })
 
   const segments = createMemo(() =>
-    [model(), context() !== undefined ? `${context()}%` : undefined, cost(), branch()].filter(Boolean).join(" · "),
+    [model(), context() !== undefined ? `${context()}%` : undefined, cost(), branch(), goal()]
+      .filter(Boolean)
+      .join(" · "),
   )
 
   return (
