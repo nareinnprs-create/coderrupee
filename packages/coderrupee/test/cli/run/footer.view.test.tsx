@@ -386,6 +386,7 @@ test("direct command panel renders grouped command palette", async () => {
           onCommand={() => {}}
           onNew={() => {}}
           onBtw={() => {}}
+          onFork={() => {}}
           onExit={() => {}}
         />
       </box>
@@ -407,7 +408,8 @@ test("direct command panel renders grouped command palette", async () => {
     expect(frame).toContain("Prompt")
     expect(frame).toContain("Open editor")
     expect(frame).toContain("/editor")
-    expect(frame).toContain("Switch model")
+    expect(frame).toContain("Fork session")
+    expect(frame).toContain("/fork")
     expect(frame).toContain("Skills")
     expect(frame).toContain("/skills")
     expect(frame.match(/\bAgent\b/g)?.length).toBe(1)
@@ -528,6 +530,7 @@ test("direct command panel shows subagent entry when available", async () => {
           onCommand={() => {}}
           onNew={() => {}}
           onBtw={() => {}}
+          onFork={() => {}}
           onExit={() => {}}
         />
       </box>
@@ -577,6 +580,7 @@ test("direct command panel keeps completed subagents available", async () => {
           onCommand={() => {}}
           onNew={() => {}}
           onBtw={() => {}}
+          onFork={() => {}}
           onExit={() => {}}
         />
       </box>
@@ -834,11 +838,11 @@ test("direct footer submits slash autocomplete selections without dispatching sh
     await app.renderOnce()
 
     expect(submits).toEqual([
-      { text: "/review ", parts: [], command: { name: "review", arguments: "" } },
-      { text: "/review ", parts: [], command: { name: "review", arguments: "" } },
-      { text: "/review branch", parts: [], command: { name: "review", arguments: "branch" } },
-      { text: "/new ", parts: [] },
-      { text: "/new ", parts: [] },
+      { text: "/review ", parts: [], delivery: "steer", command: { name: "review", arguments: "" } },
+      { text: "/review ", parts: [], delivery: "steer", command: { name: "review", arguments: "" } },
+      { text: "/review branch", parts: [], delivery: "steer", command: { name: "review", arguments: "branch" } },
+      { text: "/new ", parts: [], delivery: "steer" },
+      { text: "/new ", parts: [], delivery: "steer" },
     ])
     expect(app.captureCharFrame()).toContain("/review")
   } finally {
@@ -866,7 +870,7 @@ test("direct footer slash autocomplete keeps a real skills command", async () =>
     app.mockInput.pressEnter()
     await app.renderOnce()
 
-    expect(submits).toEqual([{ text: "/skills ", parts: [], command: { name: "skills", arguments: "" } }])
+    expect(submits).toEqual([{ text: "/skills ", parts: [], delivery: "steer", command: { name: "skills", arguments: "" } }])
     expect(app.captureCharFrame()).not.toContain("Apply formatter fixes")
   } finally {
     app.cleanup()

@@ -18,6 +18,7 @@ import { MessageID } from "@/session/schema"
 import { createRunDemo } from "./demo"
 import { resolveModelInfo, resolveRunTuiConfig, resolveSessionInfo } from "./runtime.boot"
 import { createRuntimeLifecycle } from "./runtime.lifecycle"
+import { messagePrompt } from "./session.shared"
 import { trace } from "./trace"
 import { cycleVariant, formatModelLabel, resolveSavedVariant, resolveVariant, saveVariant } from "./variant.shared"
 import type { LocalReplayAnchor, LocalReplayRow, RunInput, RunPrompt, RunProvider, StreamCommit } from "./types"
@@ -132,6 +133,7 @@ type RuntimeState = {
   switching?: Promise<void>
   demo?: ReturnType<typeof createRunDemo>
   selectSubagent?: (sessionID: string | undefined) => void
+  fork?: () => Promise<RunPrompt | undefined>
   session?: Promise<void>
   stream?: Promise<StreamState>
 }
@@ -244,6 +246,7 @@ async function runInteractiveRuntime(input: RunRuntimeInput, deps: RunRuntimeDep
     variant: state.activeVariant,
     tuiConfig,
     backgroundSubagents: input.backgroundSubagents,
+    onFork: () => state.fork?.(),
     onPermissionReply: async (next) => {
       if (state.demo?.permission(next)) {
         return
@@ -533,6 +536,106 @@ async function runInteractiveRuntime(input: RunRuntimeInput, deps: RunRuntimeDep
         .catch(() => {})
     }, RESIZE_DELAY)
   })
+
+  state.fork = async () => {
+    if (!state.sessionID) {
+      footer.event({
+        type: "stream.patch",
+        patch: {
+          phase: "idle",
+          status: "nothing to fork yet",
+        },
+      })
+      return
+    }
+
+    const messages = await ctx.sdk.session
+      .messages({ sessionID: state.sessionID })
+      .then((x) => x.data ?? [])
+      .catch(() => [])
+    const last = messages.findLast((msg) => msg.info.role === "user")
+    if (!last) {
+      footer.event({
+        type: "stream.patch",
+        patch: {
+          phase: "idle",
+          status: "nothing to fork yet",
+        },
+      })
+      return
+    }
+
+    const prompt = messagePrompt(last)
+    try {
+      await state.switching?.catch(() => {})
+      const forked = await ctx.sdk.session
+        .fork({ sessionID: state.sessionID, messageID: last.info.id })
+        .then((x) => x.data)
+      if (!forked) {
+        throw new Error("fork returned no session")
+      }
+
+      await footer.idle().catch(() => {})
+      await state.stream?.then((item) => item.handle.close()).catch(() => {})
+      state.stream = undefined
+      state.session = undefined
+      state.selectSubagent = undefined
+      state.shown = false
+      state.sessionID = forked.id
+      state.sessionTitle = forked.title
+      state.agent = forked.agent ?? state.agent
+      state.history = []
+      state.localRows = []
+      // shortcut: demo sessions keep the stale demo handle after a fork, unlike /new; revisit when demo forks matter
+      log?.write("session.fork", {
+        sessionID: state.sessionID,
+      })
+      footer.event({
+        type: "stream.subagent",
+        state: {
+          tabs: [],
+          details: {},
+          permissions: [],
+          questions: [],
+        },
+      })
+      footer.event({ type: "stream.view", view: { type: "prompt" } })
+      footer.event({
+        type: "stream.patch",
+        patch: {
+          phase: "idle",
+          duration: "",
+          usage: "",
+          first: true,
+        },
+      })
+      footer.append({
+        kind: "system",
+        text: `forked session ${state.sessionID}`,
+        phase: "final",
+        source: "system",
+      })
+      return prompt
+    } catch (error) {
+      footer.event({
+        type: "stream.patch",
+        patch: {
+          phase: "idle",
+          status: "failed to fork session",
+        },
+      })
+      const commit = {
+        kind: "error",
+        text: error instanceof Error ? error.message : String(error),
+        phase: "start",
+        source: "system",
+        messageID: MessageID.ascending(),
+      } as const
+      rememberLocal(commit)
+      footer.append(commit)
+      return
+    }
+  }
 
   const runQueue = async () => {
     let includeFiles = true

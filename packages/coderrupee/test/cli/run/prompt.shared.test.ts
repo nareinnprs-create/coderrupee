@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   createPromptHistory,
   isExitCommand,
+  isForkCommand,
   isNewCommand,
   movePromptHistory,
   promptAppend,
@@ -98,6 +99,12 @@ describe("run prompt shared", () => {
     expect(isNewCommand("/new")).toBe(true)
     expect(isNewCommand(" /NEW ")).toBe(true)
     expect(isNewCommand("/new now")).toBe(false)
+  })
+
+  test("recognizes the fork command", () => {
+    expect(isForkCommand("/fork")).toBe(true)
+    expect(isForkCommand(" /FORK ")).toBe(true)
+    expect(isForkCommand("/fork now")).toBe(false)
   })
 
   test("appends a queued prompt to the draft with a blank-line separator", () => {

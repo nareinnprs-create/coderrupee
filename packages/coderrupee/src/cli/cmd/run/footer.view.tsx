@@ -106,6 +106,7 @@ type RunFooterViewProps = {
   onExitRequest?: () => boolean
   onRequestExit?: (fn: (() => boolean) | undefined) => void
   onExit: () => void
+  onFork?: () => Promise<RunPrompt | undefined> | undefined
   onModelSelect: (model: NonNullable<RunInput["model"]>) => void
   onVariantSelect: (variant: string | undefined) => void
   onRows: (rows: number) => void
@@ -378,10 +379,28 @@ export function RunFooterView(props: RunFooterViewProps) {
     onInputClear: props.onInputClear,
     onExitRequest: props.onExitRequest,
     onExit: props.onExit,
+    onFork: () => forkSession(),
     onSkillMenu: openSkillMenu,
     onRows: props.onRows,
     onStatus: props.onStatus,
   })
+  const forkSession = () => {
+    if (props.state().phase === "running") {
+      props.onStatus("cannot fork while a response is streaming")
+      return
+    }
+
+    const restored = props.onFork?.()
+    if (!restored) {
+      return
+    }
+
+    void restored.then((prompt) => {
+      if (prompt) {
+        composer.replacePrompt(prompt)
+      }
+    })
+  }
   const shell = createMemo(() => prompt() && composer.shell())
   const menu = createMemo(() => prompt() && composer.visible())
   const stateStatus = createMemo(() => props.state().status.trim())
@@ -749,6 +768,10 @@ export function RunFooterView(props: RunFooterViewProps) {
                             }}
                             onBtw={() => {
                               composer.replacePrompt({ text: "/btw ", parts: [] })
+                              closePanel()
+                            }}
+                            onFork={() => {
+                              forkSession()
                               closePanel()
                             }}
                             onExit={props.onExit}

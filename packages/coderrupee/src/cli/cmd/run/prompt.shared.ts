@@ -77,6 +77,10 @@ export function isNewCommand(input: string): boolean {
   return input.trim().toLowerCase() === "/new"
 }
 
+export function isForkCommand(input: string): boolean {
+  return input.trim().toLowerCase() === "/fork"
+}
+
 export function isBtwCommand(input: string): boolean {
   const text = input.trim().toLowerCase()
   return text === "/btw" || text.startsWith("/btw ")
