@@ -10,7 +10,7 @@
 // Resolves when the footer closes and all in-flight work finishes.
 import * as Locale from "@/util/locale"
 import { MessageID, PartID } from "@/session/schema"
-import { isExitCommand, isNewCommand } from "./prompt.shared"
+import { btwQuestion, isBtwCommand, isExitCommand, isNewCommand } from "./prompt.shared"
 import type { FooterApi, FooterEvent, FooterQueuedPrompt, RunPrompt } from "./types"
 
 type Trace = {
@@ -29,6 +29,7 @@ export type QueueInput = {
   trace?: Trace
   onSend?: (prompt: RunPrompt) => void
   onNewSession?: () => void | Promise<void>
+  onBtw?: (question: string) => void | Promise<void>
   run: (prompt: RunPrompt, signal: AbortSignal) => Promise<void>
 }
 
@@ -159,6 +160,57 @@ export async function runPromptQueue(input: QueueInput): Promise<void> {
               },
             )
             await input.onNewSession()
+            continue
+          }
+
+          if (prompt.mode !== "shell" && isBtwCommand(prompt.text)) {
+            const question = btwQuestion(prompt.text)
+            if (!question) {
+              emit(
+                {
+                  type: "stream.patch",
+                  patch: {
+                    status: "type /btw followed by a question",
+                  },
+                },
+                {
+                  status: "type /btw followed by a question",
+                },
+              )
+              continue
+            }
+
+            if (!input.onBtw) {
+              emit(
+                {
+                  type: "stream.patch",
+                  patch: {
+                    status: "side questions unavailable",
+                  },
+                },
+                {
+                  status: "side questions unavailable",
+                },
+              )
+              continue
+            }
+
+            emit(
+              {
+                type: "stream.patch",
+                patch: {
+                  phase: "running",
+                  status: "answering side question",
+                  queue: state.queue.length,
+                },
+              },
+              {
+                phase: "running",
+                status: "answering side question",
+                queue: state.queue.length,
+              },
+            )
+            await input.onBtw(question)
             continue
           }
 

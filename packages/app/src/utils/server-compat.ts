@@ -197,6 +197,10 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
       async interrupt(value: Parameters<ServerApi["session"]["interrupt"]>[0]) {
         await legacy().session.abort(value)
       },
+      async generate(value: Parameters<SessionApi["generate"]>[0]) {
+        const result = await legacy().session.generate(value)
+        return { text: result.data ?? "" }
+      },
       async prompt(value: SessionPromptInput & LegacyPrompt) {
         await legacy().session.promptAsync({
           sessionID: value.sessionID,

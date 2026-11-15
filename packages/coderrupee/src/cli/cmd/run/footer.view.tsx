@@ -732,6 +732,10 @@ export function RunFooterView(props: RunFooterViewProps) {
                               composer.submitText("/new")
                               closePanel()
                             }}
+                            onBtw={() => {
+                              composer.replacePrompt({ text: "/btw ", parts: [] })
+                              closePanel()
+                            }}
                             onExit={props.onExit}
                           />
                         </Match>

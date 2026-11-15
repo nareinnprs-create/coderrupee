@@ -637,6 +637,31 @@ async function runInteractiveRuntime(input: RunRuntimeInput, deps: RunRuntimeDep
             }
           }
         : undefined,
+      onBtw: async (question) => {
+        if (!state.sessionID) {
+          return
+        }
+
+        log?.write("btw.send", {
+          sessionID: state.sessionID,
+        })
+        const answer = await ctx.sdk.session
+          .generate({ sessionID: state.sessionID, prompt: question })
+          .then((x) => x.data)
+          .catch(() => undefined)
+        footer.append({
+          kind: "system",
+          text: `btw: ${question}`,
+          phase: "final",
+          source: "system",
+        })
+        footer.append({
+          kind: answer === undefined ? "error" : "assistant",
+          text: answer ?? "side question failed",
+          phase: "final",
+          source: "assistant",
+        })
+      },
       run: async (prompt, signal) => {
         if (state.demo && (await state.demo.prompt(prompt, signal))) {
           return

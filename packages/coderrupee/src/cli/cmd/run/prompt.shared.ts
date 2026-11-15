@@ -52,6 +52,15 @@ export function isNewCommand(input: string): boolean {
   return input.trim().toLowerCase() === "/new"
 }
 
+export function isBtwCommand(input: string): boolean {
+  const text = input.trim().toLowerCase()
+  return text === "/btw" || text.startsWith("/btw ")
+}
+
+export function btwQuestion(input: string): string {
+  return input.trim().replace(/^\/btw\b\s*/i, "")
+}
+
 export function createPromptHistory(items?: RunPrompt[]): PromptHistoryState {
   const list = (items ?? []).filter((item) => item.text.trim().length > 0).map(promptCopy)
   const next: RunPrompt[] = []
