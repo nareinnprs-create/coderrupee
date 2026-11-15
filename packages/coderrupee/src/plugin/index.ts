@@ -7,6 +7,8 @@ import type {
   WorkspaceAdapter as PluginWorkspaceAdapter,
 } from "@coderrupee/plugin"
 import { Config } from "@/config/config"
+import { Permission } from "@/permission"
+import type { SessionID } from "@/session/schema"
 import { createCoderrupeeClient } from "@coderrupee/sdk"
 import { ServerAuth } from "@/server/auth"
 import { CodexAuthPlugin } from "./openai/codex"
@@ -135,6 +137,7 @@ const layer = Layer.effect(
     const config = yield* Config.Service
     const flags = yield* RuntimeFlags.Service
 
+    const permission = yield* Permission.Service
     const state = yield* InstanceState.make<State>(
       Effect.fn("Plugin.state")(function* (ctx) {
         const hooks: Hooks[] = []
@@ -171,6 +174,35 @@ const layer = Layer.effect(
           // bun-types' Shell declaration is structurally but not nominally BunShell.
           // @ts-expect-error
           $: typeof Bun === "undefined" ? undefined : Bun.$,
+          permission: {
+            // Plugins can require approval for actions they take outside the normal tool flow
+            // (6a7cedcbf1). Denials surface as errors carrying the reason; a plain rejection
+            // propagates and ends the caller's step, matching built-in tool semantics.
+            assert: (req: {
+              sessionID: string
+              permission: string
+              patterns?: Array<string>
+              metadata?: Record<string, unknown>
+            }) =>
+              bridge.promise(
+                permission
+                  .ask({
+                    sessionID: req.sessionID as SessionID,
+                    permission: req.permission,
+                    patterns: req.patterns ?? ["*"],
+                    metadata: req.metadata ?? {},
+                    always: ["*"],
+                    ruleset: [],
+                  })
+                  .pipe(
+                    Effect.mapError((error) =>
+                      new Error(
+                        error instanceof Error && error.message ? error.message : "Permission denied",
+                      ),
+                    ),
+                  ),
+              ),
+          },
         }
 
         for (const plugin of flags.disableDefaultPlugins ? [] : internalPlugins(flags)) {
@@ -313,7 +345,7 @@ const layer = Layer.effect(
 export const node = LayerNode.make({
   service: Service,
   layer: layer,
-  deps: [EventV2Bridge.node, Config.node, RuntimeFlags.node],
+  deps: [EventV2Bridge.node, Config.node, RuntimeFlags.node, Permission.node],
 })
 
 export * as Plugin from "."

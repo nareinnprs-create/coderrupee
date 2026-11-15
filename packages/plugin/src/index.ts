@@ -63,6 +63,19 @@ export type PluginInput = {
   }
   serverUrl: URL
   $: BunShell
+  permission?: {
+    /**
+     * Requires approval for an action the plugin takes outside the normal tool flow
+     * (6a7cedcbf1). Succeeds when the user allows; a rejection with feedback or a deny
+     * rule throws an Error carrying the reason, ending the caller's step.
+     */
+    assert: (input: {
+      sessionID: string
+      permission: string
+      patterns?: Array<string>
+      metadata?: Record<string, unknown>
+    }) => Promise<void>
+  }
 }
 
 export type PluginOptions = Record<string, unknown>
