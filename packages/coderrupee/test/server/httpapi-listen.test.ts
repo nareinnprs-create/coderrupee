@@ -448,6 +448,23 @@ describe("HttpApi Server.listen", () => {
     }
   })
 
+  test("POST /api/debug/heap-dump writes a heap snapshot and returns its path", async () => {
+    const listener = await startListener()
+    try {
+      const response = await fetch(new URL("/api/debug/heap-dump", listener.url), {
+        method: "POST",
+        headers: { authorization: authorization() },
+      })
+      expect(response.status).toBe(200)
+      const snapshot = (await response.json()) as { path: string; pid: number }
+      expect(snapshot.pid).toBe(process.pid)
+      expect(snapshot.path).toMatch(/\.heapsnapshot$/)
+      expect(await Bun.file(snapshot.path).exists()).toBe(true)
+    } finally {
+      await stop(listener, "timed out cleaning up heap-dump listener").catch(() => undefined)
+    }
+  }, 60_000)
+
   test("POST /api/location/reload returns 200 and the location still resolves", async () => {
     await using tmp = await tmpdir({ config: { formatter: false, lsp: false } })
     const listener = await startListener()

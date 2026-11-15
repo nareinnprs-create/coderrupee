@@ -123,6 +123,7 @@ Commands:
   coderrupee debug startup       print startup timing
   coderrupee debug agent <name>  show agent configuration details
   coderrupee debug v2            debug v2 catalog and built-in plugins
+  coderrupee debug heap-dump     write a heap snapshot of a running coderrupee server
   coderrupee debug info          show debug information
   coderrupee debug paths         show global paths (data, config, cache, state)
   coderrupee debug wait          wait indefinitely (for debugging)
@@ -231,7 +232,8 @@ Options:
                                                                           [boolean] [default: false]
       --mdns-domain  custom domain name for mDNS service (default: coderrupee.local)
                                                               [string] [default: "coderrupee.local"]
-      --cors         additional domains to allow for CORS                      [array] [default: []]"
+      --cors         additional domains to allow for CORS                      [array] [default: []]
+      --cpu-profile  write a CPU profile to this path when the process stops                [string]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee web --help 1`] = `
