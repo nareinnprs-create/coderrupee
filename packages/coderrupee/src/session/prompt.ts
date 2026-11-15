@@ -35,6 +35,7 @@ import { Tool } from "@/tool/tool"
 import { Permission } from "@/permission"
 import { SessionStatus } from "./status"
 import { LLM } from "./llm"
+import { Goal } from "./goal"
 import { Shell } from "@coderrupee/core/shell"
 import { ShellID } from "@/tool/shell/id"
 import { FSUtil } from "@coderrupee/core/fs-util"
@@ -136,6 +137,7 @@ const layer = Layer.effect(
     const summary = yield* SessionSummary.Service
     const sys = yield* SystemPrompt.Service
     const llm = yield* LLM.Service
+    const goal = yield* Goal.Service
     const events = yield* EventV2Bridge.Service
     const flags = yield* RuntimeFlags.Service
     const database = yield* Database.Service
@@ -1125,7 +1127,75 @@ const layer = Layer.effect(
               })
             }
             yield* Effect.logInfo("exiting loop", { "session.id": sessionID })
-            break
+            // A goal turns this natural idle into another round instead of ending the loop.
+            const activeGoal = yield* goal.get(sessionID).pipe(Effect.catchCause(() => Effect.succeed(undefined)))
+            if (activeGoal?.status !== "active") break
+            // Only resolve model and agent when a goal is actually driving the session.
+            const idleModel = yield* getModel(lastUser.model.providerID, lastUser.model.modelID, sessionID)
+            const idleAgent = yield* agents.get(lastUser.agent)
+            if (!idleAgent) {
+              yield* Effect.logWarning("goal continuation skipped, agent missing", {
+                "session.id": sessionID,
+                agent: lastUser.agent,
+              })
+              break
+            }
+            const decision = yield* goal
+              .onIdle({
+                sessionID,
+                history: msgs,
+                model: idleModel,
+                agent: idleAgent,
+                lastUser,
+              })
+              .pipe(
+                Effect.catchCause((cause) =>
+                  Cause.hasInterruptsOnly(cause)
+                    ? Effect.interrupt
+                    : Effect.gen(function* () {
+                        yield* Effect.logError("goal continuation failed", {
+                          "session.id": sessionID,
+                          cause: Cause.pretty(cause),
+                        })
+                        yield* goal.pauseActive(sessionID, "The goal stopped after an error").pipe(Effect.orDie)
+                        return undefined
+                      }),
+                ),
+              )
+            if (!decision) break
+            if (decision.action === "compact") {
+              yield* compaction.create({
+                sessionID,
+                agent: lastUser.agent,
+                model: lastUser.model,
+                auto: true,
+                overflow: true,
+              })
+              continue
+            }
+            const continuationUser: SessionV1.User = {
+              id: MessageID.ascending(),
+              role: "user",
+              sessionID,
+              time: { created: Date.now() },
+              agent: lastUser.agent,
+              model: {
+                providerID: lastUser.model.providerID,
+                modelID: lastUser.model.modelID,
+                variant: lastUser.model.variant,
+              },
+            }
+            yield* sessions.updateMessage(continuationUser)
+            yield* sessions.updatePart({
+              id: PartID.ascending(),
+              messageID: continuationUser.id,
+              sessionID,
+              type: "text",
+              synthetic: true,
+              text: decision.text,
+              metadata: { source: "goal", goalID: decision.goalID },
+            })
+            continue
           }
 
           step++
@@ -1181,6 +1251,23 @@ const layer = Layer.effect(
             Effect.provideService(FSUtil.Service, fsys),
             Effect.provideService(Session.Service, sessions),
           )
+
+          // In-memory only: the goal reminder rides along with this turn's history without persisting a part.
+          const goalReminder = yield* goal
+            .reminder({ sessionID, history: msgs })
+            .pipe(Effect.catchCause(() => Effect.succeed(undefined)))
+          if (goalReminder) {
+            const lastUserMsg = msgs.findLast((m) => m.info.role === "user")
+            if (lastUserMsg)
+              lastUserMsg.parts.push({
+                id: PartID.ascending(),
+                messageID: lastUserMsg.info.id,
+                sessionID,
+                type: "text",
+                synthetic: true,
+                text: goalReminder,
+              })
+          }
 
           const msg: SessionV1.Assistant = {
             id: MessageID.ascending(),
@@ -1352,12 +1439,130 @@ const layer = Layer.effect(
       return yield* state.startShell(input.sessionID, lastAssistant(input.sessionID), shellImpl(input, ready), ready)
     })
 
+    const goalCommand = Effect.fn("SessionPrompt.goalCommand")(function* (input: CommandInput) {
+      const ag = input.agent ? yield* agents.get(input.agent) : yield* agents.defaultInfo()
+      if (!ag) {
+        const available = (yield* agents.list()).filter((a) => !a.hidden).map((a) => a.name)
+        const hint = available.length ? ` Available agents: ${available.join(", ")}` : ""
+        const error = new NamedError.Unknown({ message: `Agent not found: "${input.agent}".${hint}` })
+        yield* events.publish(Session.Event.Error, { sessionID: input.sessionID, error: error.toObject() })
+        throw error
+      }
+      const mdl: { providerID: ProviderV2.ID; modelID: ModelV2.ID; variant?: string } = input.model
+        ? { ...Provider.parseModel(input.model), variant: input.variant }
+        : ag.model
+          ? { ...ag.model, variant: ag.variant }
+          : yield* currentModel(input.sessionID)
+      const goalError = Effect.fn("SessionPrompt.goalError")(function* (message: string) {
+        const error = new NamedError.Unknown({ message })
+        yield* events.publish(Session.Event.Error, { sessionID: input.sessionID, error: error.toObject() })
+        throw error
+      })
+      // Commands must return a message even though pause/clear only write goal state.
+      const settleResult = Effect.fn("SessionPrompt.goalSettleResult")(function* () {
+        const msgs = yield* MessageV2.filterCompactedEffect(input.sessionID).pipe(
+          Effect.provideService(Database.Service, database),
+        )
+        const last = msgs[msgs.length - 1]
+        if (last) return last
+        return {
+          info: {
+            id: MessageID.ascending(),
+            role: "user" as const,
+            sessionID: input.sessionID,
+            time: { created: Date.now() },
+            agent: ag.name,
+            model: { providerID: mdl.providerID, modelID: mdl.modelID },
+          },
+          parts: [],
+        }
+      })
+      // A synthetic message carries the kickoff or continuation into the loop; timelines hide it.
+      const goalRun = Effect.fn("SessionPrompt.goalRun")(function* (run: {
+        text: string
+        metadata: Record<string, string>
+      }) {
+        const user: SessionV1.User = {
+          id: input.messageID ?? MessageID.ascending(),
+          role: "user",
+          sessionID: input.sessionID,
+          time: { created: Date.now() },
+          agent: ag.name,
+          model: {
+            providerID: mdl.providerID,
+            modelID: mdl.modelID,
+            variant: mdl.variant,
+          },
+        }
+        yield* sessions.updateMessage(user)
+        yield* sessions.updatePart({
+          id: PartID.ascending(),
+          messageID: user.id,
+          sessionID: input.sessionID,
+          type: "text",
+          synthetic: true,
+          text: run.text,
+          metadata: run.metadata,
+        })
+        yield* sessions.touch(input.sessionID)
+        return yield* loop({ sessionID: input.sessionID })
+      })
+
+      const text = Goal.unquote(input.arguments.trim())
+      const control = text.toLowerCase()
+      const current = yield* goal.get(input.sessionID)
+      if (text === "")
+        return yield* goalError(current ? `${Goal.describe(current)}\n${Goal.USAGE}` : Goal.USAGE)
+      if (control === "pause") {
+        if (current?.status !== "active") return yield* goalError("No active goal to pause.")
+        // The user's command wins over the loop, so this writes without the loop's guard.
+        yield* goal.pause(input.sessionID, "Paused by the user")
+        return yield* settleResult()
+      }
+      if (control === "resume") {
+        if (current?.status !== "paused") return yield* goalError("No paused goal to resume.")
+        const resumed = yield* goal.resume(input.sessionID)
+        if (!resumed) return yield* settleResult()
+        return yield* goalRun({
+          text: Goal.continuation(resumed, ["The user resumed the goal."]),
+          metadata: { source: "goal", goalID: resumed.id },
+        })
+      }
+      if (control === "clear") {
+        if (!current) return yield* goalError("No goal is set.")
+        yield* goal.clear(input.sessionID)
+        return yield* settleResult()
+      }
+      if (text.length > Goal.MAX_OBJECTIVE)
+        return yield* goalError(
+          `A goal objective is limited to ${Goal.MAX_OBJECTIVE} characters (got ${text.length}).`,
+        )
+      const created = yield* goal.set(input.sessionID, text)
+      const session = yield* sessions.get(input.sessionID).pipe(Effect.orDie)
+      // Titles come from the first user message, and the kickoff is synthetic, so name the session here.
+      if (Session.isDefaultTitle(session.title))
+        yield* sessions.setTitle({ sessionID: input.sessionID, title: Goal.truncate(text, 60) })
+      const metadata = { source: "goal", goalID: created.id }
+      // Attachments can only ride on a prompt, so an attached kickoff goes through as the user's visible message.
+      if ((input.parts?.length ?? 0) > 0)
+        return yield* prompt({
+          sessionID: input.sessionID,
+          messageID: input.messageID,
+          model: { providerID: mdl.providerID, modelID: mdl.modelID },
+          agent: ag.name,
+          variant: input.variant,
+          parts: [{ type: "text", text: Goal.kickoff(created.objective), metadata }, ...(input.parts ?? [])],
+        })
+      return yield* goalRun({ text: Goal.kickoff(created.objective), metadata })
+    })
+
     const command = Effect.fn("SessionPrompt.command")(function* (input: CommandInput) {
       yield* Effect.logInfo("command", {
         "session.id": input.sessionID,
         command: input.command,
         agent: input.agent,
       })
+      if (input.command === "goal") return yield* goalCommand(input)
       const cmd = yield* commands.get(input.command)
       if (!cmd) {
         const available = (yield* commands.list()).map((c) => c.name)
@@ -1621,6 +1826,7 @@ export const node = LayerNode.make({
     SessionSummary.node,
     SystemPrompt.node,
     LLM.node,
+    Goal.node,
     EventV2Bridge.node,
     RuntimeFlags.node,
     Database.node,

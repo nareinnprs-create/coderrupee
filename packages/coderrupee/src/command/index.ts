@@ -48,6 +48,7 @@ export const Default = {
   INIT: "init",
   REVIEW: "review",
   SCHEDULE: "schedule",
+  GOAL: "goal",
 } as const
 
 export interface Interface {
@@ -94,6 +95,14 @@ const layer = Layer.effect(
         source: "command",
         template: PROMPT_SCHEDULE,
         hints: hints(PROMPT_SCHEDULE),
+      }
+      // Handled as a special case in SessionPrompt.command; registered so clients can list and dispatch it.
+      commands[Default.GOAL] = {
+        name: Default.GOAL,
+        description: "keep working until an objective is met [pause|resume|clear]",
+        source: "command",
+        template: "",
+        hints: [],
       }
 
       for (const [name, command] of Object.entries(cfg.command ?? {})) {
