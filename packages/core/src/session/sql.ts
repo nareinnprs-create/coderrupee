@@ -116,6 +116,24 @@ export const TodoTable = sqliteTable(
   ],
 )
 
+export const GoalTable = sqliteTable("goal", {
+  session_id: text()
+    .$type<SessionSchema.ID>()
+    .notNull()
+    .primaryKey()
+    .references(() => SessionTable.id, { onDelete: "cascade" }),
+  id: text().notNull(),
+  objective: text().notNull(),
+  status: text().notNull(),
+  reason: text(),
+  rounds: integer().notNull().default(0),
+  max_rounds: integer().notNull(),
+  stalls: integer(),
+  boot: text().notNull(),
+  updated_at: integer().notNull(),
+  ...Timestamps,
+})
+
 export const SessionMessageTable = sqliteTable(
   "session_message",
   {
