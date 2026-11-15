@@ -289,6 +289,8 @@ import type {
   V2CredentialRemoveResponses,
   V2CredentialUpdateErrors,
   V2CredentialUpdateResponses,
+  V2DebugHeapDumpErrors,
+  V2DebugHeapDumpResponses,
   V2EventSubscribeErrors,
   V2EventSubscribeResponses,
   V2FsFindErrors,
@@ -5288,6 +5290,20 @@ export class Health extends HeyApiClient {
   }
 }
 
+export class Debug extends HeyApiClient {
+  /**
+   * Write a heap snapshot
+   *
+   * Write a JavaScript heap snapshot of the server process into its log directory and return the server-local path once the file is complete. Pauses the server while the heap serializes and can temporarily increase its memory use. The snapshot can contain credentials, prompts, and file contents.
+   */
+  public heapDump<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).post<V2DebugHeapDumpResponses, V2DebugHeapDumpErrors, ThrowOnError>({
+      url: "/api/debug/heap-dump",
+      ...options,
+    })
+  }
+}
+
 export class Location extends HeyApiClient {
   /**
    * Get location
@@ -7266,6 +7282,11 @@ export class V2 extends HeyApiClient {
   private _health?: Health
   get health(): Health {
     return (this._health ??= new Health({ client: this.client }))
+  }
+
+  private _debug?: Debug
+  get debug(): Debug {
+    return (this._debug ??= new Debug({ client: this.client }))
   }
 
   private _location?: Location

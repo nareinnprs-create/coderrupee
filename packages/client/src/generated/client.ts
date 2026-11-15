@@ -1,5 +1,6 @@
 import type {
   HealthGetOutput,
+  DebugHeapDumpOutput,
   LocationGetInput,
   LocationGetOutput,
   LocationReloadInput,
@@ -253,6 +254,19 @@ export function make(options: ClientOptions) {
       get: (requestOptions?: RequestOptions) =>
         request<HealthGetOutput>(
           { method: "GET", path: `/api/health`, successStatus: 200, declaredStatuses: [401, 400], empty: false },
+          requestOptions,
+        ),
+    },
+    debug: {
+      heapDump: (requestOptions?: RequestOptions) =>
+        request<DebugHeapDumpOutput>(
+          {
+            method: "POST",
+            path: `/api/debug/heap-dump`,
+            successStatus: 200,
+            declaredStatuses: [500, 401, 400],
+            empty: false,
+          },
           requestOptions,
         ),
     },

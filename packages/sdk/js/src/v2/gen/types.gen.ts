@@ -2740,6 +2740,12 @@ export type UnauthorizedError = {
   message: string
 }
 
+export type UnknownError1 = {
+  _tag: "UnknownError"
+  message: string
+  ref?: string
+}
+
 export type LocationReloadOutput = {
   [key: string]: unknown
 }
@@ -2790,12 +2796,6 @@ export type MessageNotFoundError = {
   sessionID: string
   messageID: string
   message: string
-}
-
-export type UnknownError1 = {
-  _tag: "UnknownError"
-  message: string
-  ref?: string
 }
 
 export type SessionDurableEvent =
@@ -11673,6 +11673,42 @@ export type V2HealthGetResponses = {
 }
 
 export type V2HealthGetResponse = V2HealthGetResponses[keyof V2HealthGetResponses]
+
+export type V2DebugHeapDumpData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/api/debug/heap-dump"
+}
+
+export type V2DebugHeapDumpErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * UnknownError
+   */
+  500: UnknownError1
+}
+
+export type V2DebugHeapDumpError = V2DebugHeapDumpErrors[keyof V2DebugHeapDumpErrors]
+
+export type V2DebugHeapDumpResponses = {
+  /**
+   * Success
+   */
+  200: {
+    path: string
+    pid: number
+  }
+}
+
+export type V2DebugHeapDumpResponse = V2DebugHeapDumpResponses[keyof V2DebugHeapDumpResponses]
 
 export type V2LocationGetData = {
   body?: never
