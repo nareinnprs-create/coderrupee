@@ -56,7 +56,7 @@ import { eq } from "drizzle-orm"
 import { SessionTable } from "@coderrupee/core/session/sql"
 import { SessionReminders } from "./reminders"
 import { SessionTools } from "./tools"
-import { LLMEvent } from "@coderrupee/llm"
+import { isContextOverflowFailure, LLMEvent } from "@coderrupee/llm"
 
 globalThis.AI_SDK_LOG_WARNINGS = false
 
@@ -105,10 +105,25 @@ export interface Interface {
   readonly loop: (input: LoopInput) => Effect.Effect<SessionV1.WithParts>
   readonly shell: (input: ShellInput) => Effect.Effect<SessionV1.WithParts, Session.BusyError>
   readonly command: (input: CommandInput) => Effect.Effect<SessionV1.WithParts, Image.Error>
+  readonly generate: (input: GenerateInput) => Effect.Effect<string, GenerateError>
   readonly resolvePromptParts: (template: string) => Effect.Effect<PromptInput["parts"]>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/SessionPrompt") {}
+
+export type GenerateInput = {
+  sessionID: SessionID
+  prompt: string
+}
+
+export class GenerateError extends Schema.TaggedErrorClass<GenerateError>()("SessionPromptGenerateError", {
+  message: Schema.String,
+  overflow: Schema.optional(Schema.Boolean),
+}) {}
+
+// Shared prefix for one-shot side questions: answer from what the conversation already established, never act.
+const BTW_INSTRUCTION =
+  "The user is asking a quick side question about the conversation so far. Answer directly and concisely in markdown from what you already know. Do not call any tools and do not take any actions."
 
 const layer = Layer.effect(
   Service,
@@ -631,6 +646,55 @@ const layer = Layer.effect(
         .pipe(Effect.orDie)
       if (Option.isSome(match) && match.value.info.role === "user") return match.value.info.model
       return yield* provider.defaultModel().pipe(Effect.orDie)
+    })
+
+    // One-shot side question: reads history, never writes to the session, no tools. Same bare-LLM pattern as the
+    // goal reviewer (goal.ts judge).
+    const generate = Effect.fn("SessionPrompt.generate")(function* (input: GenerateInput) {
+      const history = yield* sessions.messages({ sessionID: input.sessionID }).pipe(Effect.orDie)
+      const last = history.findLast((message) => message.info.role === "user")
+      const lastUser = last && last.info.role === "user" ? last.info : undefined
+      const ag = lastUser ? yield* agents.get(lastUser.agent) : yield* agents.defaultInfo()
+      if (!ag) return yield* Effect.die(`Agent not found: "${lastUser?.agent}"`)
+      const modelRef = lastUser?.model ?? (yield* currentModel(input.sessionID))
+      const model = yield* getModel(modelRef.providerID, modelRef.modelID, input.sessionID)
+      const user: SessionV1.User =
+        lastUser ?? {
+          id: MessageID.ascending(),
+          role: "user",
+          sessionID: input.sessionID,
+          time: { created: Date.now() },
+          agent: ag.name,
+          model: { providerID: modelRef.providerID, modelID: modelRef.modelID, variant: undefined },
+        }
+      const msgs = yield* MessageV2.toModelMessagesEffect(history, model)
+      const answer = yield* llm
+        .stream({
+          agent: ag,
+          user,
+          sessionID: input.sessionID,
+          model,
+          system: [],
+          tools: {},
+          toolChoice: "none",
+          messages: [...msgs, { role: "user" as const, content: `${BTW_INSTRUCTION}\n\n${input.prompt}` }],
+        })
+        .pipe(
+          Stream.filter(LLMEvent.is.textDelta),
+          Stream.map((event) => event.text),
+          Stream.mkString,
+          Effect.catch((error) =>
+            Effect.fail(
+              isContextOverflowFailure(error)
+                ? new GenerateError({
+                    message: "The conversation history is too large for the current model to answer a side question",
+                    overflow: true,
+                  })
+                : new GenerateError({ message: error instanceof Error ? error.message : String(error) }),
+            ),
+          ),
+        )
+      return answer
     })
 
     const createUserMessage = Effect.fn("SessionPrompt.createUserMessage")(function* (input: PromptInput) {
@@ -1690,6 +1754,7 @@ const layer = Layer.effect(
       loop,
       shell,
       command,
+      generate,
       resolvePromptParts,
     })
   }),

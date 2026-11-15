@@ -2605,6 +2605,12 @@ export type NotFoundError = {
   }
 }
 
+export type ServiceUnavailableError = {
+  _tag: "ServiceUnavailableError"
+  message: string
+  service?: string
+}
+
 export type TextPartInput = {
   id?: string
   type: "text"
@@ -2783,12 +2789,6 @@ export type ConflictError = {
   _tag: "ConflictError"
   message: string
   resource?: string
-}
-
-export type ServiceUnavailableError = {
-  _tag: "ServiceUnavailableError"
-  message: string
-  service?: string
 }
 
 export type MessageNotFoundError = {
@@ -10136,6 +10136,46 @@ export type SessionGoalSetResponses = {
 }
 
 export type SessionGoalSetResponse = SessionGoalSetResponses[keyof SessionGoalSetResponses]
+
+export type SessionGenerateData = {
+  body?: {
+    prompt: string
+  }
+  path: {
+    sessionID: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/session/{sessionID}/generate"
+}
+
+export type SessionGenerateErrors = {
+  /**
+   * BadRequest | InvalidRequestError
+   */
+  400: EffectHttpApiErrorBadRequest | InvalidRequestError
+  /**
+   * NotFoundError
+   */
+  404: NotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type SessionGenerateError = SessionGenerateErrors[keyof SessionGenerateErrors]
+
+export type SessionGenerateResponses = {
+  /**
+   * The side question answer
+   */
+  200: string
+}
+
+export type SessionGenerateResponse = SessionGenerateResponses[keyof SessionGenerateResponses]
 
 export type SessionDiffData = {
   body?: never

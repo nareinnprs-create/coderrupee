@@ -27,6 +27,7 @@ import {
   CommandPayload,
   DiffQuery,
   ForkPayload,
+  GeneratePayload,
   GoalSetPayload,
   InitPayload,
   ListQuery,
@@ -38,7 +39,7 @@ import {
   SummarizePayload,
   UpdatePayload,
 } from "../groups/session"
-import { PermissionNotFoundError } from "../errors"
+import { PermissionNotFoundError, ServiceUnavailableError } from "../errors"
 import * as SessionError from "./session-errors"
 
 const tryParseJson = (text: string) =>
@@ -113,6 +114,18 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
       if (objective.length === 0 || objective.length > Goal.MAX_OBJECTIVE)
         return yield* new HttpApiError.BadRequest({})
       return yield* goalSvc.set(ctx.params.sessionID, objective)
+    })
+
+    const generate = Effect.fn("SessionHttpApi.generate")(function* (ctx: {
+      params: { sessionID: SessionID }
+      payload: typeof GeneratePayload.Type
+    }) {
+      yield* requireSession(ctx.params.sessionID)
+      const prompt = ctx.payload.prompt.trim()
+      if (prompt.length === 0) return yield* new HttpApiError.BadRequest({})
+      return yield* promptSvc.generate({ sessionID: ctx.params.sessionID, prompt }).pipe(
+        Effect.mapError((error) => new ServiceUnavailableError({ message: error.message, service: "session generate" })),
+      )
     })
 
     const diff = Effect.fn("SessionHttpApi.diff")(function* (ctx: {
@@ -437,6 +450,7 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
       .handle("todo", todo)
       .handle("goal", goal)
       .handle("goalSet", goalSet)
+      .handle("generate", generate)
       .handle("diff", diff)
       .handle("messages", messages)
       .handle("message", message)

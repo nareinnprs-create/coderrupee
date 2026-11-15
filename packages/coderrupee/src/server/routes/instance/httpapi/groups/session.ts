@@ -21,7 +21,7 @@ import {
   WorkspaceRoutingQuery,
   WorkspaceRoutingQueryFields,
 } from "../middleware/workspace-routing"
-import { ApiNotFoundError, PermissionNotFoundError, SessionBusyError } from "../errors"
+import { ApiNotFoundError, PermissionNotFoundError, SessionBusyError, ServiceUnavailableError } from "../errors"
 import { described } from "./metadata"
 import { QueryBoolean } from "./query"
 import { ProviderV2 } from "@coderrupee/core/provider"
@@ -80,6 +80,10 @@ export const GoalSetPayload = Schema.Struct({
   objective: Schema.String,
 })
 
+export const GeneratePayload = Schema.Struct({
+  prompt: Schema.String,
+})
+
 export const SessionPaths = {
   list: root,
   status: `${root}/status`,
@@ -87,6 +91,7 @@ export const SessionPaths = {
   children: `${root}/:sessionID/children`,
   todo: `${root}/:sessionID/todo`,
   goal: `${root}/:sessionID/goal`,
+  generate: `${root}/:sessionID/generate`,
   diff: `${root}/:sessionID/diff`,
   messages: `${root}/:sessionID/message`,
   message: `${root}/:sessionID/message/:messageID`,
@@ -194,6 +199,20 @@ export const SessionApi = HttpApi.make("session")
             identifier: "session.goalSet",
             summary: "Set session goal",
             description: "Arm a goal for the session. The objective drives the loop after the next user turn.",
+          }),
+        ),
+        HttpApiEndpoint.post("generate", SessionPaths.generate, {
+          params: { sessionID: SessionID },
+          query: WorkspaceRoutingQuery,
+          payload: GeneratePayload,
+          success: described(Schema.String, "The side question answer"),
+          error: [HttpApiError.BadRequest, ApiNotFoundError, ServiceUnavailableError],
+        }).annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.generate",
+            summary: "Answer a side question",
+            description:
+              "Answer a quick side question about the conversation so far without adding messages to the session history.",
           }),
         ),
         HttpApiEndpoint.get("diff", SessionPaths.diff, {
