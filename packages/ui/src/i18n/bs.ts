@@ -56,6 +56,9 @@ export const dict = {
   "ui.lineComment.contextPlaceholder": "Dodaj kontekst za ovu izmjenu",
   "ui.lineComment.submit": "Komentariši",
   "ui.lineComment.cancel": "Otkaži",
+  "ui.commentCard.quote": "Citat",
+  "ui.commentCard.addComment": "Dodaj komentar",
+  "ui.commentCard.editComment": "Uredi komentar",
 
   "ui.sessionTurn.steps.show": "Prikaži korake",
   "ui.sessionTurn.steps.hide": "Sakrij korake",

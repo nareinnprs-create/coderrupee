@@ -372,6 +372,10 @@ export const dict = {
   "prompt.mode.shell.exit": "按 esc 退出",
   "session.child.promptDisabled": "無法在子代理程式工作階段中輸入提示詞。",
   "session.child.backToParent": "返回主要工作階段。",
+  "session.quote.actions": "引用所選內容",
+  "session.quote.add": "引用",
+  "session.quote.addWithComment": "引用並評論",
+  "session.quote.tooLong": "所選內容太長",
 
   "prompt.example.1": "修復程式碼庫中的一個 TODO",
   "prompt.example.2": "這個專案的技術堆疊是什麼？",

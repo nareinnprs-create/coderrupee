@@ -327,4 +327,20 @@
       animation-range: 0 0.1px;
     }
   }
+
+  [data-component="timeline-quote"] {
+    background-color: var(--v2-background-bg-base);
+  }
+
+  [data-color-scheme="dark"] [data-component="timeline-quote"] {
+    background-color: var(--v2-background-bg-layer-01);
+  }
+
+  [data-component="terminal-quote"] {
+    background-color: var(--v2-background-bg-base);
+  }
+
+  [data-color-scheme="dark"] [data-component="terminal-quote"] {
+    background-color: var(--v2-background-bg-layer-01);
+  }
 }

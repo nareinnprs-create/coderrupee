@@ -375,6 +375,10 @@ export const dict = {
   "prompt.mode.shell.exit": "esc untuk keluar",
   "session.child.promptDisabled": "Sesi subagen tidak dapat diberi prompt.",
   "session.child.backToParent": "Kembali ke sesi utama.",
+  "session.quote.actions": "Kutip pilihan",
+  "session.quote.add": "Kutip",
+  "session.quote.addWithComment": "Kutip dan beri komentar",
+  "session.quote.tooLong": "Pilihan terlalu panjang",
 
   "prompt.example.1": "Perbaiki TODO di basis kode",
   "prompt.example.2": "Apa tumpukan teknologi proyek ini?",

@@ -48,7 +48,7 @@ import { Markdown } from "./markdown"
 import { ImagePreview } from "@coderrupee/ui/image-preview"
 import { getDirectory as _getDirectory, getFilename } from "@coderrupee/core/util/path"
 import { AttachmentCardV2 } from "../v2/components/attachment-card-v2"
-import { CommentCardV2 } from "../v2/components/comment-card-v2"
+import { commentCardTarget, CommentCardV2, quoteTooltip } from "../v2/components/comment-card-v2"
 import { checksum } from "@coderrupee/core/util/encode"
 import { Tooltip } from "@coderrupee/ui/tooltip"
 import { IconButton } from "@coderrupee/ui/icon-button"
@@ -183,14 +183,17 @@ export type UserActions = {
   openAttachment?: (file: FilePart) => void
 }
 
-export type UserMessageComment = {
-  path: string
-  comment: string
-  selection?: {
-    startLine: number
-    endLine: number
-  }
-}
+export type UserMessageComment =
+  | {
+      type?: "file"
+      path: string
+      comment: string
+      selection?: {
+        startLine: number
+        endLine: number
+      }
+    }
+  | { type: "quote"; text: string; comment?: string; source?: { label: string; icon: string } }
 
 export interface MessagePartProps {
   part: PartType
@@ -1166,10 +1169,9 @@ function UserMessageComments(props: { comments: UserMessageComment[]; bounded: b
       <For each={comments()}>
         {(comment) => (
           <CommentCardV2
-            comment={comment.comment}
-            path={comment.path}
-            selection={comment.selection}
-            title={comment.comment}
+            comment={comment.comment ?? ""}
+            target={commentCardTarget(comment)}
+            title={comment.type === "quote" ? quoteTooltip(comment) : comment.comment}
             tooltip
             wide
           />

@@ -4,7 +4,7 @@ import { Icon as IconV2 } from "@coderrupee/ui/v2/icon"
 import { Tooltip } from "@coderrupee/ui/tooltip"
 import { TooltipV2 } from "@coderrupee/ui/v2/tooltip-v2"
 import { AttachmentCardV2 } from "@coderrupee/session-ui/v2/attachment-card-v2"
-import { CommentCardV2 } from "@coderrupee/session-ui/v2/comment-card-v2"
+import { commentCardTarget, CommentCardV2 } from "@coderrupee/session-ui/v2/comment-card-v2"
 import { typeLabel } from "@coderrupee/session-ui/message-file"
 import type { ContextItem, ImageAttachmentPart } from "@/context/prompt"
 import "./image-attachments.css"
@@ -61,8 +61,7 @@ export const PromptImageAttachments: Component<PromptImageAttachmentsProps> = (p
                   >
                     <CommentCardV2
                       comment={item.comment ?? ""}
-                      path={item.path}
-                      selection={item.selection}
+                      target={commentCardTarget(item)}
                       active={props.commentActive?.(item)}
                       onClick={() => props.onOpenComment?.(item)}
                     />

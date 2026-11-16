@@ -24,10 +24,50 @@ export const PromptContextItems: Component<ContextItemsProps> = (props) => {
       <div class="flex flex-nowrap items-start gap-2 p-2 overflow-x-auto no-scrollbar">
         <For each={props.items}>
           {(item) => {
+            const selected = props.active(item)
+
+            // The legacy composer has no quote editor; the chip shows the quoted text and only supports removal.
+            if (item.type === "quote") {
+              return (
+                <Dynamic
+                  component={props.newLayoutDesigns ? TooltipV2 : Tooltip}
+                  value={<span class="block max-w-[300px] break-words">{item.text}</span>}
+                  placement="top"
+                  openDelay={800}
+                >
+                  <div
+                    classList={{
+                      "group shrink-0 flex flex-col rounded-[6px] pl-2 pr-1 py-1 max-w-[200px] h-12 cursor-default transition-all transition-transform shadow-xs-border hover:shadow-xs-border-hover": true,
+                      "bg-background-stronger": !selected,
+                    }}
+                  >
+                    <div class="flex items-center gap-1.5">
+                      <div class="flex items-center text-[12px] min-w-0 font-medium leading-5">
+                        <span class="text-text-strong truncate">{item.text}</span>
+                      </div>
+                      <IconButton
+                        type="button"
+                        icon="close-small"
+                        variant="ghost"
+                        class="ml-auto size-3.5 text-text-weak hover:text-text-strong transition-all"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          props.remove(item)
+                        }}
+                        aria-label={props.t("prompt.context.removeFile")}
+                      />
+                    </div>
+                    <Show when={item.comment}>
+                      {(comment) => <div class="text-12-regular text-text-strong ml-5 pr-1 truncate">{comment()}</div>}
+                    </Show>
+                  </div>
+                </Dynamic>
+              )
+            }
+
             const directory = getDirectory(item.path)
             const filename = getFilename(item.path)
             const label = getFilenameTruncated(item.path, 14)
-            const selected = props.active(item)
 
             return (
               <Dynamic

@@ -373,6 +373,10 @@ export const dict = {
   "prompt.mode.shell.exit": "esc для выхода",
   "session.child.promptDisabled": "В сессиях субагентов нельзя отправлять запросы.",
   "session.child.backToParent": "Вернуться к основной сессии.",
+  "session.quote.actions": "Цитировать выделение",
+  "session.quote.add": "Цитировать",
+  "session.quote.addWithComment": "Цитировать и комментировать",
+  "session.quote.tooLong": "Выделение слишком длинное",
 
   "prompt.example.1": "Исправить TODO в коде",
   "prompt.example.2": "Какой технологический стек этого проекта?",

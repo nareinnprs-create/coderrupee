@@ -5,7 +5,7 @@ import { resolveThemeVariantV2 } from "@coderrupee/ui/theme/v2/resolve"
 import type { HexColor, ResolvedV2Theme } from "@coderrupee/ui/theme/types"
 import { showToast } from "@/utils/toast"
 import type { FitAddon, Ghostty, Terminal as Term } from "ghostty-web"
-import { type ComponentProps, createEffect, createMemo, onCleanup, onMount, splitProps } from "solid-js"
+import { type ComponentProps, createEffect, createMemo, createSignal, onCleanup, onMount, Show, splitProps } from "solid-js"
 import { SerializeAddon } from "@/addons/serialize"
 import { matchKeybind, parseKeybind } from "@/context/command"
 import { useLanguage } from "@/context/language"
@@ -17,11 +17,14 @@ import type { LocalPTY } from "@/context/terminal"
 import { disposeIfDisposable, getHoveredLinkText, setOptionIfSupported } from "@/utils/runtime-adapters"
 import { terminalWriter } from "@/utils/terminal-writer"
 import { terminalWebSocketURL } from "@/utils/terminal-websocket-url"
+import { TerminalQuote, type TerminalQuoteTarget } from "@/components/terminal-quote"
 
 const TOGGLE_TERMINAL_ID = "terminal.toggle"
 const DEFAULT_TOGGLE_TERMINAL_KEYBIND = "ctrl+`"
 export interface TerminalProps extends ComponentProps<"div"> {
   pty: LocalPTY
+  /** Where selected output can be quoted to. */
+  quote?: TerminalQuoteTarget
   autoFocus?: boolean
   onAutoFocus?: () => void
   onSubmit?: () => void
@@ -187,6 +190,7 @@ export const Terminal = (props: TerminalProps) => {
   let container!: HTMLDivElement
   const [local, others] = splitProps(props, [
     "pty",
+    "quote",
     "class",
     "classList",
     "autoFocus",
@@ -212,6 +216,8 @@ export const Terminal = (props: TerminalProps) => {
   let _ghostty: Ghostty
   let serializeAddon: SerializeAddon
   let fitAddon: FitAddon
+  // The opened terminal, for the quote toolbar.
+  const [opened, setOpened] = createSignal<Term>()
   let handleResize: () => void
   let fitFrame: number | undefined
   let sizeTimer: ReturnType<typeof setTimeout> | undefined
@@ -456,6 +462,7 @@ export const Terminal = (props: TerminalProps) => {
         handlePointerDown,
         handleLinkClick,
       })
+      setOpened(t)
 
       if (local.autoFocus === true) {
         focusTerminal()
@@ -738,20 +745,29 @@ export const Terminal = (props: TerminalProps) => {
   })
 
   return (
-    <div
-      ref={container}
-      data-component="terminal"
-      dir="ltr"
-      data-prevent-autofocus
-      tabIndex={-1}
-      style={{ "background-color": terminalColors().background }}
-      classList={{
-        ...local.classList,
-        "select-text": true,
-        "size-full px-6 py-3 font-mono relative overflow-hidden": true,
-        [local.class ?? ""]: !!local.class,
-      }}
-      {...others}
-    />
+    <>
+      <div
+        ref={container}
+        data-component="terminal"
+        dir="ltr"
+        data-prevent-autofocus
+        tabIndex={-1}
+        style={{ "background-color": terminalColors().background }}
+        classList={{
+          ...local.classList,
+          "select-text": true,
+          "size-full px-6 py-3 font-mono relative overflow-hidden": true,
+          [local.class ?? ""]: !!local.class,
+        }}
+        {...others}
+      />
+      <Show when={local.quote}>
+        {(target) => (
+          <Show when={opened()}>
+            {(term) => <TerminalQuote term={term()} container={container} target={target()} />}
+          </Show>
+        )}
+      </Show>
+    </>
   )
 }

@@ -58,6 +58,9 @@ export const dict = {
   "ui.lineComment.contextPlaceholder": "Bu değişiklik için bağlam ekle",
   "ui.lineComment.submit": "Yorum yap",
   "ui.lineComment.cancel": "İptal",
+  "ui.commentCard.quote": "Alıntı",
+  "ui.commentCard.addComment": "Yorum ekle",
+  "ui.commentCard.editComment": "Yorumu düzenle",
 
   "ui.sessionTurn.steps.show": "Adımları göster",
   "ui.sessionTurn.steps.hide": "Adımları gizle",

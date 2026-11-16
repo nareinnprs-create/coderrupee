@@ -255,6 +255,10 @@ export const dict = {
   "prompt.mode.shell.exit": "esc for at afslutte",
   "session.child.promptDisabled": "Der kan ikke sendes prompts til underagentsessioner.",
   "session.child.backToParent": "Tilbage til hovedsessionen.",
+  "session.quote.actions": "Citer markering",
+  "session.quote.add": "Citer",
+  "session.quote.addWithComment": "Citer og kommenter",
+  "session.quote.tooLong": "Markeringen er for lang",
 
   "prompt.example.1": "Ret en TODO i koden",
   "prompt.example.2": "Hvad er teknologistakken for dette projekt?",

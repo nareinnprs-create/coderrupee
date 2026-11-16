@@ -54,7 +54,7 @@ export type PromptInputV2Selection = {
   endChar: number
 }
 
-export type PromptInputV2Comment = {
+export type PromptInputV2FileComment = {
   type: "file"
   key: string
   path: string
@@ -63,6 +63,22 @@ export type PromptInputV2Comment = {
   commentID?: string
   commentOrigin?: "review" | "file"
   preview?: string
+}
+
+export type PromptInputV2QuoteComment = {
+  type: "quote"
+  key: string
+  text: string
+  comment?: string
+  commentID?: string
+  source?: { label: string; icon: string }
+}
+
+export type PromptInputV2Comment = PromptInputV2FileComment | PromptInputV2QuoteComment
+
+/** Quotes always count as comment items, even without a comment. */
+export function isCommentItem(item: PromptInputV2Comment) {
+  return item.type === "quote" || !!item.comment?.trim()
 }
 
 export type PromptInputV2PersistedState = {

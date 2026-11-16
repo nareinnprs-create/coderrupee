@@ -52,6 +52,9 @@ export const dict = {
   "ui.lineComment.contextPlaceholder": "Añadir contexto para este cambio",
   "ui.lineComment.submit": "Comentar",
   "ui.lineComment.cancel": "Cancelar",
+  "ui.commentCard.quote": "Cita",
+  "ui.commentCard.addComment": "Añadir comentario",
+  "ui.commentCard.editComment": "Editar comentario",
 
   "ui.sessionTurn.steps.show": "Mostrar pasos",
   "ui.sessionTurn.steps.hide": "Ocultar pasos",

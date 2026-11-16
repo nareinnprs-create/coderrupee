@@ -54,6 +54,9 @@ export const dict: Record<string, string> = {
   "ui.lineComment.contextPlaceholder": "Додати контекст для цієї зміни",
   "ui.lineComment.submit": "Коментувати",
   "ui.lineComment.cancel": "Скасувати",
+  "ui.commentCard.quote": "Цитата",
+  "ui.commentCard.addComment": "Додати коментар",
+  "ui.commentCard.editComment": "Редагувати коментар",
 
   "ui.sessionTurn.steps.show": "Показати кроки",
   "ui.sessionTurn.steps.hide": "Приховати кроки",

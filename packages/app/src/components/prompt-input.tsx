@@ -274,7 +274,7 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
 
   const commentCount = createMemo(() => {
     if (store.mode === "shell") return 0
-    return prompt.context.items().filter((item) => !!item.comment?.trim()).length
+    return prompt.context.items().filter(isCommentItem).length
   })
   const blank = createMemo(() => {
     const text = prompt
@@ -1117,15 +1117,25 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
         }
 
         for (const item of edit.context) {
-          prompt.context.add({
-            type: item.type,
-            path: item.path,
-            selection: item.selection,
-            comment: item.comment,
-            commentID: item.commentID,
-            commentOrigin: item.commentOrigin,
-            preview: item.preview,
-          })
+          prompt.context.add(
+            item.type === "quote"
+              ? {
+                  type: "quote",
+                  text: item.text,
+                  comment: item.comment,
+                  source: item.source ? { ...item.source } : undefined,
+                  commentID: item.commentID,
+                }
+              : {
+                  type: item.type,
+                  path: item.path,
+                  selection: item.selection,
+                  comment: item.comment,
+                  commentID: item.commentID,
+                  commentOrigin: item.commentOrigin,
+                  preview: item.preview,
+                },
+          )
         }
 
         setStore("mode", "normal")
@@ -1476,11 +1486,13 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
           items={contextItems()}
           active={(item) => {
             const active = comments.active()
-            return !!item.commentID && item.commentID === active?.id && item.path === active?.file
+            return item.type === "file" && !!item.commentID && item.commentID === active?.id && item.path === active?.file
           }}
-          openComment={openComment}
+          openComment={(item) => {
+            if (item.type === "file") openComment(item)
+          }}
           remove={(item) => {
-            if (item.commentID) comments.remove(item.path, item.commentID)
+            if (item.type === "file" && item.commentID) comments.remove(item.path, item.commentID)
             prompt.context.remove(item.key)
           }}
           newLayoutDesigns={false}

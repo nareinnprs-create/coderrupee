@@ -64,9 +64,11 @@ const prompt = {
     remove: () => undefined,
     removeComment: () => undefined,
     updateComment: () => undefined,
+    updateQuoteComment: () => undefined,
     replaceComments: () => undefined,
     items: () => [],
   },
+  quoteComment: { key: () => undefined, set: () => undefined },
   capture: () => prompt,
 }
 

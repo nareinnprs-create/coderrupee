@@ -372,6 +372,10 @@ export const dict = {
   "prompt.mode.shell.exit": "กด esc เพื่อออก",
   "session.child.promptDisabled": "ไม่สามารถส่งพรอมต์ในเซสชันเอเจนต์ย่อยได้",
   "session.child.backToParent": "กลับไปยังเซสชันหลัก",
+  "session.quote.actions": "อ้างข้อความที่เลือก",
+  "session.quote.add": "อ้างข้อความ",
+  "session.quote.addWithComment": "อ้างข้อความและแสดงความคิดเห็น",
+  "session.quote.tooLong": "ข้อความที่เลือกยาวเกินไป",
 
   "prompt.example.1": "แก้ไข TODO ในโค้ดเบส",
   "prompt.example.2": "เทคโนโลยีของโปรเจกต์นี้คืออะไร?",

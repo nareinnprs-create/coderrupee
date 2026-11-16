@@ -56,6 +56,9 @@ export const dict = {
   "ui.lineComment.contextPlaceholder": "添加此更改的上下文",
   "ui.lineComment.submit": "发布评论",
   "ui.lineComment.cancel": "取消",
+  "ui.commentCard.quote": "引用",
+  "ui.commentCard.addComment": "添加评论",
+  "ui.commentCard.editComment": "编辑评论",
 
   "ui.sessionTurn.steps.show": "显示步骤",
   "ui.sessionTurn.steps.hide": "隐藏步骤",

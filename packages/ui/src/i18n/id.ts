@@ -53,6 +53,9 @@ export const dict: Record<string, string> = {
   "ui.lineComment.contextPlaceholder": "Tambahkan konteks untuk perubahan ini",
   "ui.lineComment.submit": "Komentar",
   "ui.lineComment.cancel": "Batal",
+  "ui.commentCard.quote": "Kutipan",
+  "ui.commentCard.addComment": "Tambah komentar",
+  "ui.commentCard.editComment": "Sunting komentar",
 
   "ui.sessionTurn.steps.show": "Tampilkan langkah",
   "ui.sessionTurn.steps.hide": "Sembunyikan langkah",

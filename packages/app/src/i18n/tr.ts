@@ -379,6 +379,10 @@ export const dict = {
   "prompt.mode.shell.exit": "çıkmak için esc",
   "session.child.promptDisabled": "Alt ajan oturumlarına istem gönderilemez.",
   "session.child.backToParent": "Ana oturuma dön.",
+  "session.quote.actions": "Seçimi alıntıla",
+  "session.quote.add": "Alıntıla",
+  "session.quote.addWithComment": "Alıntıla ve yorum ekle",
+  "session.quote.tooLong": "Seçim çok uzun",
 
   "prompt.example.1": "Kod tabanındaki bir TODO'yu düzelt",
   "prompt.example.2": "Bu projenin teknoloji yığını nedir?",

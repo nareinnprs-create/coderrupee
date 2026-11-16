@@ -375,6 +375,10 @@ export const dict = {
   "prompt.mode.shell.exit": "esc para salir",
   "session.child.promptDisabled": "No se pueden enviar prompts a las sesiones de subagentes.",
   "session.child.backToParent": "Volver a la sesión principal.",
+  "session.quote.actions": "Citar la selección",
+  "session.quote.add": "Citar",
+  "session.quote.addWithComment": "Citar y comentar",
+  "session.quote.tooLong": "La selección es demasiado larga",
 
   "prompt.example.1": "Arreglar un TODO en el código",
   "prompt.example.2": "¿Qué tecnologías usa este proyecto?",

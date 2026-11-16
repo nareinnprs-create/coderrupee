@@ -903,6 +903,10 @@ export const dict = {
   "common.clear": "지우기",
   "session.child.promptDisabled": "하위 에이전트 세션에는 프롬프트를 입력할 수 없습니다.",
   "session.child.backToParent": "메인 세션으로 돌아가기.",
+  "session.quote.actions": "선택 영역 인용",
+  "session.quote.add": "인용",
+  "session.quote.addWithComment": "인용 및 댓글 달기",
+  "session.quote.tooLong": "선택 영역이 너무 깁니다",
 
   "wsl.server.add": "WSL 서버 추가",
   "wsl.server.addShort": "WSL 추가",

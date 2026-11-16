@@ -16,6 +16,7 @@ import { KeybindV2 } from "@coderrupee/ui/v2/keybind-v2"
 
 import { SortableTerminalTabV2 } from "@/components/session/session-sortable-terminal-tab-v2"
 import { Terminal } from "@/components/terminal"
+import type { TerminalQuoteTarget } from "@/components/terminal-quote"
 import { useCommand } from "@/context/command"
 import { useLanguage } from "@/context/language"
 import { useLayout } from "@/context/layout"
@@ -27,7 +28,9 @@ import { createSizing, focusTerminalById } from "@/pages/session/helpers"
 import { getTerminalHandoff, setTerminalHandoff } from "@/pages/session/handoff"
 import { useSessionLayout } from "@/pages/session/session-layout"
 
-export function TerminalPanelV2(props: { stacked?: boolean } = {}) {
+export function TerminalPanelV2(
+  props: { stacked?: boolean; quote?: TerminalQuoteTarget } = {},
+) {
   const layout = useLayout()
   const terminal = useTerminal()
   const sdk = useSDK()
@@ -329,6 +332,7 @@ export function TerminalPanelV2(props: { stacked?: boolean } = {}) {
                           <div id={`terminal-wrapper-${id}`} class="absolute inset-0">
                             <Terminal
                               pty={pty()}
+                              quote={props.quote}
                               autoFocus={terminal.focusRequested(id)}
                               onAutoFocus={() => terminal.consumeFocus(id)}
                               class="!px-[14px]"

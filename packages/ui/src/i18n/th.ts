@@ -52,6 +52,9 @@ export const dict = {
   "ui.lineComment.contextPlaceholder": "เพิ่มบริบทสำหรับการเปลี่ยนแปลงนี้",
   "ui.lineComment.submit": "แสดงความคิดเห็น",
   "ui.lineComment.cancel": "ยกเลิก",
+  "ui.commentCard.quote": "ข้อความอ้างอิง",
+  "ui.commentCard.addComment": "เพิ่มความคิดเห็น",
+  "ui.commentCard.editComment": "แก้ไขความคิดเห็น",
 
   "ui.sessionTurn.steps.show": "แสดงขั้นตอน",
   "ui.sessionTurn.steps.hide": "ซ่อนขั้นตอน",

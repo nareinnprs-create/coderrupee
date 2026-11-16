@@ -49,7 +49,10 @@ import { useLanguage } from "@/context/language"
 import { useLayout } from "@/context/layout"
 import { ModelsProvider } from "@/context/models"
 import { useNotification } from "@/context/notification"
-import { PromptProvider, usePrompt } from "@/context/prompt"
+import { PromptProvider, contextItemKey, usePrompt } from "@/context/prompt"
+import { uuid } from "@/utils/uuid"
+import { createTimelineQuote, TimelineQuote } from "@/pages/session/timeline/quote"
+import type { TerminalQuoteTarget } from "@/components/terminal-quote"
 import { usePlatform } from "@/context/platform"
 import { SDKProvider, useSDK } from "@/context/sdk"
 import { useServerSDK } from "@/context/server-sdk"
@@ -891,6 +894,51 @@ export default function Page() {
   let scrollMark = 0
   let messageMark = 0
 
+  const autoScroll = createAutoScroll({
+    working: () => true,
+    overflowAnchor: "none",
+  })
+
+  // shortcut: no shell-mode guard; composer mode is component-local, a quote added in shell mode stays pending for the next normal prompt
+  const quote = createTimelineQuote({
+    // The quote's resize observer re-resolves its targets from this accessor, so it must be
+    // reactive: the plain `scroller` closure is still undefined when the observer is created and
+    // never invalidates, which would leave the observer with no target for the timeline's lifetime.
+    root: () => autoScroll.scrollElement(),
+    sessionKey,
+    enabled: () => !!params.id && !mobileChanges() && !isChildSession(),
+    add: (text, comment) => {
+      const item = { type: "quote" as const, text, commentID: uuid() }
+      prompt.context.add(item)
+
+      if (comment) return prompt.quoteComment.set(contextItemKey(item))
+      const input = inputRef
+      if (!input) return
+      input.focus()
+      setCursorPosition(input, prompt.cursor() ?? promptLength(prompt.current()))
+    },
+  })
+
+  // The terminal panel quotes into the same composer. A child session has no composer to quote into.
+  const terminalQuote: TerminalQuoteTarget = {
+    available: () => !!params.id && !isChildSession(),
+    add: (text, comment) => {
+      const item = {
+        type: "quote" as const,
+        text,
+        commentID: uuid(),
+        source: { label: language.t("terminal.title"), icon: "terminal", subject: "the terminal" },
+      }
+      prompt.context.add(item)
+
+      if (comment) return prompt.quoteComment.set(contextItemKey(item))
+      const input = inputRef
+      if (!input) return
+      input.focus()
+      setCursorPosition(input, prompt.cursor() ?? promptLength(prompt.current()))
+    },
+  }
+
   const scrollGestureWindowMs = 250
 
   const markScrollGesture = (target?: EventTarget | null) => {
@@ -1525,10 +1573,6 @@ export default function Page() {
     ),
   )
 
-  const autoScroll = createAutoScroll({
-    working: () => true,
-    overflowAnchor: "none",
-  })
   createEffect(
     on(
       () => params.id,
@@ -2090,6 +2134,7 @@ export default function Page() {
   const sessionPanelContent = () => (
     <>
       {sessionSync() ?? ""}
+      <TimelineQuote controller={quote} />
       <Show when={!isDesktop() && !!params.id && settings.general.newLayoutDesigns() && !mobileTabsBottom()}>
         {mobileTabs(true)}
       </Show>
@@ -2404,7 +2449,7 @@ export default function Page() {
                     "min-h-0 flex-1": !desktopV2PanelLayout().stacked,
                   }}
                 >
-                  <TerminalPanelV2 stacked={desktopV2PanelLayout().stacked} />
+                  <TerminalPanelV2 stacked={desktopV2PanelLayout().stacked} quote={terminalQuote} />
                 </div>
               </Show>
             </div>
@@ -2413,7 +2458,7 @@ export default function Page() {
       </div>
 
       <Show when={!newSessionDesign()}>
-        <TerminalPanel />
+        <TerminalPanel quote={terminalQuote} />
       </Show>
     </SessionRouteFrame>
   )

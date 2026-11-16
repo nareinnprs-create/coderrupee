@@ -222,6 +222,7 @@ export function createAutoScroll(options: AutoScrollOptions) {
 
   return {
     scrollRef: (el: HTMLElement | undefined) => setStore("scrollRef", el),
+    scrollElement: () => store.scrollRef,
     contentRef: (el: HTMLElement | undefined) => setStore("contentRef", el),
     handleScroll,
     handleInteraction,

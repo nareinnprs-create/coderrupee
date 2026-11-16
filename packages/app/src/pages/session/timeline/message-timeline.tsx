@@ -39,6 +39,7 @@ import { Dialog } from "@coderrupee/ui/dialog"
 import { DialogFooter, DialogHeader, DialogTitleGroup, DialogV2 } from "@coderrupee/ui/v2/dialog-v2"
 import { InlineInput } from "@coderrupee/ui/inline-input"
 import { ButtonV2 } from "@coderrupee/ui/v2/button-v2"
+import { commentCardTarget, CommentCardV2, quoteTooltip } from "@coderrupee/session-ui/v2/comment-card-v2"
 import { SessionRetry } from "@coderrupee/session-ui/session-retry"
 import { Markdown } from "@coderrupee/session-ui/markdown"
 import { readPartText } from "@coderrupee/session-ui/message-part-text"
@@ -1205,32 +1206,42 @@ export function MessageTimeline(props: {
               <div class="ms-auto max-w-[82%] overflow-x-auto no-scrollbar">
                 <div class="flex w-max min-w-full justify-end gap-2">
                   <Index each={comments()}>
-                    {(comment) => (
-                      <div
-                        classList={{
-                          "shrink-0 max-w-[260px] rounded-[6px] border-border-weak-base bg-background-stronger px-2.5 py-2": true,
-                          "border-[0.5px]": settings.general.newLayoutDesigns(),
-                          border: !settings.general.newLayoutDesigns(),
-                        }}
-                      >
-                        <div class="flex items-center gap-1.5 min-w-0 text-11-medium text-text-strong">
-                          <FileIcon node={{ path: comment().path, type: "file" }} class="size-3.5 shrink-0" />
-                          <span class="truncate">{getFilename(comment().path)}</span>
-                          <Show when={comment().selection}>
-                            {(selection) => (
-                              <span class="shrink-0 text-text-weak">
-                                {selection().startLine === selection().endLine
-                                  ? `:${selection().startLine}`
-                                  : `:${selection().startLine}-${selection().endLine}`}
-                              </span>
-                            )}
-                          </Show>
+                    {(comment) => {
+                      const current = comment()
+                      return current.type === "quote" ? (
+                        <CommentCardV2
+                          comment={current.comment ?? ""}
+                          target={commentCardTarget(current)}
+                          title={quoteTooltip(current)}
+                          tooltip
+                        />
+                      ) : (
+                        <div
+                          classList={{
+                            "shrink-0 max-w-[260px] rounded-[6px] border-border-weak-base bg-background-stronger px-2.5 py-2": true,
+                            "border-[0.5px]": settings.general.newLayoutDesigns(),
+                            border: !settings.general.newLayoutDesigns(),
+                          }}
+                        >
+                          <div class="flex items-center gap-1.5 min-w-0 text-11-medium text-text-strong">
+                            <FileIcon node={{ path: current.path, type: "file" }} class="size-3.5 shrink-0" />
+                            <span class="truncate">{getFilename(current.path)}</span>
+                            <Show when={current.selection}>
+                              {(selection) => (
+                                <span class="shrink-0 text-text-weak">
+                                  {selection().startLine === selection().endLine
+                                    ? `:${selection().startLine}`
+                                    : `:${selection().startLine}-${selection().endLine}`}
+                                </span>
+                              )}
+                            </Show>
+                          </div>
+                          <div class="pt-1 text-12-regular text-text-strong whitespace-pre-wrap break-words">
+                            {current.comment}
+                          </div>
                         </div>
-                        <div class="pt-1 text-12-regular text-text-strong whitespace-pre-wrap break-words">
-                          {comment().comment}
-                        </div>
-                      </div>
-                    )}
+                      )
+                    }}
                   </Index>
                 </div>
               </div>

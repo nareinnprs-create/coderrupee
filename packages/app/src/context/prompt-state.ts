@@ -1,6 +1,6 @@
 import { checksum } from "@coderrupee/core/util/encode"
 import type { FilePartSource } from "@coderrupee/sdk/v2/client"
-import { batch, createMemo, type Accessor } from "solid-js"
+import { batch, createMemo, createSignal, type Accessor } from "solid-js"
 import { createStore, type SetStoreFunction } from "solid-js/store"
 import type { FileSelection } from "@/context/file"
 import { Persist, persisted } from "@/utils/persist"
@@ -61,7 +61,23 @@ export type FileContextItem = {
   preview?: string
 }
 
-export type ContextItem = FileContextItem
+/** Where text quoted from outside the timeline came from, such as a terminal. */
+export type QuoteSource = {
+  label: string
+  icon: string
+  subject: string
+}
+
+/** Plain text the user quoted, with an optional comment, as sent in message metadata. Without a source it was quoted from the session timeline. */
+export type QuoteContextItem = {
+  type: "quote"
+  text: string
+  comment?: string
+  commentID?: string
+  source?: QuoteSource
+}
+
+export type ContextItem = FileContextItem | QuoteContextItem
 export type PromptScope = { draftID: string } | { dir: string; id?: string }
 
 export const DEFAULT_PROMPT: Prompt = [{ type: "text", content: "", start: 0, end: 0 }]
@@ -134,8 +150,11 @@ function clonePrompt(prompt: Prompt): Prompt {
   return prompt.map(clonePart)
 }
 
-function contextItemKey(item: ContextItem) {
-  if (item.type !== "file") return item.type
+export function contextItemKey(item: ContextItem) {
+  if (item.type === "quote") {
+    const digest = checksum(item.text) ?? item.text
+    return `quote:c=${item.commentID ?? digest.slice(0, 8)}`
+  }
   const start = item.selection?.startLine
   const end = item.selection?.endLine
   const key = `${item.type}:${item.path}:${start}:${end}`
@@ -148,7 +167,7 @@ function contextItemKey(item: ContextItem) {
 }
 
 export function isCommentItem(item: ContextItem | (ContextItem & { key: string })) {
-  return item.type === "file" && !!item.comment?.trim()
+  return item.type === "quote" || (item.type === "file" && !!item.comment?.trim())
 }
 
 function createPromptActions(setStore: SetStoreFunction<PromptStore>) {
@@ -190,6 +209,8 @@ function promptStore(initial?: InitialPrompt): PromptStore {
 
 function createPromptStateValue(store: PromptStore, setStore: SetStoreFunction<PromptStore>) {
   const actions = createPromptActions(setStore)
+  // The quote whose comment editor is open, by key; transient state kept outside the persisted store.
+  const [quoteComment, setQuoteComment] = createSignal<string>()
   const value = {
     store: [() => store, setStore] as [Accessor<PromptStore>, SetStoreFunction<PromptStore>],
     current: () => store.prompt,
@@ -202,6 +223,8 @@ function createPromptStateValue(store: PromptStore, setStore: SetStoreFunction<P
     context: {
       items: createMemo(() => store.context.items),
       add(item: ContextItem) {
+        // Restored quotes carry no commentID from message metadata; a deterministic one keeps their key stable across reloads.
+        if (item.type === "quote" && !item.commentID) item = { ...item, commentID: (checksum(item.text) ?? item.text).slice(0, 8) }
         const key = contextItemKey(item)
         if (store.context.items.find((x) => x.key === key)) return
         setStore("context", "items", (items) => [...items, { key, ...item }])
@@ -223,13 +246,20 @@ function createPromptStateValue(store: PromptStore, setStore: SetStoreFunction<P
           }),
         )
       },
-      replaceComments(items: FileContextItem[]) {
+      /** Edits the comment of the quote with this commentID; a quote's key never changes, so the chip stays anchored. */
+      updateQuoteComment(commentID: string, comment?: string) {
+        setStore("context", "items", (items) =>
+          items.map((item) => (item.type === "quote" && item.commentID === commentID ? { ...item, comment } : item)),
+        )
+      },
+      replaceComments(items: ContextItem[]) {
         setStore("context", "items", (current) => [
-          ...current.filter((item) => !isCommentItem(item)),
+          ...current.filter((item) => item.type !== "file"),
           ...items.map((item) => ({ ...item, key: contextItemKey(item) })),
         ])
       },
     },
+    quoteComment: { key: quoteComment, set: (key?: string) => setQuoteComment(key) },
     set: actions.set,
     reset: actions.reset,
     capture: () => value,

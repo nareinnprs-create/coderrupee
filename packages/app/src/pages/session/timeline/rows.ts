@@ -1,4 +1,4 @@
-import { parseCommentNote, readCommentMetadata } from "@/utils/comment-note"
+import { parseCommentNote, readCommentMetadata, readQuoteMetadata } from "@/utils/comment-note"
 import type { SessionMessageInfo } from "@coderrupee/client/promise"
 import { AssistantMessage, Part, SessionStatus, UserMessage } from "@coderrupee/sdk/v2"
 import { groupParts, renderable, type PartGroup } from "@coderrupee/session-ui/message-part"
@@ -352,17 +352,32 @@ export namespace Timeline {
 }
 
 export namespace MessageComment {
-  export type MessageComment = {
-    path: string
-    comment: string
-    selection?: {
-      startLine: number
-      endLine: number
-    }
-  }
+  /**
+   * What a synthetic text part carries: a comment on a file, or text quoted into the prompt from the timeline or a
+   * named source.
+   */
+  export type MessageComment =
+    | {
+        type?: "file"
+        path: string
+        comment: string
+        selection?: {
+          startLine: number
+          endLine: number
+        }
+      }
+    | { type: "quote"; text: string; comment?: string; source?: { label: string; icon: string } }
 
   export const fromPart = (part: Part): MessageComment | undefined => {
     if (part.type !== "text" || !part.synthetic) return
+    const quote = readQuoteMetadata(part.metadata)
+    if (quote)
+      return {
+        type: "quote",
+        text: quote.text,
+        comment: quote.comment,
+        source: quote.source ? { label: quote.source.label, icon: quote.source.icon } : undefined,
+      }
     const next = readCommentMetadata(part.metadata) ?? parseCommentNote(part.text)
     if (!next) return
     return {

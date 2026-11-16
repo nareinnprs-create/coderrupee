@@ -1114,6 +1114,10 @@ export const dict = {
 
   "session.child.promptDisabled": "Underagentsesjoner kan ikke motta forespørsler.",
   "session.child.backToParent": "Tilbake til hovedsesjonen.",
+  "session.quote.actions": "Siter utvalg",
+  "session.quote.add": "Siter",
+  "session.quote.addWithComment": "Siter og kommenter",
+  "session.quote.tooLong": "Utvalget er for langt",
 
   "wsl.server.add": "Legg til WSL-server",
   "wsl.server.addShort": "Legg til WSL",
