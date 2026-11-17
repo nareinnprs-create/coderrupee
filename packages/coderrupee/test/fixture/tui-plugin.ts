@@ -230,6 +230,7 @@ export function createTuiPluginApi(opts: Opts = {}): HostPluginApi {
       list: () => [],
       activate: async () => false,
       deactivate: async () => false,
+      reload: async () => false,
       add: async () => false,
       install: async () => ({
         ok: false,

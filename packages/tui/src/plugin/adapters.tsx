@@ -323,6 +323,9 @@ export function createTuiApiAdapters(input: Input): Omit<TuiPluginApi, "lifecycl
       async deactivate() {
         return false
       },
+      async reload() {
+        return false
+      },
       async add() {
         return false
       },

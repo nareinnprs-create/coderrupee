@@ -13,6 +13,7 @@ import {
 } from "@coderrupee/plugin/tui"
 import path from "path"
 import { fileURLToPath } from "url"
+import { stat } from "fs/promises"
 import { TuiConfig } from "@/config/tui"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { errorData, errorMessage } from "@coderrupee/tui/util/error"
@@ -27,6 +28,7 @@ import {
   type PluginSource,
 } from "@/plugin/shared"
 import { PluginLoader } from "@/plugin/loader"
+import { createSourceWatcher, freshSpecifier } from "./watch"
 import { PluginMeta } from "@/plugin/meta"
 import { installPlugin as installModulePlugin, patchPluginConfig, readPluginManifest } from "@/plugin/install"
 import { hasTheme, upsertTheme } from "@coderrupee/tui/context/theme"
@@ -117,6 +119,7 @@ type RuntimeState = {
   plugins_by_id: Map<string, PluginEntry>
   pending: Map<string, ConfigPlugin.Origin>
   dispose_timeout_ms: number
+  watcher?: { dispose(): void }
 }
 
 const DISPOSE_TIMEOUT_MS = 5000
@@ -644,6 +647,9 @@ function pluginApi(runtime: RuntimeState, plugin: PluginEntry, scope: PluginScop
       deactivate(id) {
         return deactivatePluginById(runtime, id, true)
       },
+      reload(id) {
+        return reloadPlugin(id)
+      },
       add(spec) {
         return addPluginBySpec(runtime, spec)
       },
@@ -1023,6 +1029,59 @@ export async function deactivatePlugin(id: string) {
   return deactivatePluginById(runtime, id, true)
 }
 
+// Hot-reload one external, file-sourced plugin: dispose its scope, re-import
+// its entry fresh (mtime cache-bust), and run the new module in a new scope.
+// Internal (bundled) and npm-sourced plugins cannot reload.
+async function reloadExternalPluginEntry(state: RuntimeState, plugin: PluginEntry) {
+  if (plugin.load.source !== "file") return false
+  await deactivatePluginEntry(state, plugin, false)
+  let mtime = Date.now()
+  try {
+    mtime = (await stat(plugin.load.target)).mtimeMs
+  } catch {
+    // The source vanished; still attempt the import so the failure surfaces.
+  }
+  const fresh = await import(/* @vite-ignore */ freshSpecifier(plugin.load.target, mtime))
+    .then((mod) => readV1Plugin(mod as Record<string, unknown>, plugin.load.spec, "tui") as TuiPluginModule)
+    .catch((error) => {
+      fail("failed to reload tui plugin", { id: plugin.id, path: plugin.load.spec, error })
+      return undefined
+    })
+  if (!fresh) return false
+  plugin.load = { ...plugin.load, module: fresh }
+  plugin.plugin = fresh.tui
+  await activatePluginEntry(state, plugin, false)
+  state.view.update({ status: listPluginStatus(state) })
+  return true
+}
+
+export async function reloadPlugin(id: string) {
+  const plugin = runtime?.plugins_by_id.get(id)
+  if (!plugin || !runtime) return false
+  return reloadExternalPluginEntry(runtime, plugin)
+}
+
+// Watch file-sourced external plugin entries and hot-reload them on change.
+// Internal plugins are bundled (no file to watch) and npm plugins update
+// through install instead.
+function watchFilePlugins(state: RuntimeState) {
+  const watcher = createSourceWatcher(() => {
+    for (const plugin of state.plugins) {
+      if (plugin.load.source !== "file" || !plugin.enabled) continue
+      void reloadExternalPluginEntry(state, plugin).catch((error) =>
+        fail("failed to hot-reload tui plugin", { id: plugin.id, error }),
+      )
+    }
+  })
+  let armed = false
+  for (const plugin of state.plugins) {
+    if (plugin.load.source !== "file") continue
+    watcher.add(plugin.load.target)
+    armed = true
+  }
+  return armed ? watcher : undefined
+}
+
 export async function addPlugin(spec: string) {
   return addPluginBySpec(runtime, spec)
 }
@@ -1039,6 +1098,7 @@ export async function dispose() {
   const state = runtime
   runtime = undefined
   if (!state) return
+  state.watcher?.dispose()
   const queue = [...state.plugins].reverse()
   for (const plugin of queue) {
     await deactivatePluginEntry(state, plugin, false).catch((error) =>
@@ -1121,6 +1181,9 @@ async function load(input: {
       await activatePluginEntry(next, plugin, false)
     }
     next.view.update({ status: listPluginStatus(next) })
+    // Local plugins edited on disk hot-reload; the watcher lives for the runtime's lifetime.
+    const watcher = watchFilePlugins(next)
+    if (watcher) next.watcher = watcher
   } catch (error) {
     fail("failed to load tui plugins", { directory: cwd, error })
   }

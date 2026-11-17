@@ -624,6 +624,8 @@ export type TuiPluginApi = {
     list: () => ReadonlyArray<TuiPluginStatus>
     activate: (id: string) => Promise<boolean>
     deactivate: (id: string) => Promise<boolean>
+    /** Re-import and re-run a local file-sourced plugin; npm and internal plugins cannot reload. */
+    reload: (id: string) => Promise<boolean>
     add: (spec: string) => Promise<boolean>
     install: (spec: string, options?: TuiPluginInstallOptions) => Promise<TuiPluginInstallResult>
   }
