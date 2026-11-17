@@ -180,7 +180,7 @@
   }
 
   &[data-size="x-large"] [data-slot="dialog-v2-container"] {
-    width: min(calc(100vw - 32px), 980px);
+    width: min(calc(100vw - 32px), 880px);
     height: min(calc(100vh - 92px), 600px);
   }
 }

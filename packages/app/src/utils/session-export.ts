@@ -68,6 +68,7 @@ export function sessionExportFilename(
   const clean = name
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/gi, "-")
+    .slice(0, 250)
     .replace(/^-+|-+$/g, "")
   return `${clean || session.id}.${EXPORT_EXTENSION[format]}`
 }

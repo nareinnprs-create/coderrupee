@@ -19,6 +19,13 @@ describe("sessionExportFilename", () => {
     expect(sessionExportFilename({ id: "ses_123", slug: "my-session-slug" })).toBe("my-session-slug.json")
   })
 
+  test("shortens filenames for long session titles", () => {
+    const title = "x".repeat(400)
+    const filename = sessionExportFilename({ id: "ses_123", title })
+    expect(filename.length).toBeLessThanOrEqual(255)
+    expect(filename).toMatch(/^x+\.json$/)
+  })
+
   test("falls back to id when title and slug are empty", () => {
     expect(sessionExportFilename({ id: "ses_123" })).toBe("ses_123.json")
   })
