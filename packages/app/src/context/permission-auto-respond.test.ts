@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test"
 import type { PermissionRequest, Session } from "@coderrupee/sdk/v2/client"
 import { base64Encode } from "@coderrupee/core/util/encode"
-import { autoRespondsPermission, isDirectoryAutoAccepting, sessionAutoAccept } from "./permission-auto-respond"
+import {
+  AUTO_RESPOND_RETRY_LIMIT,
+  autoRespondsPermission,
+  isDirectoryAutoAccepting,
+  nextAutoRespondAttempt,
+  sessionAutoAccept,
+} from "./permission-auto-respond"
 
 const session = (input: { id: string; parentID?: string }) =>
   ({
@@ -121,5 +127,16 @@ describe("isDirectoryAutoAccepting", () => {
     const directory = "/tmp/project"
     const autoAccept = { [`${base64Encode(directory)}/*`]: false }
     expect(isDirectoryAutoAccepting(autoAccept, directory)).toBe(false)
+  })
+})
+
+describe("nextAutoRespondAttempt", () => {
+  test("schedules bounded retries with a growing delay, then gives up", () => {
+    expect(nextAutoRespondAttempt(0)).toBe(1)
+    expect(nextAutoRespondAttempt(1)).toBe(2)
+    expect(nextAutoRespondAttempt(2)).toBeUndefined()
+    expect(nextAutoRespondAttempt(7)).toBeUndefined()
+    // 3 replies total: initial + AUTO_RESPOND_RETRY_LIMIT retries.
+    expect(AUTO_RESPOND_RETRY_LIMIT).toBe(2)
   })
 })

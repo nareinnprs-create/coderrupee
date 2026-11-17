@@ -58,3 +58,14 @@ export function sessionAutoAccept(
     .map((id) => accepted(autoAccept, id, directory))
     .find((item): item is boolean => item !== undefined)
 }
+
+// Auto replies are retried before auto-accept gives up and surfaces the request to the user
+// (3 replies total: the initial one plus AUTO_RESPOND_RETRY_LIMIT retries).
+export const AUTO_RESPOND_RETRY_LIMIT = 2
+export const AUTO_RESPOND_RETRY_DELAY_MS = 1000
+
+// Next retry attempt for a failed auto reply (0-based attempt number), or undefined when exhausted.
+export function nextAutoRespondAttempt(attempt: number) {
+  if (attempt >= AUTO_RESPOND_RETRY_LIMIT) return undefined
+  return attempt + 1
+}

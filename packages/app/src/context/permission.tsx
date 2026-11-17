@@ -19,7 +19,9 @@ import {
   directoryAcceptKey,
   isDirectoryAutoAccepting,
   autoRespondsPermission,
+  nextAutoRespondAttempt,
   sessionAutoAccept,
+  AUTO_RESPOND_RETRY_DELAY_MS,
 } from "./permission-auto-respond"
 
 type PermissionRespondFn = (input: {
@@ -230,6 +232,9 @@ function createServerPermissionState(input: { sdk: ServerSDK; sync: ServerSync }
   const responded = new Map<string, number>()
   const enableVersion = new Map<string, number>()
   const meta = { disposed: false }
+  // Permissions whose auto-accept replies exhausted their retries (permissionID -> sessionID).
+  // Gave-up requests surface again: autoResponds reports false so the dock and every badge count them.
+  const [gaveUp, setGaveUp] = createStore({} as Record<string, string>)
 
   function pruneResponded(now: number) {
     for (const [id, ts] of responded) {
@@ -252,6 +257,13 @@ function createServerPermissionState(input: { sdk: ServerSDK; sync: ServerSync }
         reply: request.response,
         location: request.directory ? { directory: request.directory } : undefined,
       })
+      .then(() =>
+        setGaveUp(
+          produce((draft) => {
+            delete draft[request.permissionID]
+          }),
+        ),
+      )
       .catch(() => {
         responded.delete(request.permissionID)
       })
@@ -273,12 +285,40 @@ function createServerPermissionState(input: { sdk: ServerSDK; sync: ServerSync }
     responded.set(permission.id, now)
     pruneResponded(now)
     if (hit) return
-    respond({
-      sessionID: permission.sessionID,
-      permissionID: permission.id,
-      response: "once",
-      directory,
-    })
+    void autoReply(permission, directory)
+  }
+
+  // Auto-approved reply with retries; once the retries are exhausted the request is marked gave-up
+  // so it surfaces to the user instead of stalling behind auto-accept (upstream #61736).
+  async function autoReply(permission: PermissionRequest, directory?: string) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await input.sdk.api.permission.reply({
+          sessionID: permission.sessionID,
+          requestID: permission.id,
+          reply: "once",
+          location: directory ? { directory } : undefined,
+        })
+        setGaveUp(
+          produce((draft) => {
+            delete draft[permission.id]
+          }),
+        )
+        return
+      } catch {
+        responded.delete(permission.id)
+        const next = nextAutoRespondAttempt(attempt)
+        if (next === undefined || meta.disposed) break
+        await new Promise((resolve) => setTimeout(resolve, AUTO_RESPOND_RETRY_DELAY_MS * next))
+        if (meta.disposed || !isPending(permission)) return
+        if (!(await shouldAutoRespondResolved(permission, directory))) return
+      }
+    }
+    setGaveUp(
+      produce((draft) => {
+        draft[permission.id] = permission.sessionID
+      }),
+    )
   }
 
   function sessions(directory?: string) {
@@ -296,6 +336,7 @@ function createServerPermissionState(input: { sdk: ServerSDK; sync: ServerSync }
   }
 
   function shouldAutoRespond(permission: PermissionRequest, directory?: string) {
+    if (gaveUp[permission.id]) return false
     return autoRespondsPermission(store.autoAccept, sessions(directory), permission, directory)
   }
 
@@ -380,6 +421,18 @@ function createServerPermissionState(input: { sdk: ServerSDK; sync: ServerSync }
         draft.autoAccept[key] = false
       }),
     )
+    clearGaveUpForSessions(sessions(directory).map((item) => item.id))
+  }
+
+  // Turning auto-accept off resets gave-up requests so re-enabling starts fresh reply cycles.
+  function clearGaveUpForSessions(sessionIDs: string[]) {
+    setGaveUp(
+      produce((draft) => {
+        for (const id of Object.keys(draft)) {
+          if (sessionIDs.includes(draft[id])) delete draft[id]
+        }
+      }),
+    )
   }
 
   function enable(sessionID: string, directory: string) {
@@ -420,6 +473,7 @@ function createServerPermissionState(input: { sdk: ServerSDK; sync: ServerSync }
         delete draft.autoAccept[sessionID]
       }),
     )
+    clearGaveUpForSessions([sessionID])
   }
 
   const api = {
