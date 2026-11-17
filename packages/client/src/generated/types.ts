@@ -2567,6 +2567,103 @@ export type SessionsExportOutput = {
   }
 }["data"]
 
+export type SessionsStatsInput = {
+  readonly from?: {
+    readonly from?: number | undefined
+    readonly to?: number | undefined
+    readonly project?: string | undefined
+    readonly timezone?: string | undefined
+    readonly tools?: "none" | "summary" | "detail" | undefined
+  }["from"]
+  readonly to?: {
+    readonly from?: number | undefined
+    readonly to?: number | undefined
+    readonly project?: string | undefined
+    readonly timezone?: string | undefined
+    readonly tools?: "none" | "summary" | "detail" | undefined
+  }["to"]
+  readonly project?: {
+    readonly from?: number | undefined
+    readonly to?: number | undefined
+    readonly project?: string | undefined
+    readonly timezone?: string | undefined
+    readonly tools?: "none" | "summary" | "detail" | undefined
+  }["project"]
+  readonly timezone?: {
+    readonly from?: number | undefined
+    readonly to?: number | undefined
+    readonly project?: string | undefined
+    readonly timezone?: string | undefined
+    readonly tools?: "none" | "summary" | "detail" | undefined
+  }["timezone"]
+  readonly tools?: {
+    readonly from?: number | undefined
+    readonly to?: number | undefined
+    readonly project?: string | undefined
+    readonly timezone?: string | undefined
+    readonly tools?: "none" | "summary" | "detail" | undefined
+  }["tools"]
+}
+
+export type SessionsStatsOutput = {
+  readonly data: {
+    readonly range: { readonly from: number; readonly to: number }
+    readonly sessions: number
+    readonly subagents: number
+    readonly prompts: number
+    readonly steps: number
+    readonly tokens: {
+      readonly input: number
+      readonly output: number
+      readonly reasoning: number
+      readonly cache: { readonly read: number; readonly write: number }
+    }
+    readonly cost: number
+    readonly tools:
+      | { readonly mode: "none" }
+      | {
+          readonly mode: "summary"
+          readonly totals: {
+            readonly calls: number
+            readonly succeeded: number
+            readonly failed: number
+            readonly unfinished: number
+          }
+        }
+      | {
+          readonly mode: "detail"
+          readonly totals: {
+            readonly calls: number
+            readonly succeeded: number
+            readonly failed: number
+            readonly unfinished: number
+          }
+          readonly usage: ReadonlyArray<{
+            readonly name: string
+            readonly calls: number
+            readonly succeeded: number
+            readonly failed: number
+            readonly unfinished: number
+            readonly durationP50?: number | null
+          }>
+        }
+    readonly activeDays: number
+    readonly streak: number
+    readonly activity: ReadonlyArray<{ readonly date: string; readonly steps: number }>
+    readonly models: ReadonlyArray<{
+      readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly steps: number
+      readonly tokens: {
+        readonly input: number
+        readonly output: number
+        readonly reasoning: number
+        readonly cache: { readonly read: number; readonly write: number }
+      }
+      readonly cost: number
+    }>
+  }
+}["data"]
+
 export type MessagesListInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
   readonly limit?: {

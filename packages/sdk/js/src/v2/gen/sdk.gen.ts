@@ -217,6 +217,7 @@ import type {
   SessionInitResponses,
   SessionListErrors,
   SessionListResponses,
+  SessionMessage,
   SessionMessageErrors,
   SessionMessageResponses,
   SessionMessagesErrors,
@@ -243,6 +244,7 @@ import type {
   SessionUnshareResponses,
   SessionUpdateErrors,
   SessionUpdateResponses,
+  SessionV2Info,
   SubtaskPartInput,
   SyncHistoryListErrors,
   SyncHistoryListResponses,
@@ -367,10 +369,14 @@ import type {
   V2SessionCreateResponses,
   V2SessionEventsErrors,
   V2SessionEventsResponses,
+  V2SessionExportErrors,
+  V2SessionExportResponses,
   V2SessionGetErrors,
   V2SessionGetResponses,
   V2SessionHistoryErrors,
   V2SessionHistoryResponses,
+  V2SessionImportErrors,
+  V2SessionImportResponses,
   V2SessionInterruptErrors,
   V2SessionInterruptResponses,
   V2SessionListErrors,
@@ -395,12 +401,16 @@ import type {
   V2SessionQuestionRejectResponses,
   V2SessionQuestionReplyErrors,
   V2SessionQuestionReplyResponses,
+  V2SessionRemoveErrors,
+  V2SessionRemoveResponses,
   V2SessionRevertClearErrors,
   V2SessionRevertClearResponses,
   V2SessionRevertCommitErrors,
   V2SessionRevertCommitResponses,
   V2SessionRevertStageErrors,
   V2SessionRevertStageResponses,
+  V2SessionStatsErrors,
+  V2SessionStatsResponses,
   V2SessionSwitchAgentErrors,
   V2SessionSwitchAgentResponses,
   V2SessionSwitchModelErrors,
@@ -5850,6 +5860,25 @@ export class Session3 extends HeyApiClient {
   }
 
   /**
+   * Delete session
+   *
+   * Delete a session and its child sessions.
+   */
+  public remove<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    return (options?.client ?? this.client).delete<V2SessionRemoveResponses, V2SessionRemoveErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
    * Get session
    *
    * Retrieve a session by ID.
@@ -6156,6 +6185,73 @@ export class Session3 extends HeyApiClient {
   }
 
   /**
+   * Import session
+   *
+   * Import a projected session transcript at the requested location.
+   */
+  public import<ThrowOnError extends boolean = false>(
+    parameters?: {
+      info?: SessionV2Info
+      messages?: Array<SessionMessage>
+      location?: LocationRef
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "body", key: "info" },
+            { in: "body", key: "messages" },
+            { in: "body", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2SessionImportResponses, V2SessionImportErrors, ThrowOnError>({
+      url: "/api/session/import",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Export session
+   *
+   * Export a complete projected session transcript.
+   */
+  public export<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      sanitize?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "sanitize" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2SessionExportResponses, V2SessionExportErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/export",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
    * Get session messages
    *
    * Retrieve projected messages for a session. Items keep the requested order across pages; use cursor.next or cursor.previous to move through the ordered timeline.
@@ -6184,6 +6280,42 @@ export class Session3 extends HeyApiClient {
     )
     return (options?.client ?? this.client).get<V2SessionMessagesResponses, V2SessionMessagesErrors, ThrowOnError>({
       url: "/api/session/{sessionID}/message",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get session statistics
+   *
+   * Aggregate local session activity, usage, and tool reliability for a time range.
+   */
+  public stats<ThrowOnError extends boolean = false>(
+    parameters?: {
+      from?: string
+      to?: string
+      project?: string
+      timezone?: string
+      tools?: "none" | "summary" | "detail"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "from" },
+            { in: "query", key: "to" },
+            { in: "query", key: "project" },
+            { in: "query", key: "timezone" },
+            { in: "query", key: "tools" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2SessionStatsResponses, V2SessionStatsErrors, ThrowOnError>({
+      url: "/api/stats",
       ...options,
       ...params,
     })

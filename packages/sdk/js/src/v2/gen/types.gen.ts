@@ -4914,6 +4914,11 @@ export type SessionNextRevertCommitted = {
   }
 }
 
+export type SessionTransferData = {
+  info: SessionV2Info
+  messages: Array<SessionMessage>
+}
+
 export type ModelApi =
   | {
       id: string
@@ -6315,6 +6320,76 @@ export type ReferenceInfo = {
 
 export type ProjectCopyCopy = {
   directory: string
+}
+
+export type TokenUsageInfo = {
+  input: number
+  output: number
+  reasoning: number
+  cache: {
+    read: number
+    write: number
+  }
+}
+
+export type SessionStatsToolTotals = {
+  calls: number
+  succeeded: number
+  failed: number
+  unfinished: number
+}
+
+export type SessionStatsToolUsage = {
+  name: string
+  calls: number
+  succeeded: number
+  failed: number
+  unfinished: number
+  durationP50?: number
+}
+
+export type SessionStatsTools =
+  | {
+      mode: "none"
+    }
+  | {
+      mode: "summary"
+      totals: SessionStatsToolTotals
+    }
+  | {
+      mode: "detail"
+      totals: SessionStatsToolTotals
+      usage: Array<SessionStatsToolUsage>
+    }
+
+export type SessionStatsActivity = {
+  date: string
+  steps: number
+}
+
+export type SessionStatsModelUsage = {
+  model: ModelRef
+  steps: number
+  tokens: TokenUsageInfo
+  cost: number
+}
+
+export type SessionStatsInfo = {
+  range: {
+    from: number
+    to: number
+  }
+  sessions: number
+  subagents: number
+  prompts: number
+  steps: number
+  tokens: TokenUsageInfo
+  cost: number
+  tools: SessionStatsTools
+  activeDays: number
+  streak: number
+  activity: Array<SessionStatsActivity>
+  models: Array<SessionStatsModelUsage>
 }
 
 export type EventModelsDevRefreshed = {
@@ -12025,6 +12100,41 @@ export type V2SessionActiveResponses = {
 
 export type V2SessionActiveResponse = V2SessionActiveResponses[keyof V2SessionActiveResponses]
 
+export type V2SessionRemoveData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}"
+}
+
+export type V2SessionRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type V2SessionRemoveError = V2SessionRemoveErrors[keyof V2SessionRemoveErrors]
+
+export type V2SessionRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2SessionRemoveResponse = V2SessionRemoveResponses[keyof V2SessionRemoveResponses]
+
 export type V2SessionGetData = {
   body?: never
   path: {
@@ -12570,6 +12680,92 @@ export type V2SessionMessageResponses = {
 }
 
 export type V2SessionMessageResponse = V2SessionMessageResponses[keyof V2SessionMessageResponses]
+
+export type V2SessionImportData = {
+  body: {
+    info: SessionV2Info
+    messages: Array<SessionMessage>
+    location?: LocationRef
+  }
+  path?: never
+  query?: never
+  url: "/api/session/import"
+}
+
+export type V2SessionImportErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ConflictError
+   */
+  409: ConflictError
+  /**
+   * UnknownError
+   */
+  500: UnknownError1
+}
+
+export type V2SessionImportError = V2SessionImportErrors[keyof V2SessionImportErrors]
+
+export type V2SessionImportResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: SessionV2Info
+  }
+}
+
+export type V2SessionImportResponse = V2SessionImportResponses[keyof V2SessionImportResponses]
+
+export type V2SessionExportData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: {
+    sanitize?: string
+  }
+  url: "/api/session/{sessionID}/export"
+}
+
+export type V2SessionExportErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+  /**
+   * UnknownError
+   */
+  500: UnknownError1
+}
+
+export type V2SessionExportError = V2SessionExportErrors[keyof V2SessionExportErrors]
+
+export type V2SessionExportResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: SessionTransferData
+  }
+}
+
+export type V2SessionExportResponse = V2SessionExportResponses[keyof V2SessionExportResponses]
 
 export type V2SessionMessagesData = {
   body?: never
@@ -14170,6 +14366,43 @@ export type V2ProjectCopyRefreshResponses = {
 }
 
 export type V2ProjectCopyRefreshResponse = V2ProjectCopyRefreshResponses[keyof V2ProjectCopyRefreshResponses]
+
+export type V2SessionStatsData = {
+  body?: never
+  path?: never
+  query?: {
+    from?: string
+    to?: string
+    project?: string
+    timezone?: string
+    tools?: "none" | "summary" | "detail"
+  }
+  url: "/api/stats"
+}
+
+export type V2SessionStatsErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2SessionStatsError = V2SessionStatsErrors[keyof V2SessionStatsErrors]
+
+export type V2SessionStatsResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: SessionStatsInfo
+  }
+}
+
+export type V2SessionStatsResponse = V2SessionStatsResponses[keyof V2SessionStatsResponses]
 
 export type PtyConnectData = {
   body?: never

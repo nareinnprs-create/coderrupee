@@ -46,6 +46,8 @@ import type {
   SessionsImportOutput,
   SessionsExportInput,
   SessionsExportOutput,
+  SessionsStatsInput,
+  SessionsStatsOutput,
   MessagesListInput,
   MessagesListOutput,
   ModelsListInput,
@@ -557,6 +559,24 @@ export function make(options: ClientOptions) {
             query: { sanitize: input["sanitize"] },
             successStatus: 200,
             declaredStatuses: [404, 500, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      stats: (input?: SessionsStatsInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsStatsOutput }>(
+          {
+            method: "GET",
+            path: `/api/stats`,
+            query: {
+              from: input?.["from"],
+              to: input?.["to"],
+              project: input?.["project"],
+              timezone: input?.["timezone"],
+              tools: input?.["tools"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
             empty: false,
           },
           requestOptions,

@@ -247,6 +247,28 @@ const Endpoint4_19 = (raw: RawClient["server.session"]) => (input: Endpoint4_19I
     Effect.map((value) => value.data),
   )
 
+type Endpoint4_20Request = Parameters<RawClient["server.session"]["session.stats"]>[0]
+type Endpoint4_20Input = {
+  readonly from?: Endpoint4_20Request["query"]["from"]
+  readonly to?: Endpoint4_20Request["query"]["to"]
+  readonly project?: Endpoint4_20Request["query"]["project"]
+  readonly timezone?: Endpoint4_20Request["query"]["timezone"]
+  readonly tools?: Endpoint4_20Request["query"]["tools"]
+}
+const Endpoint4_20 = (raw: RawClient["server.session"]) => (input?: Endpoint4_20Input) =>
+  raw["session.stats"]({
+    query: {
+      from: input?.["from"],
+      to: input?.["to"],
+      project: input?.["project"],
+      timezone: input?.["timezone"],
+      tools: input?.["tools"],
+    },
+  }).pipe(
+    Effect.mapError(mapClientError),
+    Effect.map((value) => value.data),
+  )
+
 const adaptGroup4 = (raw: RawClient["server.session"]) => ({
   list: Endpoint4_0(raw),
   create: Endpoint4_1(raw),
@@ -268,6 +290,7 @@ const adaptGroup4 = (raw: RawClient["server.session"]) => ({
   remove: Endpoint4_17(raw),
   import: Endpoint4_18(raw),
   export: Endpoint4_19(raw),
+  stats: Endpoint4_20(raw),
 })
 
 type Endpoint5_0Request = Parameters<RawClient["server.message"]["session.messages"]>[0]
