@@ -762,6 +762,8 @@ export const dict = {
 
   "session.search.noResults": "無符合項目",
   "session.tab.session": "工作階段",
+  "session.markRead": "標為已讀",
+  "session.markUnread": "標為未讀",
   "session.tab.review": "檢閱",
   "session.tab.context": "上下文",
   "session.tab.unknown": "未知的工作階段",

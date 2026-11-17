@@ -733,6 +733,8 @@ export const dict = {
     "Claude, GPT, Gemini гэх мэт бусад загваруудыг ашиглахын тулд 75+ үйлчилгээ үзүүлэгчтэй холбогдоно уу.",
   "session.search.noResults": "Тааралт олдсонгүй",
   "session.tab.session": "Сесс",
+  "session.markRead": "Унсан гэж тэмдэглэх",
+  "session.markUnread": "Унаагүй гэж тэмдэглэх",
   "session.tab.review": "Хяналт",
   "session.tab.context": "Контекст",
   "session.tab.unknown": "Үл мэдэгдэх сесс",

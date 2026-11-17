@@ -733,6 +733,8 @@ export const dict = {
     "Connecteu-vos a més de 75 proveïdors per utilitzar altres models, inclosos Claude, GPT, Gemini, etc.",
   "session.search.noResults": "Cap coincidència",
   "session.tab.session": "Sessió",
+  "session.markRead": "Marca com a llegit",
+  "session.markUnread": "Marca com a no llegit",
   "session.tab.review": "Revisió",
   "session.tab.context": "Context",
   "session.tab.unknown": "Sessió desconeguda",

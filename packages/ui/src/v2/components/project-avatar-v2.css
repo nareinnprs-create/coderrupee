@@ -104,7 +104,7 @@
   -webkit-user-drag: none;
 }
 
-[data-component="project-avatar-v2"][data-unread] [data-slot="project-avatar-surface"] {
+[data-component="project-avatar-v2"]:is([data-unread], [data-failed]) [data-slot="project-avatar-surface"] {
   -webkit-mask-image: radial-gradient(circle 4.5px at calc(100% - 1px) 1px, transparent 4.5px, black 4.5px);
   mask-image: radial-gradient(circle 4.5px at calc(100% - 1px) 1px, transparent 4.5px, black 4.5px);
 }
@@ -119,6 +119,10 @@
   border-radius: 9999px;
   background: var(--v2-background-bg-accent);
   pointer-events: none;
+}
+
+[data-component="project-avatar-v2"][data-failed] [data-slot="project-avatar-unread-dot"] {
+  background: var(--v2-state-fg-danger);
 }
 
 [data-slot="project-avatar-slot"] {

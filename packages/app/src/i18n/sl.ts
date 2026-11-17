@@ -728,6 +728,8 @@ export const dict = {
   "home.providerTip": "Povežite se s 75+ ponudniki za uporabo drugih modelov, vključno z Claude, GPT, Gemini itd.",
   "session.search.noResults": "Ni zadetkov",
   "session.tab.session": "Seja",
+  "session.markRead": "Označi kot prebrano",
+  "session.markUnread": "Označi kot neprebrano",
   "session.tab.review": "Pregled",
   "session.tab.context": "Kontekst",
   "session.tab.unknown": "Neznana seja",

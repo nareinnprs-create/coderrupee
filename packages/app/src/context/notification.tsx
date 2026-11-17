@@ -197,6 +197,10 @@ export const { use: useNotification, provider: NotificationProvider } = createSi
         unseenCount: (session: string) => selected().session.unseenCount(session),
         unseenHasError: (session: string) => selected().session.unseenHasError(session),
         markViewed: (session: string) => selected().session.markViewed(session),
+        manuallyUnread: (session: string) => selected().session.manuallyUnread(session),
+        opened: (session: string) => selected().session.opened(session),
+        markRead: (session: string) => selected().session.markRead(session),
+        markUnread: (session: string) => selected().session.markUnread(session),
       },
       project: {
         all: (directory: string) => selected().project.all(directory),
@@ -240,6 +244,13 @@ function createServerNotificationState(input: {
     }),
   )
   const [index, setIndex] = createStore<NotificationIndex>(buildNotificationIndex(store.list))
+
+  // Manual unread is client-local: the server's viewed watermark can only move forwards.
+  const [manual, setManual, , manualReady] = persisted(
+    Persist.serverGlobal(serverSDK().scope, "notification.manual-unread"),
+    createStore({ sessions: [] as string[] }),
+  )
+  const manuallyUnread = createMemo(() => new Set(manual.sessions))
 
   const meta = { pruned: false, disposed: false }
   const notificationGate = createSessionNotificationGate()
@@ -292,6 +303,18 @@ function createServerNotificationState(input: {
       }
     }
   }
+
+  const updateManual = (session: string, unread: boolean) => {
+    const apply = () => {
+      if (meta.disposed || manuallyUnread().has(session) === unread) return
+      setManual("sessions", (sessions) => (unread ? [...sessions, session] : sessions.filter((id) => id !== session)))
+    }
+
+    if (manualReady()) apply()
+    else void manualReady.promise?.then(apply, apply)
+  }
+
+  const opened = (session: string) => updateManual(session, false)
 
   createEffect(() => {
     if (!ready()) return
@@ -427,6 +450,10 @@ function createServerNotificationState(input: {
 
   const unsub = serverSDK().event.listen((e) => {
     const event = e.details
+    if (event.type === "session.deleted") {
+      updateManual(event.properties.sessionID, false)
+      return
+    }
     if (event.type !== "session.idle" && event.type !== "session.error") return
 
     const directory = e.name
@@ -441,6 +468,30 @@ function createServerNotificationState(input: {
     meta.disposed = true
     unsub()
   })
+
+  const markViewed = (session: string) => {
+    const unseen = index.session.unseen[session] ?? empty
+    if (!unseen.length) return
+
+    const projects = [
+      ...new Set(unseen.flatMap((notification) => (notification.directory ? [notification.directory] : []))),
+    ]
+    batch(() => {
+      setStore("list", (n) => n.session === session && !n.viewed, "viewed", true)
+      updateUnseen("session", session, [])
+      projects.forEach((directory) => {
+        const next = (index.project.unseen[directory] ?? empty).filter(
+          (notification) => notification.session !== session,
+        )
+        updateUnseen("project", directory, next)
+      })
+    })
+  }
+
+  const read = (session: string) => {
+    opened(session)
+    markViewed(session)
+  }
 
   return {
     ready,
@@ -457,23 +508,14 @@ function createServerNotificationState(input: {
       unseenHasError(session: string) {
         return index.session.unseenHasError[session] ?? false
       },
-      markViewed(session: string) {
-        const unseen = index.session.unseen[session] ?? empty
-        if (!unseen.length) return
-
-        const projects = [
-          ...new Set(unseen.flatMap((notification) => (notification.directory ? [notification.directory] : []))),
-        ]
-        batch(() => {
-          setStore("list", (n) => n.session === session && !n.viewed, "viewed", true)
-          updateUnseen("session", session, [])
-          projects.forEach((directory) => {
-            const next = (index.project.unseen[directory] ?? empty).filter(
-              (notification) => notification.session !== session,
-            )
-            updateUnseen("project", directory, next)
-          })
-        })
+      markViewed,
+      manuallyUnread(session: string) {
+        return manuallyUnread().has(session)
+      },
+      opened,
+      markRead: read,
+      markUnread(session: string) {
+        updateManual(session, true)
       },
     },
     project: {

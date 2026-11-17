@@ -730,6 +730,8 @@ export const dict = {
   "home.providerTip": "Lidhu me 75+ ofrues për të përdorur modele të tjera, duke përfshirë Claude, GPT, Gemini, etj.",
   "session.search.noResults": "Nuk ka përputhje",
   "session.tab.session": "Sesioni",
+  "session.markRead": "Shëno si të lexuar",
+  "session.markUnread": "Shëno si të palexuar",
   "session.tab.review": "Rishikimi",
   "session.tab.context": "Konteksti",
   "session.tab.unknown": "Sesion i panjohur",

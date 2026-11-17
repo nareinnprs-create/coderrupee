@@ -732,6 +732,8 @@ export const dict = {
     "Միացեք 75+ մատակարարների՝ այլ մոդելներ օգտագործելու համար, այդ թվում՝ Claude, GPT, Gemini և այլն",
   "session.search.noResults": "Համընկնումներ չկան",
   "session.tab.session": "Նիստ",
+  "session.markRead": "Նշել որպես կարդացած",
+  "session.markUnread": "Նշել որպես չկարդացած",
   "session.tab.review": "Վերանայել",
   "session.tab.context": "Համատեքստ",
   "session.tab.unknown": "Անհայտ նիստ",

@@ -726,6 +726,8 @@ export const dict = {
     "Pripojte sa k viac ako 75 poskytovateľom a používajte ďalšie modely, vrátane Claude, GPT, Gemini a ďalších",
   "session.search.noResults": "Žiadne zhody",
   "session.tab.session": "Relácia",
+  "session.markRead": "Označiť ako prečítané",
+  "session.markUnread": "Označiť ako neprečítané",
   "session.tab.review": "Revízia",
   "session.tab.context": "Kontext",
   "session.tab.unknown": "Neznáma relácia",

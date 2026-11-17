@@ -653,6 +653,8 @@ export const dict = {
 
   "session.search.noResults": "Ingen treff",
   "session.tab.session": "Sesjon",
+  "session.markRead": "Merk som lest",
+  "session.markUnread": "Merk som ulest",
   "session.tab.review": "Gjennomgang",
   "session.tab.context": "Kontekst",
   "session.panel.reviewAndFiles": "Gjennomgang og filer",

@@ -717,6 +717,8 @@ export const dict = {
   "home.providerTip": "75以上のプロバイダーに接続して、Claude、GPT、Geminiなどの他のモデルを利用できます",
   "session.search.noResults": "一致する項目はありません",
   "session.tab.session": "セッション",
+  "session.markRead": "既読にする",
+  "session.markUnread": "未読にする",
   "session.tab.review": "レビュー",
   "session.tab.context": "コンテキスト",
   "session.tab.unknown": "不明なセッション",

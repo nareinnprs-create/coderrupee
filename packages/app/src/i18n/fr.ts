@@ -731,6 +731,8 @@ export const dict = {
     "Connectez-vous à plus de 75 fournisseurs pour utiliser d’autres modèles, notamment Claude, GPT, Gemini, etc.",
   "session.search.noResults": "Aucun résultat",
   "session.tab.session": "Session",
+  "session.markRead": "Marquer comme lu",
+  "session.markUnread": "Marquer comme non lu",
   "session.tab.review": "Revue",
   "session.tab.context": "Contexte",
   "session.tab.unknown": "Session inconnue",

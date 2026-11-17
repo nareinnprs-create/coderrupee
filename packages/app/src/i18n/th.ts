@@ -766,6 +766,8 @@ export const dict = {
 
   "session.search.noResults": "ไม่พบรายการที่ตรงกัน",
   "session.tab.session": "เซสชัน",
+  "session.markRead": "ทำเครื่องหมายว่าอ่านแล้ว",
+  "session.markUnread": "ทำเครื่องหมายว่ายังไม่ได้อ่าน",
   "session.tab.review": "ตรวจสอบ",
   "session.tab.context": "บริบท",
   "session.tab.unknown": "เซสชันที่ไม่รู้จัก",

@@ -728,6 +728,8 @@ export const dict = {
     "Set teg í samband við 75+ veitarar fyri at brúka onnur modell, eitt nú Claude, GPT, Gemini, osfr.",
   "session.search.noResults": "Ongi samsvøri",
   "session.tab.session": "Seta",
+  "session.markRead": "Merk sum lisið",
+  "session.markUnread": "Merk sum ólisð",
   "session.tab.review": "Ummæli",
   "session.tab.context": "Samanhangur",
   "session.tab.unknown": "Ókend seta",

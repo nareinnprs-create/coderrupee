@@ -792,6 +792,8 @@ export const dict = {
 
   "session.search.noResults": "Tidak ada yang cocok",
   "session.tab.session": "Sesi",
+  "session.markRead": "Tandai sebagai sudah dibaca",
+  "session.markUnread": "Tandai sebagai belum dibaca",
   "session.tab.review": "Tinjauan",
   "session.tab.context": "Konteks",
   "session.tab.unknown": "Sesi Tidak Dikenal",

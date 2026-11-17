@@ -737,6 +737,8 @@ export const dict = {
     "Claude, GPT, Gemini və s. daxil olmaqla, digər modellərdən istifadə etmək üçün 75+ provayderə qoşulun",
   "session.search.noResults": "Uyğunluq yoxdur",
   "session.tab.session": "Sessiya",
+  "session.markRead": "Oxunmuş kimi işarələ",
+  "session.markUnread": "Oxunmamış kimi işarələ",
   "session.tab.review": "İcmal",
   "session.tab.context": "Kontekst",
   "session.tab.unknown": "Naməlum sessiya",

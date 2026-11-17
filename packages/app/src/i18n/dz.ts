@@ -739,6 +739,8 @@ export const dict: Record<string, string> = {
   "home.providerTip": "Claude, GPT, Gemini, ལ་སོགས་པ་ཚུ་རྩིས་ཏེ་ དཔེ་ཚད་གཞན་ལག་ལེན་འཐབ་ནི་ལུ་ ༧༥+ བྱིན་མི་ལུ་མཐུད།",
   "session.search.noResults": "མཐུན་མོངས་མིན་འདུག",
   "session.tab.session": "ལཱ་ཡུན།",
+  "session.markRead": "བཀླགས་ཟིན་སྦེ་རྩིས",
+  "session.markUnread": "མ་བཀླགས་སྦེ་རྩིས",
   "session.tab.review": "བསྐྱར་ཞིབ",
   "session.tab.context": "སྐབས་དོན།",
   "session.tab.unknown": "མ་ཤེས་པའི་ལཱ་ཡུན།",

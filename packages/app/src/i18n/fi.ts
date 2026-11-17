@@ -608,6 +608,8 @@ export const dict = {
   "home.providerTip": "Yhdistä yli 75 palveluntarjoajaan käyttääksesi muita malleja, kuten Claude, GPT, Gemini jne",
   "session.search.noResults": "Ei osumia",
   "session.tab.session": "Istunto",
+  "session.markRead": "Merkitse luetuksi",
+  "session.markUnread": "Merkitse lukemattomaksi",
   "session.tab.review": "Tarkistus",
   "session.tab.context": "Konteksti",
   "session.tab.unknown": "Tuntematon istunto",

@@ -733,6 +733,8 @@ export const dict = {
     "Свържете се с над 75 доставчици, за да използвате други модели, включително Claude, GPT, Gemini и т.н.",
   "session.search.noResults": "Няма съвпадения",
   "session.tab.session": "Сесия",
+  "session.markRead": "Маркирай като прочетено",
+  "session.markUnread": "Маркирай като непрочетено",
   "session.tab.review": "Преглед",
   "session.tab.context": "Контекст",
   "session.tab.unknown": "Неизвестна сесия",

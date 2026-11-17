@@ -737,6 +737,8 @@ export const dict = {
     "Prisijunkite prie 75 ir daugiau tiekėjų, kad galėtumėte naudoti kitus modelius, įskaitant Claude, GPT, Gemini ir kt.",
   "session.search.noResults": "Nėra atitikmenų",
   "session.tab.session": "Seansas",
+  "session.markRead": "Pažymėti kaip skaitytą",
+  "session.markUnread": "Pažymėti kaip neskaitytą",
   "session.tab.review": "Apžvalga",
   "session.tab.context": "Kontekstas",
   "session.tab.unknown": "Nežinomas seansas",

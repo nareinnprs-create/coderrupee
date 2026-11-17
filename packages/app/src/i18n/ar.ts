@@ -714,6 +714,8 @@ export const dict = {
   "home.providerTip": "اتصل بأكثر من 75 موفرًا لاستخدام نماذج أخرى، بما فيها Claude وGPT وGemini وغيرها",
   "session.search.noResults": "لا توجد مطابقات",
   "session.tab.session": "جلسة",
+  "session.markRead": "وضع علامة كمقروءة",
+  "session.markUnread": "وضع علامة كغير مقروءة",
   "session.tab.review": "مراجعة",
   "session.tab.context": "سياق",
   "session.tab.unknown": "جلسة غير معروفة",

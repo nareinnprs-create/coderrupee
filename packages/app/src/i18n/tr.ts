@@ -778,6 +778,8 @@ export const dict = {
 
   "session.search.noResults": "Eşleşme yok",
   "session.tab.session": "Oturum",
+  "session.markRead": "Okundu olarak işaretle",
+  "session.markUnread": "Okunmadı olarak işaretle",
   "session.tab.review": "İnceleme",
   "session.tab.context": "Bağlam",
   "session.tab.unknown": "Bilinmeyen Oturum",

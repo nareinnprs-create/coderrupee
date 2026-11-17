@@ -26,6 +26,7 @@ export function SessionTabAvatar(props: {
       revealProjectOnHover={props.revealProjectOnHover}
       unread={state.unread()}
       loading={state.loading()}
+      failed={state.failed()}
     />
   )
 }
@@ -36,6 +37,7 @@ export function SessionTabAvatarView(props: {
   revealProjectOnHover?: boolean
   unread: boolean
   loading: boolean
+  failed?: boolean
 }) {
   const projectAvatar = () => (
     <ProjectAvatar
@@ -43,6 +45,7 @@ export function SessionTabAvatarView(props: {
       src={getProjectAvatarSource(props.project?.id, props.project?.icon)}
       variant={getProjectAvatarVariant(props.project?.icon?.color)}
       unread={props.unread}
+      failed={props.failed}
     />
   )
   return (

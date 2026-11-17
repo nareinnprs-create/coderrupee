@@ -797,6 +797,8 @@ export const dict = {
 
   "session.search.noResults": "Немає збігів",
   "session.tab.session": "Сесія",
+  "session.markRead": "Позначити як прочитане",
+  "session.markUnread": "Позначити як непрочитане",
   "session.tab.review": "Огляд",
   "session.tab.context": "Контекст",
   "session.tab.unknown": "Невідома сесія",

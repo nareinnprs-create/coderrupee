@@ -774,6 +774,8 @@ export const dict = {
 
   "session.search.noResults": "Nema podudaranja",
   "session.tab.session": "Sesija",
+  "session.markRead": "Označi kao pročitano",
+  "session.markUnread": "Označi kao nepročitano",
   "session.tab.review": "Pregled",
   "session.tab.context": "Kontekst",
   "session.tab.unknown": "Nepoznata sesija",

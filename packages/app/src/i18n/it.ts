@@ -626,6 +626,8 @@ export const dict = {
   "home.providerTip": "Connettiti a oltre 75 provider per utilizzare altri modelli, inclusi Claude, GPT, Gemini, ecc.",
   "session.search.noResults": "Nessuna corrispondenza",
   "session.tab.session": "Sessione",
+  "session.markRead": "Segna come letto",
+  "session.markUnread": "Segna come da leggere",
   "session.tab.review": "Revisione",
   "session.tab.context": "Contesto",
   "session.tab.unknown": "Sessione sconosciuta",

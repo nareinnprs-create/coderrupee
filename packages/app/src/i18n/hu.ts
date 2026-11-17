@@ -736,6 +736,8 @@ export const dict = {
     "Csatlakozzon 75+ szolgáltatóhoz más modellek használatához, beleértve a Claude, GPT, Gemini stb.",
   "session.search.noResults": "Nincs egyezés",
   "session.tab.session": "Munkamenet",
+  "session.markRead": "Megjelölés olvasottként",
+  "session.markUnread": "Megjelölés olvasatlanként",
   "session.tab.review": "Tekintse át",
   "session.tab.context": "Kontextus",
   "session.tab.unknown": "Ismeretlen munkamenet",

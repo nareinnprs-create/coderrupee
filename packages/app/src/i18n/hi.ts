@@ -737,6 +737,8 @@ export const dict = {
   "home.providerTip": "Claude, GPT, Gemini आदि सहित अन्य मॉडल का उपयोग करने के लिए 75+ प्रोवाइडर से कनेक्ट करें",
   "session.search.noResults": "कोई मेल नहीं",
   "session.tab.session": "सेशन",
+  "session.markRead": "पढ़ा हुआ मार्क करें",
+  "session.markUnread": "अपठित मार्क करें",
   "session.tab.review": "समीक्षा",
   "session.tab.context": "कॉन्टेक्स्ट",
   "session.tab.unknown": "अज्ञात सेशन",

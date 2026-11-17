@@ -730,6 +730,8 @@ export const dict = {
     "Барои истифодаи моделҳои дигар, аз ҷумла Claude, GPT, Gemini ва ғайра ба 75+ провайдерҳо пайваст шавед",
   "session.search.noResults": "Мутобиқат нест",
   "session.tab.session": "Сессия",
+  "session.markRead": "Ҳамчун хондашуда қайд кардан",
+  "session.markUnread": "Ҳамчун нахондашуда қайд кардан",
   "session.tab.review": "Барраси",
   "session.tab.context": "Контекст",
   "session.tab.unknown": "Сеанси номаълум",

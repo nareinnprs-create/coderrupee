@@ -727,6 +727,8 @@ export const dict = {
   "home.providerTip": "Claude, GPT, Gemini we ş.m. ýaly beýleki modelleri ulanmak üçin 75+ üpjün edijä birikdiriň.",
   "session.search.noResults": "Gabat gelýän ýok",
   "session.tab.session": "Sessiýa",
+  "session.markRead": "Okalan diýip belläň",
+  "session.markUnread": "Okalmadyk diýip belläň",
   "session.tab.review": "Syn",
   "session.tab.context": "Kontekst",
   "session.tab.unknown": "Näbelli sessiýa",

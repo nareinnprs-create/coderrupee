@@ -728,6 +728,8 @@ export const dict = {
     "დაკავშირება 75+ პროვაიდერთან სხვა მოდელების გამოსაყენებლად, მათ შორის, Claude, GPT, Gemini და ა.შ.",
   "session.search.noResults": "დამთხვევა არ არის",
   "session.tab.session": "სესია",
+  "session.markRead": "მონიშნე წაკითხულად",
+  "session.markUnread": "მონიშნე წაუკითხავად",
   "session.tab.review": "მიმოხილვა",
   "session.tab.context": "კონტექსტი",
   "session.tab.unknown": "უცნობი სესია",

@@ -739,6 +739,8 @@ export const dict = {
     "75+ ޕްރޮވައިޑަރުންނާ ގުޅިގެން އެހެން މޮޑެލްތައް ބޭނުންކުރުން، އޭގެ ތެރޭގައި Claude، GPT، Gemini ފަދަ މޮޑެލްތައް ހިމެނެއެވެ",
   "session.search.noResults": "އެއްވެސް އެއްގަތުން ނެތެވެ",
   "session.tab.session": "ސެޝަން",
+  "session.markRead": "ކިޔެވުނު ގޮތަށް ލައްވާ",
+  "session.markUnread": "ނުކިޔެވުނު ގޮތަށް ލައްވާ",
   "session.tab.review": "ރިވިއު",
   "session.tab.context": "ކޮންޓެކްސްޓް",
   "session.tab.unknown": "ނޭނގޭ ސެޝަނެއް",

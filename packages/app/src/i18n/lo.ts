@@ -723,6 +723,8 @@ export const dict = {
   "home.providerTip": "ເຊື່ອມຕໍ່ກັບຜູ້ໃຫ້ບໍລິການ 75+ ເພື່ອໃຊ້ຮູບແບບອື່ນໆ, ລວມທັງ Claude, GPT, Gemini, ແລະອື່ນໆ.",
   "session.search.noResults": "ບໍ່ມີລາຍການທີ່ກົງກັນ",
   "session.tab.session": "ເຊດຊັນ",
+  "session.markRead": "ຫມາຍວ່າອ່ານແລ້ວ",
+  "session.markUnread": "ຫມາຍວ່າຍັງບໍ່ອ່ານ",
   "session.tab.review": "ການທົບທວນຄືນ",
   "session.tab.context": "ບໍລິບົດ",
   "session.tab.unknown": "ເຊດຊັນທີ່ບໍ່ຮູ້ຈັກ",

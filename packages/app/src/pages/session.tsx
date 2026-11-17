@@ -106,6 +106,7 @@ import { extractPromptFromParts } from "@/utils/prompt"
 import { formatServerError, isLocalSessionNotFoundError, isSessionNotFoundError } from "@/utils/server-errors"
 import { legacySessionHref, requireServerKey, sessionHref } from "@/utils/session-route"
 import { useUsageExceededDialogs } from "./session/usage-exceeded-dialogs"
+import { INITIAL_SESSION_VIEWED_STATE, transitionSessionViewed, type SessionViewedState } from "./session/viewed-machine"
 import { createSessionOwnership } from "./session/session-ownership"
 import { createSessionLineage } from "./session/session-lineage"
 
@@ -316,6 +317,29 @@ function MarkSessionNotificationsViewed(props: { sessionID?: () => string | unde
     if (notification.session.unseenCount(sessionID) === 0) return
     notification.session.markViewed(sessionID)
   })
+
+  // Manual unread only clears once a focused window has actually shown the session.
+  const [focused, setFocused] = createSignal(document.hasFocus())
+  makeEventListener(window, "focus", () => setFocused(document.hasFocus()))
+  makeEventListener(window, "blur", () => setFocused(false))
+  makeEventListener(document, "visibilitychange", () => setFocused(document.hasFocus()))
+
+  const viewed = createMemo<SessionViewedState>(
+    (previous) =>
+      transitionSessionViewed(previous, {
+        type: "changed",
+        sessionID: props.sessionID?.(),
+        focused: focused(),
+        ready: notification.ready(),
+      }),
+    INITIAL_SESSION_VIEWED_STATE,
+  )
+
+  createEffect(
+    on(viewed, (state) => {
+      if (state.status === "viewed") notification.session.opened(state.sessionID)
+    }),
+  )
   return null
 }
 

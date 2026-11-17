@@ -752,6 +752,8 @@ export const dict = {
     "Povežite se s više od 75 pružatelja usluga za korištenje drugih modela, uključujući Claude, GPT, Gemini itd.",
   "session.search.noResults": "Nema podudaranja",
   "session.tab.session": "Sesija",
+  "session.markRead": "Označi kao pročitano",
+  "session.markUnread": "Označi kao nepročitano",
   "session.tab.review": "Pregled",
   "session.tab.context": "Kontekst",
   "session.tab.unknown": "Nepoznata sesija",

@@ -729,6 +729,8 @@ export const dict = {
     "Pievienojiet vairāk nekā 75 pakalpojumu sniedzējus, lai izmantotu citus modeļus, tostarp Claude, GPT, Gemini u.c.",
   "session.search.noResults": "Nav atbilstību",
   "session.tab.session": "Sesija",
+  "session.markRead": "Atzīmēt kā izlasītu",
+  "session.markUnread": "Atzīmēt kā neizlasītu",
   "session.tab.review": "Pārskats",
   "session.tab.context": "Konteksts",
   "session.tab.unknown": "Nezināma sesija",

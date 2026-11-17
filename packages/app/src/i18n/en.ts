@@ -701,6 +701,8 @@ export const dict = {
 
   "session.search.noResults": "No matches",
   "session.tab.session": "Session",
+  "session.markRead": "Mark as read",
+  "session.markUnread": "Mark as unread",
   "session.tab.review": "Review",
   "session.tab.context": "Context",
   "session.tab.unknown": "Unknown Session",

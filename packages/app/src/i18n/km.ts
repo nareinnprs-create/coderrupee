@@ -725,6 +725,8 @@ export const dict = {
   "home.providerTip": "ភ្ជាប់ជាមួយអ្នកផ្តល់សេវា 75+ ដើម្បីប្រើម៉ូដែលផ្សេងទៀត រួមទាំង Claude, GPT, Gemini ជាដើម។",
   "session.search.noResults": "គ្មានការផ្គូផ្គងទេ",
   "session.tab.session": "សម័យ",
+  "session.markRead": "សម្គាល់ថាបានអាន",
+  "session.markUnread": "សម្គាល់ថាមិនទាន់អាន",
   "session.tab.review": "ពិនិត្យ",
   "session.tab.context": "បរិបទ",
   "session.tab.unknown": "សម័យមិនស្គាល់",

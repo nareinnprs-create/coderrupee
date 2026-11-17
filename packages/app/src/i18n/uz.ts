@@ -731,6 +731,8 @@ export const dict = {
     "Claude, GPT, Gemini va boshqalar kabi boshqa modellardan foydalanish uchun 75 dan ortiq provayderlarga ulaning.",
   "session.search.noResults": "Mosliklar yo'q",
   "session.tab.session": "Sessiya",
+  "session.markRead": "O‘qilgan deb belgilash",
+  "session.markUnread": "O‘qilmagan deb belgilash",
   "session.tab.review": "Koʻrib chiqish",
   "session.tab.context": "Kontekst",
   "session.tab.unknown": "Noma'lum sessiya",

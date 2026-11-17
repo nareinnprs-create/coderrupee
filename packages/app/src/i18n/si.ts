@@ -725,6 +725,8 @@ export const dict: Record<string, string> = {
   "home.providerTip": "Claude, GPT, Gemini, ආදිය ඇතුළුව අනෙකුත් මාදිලි භාවිතා කිරීමට 75+ සපයන්නන් වෙත සම්බන්ධ වන්න",
   "session.search.noResults": "ගැළපීම් නැත",
   "session.tab.session": "සැසිය",
+  "session.markRead": "කියවූ ලෙස සලකුණු කරන්න",
+  "session.markUnread": "නොකියවූ ලෙස සලකුණු කරන්න",
   "session.tab.review": "සමාලෝචනය කරන්න",
   "session.tab.context": "සන්දර්භය",
   "session.tab.unknown": "නොදන්නා සැසිය",

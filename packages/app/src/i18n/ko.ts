@@ -477,6 +477,8 @@ export const dict = {
   "home.empty.description": "로컬 프로젝트를 열어 시작하세요",
   "session.search.noResults": "일치하는 항목 없음",
   "session.tab.session": "세션",
+  "session.markRead": "읽은 것으로 표시",
+  "session.markUnread": "읽지 않은 것으로 표시",
   "session.tab.review": "검토",
   "session.tab.context": "컨텍스트",
   "session.panel.reviewAndFiles": "검토 및 파일",

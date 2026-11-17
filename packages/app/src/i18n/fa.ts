@@ -727,6 +727,8 @@ export const dict = {
     "برای استفاده از مدل‌های دیگر، از جمله Claude، GPT، Gemini و غیره به بیش از 75 ارائه‌دهنده متصل شوید.",
   "session.search.noResults": "موردی یافت نشد",
   "session.tab.session": "جلسه",
+  "session.markRead": "علامت‌گذاری به‌عنوان خوانده‌شده",
+  "session.markUnread": "علامت‌گذاری به‌عنوان خوانده‌نشده",
   "session.tab.review": "بررسی کنید",
   "session.tab.context": "زمینه",
   "session.tab.unknown": "جلسه ناشناخته",

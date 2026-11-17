@@ -721,6 +721,8 @@ export const dict = {
     "Conecte-se a mais de 75 provedores para usar outros modelos, incluindo Claude, GPT, Gemini e muito mais",
   "session.search.noResults": "Nenhuma correspondência",
   "session.tab.session": "Sessão",
+  "session.markRead": "Merkañ evel lennet",
+  "session.markUnread": "Merkañ evel nann-lennet",
   "session.tab.review": "Revisão",
   "session.tab.context": "Contexto",
   "session.tab.unknown": "Sessão desconhecida",

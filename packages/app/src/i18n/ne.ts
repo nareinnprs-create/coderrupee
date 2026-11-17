@@ -728,6 +728,8 @@ export const dict: Record<string, string> = {
   "home.providerTip": "Claude, GPT, Gemini, आदि सहित अन्य मोडेलहरू प्रयोग गर्न ७५+ प्रदायकहरूसँग जडान गर्नुहोस्",
   "session.search.noResults": "कुनै मिल्ने छैन",
   "session.tab.session": "सत्र",
+  "session.markRead": "पढिएको रूपमा चिन्ह लगाउनुहोस्",
+  "session.markUnread": "नपढिएको रूपमा चिन्ह लगाउनुहोस्",
   "session.tab.review": "समीक्षा गर्नुहोस्",
   "session.tab.context": "सन्दर्भ",
   "session.tab.unknown": "अज्ञात सत्र",

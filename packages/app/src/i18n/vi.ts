@@ -737,6 +737,8 @@ export const dict = {
   "home.providerTip": "Kết nối với hơn 75 nhà cung cấp để sử dụng các mô hình khác, bao gồm Claude, GPT, Gemini, v.v.",
   "session.search.noResults": "Không có mục trùng khớp",
   "session.tab.session": "Phiên",
+  "session.markRead": "Đánh dấu là đã đọc",
+  "session.markUnread": "Đánh dấu là chưa đọc",
   "session.tab.review": "Xem lại",
   "session.tab.context": "Ngữ cảnh",
   "session.tab.unknown": "Phiên không xác định",

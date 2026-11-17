@@ -715,6 +715,8 @@ export const dict = {
   "home.providerTip": "Claude፣ GPT፣ Gemini፣ ወዘተ] ጨምሮ ሌሎች ሞዴሎችን ለመጠቀም ከ75+ አቅራቢዎች ጋር ይገናኙ",
   "session.search.noResults": "ተመሳሳይ አልተገኘም",
   "session.tab.session": "ክፍለ ጊዜ",
+  "session.markRead": "እንደተነበበ ምደው",
+  "session.markUnread": "እንደያልተነበበ ምደው",
   "session.tab.review": "ግምገማ",
   "session.tab.context": "አውድ",
   "session.tab.unknown": "ያልታወቀ ክፍለ ጊዜ",

@@ -735,6 +735,8 @@ export const dict = {
     "Claude၊ GPT၊ Gemini စသည်တို့အပါအဝင် အခြားမော်ဒယ်များကို အသုံးပြုရန် 75+ ဝန်ဆောင်မှုပေးသူများထံ ချိတ်ဆက်ပါ။",
   "session.search.noResults": "ကိုက်ညီမှု မရှိပါ",
   "session.tab.session": "အပိုင်း",
+  "session.markRead": "ဖတ်ပြီးဟု အမှတ်အသားပြုရန်",
+  "session.markUnread": "မဖတ်ရသေးဟု အမှတ်အသားပြုရန်",
   "session.tab.review": "သုံးသပ်ချက်",
   "session.tab.context": "ဆက်စပ်အကြောင်းအရာ",
   "session.tab.unknown": "အမည်မသိ ဆက်ရှင်",

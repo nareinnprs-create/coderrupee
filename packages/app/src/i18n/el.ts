@@ -734,6 +734,8 @@ export const dict = {
     "Συνδεθείτε σε 75+ παρόχους για να χρησιμοποιήσετε άλλα μοντέλα, συμπεριλαμβανομένων των Claude, GPT, Gemini, κ.λπ.",
   "session.search.noResults": "Καμία αντιστοιχία",
   "session.tab.session": "Συνεδρία",
+  "session.markRead": "Σήμανση ως διαβασμένο",
+  "session.markUnread": "Σήμανση ως μη διαβασμένο",
   "session.tab.review": "Επισκόπηση",
   "session.tab.context": "Πλαίσιο",
   "session.tab.unknown": "Άγνωστη συνεδρία",

@@ -767,6 +767,8 @@ export const dict = {
 
   "session.search.noResults": "无匹配项",
   "session.tab.session": "会话",
+  "session.markRead": "标为已读",
+  "session.markUnread": "标为未读",
   "session.tab.review": "审查",
   "session.tab.context": "上下文",
   "session.tab.unknown": "未知会话",

@@ -735,6 +735,8 @@ export const dict = {
     "Maak verbinding met meer dan 75 providers om andere modellen te gebruiken, waaronder Claude, GPT, Gemini, enz.",
   "session.search.noResults": "Geen overeenkomsten",
   "session.tab.session": "Sessie",
+  "session.markRead": "Markeren als gelezen",
+  "session.markUnread": "Markeren als ongelezen",
   "session.tab.review": "Beoordeling",
   "session.tab.context": "Context",
   "session.tab.unknown": "Onbekende sessie",

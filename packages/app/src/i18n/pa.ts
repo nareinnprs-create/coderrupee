@@ -737,6 +737,8 @@ export const dict = {
     "دوجے ماڈل استعمال کرن لئی 75+ فراہم کرن آلیاں نال جڑو، جنہاں چ Claude، GPT، Gemini، وغیرہ شامل نیں",
   "session.search.noResults": "کوئی میل نئیں",
   "session.tab.session": "سیشن",
+  "session.markRead": "ਪੜ੍ਹਿਆ ਵਜੋਂ ਨਿਸ਼ਾਨ ਲਗਾਓ",
+  "session.markUnread": "ਨਾ-ਪੜ੍ਹਿਆ ਵਜੋਂ ਨਿਸ਼ਾਨ ਲਗਾਓ",
   "session.tab.review": "جائزہ",
   "session.tab.context": "تناظر",
   "session.tab.unknown": "نامعلوم سیشن",

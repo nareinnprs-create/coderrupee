@@ -728,6 +728,8 @@ export const dict = {
     "Conectează-te la peste 75 de furnizori pentru a folosi alte modele, inclusiv Claude, GPT, Gemini etc.",
   "session.search.noResults": "Nicio potrivire",
   "session.tab.session": "Sesiune",
+  "session.markRead": "Marchează ca citit",
+  "session.markUnread": "Marchează ca necitit",
   "session.tab.review": "Revizuire",
   "session.tab.context": "Context",
   "session.tab.unknown": "Sesiune necunoscută",

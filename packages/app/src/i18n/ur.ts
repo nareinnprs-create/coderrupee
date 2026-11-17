@@ -738,6 +738,8 @@ export const dict = {
   "home.providerTip": "Claude، GPT، Gemini، وغیرہ سمیت دیگر ماڈلز استعمال کرنے کے لیے 75+ فراہم کنندگان سے جڑیں",
   "session.search.noResults": "کوئی میل نہیں",
   "session.tab.session": "سیشن",
+  "session.markRead": "پڑھا ہوا نشان زد کریں",
+  "session.markUnread": "نہ پڑھا ہوا نشان زد کریں",
   "session.tab.review": "جائزہ لیں",
   "session.tab.context": "سیاق و سباق",
   "session.tab.unknown": "نامعلوم سیشن",

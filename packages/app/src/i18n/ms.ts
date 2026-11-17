@@ -726,6 +726,8 @@ export const dict = {
     "Sambung ke lebih 75 penyedia untuk menggunakan model lain, termasuk Claude, GPT, Gemini dan lain-lain",
   "session.search.noResults": "Tiada padanan",
   "session.tab.session": "Sesi",
+  "session.markRead": "Tandai sebagai telah dibaca",
+  "session.markUnread": "Tandai sebagai belum dibaca",
   "session.tab.review": "Semak",
   "session.tab.context": "Konteks",
   "session.tab.unknown": "Sesi Tidak Diketahui",

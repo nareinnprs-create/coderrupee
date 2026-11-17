@@ -34,15 +34,17 @@ export interface ProjectAvatarProps extends ComponentProps<"div"> {
   src?: string
   variant?: ProjectAvatarStyle
   unread?: boolean
+  failed?: boolean
 }
 
 export function ProjectAvatar(props: ProjectAvatarProps) {
-  const [split, rest] = splitProps(props, ["fallback", "src", "variant", "unread", "class", "classList", "style"])
+  const [split, rest] = splitProps(props, ["fallback", "src", "variant", "unread", "failed", "class", "classList", "style"])
   return (
     <div
       {...rest}
       data-component="project-avatar-v2"
       data-unread={split.unread ? "" : undefined}
+      data-failed={split.failed ? "" : undefined}
       classList={{
         ...split.classList,
         [split.class ?? ""]: !!split.class,
@@ -58,7 +60,7 @@ export function ProjectAvatar(props: ProjectAvatarProps) {
           {(value) => <img src={value()} draggable={false} data-slot="project-avatar-image" />}
         </Show>
       </div>
-      <Show when={split.unread}>
+      <Show when={split.unread || split.failed}>
         <span data-slot="project-avatar-unread-dot" aria-hidden="true" />
       </Show>
     </div>

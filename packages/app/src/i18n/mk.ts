@@ -731,6 +731,8 @@ export const dict = {
     "Поврзете се со над 75 провајдери за да користите други модели, вклучувајќи ги Claude, GPT, Gemini, итн.",
   "session.search.noResults": "Нема совпаѓања",
   "session.tab.session": "Сесија",
+  "session.markRead": "Означи како прочитано",
+  "session.markUnread": "Означи како непрочитано",
   "session.tab.review": "Преглед",
   "session.tab.context": "Контекст",
   "session.tab.unknown": "Непозната сесија",

@@ -723,6 +723,8 @@ export const dict = {
   "home.providerTip": "Ühendage 75+ teenusepakkujaga, et kasutada muid mudeleid, sealhulgas Claude, GPT, Gemini jne",
   "session.search.noResults": "Vasteid ei ole",
   "session.tab.session": "Seanss",
+  "session.markRead": "Märgi loetuks",
+  "session.markUnread": "Märgi lugemataks",
   "session.tab.review": "Ülevaade",
   "session.tab.context": "Kontekst",
   "session.tab.unknown": "Tundmatu seanss",

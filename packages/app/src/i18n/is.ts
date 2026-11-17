@@ -733,6 +733,8 @@ export const dict = {
   "home.providerTip": "Tengstu við 75+ veitendur til að nota aðrar gerðir, þar á meðal Claude, GPT, Gemini, osfrv",
   "session.search.noResults": "Engar samsvaranir",
   "session.tab.session": "Lota",
+  "session.markRead": "Merkja sem lesið",
+  "session.markUnread": "Merkja sem ólesið",
   "session.tab.review": "Upprifjun",
   "session.tab.context": "Samhengi",
   "session.tab.unknown": "Óþekkt lota",

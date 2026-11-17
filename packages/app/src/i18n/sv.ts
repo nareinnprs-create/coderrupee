@@ -732,6 +732,8 @@ export const dict = {
   "home.providerTip": "Anslut till 75+ leverantörer för att använda andra modeller, inklusive Claude, GPT, Gemini, etc",
   "session.search.noResults": "Inga träffar",
   "session.tab.session": "Session",
+  "session.markRead": "Markera som läst",
+  "session.markUnread": "Markera som oläst",
   "session.tab.review": "Granskning",
   "session.tab.context": "Kontext",
   "session.tab.unknown": "Okänd session",

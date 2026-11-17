@@ -596,6 +596,8 @@ export const dict = {
     "CoderRupee mit über 75 Anbietern verbinden, um weitere Modelle wie Claude, GPT, Gemini und andere zu nutzen",
   "session.search.noResults": "Keine Treffer",
   "session.tab.session": "Sitzung",
+  "session.markRead": "Als gelesen markieren",
+  "session.markUnread": "Als ungelesen markieren",
   "session.tab.review": "Überprüfung",
   "session.tab.context": "Kontext",
   "session.tab.unknown": "Unbekannte Sitzung",
