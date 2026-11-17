@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   SESSION_OPEN_FILE_TAB,
   closeSessionTab,
+  closeSessionTabsToRight,
   openSessionTab,
   previewSessionTab,
   type SessionTabState,
@@ -78,5 +79,27 @@ describe("closeSessionTab", () => {
         "file://b.ts",
       ),
     ).toEqual(state(["file://a.ts", "file://c.ts"], "file://a.ts"))
+  })
+})
+
+describe("closeSessionTabsToRight", () => {
+  test("closes every tab after the anchor and activates the anchor when active was removed", () => {
+    expect(closeSessionTabsToRight(state(["a", "b", "c"], "c"), "a")).toEqual(state(["a"], "a"))
+  })
+
+  test("keeps the active tab when it sits left of the anchor", () => {
+    expect(closeSessionTabsToRight(state(["a", "b", "c"], "a"), "b")).toEqual(state(["a", "b"], "a"))
+  })
+
+  test("drops previews that were removed and keeps surviving ones", () => {
+    expect(closeSessionTabsToRight(state(["a", "b", "c"], "a", "c"), "b")).toEqual(state(["a", "b"], "a"))
+    expect(closeSessionTabsToRight(state(["a", "b", "c"], "a", "a"), "b")).toEqual(
+      state(["a", "b"], "a", "a"),
+    )
+  })
+
+  test("ignores review anchors and unknown tabs", () => {
+    expect(closeSessionTabsToRight(state(["a", "b"], "a"), "review")).toEqual(state(["a", "b"], "a"))
+    expect(closeSessionTabsToRight(state(["a", "b"], "b"), "missing")).toEqual(state(["a", "b"], "b"))
   })
 })

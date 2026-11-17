@@ -101,3 +101,13 @@ export function closeSessionTab(current: SessionTabState, tab: string): SessionT
     preview,
   }
 }
+
+export function closeSessionTabsToRight(current: SessionTabState, tab: string): SessionTabState {
+  if (tab === "review") return current
+  const index = current.tabs.all.indexOf(tab)
+  if (index === -1) return current
+  const removed = new Set(current.tabs.all.slice(index + 1))
+  const preview = current.preview && removed.has(current.preview) ? undefined : current.preview
+  const active = current.tabs.active && removed.has(current.tabs.active) ? tab : current.tabs.active
+  return { tabs: { all: current.tabs.all.slice(0, index + 1), active }, preview }
+}

@@ -265,6 +265,12 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     tabs().close(tab)
   }
 
+  const closeTabsToRight = () => {
+    const tab = closableTab()
+    if (!tab) return
+    tabs().closeToRight(tab)
+  }
+
   const addSelection = () => {
     const tab = activeFileTab()
     if (!tab) return
@@ -527,6 +533,12 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
           title: language.t("command.tab.close"),
           keybind: "mod+w",
           onSelect: closeTab,
+        }),
+      tab &&
+        fileCommand({
+          id: "tab.closeToRight",
+          title: language.t("command.tab.closeToRight"),
+          onSelect: closeTabsToRight,
         }),
     ].filter((v) => !!v)
   }
