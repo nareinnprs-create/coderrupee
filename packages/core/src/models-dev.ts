@@ -164,19 +164,37 @@ const layer = Layer.effect(
     )
     const ttl = Duration.minutes(5)
     const lockKey = `models-dev:${filepath}`
+    const metaFilepath = `${filepath}.meta`
+    type Meta = { etag?: string; updatedAt: number }
+
+    const loadMeta = Effect.fnUntraced(function* () {
+      return (yield* fs
+        .readJson(metaFilepath)
+        .pipe(Effect.catch(() => Effect.succeed(undefined)))) as Meta | undefined
+    })
+
+    const writeMeta = Effect.fnUntraced(function* (meta: Meta) {
+      // Best-effort: a lost meta file only costs one extra unvalidated fetch.
+      yield* fs.writeWithDirs(metaFilepath, JSON.stringify(meta)).pipe(Effect.catch(() => Effect.void))
+    })
 
     const fresh = Effect.fnUntraced(function* () {
+      const meta = yield* loadMeta()
+      if (meta && Date.now() - meta.updatedAt < Duration.toMillis(ttl)) return true
       const stat = yield* fs.stat(filepath).pipe(Effect.catch(() => Effect.succeed(undefined)))
       if (!stat) return false
       const mtime = Option.getOrElse(stat.mtime, () => new Date(0)).getTime()
       return Date.now() - mtime < Duration.toMillis(ttl)
     })
 
-    const fetchApi = Effect.fn("ModelsDev.fetchApi")(function* () {
+    const fetchApi = Effect.fn("ModelsDev.fetchApi")(function* (etag?: string) {
       return yield* HttpClientRequest.get(`${source}/api.json`).pipe(
         HttpClientRequest.setHeader("User-Agent", USER_AGENT),
+        HttpClientRequest.setHeaders(etag ? { "If-None-Match": etag } : {}),
         http.execute,
-        Effect.flatMap((res) => res.text),
+        Effect.flatMap((res) =>
+          Effect.map(res.text, (text) => ({ status: res.status, text, etag: res.headers["etag"] })),
+        ),
         Effect.timeout("10 seconds"),
       )
     })
@@ -199,10 +217,20 @@ const layer = Layer.effect(
       typeof CODERRUPEE_MODELS_DEV === "undefined" ? undefined : CODERRUPEE_MODELS_DEV,
     )
 
-    const fetchAndWrite = Effect.fn("ModelsDev.fetchAndWrite")(function* () {
-      const text = yield* fetchApi()
+    const fetchAndWrite = Effect.fn("ModelsDev.fetchAndWrite")(function* (etag?: string) {
+      const response = yield* fetchApi(etag).pipe(
+        // 304 means the cached body is still current; only the meta timestamp needs refreshing.
+        Effect.catchIf(
+          (error) =>
+            error._tag === "HttpClientError" &&
+            error.reason._tag === "StatusCodeError" &&
+            error.reason.response.status === 304,
+          () => Effect.succeed(undefined),
+        ),
+      )
+      if (!response) return undefined
       const tempfile = `${filepath}.${process.pid}.${Date.now()}.tmp`
-      yield* fs.writeWithDirs(tempfile, text).pipe(
+      yield* fs.writeWithDirs(tempfile, response.text).pipe(
         Effect.andThen(fs.rename(tempfile, filepath)),
         Effect.catch((error) =>
           Effect.gen(function* () {
@@ -211,7 +239,8 @@ const layer = Layer.effect(
           }),
         ),
       )
-      return text
+      yield* writeMeta({ etag: response.etag, updatedAt: Date.now() })
+      return response.text
     })
 
     const populate = Effect.gen(function* () {
@@ -227,7 +256,8 @@ const layer = Layer.effect(
           return yield* fetchAndWrite()
         }),
       )
-      return JSON.parse(text) as Record<string, Provider>
+      // A cold fetch is unconditional, so a 304 cannot leave this undefined.
+      return JSON.parse(text ?? "{}") as Record<string, Provider>
     }).pipe(Effect.withSpan("ModelsDev.populate"), Effect.orDie)
 
     const [cachedGet, invalidate] = yield* Effect.cachedInvalidateWithTTL(populate, Duration.infinity)
@@ -242,7 +272,14 @@ const layer = Layer.effect(
           // Re-check under the lock: another process may have refreshed between
           // our outer check and lock acquisition.
           if (!force && (yield* fresh())) return
-          yield* fetchAndWrite()
+          const meta = yield* loadMeta()
+          const text = yield* fetchAndWrite(meta?.etag)
+          if (text === undefined) {
+            // 304: the body is unchanged, so skip invalidation and the
+            // Refreshed event to keep downstream listeners quiet.
+            yield* writeMeta({ etag: meta?.etag, updatedAt: Date.now() })
+            return
+          }
           yield* invalidate
           yield* events.publish(Event.Refreshed, {})
         }),

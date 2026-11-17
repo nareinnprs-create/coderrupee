@@ -114,10 +114,12 @@ const provided = <A, E>(state: Ref.Ref<MockState>, eff: Effect.Effect<A, E, Mode
 
 beforeEach(async () => {
   await rm(cacheFile, { force: true })
+  await rm(`${cacheFile}.meta`, { force: true })
 })
 
 afterAll(async () => {
   await rm(cacheFile, { force: true })
+  await rm(`${cacheFile}.meta`, { force: true })
 })
 
 const initialState: MockState = {
@@ -269,6 +271,24 @@ describe("ModelsDev Service", () => {
     }),
   )
 
+  it.live("refresh(false) treats a 304 as unchanged and keeps the cached body", () =>
+    Effect.gen(function* () {
+      yield* writeCache(fixture, Date.now() - 10 * 60 * 1000)
+      const state = yield* Ref.make({ ...initialState, status: 304, body: "" })
+      yield* provided(
+        state,
+        Effect.gen(function* () {
+          const svc = yield* ModelsDev.Service
+          yield* svc.refresh(false)
+          return yield* svc.get()
+        }),
+      )
+      const final = yield* Ref.get(state)
+      expect(final.calls.length).toBe(1)
+      // The cached body survived the 304 and stays readable from disk.
+      expect(JSON.parse(yield* Effect.promise(() => readFile(cacheFile, "utf8")))).toEqual(fixture)
+    }),
+  )
   it.live("refresh swallows HTTP errors and leaves cache intact", () =>
     Effect.gen(function* () {
       yield* writeCache(fixture)
