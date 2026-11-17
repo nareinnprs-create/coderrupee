@@ -238,7 +238,11 @@ const layer = Layer.effect(
       const msgs = onlySubtasks
         ? [{ role: "user" as const, content: subtasks.map((p) => p.prompt).join("\n") }]
         : yield* MessageV2.toModelMessagesEffect(context, mdl)
-      const text = yield* llm
+      // Responses can classify a text block only when it ends; filter commentary after the stream completes.
+      const metadataKey = mdl.providerID
+      const chunks: Array<{ id: string; text: string }> = []
+      const commentary = new Set<string>()
+      yield* llm
         .stream({
           agent: ag,
           user: firstInfo,
@@ -251,11 +255,21 @@ const layer = Layer.effect(
           messages: [{ role: "user", content: "Generate a title for this conversation:\n" }, ...msgs],
         })
         .pipe(
-          Stream.filter(LLMEvent.is.textDelta),
-          Stream.map((e) => e.text),
-          Stream.mkString,
+          Stream.runForEach((event) => {
+            if (LLMEvent.is.textStart(event) || LLMEvent.is.textDelta(event) || LLMEvent.is.textEnd(event)) {
+              const phase = event.providerMetadata?.[metadataKey]?.phase
+              if (phase === "commentary") commentary.add(event.id)
+              if (phase === "final_answer" || phase === null) commentary.delete(event.id)
+            }
+            if (LLMEvent.is.textDelta(event)) chunks.push({ id: event.id, text: event.text })
+            return Effect.void
+          }),
           Effect.orDie,
         )
+      const text = chunks
+        .filter((chunk) => !commentary.has(chunk.id))
+        .map((chunk) => chunk.text)
+        .join("")
       const cleaned = text
         .replace(/<think>[\s\S]*?<\/think>\s*/g, "")
         .split("\n")
