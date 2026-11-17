@@ -7,6 +7,7 @@ import { Credential } from "@coderrupee/core/credential"
 import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { PtyTicket } from "@coderrupee/core/pty/ticket"
 import { SessionV2 } from "@coderrupee/core/session"
+import { SessionTransfer } from "@coderrupee/core/session/transfer"
 import { SessionExecution } from "@coderrupee/core/session/execution"
 import { LocationServiceMap } from "@coderrupee/core/location-service-map"
 import { SessionExecutionLocal } from "@coderrupee/core/session/execution/local"
@@ -29,6 +30,7 @@ const applicationServices = LayerNode.group([
   httpClient,
   ToolOutputStore.cleanupNode,
   SessionV2.node,
+  SessionTransfer.node,
   PermissionSaved.node,
   PtyTicket.node,
   Credential.node,

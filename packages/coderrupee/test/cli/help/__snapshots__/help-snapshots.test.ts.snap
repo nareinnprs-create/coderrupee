@@ -306,7 +306,9 @@ Options:
       --print-logs  print logs to stderr                                                   [boolean]
       --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
       --pure        run without external plugins                                           [boolean]
-      --sanitize    redact sensitive transcript and file data                              [boolean]"
+      --sanitize    redact sensitive transcript and file data                              [boolean]
+      --server      attach to a running coderrupee server (http://localhost:4096) instead of the
+                    local instance                                                          [string]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee import --help 1`] = `
@@ -322,7 +324,9 @@ Options:
   -v, --version     show version number                                                    [boolean]
       --print-logs  print logs to stderr                                                   [boolean]
       --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
-      --pure        run without external plugins                                           [boolean]"
+      --pure        run without external plugins                                           [boolean]
+      --server      attach to a running coderrupee server (http://localhost:4096) instead of the
+                    local instance                                                          [string]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee github --help 1`] = `
@@ -573,7 +577,9 @@ Options:
       --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
       --pure        run without external plugins                                           [boolean]
   -n, --max-count   limit to N most recent sessions                                         [number]
-      --format      output format             [string] [choices: "table", "json"] [default: "table"]"
+      --format      output format             [string] [choices: "table", "json"] [default: "table"]
+      --server      attach to a running coderrupee server (http://localhost:4096) instead of the
+                    local instance                                                          [string]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee session delete --help 1`] = `
@@ -589,7 +595,9 @@ Options:
   -v, --version     show version number                                                    [boolean]
       --print-logs  print logs to stderr                                                   [boolean]
       --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
-      --pure        run without external plugins                                           [boolean]"
+      --pure        run without external plugins                                           [boolean]
+      --server      attach to a running coderrupee server (http://localhost:4096) instead of the
+                    local instance                                                          [string]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee github install --help 1`] = `

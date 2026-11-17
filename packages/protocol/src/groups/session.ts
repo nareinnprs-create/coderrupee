@@ -1,11 +1,12 @@
 import { SessionMessage } from "@coderrupee/schema/session-message"
+import { SessionTransfer } from "@coderrupee/schema/session-transfer"
 import { SessionInput } from "@coderrupee/schema/session-input"
 import { PromptInput } from "@coderrupee/schema/prompt-input"
 import { Session } from "@coderrupee/schema/session"
 import { Project } from "@coderrupee/schema/project"
 import { AbsolutePath, NonNegativeInt, PositiveInt, RelativePath, statics } from "@coderrupee/schema/schema"
 import { Workspace } from "@coderrupee/schema/workspace"
-import { Context, Effect, Encoding, Result, Schema, Struct } from "effect"
+import { Context, Effect, Encoding, Result, Schema, SchemaGetter, Struct } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
 import {
   ConflictError,
@@ -32,6 +33,13 @@ const SessionsQueryFields = {
   }),
   search: Schema.optional(Schema.String),
 }
+
+const BooleanFromString = Schema.String.pipe(
+  Schema.decodeTo(Schema.Boolean, {
+    decode: SchemaGetter.transform((value) => value === "true"),
+    encode: SchemaGetter.transform((value) => (value ? "true" : "false")),
+  }),
+)
 
 const SessionsDirectoryQuery = Schema.Struct({
   ...SessionsQueryFields,
@@ -368,6 +376,54 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S>(sessionLo
             identifier: "v2.session.message",
             summary: "Get session message",
             description: "Retrieve one projected message owned by the Session.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.delete("session.remove", "/api/session/:sessionID", {
+        params: { sessionID: Session.ID },
+        success: HttpApiSchema.NoContent,
+        error: SessionNotFoundError,
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.remove",
+            summary: "Delete session",
+            description: "Delete a session and its child sessions.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("session.import", "/api/session/import", {
+        payload: Schema.Struct({
+          ...SessionTransfer.Data.fields,
+          location: Location.Ref.pipe(Schema.optional),
+        }),
+        success: Schema.Struct({ data: Session.Info }),
+        error: [ConflictError, UnknownError],
+      })
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.import",
+            summary: "Import session",
+            description: "Import a projected session transcript at the requested location.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("session.export", "/api/session/:sessionID/export", {
+        params: { sessionID: Session.ID },
+        query: Schema.Struct({ sanitize: BooleanFromString.pipe(Schema.optional) }),
+        success: Schema.Struct({ data: SessionTransfer.Data }),
+        error: [SessionNotFoundError, UnknownError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.export",
+            summary: "Export session",
+            description: "Export a complete projected session transcript.",
           }),
         ),
     )

@@ -217,6 +217,36 @@ const Endpoint4_16 = (raw: RawClient["server.session"]) => (input: Endpoint4_16I
     Effect.map((value) => value.data),
   )
 
+type Endpoint4_17Request = Parameters<RawClient["server.session"]["session.remove"]>[0]
+type Endpoint4_17Input = { readonly sessionID: Endpoint4_17Request["params"]["sessionID"] }
+const Endpoint4_17 = (raw: RawClient["server.session"]) => (input: Endpoint4_17Input) =>
+  raw["session.remove"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError))
+
+type Endpoint4_18Request = Parameters<RawClient["server.session"]["session.import"]>[0]
+type Endpoint4_18Input = {
+  readonly info: Endpoint4_18Request["payload"]["info"]
+  readonly messages: Endpoint4_18Request["payload"]["messages"]
+  readonly location?: Endpoint4_18Request["payload"]["location"]
+}
+const Endpoint4_18 = (raw: RawClient["server.session"]) => (input: Endpoint4_18Input) =>
+  raw["session.import"]({
+    payload: { info: input["info"], messages: input["messages"], location: input["location"] },
+  }).pipe(
+    Effect.mapError(mapClientError),
+    Effect.map((value) => value.data),
+  )
+
+type Endpoint4_19Request = Parameters<RawClient["server.session"]["session.export"]>[0]
+type Endpoint4_19Input = {
+  readonly sessionID: Endpoint4_19Request["params"]["sessionID"]
+  readonly sanitize?: Endpoint4_19Request["query"]["sanitize"]
+}
+const Endpoint4_19 = (raw: RawClient["server.session"]) => (input: Endpoint4_19Input) =>
+  raw["session.export"]({ params: { sessionID: input["sessionID"] }, query: { sanitize: input["sanitize"] } }).pipe(
+    Effect.mapError(mapClientError),
+    Effect.map((value) => value.data),
+  )
+
 const adaptGroup4 = (raw: RawClient["server.session"]) => ({
   list: Endpoint4_0(raw),
   create: Endpoint4_1(raw),
@@ -235,6 +265,9 @@ const adaptGroup4 = (raw: RawClient["server.session"]) => ({
   events: Endpoint4_14(raw),
   interrupt: Endpoint4_15(raw),
   message: Endpoint4_16(raw),
+  remove: Endpoint4_17(raw),
+  import: Endpoint4_18(raw),
+  export: Endpoint4_19(raw),
 })
 
 type Endpoint5_0Request = Parameters<RawClient["server.message"]["session.messages"]>[0]

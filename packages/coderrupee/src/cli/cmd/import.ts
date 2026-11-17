@@ -1,8 +1,14 @@
 import type { Session as SDKSession, Message, Part } from "@coderrupee/sdk/v2"
 import { SessionV1 } from "@coderrupee/core/v1/session"
+import { SessionTransfer } from "@coderrupee/schema/session-transfer"
 import { Session } from "@/session/session"
 import { MessageV2 } from "../../session/message-v2"
 import { CliError, effectCmd } from "../effect-cmd"
+import { cmd, type WithDoubleDash } from "./cmd"
+import type { Argv } from "yargs"
+import { ServerAuth } from "@/server/auth"
+import { UI } from "../ui"
+import { errorMessage } from "@coderrupee/tui/util/error"
 import { Database } from "@coderrupee/core/database/database"
 import { SessionTable, MessageTable, PartTable } from "@coderrupee/core/session/sql"
 import { InstanceRef } from "@/effect/instance-ref"
@@ -91,21 +97,99 @@ export function transformShareData(shareData: ShareData[]): {
 
 type ExportData = { info: SDKSession; messages: Array<{ info: Message; parts: Part[] }> }
 
-export const ImportCommand = effectCmd({
-  command: "import <file>",
-  describe: "import session data from JSON file or URL",
-  builder: (yargs) =>
-    yargs.positional("file", {
+type ImportArgs = { file: string; server?: string | undefined }
+
+const importBuilder = (yargs: Argv) =>
+  yargs
+    .positional("file", {
       describe: "path to JSON file or share URL",
       type: "string",
       demandOption: true,
-    }),
+    })
+    .option("server", {
+      describe: "attach to a running coderrupee server (http://localhost:4096) instead of the local instance",
+      type: "string",
+    })
+
+const LegacyImportCommand = effectCmd({
+  command: "import <file>",
+  describe: "import session data from JSON file or URL",
+  builder: importBuilder,
   handler: Effect.fn("Cli.import")(function* (args) {
     const ctx = yield* InstanceRef
     if (!ctx) return yield* Effect.die("InstanceRef not provided")
     return yield* runImport(args.file, ctx)
   }),
 })
+
+export const ImportCommand = cmd<{}, ImportArgs>({
+  command: "import <file>",
+  describe: "import session data from JSON file or URL",
+  builder: importBuilder,
+  async handler(rawArgs) {
+    const args = rawArgs as unknown as WithDoubleDash<ImportArgs>
+    if (args.server) {
+      await attachImport({ server: args.server, file: args.file })
+      return
+    }
+    await LegacyImportCommand.handler!(args as never)
+  },
+})
+
+// Attach import posts the transfer document to a running server. The session
+// is imported at the CLI's working directory via the payload location.
+async function attachImport(args: { server: string; file: string }) {
+  let text: string
+  try {
+    text =
+      args.file.startsWith("http://") || args.file.startsWith("https://")
+        ? await fetch(args.file).then((response) => {
+            if (!response.ok) throw new Error(`Failed to fetch session data: ${response.statusText}`)
+            return response.text()
+          })
+        : await Bun.file(args.file).text()
+  } catch (error) {
+    UI.error(`Failed to read session data: ${error instanceof Error ? error.message : String(error)}`)
+    process.exitCode = 1
+    return
+  }
+
+  let encoded: unknown
+  try {
+    const decoded = Schema.decodeUnknownSync(Schema.fromJsonString(SessionTransfer.Data))(text)
+    encoded = Schema.encodeSync(SessionTransfer.Data)(decoded)
+  } catch (error) {
+    UI.error(`Invalid session data: ${error instanceof Error ? error.message : String(error)}`)
+    process.exitCode = 1
+    return
+  }
+
+  let response: Response
+  try {
+    response = await fetch(new URL("/api/session/import", args.server), {
+      method: "POST",
+      headers: { ...ServerAuth.headers(), "content-type": "application/json" },
+      body: JSON.stringify({ ...(encoded as Record<string, unknown>), location: { directory: process.cwd() } }),
+    })
+  } catch (error) {
+    UI.error(`Could not reach ${args.server}: ${errorMessage(error)}`)
+    process.exitCode = 1
+    return
+  }
+
+  if (response.status === 409) {
+    // The session already exists on the server — report it without failing the run.
+    process.stderr.write(`Session already exists${EOL}`)
+    return
+  }
+  if (!response.ok) {
+    UI.error(`Session import failed: HTTP ${response.status} from ${args.server}`)
+    process.exitCode = 1
+    return
+  }
+  const imported = (await response.json()) as { data?: { id?: string } }
+  process.stdout.write(`Imported session: ${imported.data?.id ?? "unknown"}${EOL}`)
+}
 
 const runImport = Effect.fn("Cli.import.body")(function* (file: string, ctx: InstanceContext) {
   const share = yield* ShareNext.Service

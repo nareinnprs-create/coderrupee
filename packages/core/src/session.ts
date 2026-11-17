@@ -168,6 +168,7 @@ export interface Interface {
   readonly active: Effect.Effect<ReadonlySet<SessionSchema.ID>>
   readonly resume: (sessionID: SessionSchema.ID) => Effect.Effect<void, NotFoundError | SessionRunner.RunError>
   readonly interrupt: (sessionID: SessionSchema.ID) => Effect.Effect<void>
+  readonly remove: (sessionID: SessionSchema.ID) => Effect.Effect<void, NotFoundError>
   readonly revert: {
     readonly stage: (input: {
       sessionID: SessionSchema.ID
@@ -431,6 +432,47 @@ const layer = Layer.effect(
       interrupt: Effect.fn("V2Session.interrupt")((sessionID) =>
         Effect.uninterruptible(execution.interrupt(sessionID)),
       ),
+      remove: Effect.fn("V2Session.remove")(function* (sessionID) {
+        yield* result.get(sessionID)
+        yield* execution.interrupt(sessionID)
+        const children = yield* db
+          .select({ id: SessionTable.id })
+          .from(SessionTable)
+          .where(eq(SessionTable.parent_id, sessionID))
+          .all()
+          .pipe(Effect.orDie)
+        yield* Effect.forEach(children, (child) => result.remove(child.id), { concurrency: 1, discard: true })
+        const row = yield* db
+          .select({
+            id: SessionTable.id,
+            project_id: SessionTable.project_id,
+            slug: SessionTable.slug,
+            directory: SessionTable.directory,
+            title: SessionTable.title,
+            version: SessionTable.version,
+            time_created: SessionTable.time_created,
+            time_updated: SessionTable.time_updated,
+          })
+          .from(SessionTable)
+          .where(eq(SessionTable.id, sessionID))
+          .get()
+          .pipe(Effect.orDie)
+        if (row) {
+          yield* events.publish(SessionV1.Event.Deleted, {
+            sessionID,
+            info: SessionV1.SessionInfo.make({
+              id: SessionSchema.ID.make(row.id),
+              slug: row.slug,
+              projectID: ProjectV2.ID.make(row.project_id),
+              directory: row.directory,
+              title: row.title,
+              version: row.version,
+              time: { created: row.time_created, updated: row.time_updated },
+            }),
+          })
+        }
+        yield* events.remove(sessionID)
+      }),
       revert: {
         stage: Effect.fn("V2Session.revert.stage")(function* (input) {
           const session = yield* result.get(input.sessionID)

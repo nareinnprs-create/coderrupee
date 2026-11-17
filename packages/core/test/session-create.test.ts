@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test"
 import path from "path"
-import { Effect, Layer, Stream } from "effect"
+import { DateTime, Effect, Layer, Stream } from "effect"
 import { AgentV2 } from "@coderrupee/core/agent"
 import { asc, eq } from "drizzle-orm"
 import { Database } from "@coderrupee/core/database/database"
@@ -15,6 +15,8 @@ import { ProjectTable } from "@coderrupee/core/project/sql"
 import { ProviderV2 } from "@coderrupee/core/provider"
 import { AbsolutePath } from "@coderrupee/core/schema"
 import { SessionV2 } from "@coderrupee/core/session"
+import { SessionTransfer } from "@coderrupee/core/session/transfer"
+import { SessionMessage } from "@coderrupee/core/session/message"
 import { SessionV1 } from "@coderrupee/core/v1/session"
 import { Prompt } from "@coderrupee/core/session/prompt"
 import { SessionProjector } from "@coderrupee/core/session/projector"
@@ -37,7 +39,14 @@ const projects = Layer.succeed(
 )
 const it = testEffect(
   AppNodeBuilder.build(
-    LayerNode.group([Database.node, EventV2.node, SessionProjector.node, SessionStore.node, SessionV2.node]),
+    LayerNode.group([
+      Database.node,
+      EventV2.node,
+      SessionProjector.node,
+      SessionStore.node,
+      SessionV2.node,
+      SessionTransfer.node,
+    ]),
     [
       [ProjectV2.node, projects],
       [SessionExecution.node, SessionExecution.noopLayer],
@@ -420,6 +429,118 @@ describe("SessionV2.create", () => {
             Effect.map((error) => error._tag),
           ),
       ).toBe("Session.NotFoundError")
+    }),
+  )
+})
+
+describe("SessionTransfer", () => {
+  it.effect("imports projected messages and reserves their aggregate sequence", () =>
+    Effect.gen(function* () {
+      const session = yield* SessionV2.Service
+      const transfer = yield* SessionTransfer.Service
+      const { db } = yield* Database.Service
+      const template = yield* session.create({ location })
+      const sessionID = SessionV2.ID.create()
+      const sourceMessageID = SessionMessage.ID.create()
+      const compactionMessageID = SessionMessage.ID.create()
+
+      const imported = yield* transfer.import({
+        data: {
+          info: { ...template, id: sessionID },
+          messages: [
+            {
+              id: sourceMessageID,
+              type: "user",
+              text: "Imported message",
+              time: { created: DateTime.makeUnsafe(100) },
+            },
+            {
+              id: compactionMessageID,
+              type: "compaction",
+              reason: "manual",
+              summary: "Imported summary",
+              recent: "Imported recent",
+              time: { created: DateTime.makeUnsafe(101) },
+            },
+          ],
+        },
+        location,
+      })
+      const messages = yield* session.messages({ sessionID, order: "asc" })
+
+      expect(imported).toMatchObject({ id: sessionID, title: template.title })
+      expect(messages).toMatchObject([
+        { id: sourceMessageID, type: "user", text: "Imported message" },
+        { id: compactionMessageID, type: "compaction", summary: "Imported summary" },
+      ])
+      expect(yield* EventV2.latestSequence(db, sessionID)).toBe(2)
+      expect((yield* transfer.export({ sessionID })).messages).toEqual(messages)
+      expect((yield* transfer.export({ sessionID, sanitize: true })).messages).toMatchObject([
+        { id: sourceMessageID, text: `[redacted:text:${sourceMessageID}]` },
+        {
+          id: compactionMessageID,
+          summary: `[redacted:compaction-summary:${compactionMessageID}]`,
+          recent: `[redacted:compaction-recent:${compactionMessageID}]`,
+        },
+      ])
+      expect((yield* transfer.export({ sessionID, sanitize: true })).info.title).toBe(
+        `[redacted:session-title:${sessionID}]`,
+      )
+
+      // The imported sequence is reserved: the next durable event lands at N+1
+      // (a stale reservation would collide with the imported message rows).
+      yield* session.switchAgent({ sessionID, agent: "build" })
+      expect((yield* session.messages({ sessionID, order: "asc" })).map((message) => message.type)).toEqual([
+        "user",
+        "compaction",
+        "agent-switched",
+      ])
+      expect(yield* EventV2.latestSequence(db, sessionID)).toBe(3)
+    }),
+  )
+
+  it.effect("rejects an existing session ID without changing its transcript", () =>
+    Effect.gen(function* () {
+      const session = yield* SessionV2.Service
+      const transfer = yield* SessionTransfer.Service
+      const existing = yield* session.create({ location })
+      const exit = yield* Effect.exit(transfer.import({ data: { info: existing, messages: [] }, location }))
+
+      expect(exit._tag).toBe("Failure")
+      expect(yield* session.get(existing.id)).toEqual(existing)
+      expect(yield* session.messages({ sessionID: existing.id })).toEqual([])
+    }),
+  )
+})
+
+describe("SessionV2.remove", () => {
+  it.effect("removes a session, its children, and their durable events", () =>
+    Effect.gen(function* () {
+      const session = yield* SessionV2.Service
+      const { db } = yield* Database.Service
+      const parent = yield* session.create({ location })
+      const childID = SessionV2.ID.create()
+      yield* db
+        .insert(SessionTable)
+        .values({
+          id: childID,
+          project_id: parent.projectID,
+          parent_id: parent.id,
+          slug: "child-slug",
+          directory: location.directory,
+          title: "Child",
+          version: "test",
+          time_created: Date.now(),
+          time_updated: Date.now(),
+        })
+        .run()
+        .pipe(Effect.orDie)
+
+      yield* session.remove(parent.id)
+
+      expect(yield* Effect.flip(session.get(parent.id))).toMatchObject({ sessionID: parent.id })
+      expect(yield* Effect.flip(session.get(childID))).toMatchObject({ sessionID: childID })
+      expect(yield* EventV2.latestSequence(db, parent.id)).toBe(-1)
     }),
   )
 })

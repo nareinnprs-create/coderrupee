@@ -3,7 +3,11 @@ import { SessionV1 } from "@coderrupee/core/v1/session"
 import { MessageV2 } from "../../session/message-v2"
 import { SessionID } from "../../session/schema"
 import { effectCmd, fail } from "../effect-cmd"
+import { cmd, type WithDoubleDash } from "./cmd"
+import type { Argv } from "yargs"
+import { ServerAuth } from "@/server/auth"
 import { UI } from "../ui"
+import { errorMessage } from "@coderrupee/tui/util/error"
 import * as prompts from "@clack/prompts"
 import { EOL } from "os"
 import { Effect } from "effect"
@@ -219,23 +223,81 @@ function sanitize(data: { info: Session.Info; messages: SessionV1.WithParts[] })
   }
 }
 
-export const ExportCommand = effectCmd({
+type ExportArgs = { sessionID?: string | undefined; sanitize?: boolean | undefined; server?: string | undefined }
+
+const exportBuilder = (yargs: Argv) =>
+  yargs
+    .positional("sessionID", {
+      describe: "session id to export",
+      type: "string",
+    })
+    .option("sanitize", {
+      describe: "redact sensitive transcript and file data",
+      type: "boolean",
+    })
+    .option("server", {
+      describe: "attach to a running coderrupee server (http://localhost:4096) instead of the local instance",
+      type: "string",
+    })
+
+const LegacyExportCommand = effectCmd({
   command: "export [sessionID]",
   describe: "export session data as JSON",
-  builder: (yargs) =>
-    yargs
-      .positional("sessionID", {
-        describe: "session id to export",
-        type: "string",
-      })
-      .option("sanitize", {
-        describe: "redact sensitive transcript and file data",
-        type: "boolean",
-      }),
+  builder: exportBuilder,
   handler: Effect.fn("Cli.export")(function* (args) {
     return yield* run(args)
   }),
 })
+
+export const ExportCommand = cmd<{}, ExportArgs>({
+  command: "export [sessionID]",
+  describe: "export session data as JSON",
+  builder: exportBuilder,
+  async handler(rawArgs) {
+    const args = rawArgs as unknown as WithDoubleDash<ExportArgs>
+    if (args.server) {
+      await attachExport({ server: args.server, sessionID: args.sessionID, sanitize: args.sanitize })
+      return
+    }
+    await LegacyExportCommand.handler!(args as never)
+  },
+})
+
+// Attach export requires an explicit sessionID — the interactive picker is
+// legacy-instance only.
+async function attachExport(args: { server: string; sessionID?: string; sanitize?: boolean }) {
+  if (!args.sessionID) {
+    UI.error("Session ID is required with --server. Usage: coderrupee export <sessionID> --server <url>")
+    process.exitCode = 1
+    return
+  }
+
+  const url = new URL(`/api/session/${encodeURIComponent(args.sessionID)}/export`, args.server)
+  if (args.sanitize) url.searchParams.set("sanitize", "true")
+
+  let response: Response
+  try {
+    response = await fetch(url, { headers: ServerAuth.headers() })
+  } catch (error) {
+    UI.error(`Could not reach ${args.server}: ${errorMessage(error)}`)
+    process.exitCode = 1
+    return
+  }
+  if (response.status === 404) {
+    UI.error(`Session not found: ${args.sessionID}`)
+    process.exitCode = 1
+    return
+  }
+  if (!response.ok) {
+    UI.error(`Session export failed: HTTP ${response.status} from ${args.server}`)
+    process.exitCode = 1
+    return
+  }
+
+  const data = await response.json()
+  process.stdout.write(JSON.stringify(data, null, 2))
+  process.stdout.write(EOL)
+}
 
 const run = Effect.fn("Cli.export.body")(function* (args: { sessionID?: string; sanitize?: boolean }) {
   const svc = yield* Session.Service
