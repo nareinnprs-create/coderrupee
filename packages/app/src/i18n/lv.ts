@@ -712,6 +712,8 @@ export const dict = {
   "home.projects": "Projekti",
   "home.project.add": "Pievienot projektu",
   "home.recentlyClosed": "Nesen aizvērti",
+  "session.tabs.closed.search": "Meklēt nesen aizvērtajos",
+  "session.tabs.closed.empty": "Nav nesen aizvērtu sesiju",
   "home.server.collapse": "Sakļaut servera projektus",
   "home.server.expand": "Izvērst servera projektus",
   "home.sessions.search.placeholder": "Meklēt sesijas",
@@ -725,6 +727,7 @@ export const dict = {
   "home.sessions.group.older": "Vecākas",
   "home.providerTip":
     "Pievienojiet vairāk nekā 75 pakalpojumu sniedzējus, lai izmantotu citus modeļus, tostarp Claude, GPT, Gemini u.c.",
+  "session.search.noResults": "Nav atbilstību",
   "session.tab.session": "Sesija",
   "session.tab.review": "Pārskats",
   "session.tab.context": "Konteksts",

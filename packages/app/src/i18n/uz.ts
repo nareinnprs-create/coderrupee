@@ -714,6 +714,8 @@ export const dict = {
   "home.projects": "Loyihalar",
   "home.project.add": "Loyiha qo'shish",
   "home.recentlyClosed": "Yaqinda yopildi",
+  "session.tabs.closed.search": "Yaqinda yopilganlarni qidirish",
+  "session.tabs.closed.empty": "Yaqinda yopilgan sessiyalar yo'q",
   "home.server.collapse": "Server loyihalarini yig'ish",
   "home.server.expand": "Server loyihalarini kengaytirish",
   "home.sessions.search.placeholder": "Qidiruv seanslari",
@@ -727,6 +729,7 @@ export const dict = {
   "home.sessions.group.older": "Kattaroq",
   "home.providerTip":
     "Claude, GPT, Gemini va boshqalar kabi boshqa modellardan foydalanish uchun 75 dan ortiq provayderlarga ulaning.",
+  "session.search.noResults": "Mosliklar yo'q",
   "session.tab.session": "Sessiya",
   "session.tab.review": "Koʻrib chiqish",
   "session.tab.context": "Kontekst",

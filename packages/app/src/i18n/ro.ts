@@ -711,6 +711,8 @@ export const dict = {
   "home.projects": "Proiecte",
   "home.project.add": "Adaugă proiect",
   "home.recentlyClosed": "Închise recent",
+  "session.tabs.closed.search": "Caută în închise recent",
+  "session.tabs.closed.empty": "Nu există sesiuni închise recent",
   "home.server.collapse": "Restrânge proiectele serverului",
   "home.server.expand": "Extinde proiectele serverului",
   "home.sessions.search.placeholder": "Caută sesiuni",
@@ -724,6 +726,7 @@ export const dict = {
   "home.sessions.group.older": "Mai vechi",
   "home.providerTip":
     "Conectează-te la peste 75 de furnizori pentru a folosi alte modele, inclusiv Claude, GPT, Gemini etc.",
+  "session.search.noResults": "Nicio potrivire",
   "session.tab.session": "Sesiune",
   "session.tab.review": "Revizuire",
   "session.tab.context": "Context",

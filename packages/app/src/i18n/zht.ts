@@ -745,6 +745,8 @@ export const dict = {
   "home.projects": "專案",
   "home.project.add": "新增專案",
   "home.recentlyClosed": "最近關閉",
+  "session.tabs.closed.search": "搜尋最近關閉的工作階段",
+  "session.tabs.closed.empty": "最近沒有關閉的工作階段",
   "home.server.collapse": "收合伺服器專案",
   "home.server.expand": "展開伺服器專案",
   "home.sessions.search.placeholder": "搜尋工作階段",
@@ -758,6 +760,7 @@ export const dict = {
   "home.sessions.group.older": "更早",
   "home.providerTip": "連線 75 個以上的提供者，使用 Claude、GPT、Gemini 等其他模型",
 
+  "session.search.noResults": "無符合項目",
   "session.tab.session": "工作階段",
   "session.tab.review": "檢閱",
   "session.tab.context": "上下文",

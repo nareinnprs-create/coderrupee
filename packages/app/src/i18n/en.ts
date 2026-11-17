@@ -684,6 +684,8 @@ export const dict = {
   "home.projects": "Projects",
   "home.project.add": "Add project",
   "home.recentlyClosed": "Recently closed",
+  "session.tabs.closed.search": "Search recently closed",
+  "session.tabs.closed.empty": "No recently closed sessions",
   "home.server.collapse": "Collapse server projects",
   "home.server.expand": "Expand server projects",
   "home.sessions.search.placeholder": "Search sessions",
@@ -697,6 +699,7 @@ export const dict = {
   "home.sessions.group.older": "Older",
   "home.providerTip": "Connect to 75+ providers to use other models, including Claude, GPT, Gemini, etc",
 
+  "session.search.noResults": "No matches",
   "session.tab.session": "Session",
   "session.tab.review": "Review",
   "session.tab.context": "Context",

@@ -27,6 +27,7 @@ import { useCommand } from "@/context/command"
 import { useLanguage } from "@/context/language"
 import { useSettings } from "@/context/settings"
 import { WindowsAppMenu } from "./windows-app-menu"
+import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
 import { applyPath, backPath, forwardPath } from "./titlebar-history"
 import { TitlebarTabStrip } from "@/components/titlebar-tab-strip"
 import { makeEventListener } from "@solid-primitives/event-listener"
@@ -410,25 +411,15 @@ export function Titlebar(props: { update?: TitlebarUpdate; debugTools?: { visibl
                   }}
                   onReorder={(keys) => tabsStoreActions.reorder(keys)}
                 />
-                <TooltipV2
-                  placement="bottom"
-                  value={
+                <RecentlyClosedTabsMenu
+                  onNewTab={openNewTab}
+                  tooltip={
                     <>
                       {language.t("command.session.new")}
                       <KeybindV2 keys={newTabTooltipKeybind(command)} variant="neutral" />
                     </>
                   }
-                >
-                  <IconButtonV2
-                    type="button"
-                    variant="ghost-muted"
-                    size="large"
-                    class="shrink-0"
-                    icon={<IconV2 name="plus" />}
-                    onClick={openNewTab}
-                    aria-label={language.t("command.session.new")}
-                  />
-                </TooltipV2>
+                />
                 <div class="flex-1" />
                 <TitlebarV2Right state={v2RightState()} />
               </div>

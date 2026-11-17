@@ -715,6 +715,8 @@ export const dict = {
   "home.projects": "Նախագծեր",
   "home.project.add": "Ավելացնել նախագիծ",
   "home.recentlyClosed": "Վերջերս փակված",
+  "session.tabs.closed.search": "Որոնել վերջերս փակվածներում",
+  "session.tabs.closed.empty": "Վերջերս փակված նիստեր չկան",
   "home.server.collapse": "Փլուզել սերվերի նախագծերը",
   "home.server.expand": "Ընդլայնել սերվերի նախագծերը",
   "home.sessions.search.placeholder": "Որոնման նիստեր",
@@ -728,6 +730,7 @@ export const dict = {
   "home.sessions.group.older": "Հին",
   "home.providerTip":
     "Միացեք 75+ մատակարարների՝ այլ մոդելներ օգտագործելու համար, այդ թվում՝ Claude, GPT, Gemini և այլն",
+  "session.search.noResults": "Համընկնումներ չկան",
   "session.tab.session": "Նիստ",
   "session.tab.review": "Վերանայել",
   "session.tab.context": "Համատեքստ",

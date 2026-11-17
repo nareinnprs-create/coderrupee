@@ -716,6 +716,8 @@ export const dict = {
   "home.projects": "Төслүүд",
   "home.project.add": "Төсөл нэмэх",
   "home.recentlyClosed": "Саяхан хаагдсан",
+  "session.tabs.closed.search": "Саяхан хаагдсан зүйлсээс хайх",
+  "session.tabs.closed.empty": "Саяхан хаагдсан сесс байхгүй",
   "home.server.collapse": "Серверийн төслүүдийг нураах",
   "home.server.expand": "Серверийн төслүүдийг өргөжүүлэх",
   "home.sessions.search.placeholder": "Сесс хайх",
@@ -729,6 +731,7 @@ export const dict = {
   "home.sessions.group.older": "Хуучин",
   "home.providerTip":
     "Claude, GPT, Gemini гэх мэт бусад загваруудыг ашиглахын тулд 75+ үйлчилгээ үзүүлэгчтэй холбогдоно уу.",
+  "session.search.noResults": "Тааралт олдсонгүй",
   "session.tab.session": "Сесс",
   "session.tab.review": "Хяналт",
   "session.tab.context": "Контекст",

@@ -711,6 +711,8 @@ export const dict = {
   "home.projects": "Verkætlanir",
   "home.project.add": "Legg verkætlan til",
   "home.recentlyClosed": "Nýliga stongt",
+  "session.tabs.closed.search": "Leita í nýliga stongdum",
+  "session.tabs.closed.empty": "Ongar nýliga stongdar setur",
   "home.server.collapse": "Kollaps ambætaraverkætlanir",
   "home.server.expand": "Víðka ambætaraverkætlanir",
   "home.sessions.search.placeholder": "Leitiløtur",
@@ -724,6 +726,7 @@ export const dict = {
   "home.sessions.group.older": "Eldri",
   "home.providerTip":
     "Set teg í samband við 75+ veitarar fyri at brúka onnur modell, eitt nú Claude, GPT, Gemini, osfr.",
+  "session.search.noResults": "Ongi samsvøri",
   "session.tab.session": "Seta",
   "session.tab.review": "Ummæli",
   "session.tab.context": "Samanhangur",

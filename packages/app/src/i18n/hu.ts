@@ -719,6 +719,8 @@ export const dict = {
   "home.projects": "Projektek",
   "home.project.add": "Projekt hozzáadása",
   "home.recentlyClosed": "Nemrég zárva",
+  "session.tabs.closed.search": "Keresés a nemrég zártak között",
+  "session.tabs.closed.empty": "Nincs nemrég bezárt munkamenet",
   "home.server.collapse": "Szerverprojektek összecsukása",
   "home.server.expand": "Bővítse ki a szerverprojekteket",
   "home.sessions.search.placeholder": "Munkamenetek keresése",
@@ -732,6 +734,7 @@ export const dict = {
   "home.sessions.group.older": "Régebbi",
   "home.providerTip":
     "Csatlakozzon 75+ szolgáltatóhoz más modellek használatához, beleértve a Claude, GPT, Gemini stb.",
+  "session.search.noResults": "Nincs egyezés",
   "session.tab.session": "Munkamenet",
   "session.tab.review": "Tekintse át",
   "session.tab.context": "Kontextus",

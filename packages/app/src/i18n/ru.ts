@@ -756,6 +756,8 @@ export const dict = {
   "home.projects": "Проекты",
   "home.project.add": "Добавить проект",
   "home.recentlyClosed": "Недавно закрытые",
+  "session.tabs.closed.search": "Поиск среди недавно закрытых",
+  "session.tabs.closed.empty": "Нет недавно закрытых сессий",
   "home.server.collapse": "Свернуть проекты сервера",
   "home.server.expand": "Развернуть проекты сервера",
   "home.sessions.search.placeholder": "Поиск сессий",
@@ -770,6 +772,7 @@ export const dict = {
   "home.providerTip":
     "Подключитесь к более чем 75 провайдерам, чтобы использовать другие модели, включая Claude, GPT, Gemini и другие",
 
+  "session.search.noResults": "Нет совпадений",
   "session.tab.session": "Сессия",
   "session.tab.review": "Обзор",
   "session.tab.context": "Контекст",

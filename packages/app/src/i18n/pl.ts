@@ -704,6 +704,8 @@ export const dict = {
   "home.projects": "Projekty",
   "home.project.add": "Dodaj projekt",
   "home.recentlyClosed": "Ostatnio zamknięte",
+  "session.tabs.closed.search": "Szukaj w ostatnio zamkniętych",
+  "session.tabs.closed.empty": "Brak ostatnio zamkniętych sesji",
   "home.server.collapse": "Zwiń projekty serwera",
   "home.server.expand": "Rozwiń projekty serwera",
   "home.sessions.search.placeholder": "Szukaj sesji",
@@ -717,6 +719,7 @@ export const dict = {
   "home.sessions.group.older": "Starsze",
   "home.providerTip":
     "Połącz się z ponad 75 dostawcami, aby korzystać z innych modeli, w tym Claude, GPT, Gemini i innych",
+  "session.search.noResults": "Brak dopasowań",
   "session.tab.session": "Sesja",
   "session.tab.review": "Przegląd",
   "session.tab.context": "Kontekst",

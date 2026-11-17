@@ -718,6 +718,8 @@ export const dict = {
   "home.projects": "Projecten",
   "home.project.add": "Project toevoegen",
   "home.recentlyClosed": "Onlangs gesloten",
+  "session.tabs.closed.search": "Zoeken in onlangs gesloten",
+  "session.tabs.closed.empty": "Geen onlangs gesloten sessies",
   "home.server.collapse": "Serverprojecten samenvouwen",
   "home.server.expand": "Serverprojecten uitvouwen",
   "home.sessions.search.placeholder": "Zoek sessies",
@@ -731,6 +733,7 @@ export const dict = {
   "home.sessions.group.older": "Ouder",
   "home.providerTip":
     "Maak verbinding met meer dan 75 providers om andere modellen te gebruiken, waaronder Claude, GPT, Gemini, enz.",
+  "session.search.noResults": "Geen overeenkomsten",
   "session.tab.session": "Sessie",
   "session.tab.review": "Beoordeling",
   "session.tab.context": "Context",

@@ -720,6 +720,8 @@ export const dict = {
   "home.projects": "Projektai",
   "home.project.add": "Pridėti projektą",
   "home.recentlyClosed": "Neseniai uždaryta",
+  "session.tabs.closed.search": "Ieškoti neseniai uždarytų",
+  "session.tabs.closed.empty": "Nėra neseniai uždarytų seansų",
   "home.server.collapse": "Sutraukti serverio projektus",
   "home.server.expand": "Išplėsti serverio projektus",
   "home.sessions.search.placeholder": "Paieškos seansai",
@@ -733,6 +735,7 @@ export const dict = {
   "home.sessions.group.older": "Vyresni",
   "home.providerTip":
     "Prisijunkite prie 75 ir daugiau tiekėjų, kad galėtumėte naudoti kitus modelius, įskaitant Claude, GPT, Gemini ir kt.",
+  "session.search.noResults": "Nėra atitikmenų",
   "session.tab.session": "Seansas",
   "session.tab.review": "Apžvalga",
   "session.tab.context": "Kontekstas",

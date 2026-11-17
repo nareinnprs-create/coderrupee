@@ -750,6 +750,8 @@ export const dict = {
   "home.projects": "项目",
   "home.project.add": "添加项目",
   "home.recentlyClosed": "最近关闭",
+  "session.tabs.closed.search": "搜索最近关闭的会话",
+  "session.tabs.closed.empty": "最近没有关闭的会话",
   "home.server.collapse": "折叠服务器项目",
   "home.server.expand": "展开服务器项目",
   "home.sessions.search.placeholder": "搜索会话",
@@ -763,6 +765,7 @@ export const dict = {
   "home.sessions.group.older": "更早",
   "home.providerTip": "连接 75 个以上的提供商，使用包括 Claude、GPT、Gemini 在内的更多模型",
 
+  "session.search.noResults": "无匹配项",
   "session.tab.session": "会话",
   "session.tab.review": "审查",
   "session.tab.context": "上下文",

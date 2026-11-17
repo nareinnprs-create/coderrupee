@@ -720,6 +720,8 @@ export const dict = {
   "home.projects": "پروجیکٹ",
   "home.project.add": "پروجیکٹ شامل کرو",
   "home.recentlyClosed": "حال ای چ بند کیتا گیا",
+  "session.tabs.closed.search": "حال ای چ بند لبھو",
+  "session.tabs.closed.empty": "کوئی حال ای چ بند سیشن نئیں",
   "home.server.collapse": "سرور دے پروجیکٹ سمیٹو",
   "home.server.expand": "سرور دے پروجیکٹ کھولو",
   "home.sessions.search.placeholder": "سرچ سیشن",
@@ -733,6 +735,7 @@ export const dict = {
   "home.sessions.group.older": "پرانا",
   "home.providerTip":
     "دوجے ماڈل استعمال کرن لئی 75+ فراہم کرن آلیاں نال جڑو، جنہاں چ Claude، GPT، Gemini، وغیرہ شامل نیں",
+  "session.search.noResults": "کوئی میل نئیں",
   "session.tab.session": "سیشن",
   "session.tab.review": "جائزہ",
   "session.tab.context": "تناظر",

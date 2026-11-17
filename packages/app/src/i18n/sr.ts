@@ -712,6 +712,8 @@ export const dict = {
   "home.projects": "Пројекти",
   "home.project.add": "Додај пројекат",
   "home.recentlyClosed": "Недавно затворено",
+  "session.tabs.closed.search": "Претражи недавно затворене",
+  "session.tabs.closed.empty": "Нема недавно затворених сесија",
   "home.server.collapse": "Скупи серверске пројекте",
   "home.server.expand": "Проширите пројекте сервера",
   "home.sessions.search.placeholder": "Сесије претраге",
@@ -725,6 +727,7 @@ export const dict = {
   "home.sessions.group.older": "старији",
   "home.providerTip":
     "Повежите се са 75+ провајдера да бисте користили друге моделе, укључујући Claude, GPT, Gemini итд",
+  "session.search.noResults": "Нема поклапања",
   "session.tab.session": "Сесија",
   "session.tab.review": "Преглед",
   "session.tab.context": "Контекст",

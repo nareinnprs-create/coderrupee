@@ -717,6 +717,8 @@ export const dict = {
   "home.projects": "Έργα",
   "home.project.add": "Προσθήκη έργου",
   "home.recentlyClosed": "Πρόσφατα έκλεισε",
+  "session.tabs.closed.search": "Αναζήτηση σε πρόσφατα κλεισμένα",
+  "session.tabs.closed.empty": "Δεν υπάρχουν πρόσφατα κλεισμένες συνεδρίες",
   "home.server.collapse": "Σύμπτυξη έργων διακομιστή",
   "home.server.expand": "Ανάπτυξη έργων διακομιστή",
   "home.sessions.search.placeholder": "Συνεδρίες αναζήτησης",
@@ -730,6 +732,7 @@ export const dict = {
   "home.sessions.group.older": "Παλαιότερο",
   "home.providerTip":
     "Συνδεθείτε σε 75+ παρόχους για να χρησιμοποιήσετε άλλα μοντέλα, συμπεριλαμβανομένων των Claude, GPT, Gemini, κ.λπ.",
+  "session.search.noResults": "Καμία αντιστοιχία",
   "session.tab.session": "Συνεδρία",
   "session.tab.review": "Επισκόπηση",
   "session.tab.context": "Πλαίσιο",

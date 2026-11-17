@@ -619,6 +619,8 @@ export const dict = {
   "home.projects": "Projekter",
   "home.project.add": "Tilføj projekt",
   "home.recentlyClosed": "Lukket for nylig",
+  "session.tabs.closed.search": "Søg i nyligt lukkede",
+  "session.tabs.closed.empty": "Ingen nyligt lukkede sessioner",
   "home.server.collapse": "Skjul serverprojekter",
   "home.server.expand": "Udvid serverprojekter",
   "home.sessions.search.placeholder": "Søg i sessioner",
@@ -633,6 +635,7 @@ export const dict = {
   "home.providerTip":
     "Opret forbindelse til mere end 75 udbydere for at bruge andre modeller, herunder Claude, GPT, Gemini og flere",
 
+  "session.search.noResults": "Ingen match",
   "session.tab.session": "Session",
   "session.tab.review": "Gennemgang",
   "session.tab.context": "Kontekst",

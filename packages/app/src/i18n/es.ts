@@ -759,6 +759,8 @@ export const dict = {
   "home.projects": "Proyectos",
   "home.project.add": "Añadir proyecto",
   "home.recentlyClosed": "Proyectos cerrados recientemente",
+  "session.tabs.closed.search": "Buscar sesiones cerradas recientemente",
+  "session.tabs.closed.empty": "No hay sesiones cerradas recientemente",
   "home.server.collapse": "Contraer proyectos del servidor",
   "home.server.expand": "Expandir proyectos del servidor",
   "home.sessions.search.placeholder": "Buscar sesiones",
@@ -773,6 +775,7 @@ export const dict = {
   "home.providerTip":
     "Conéctate a más de 75 proveedores para usar otros modelos, como Claude, GPT, Gemini y muchos más",
 
+  "session.search.noResults": "Sin coincidencias",
   "session.tab.session": "Sesión",
   "session.tab.review": "Revisión",
   "session.tab.context": "Contexto",

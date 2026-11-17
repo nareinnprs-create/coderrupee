@@ -716,6 +716,8 @@ export const dict = {
   "home.projects": "Projectes",
   "home.project.add": "Afegeix projecte",
   "home.recentlyClosed": "Tancat recentment",
+  "session.tabs.closed.search": "Cerca els tancats recentment",
+  "session.tabs.closed.empty": "No hi ha sessions tancades recentment",
   "home.server.collapse": "Col·lapse els projectes del servidor",
   "home.server.expand": "Ampliar els projectes del servidor",
   "home.sessions.search.placeholder": "Sessions de cerca",
@@ -729,6 +731,7 @@ export const dict = {
   "home.sessions.group.older": "Més vell",
   "home.providerTip":
     "Connecteu-vos a més de 75 proveïdors per utilitzar altres models, inclosos Claude, GPT, Gemini, etc.",
+  "session.search.noResults": "Cap coincidència",
   "session.tab.session": "Sessió",
   "session.tab.review": "Revisió",
   "session.tab.context": "Context",

@@ -709,6 +709,8 @@ export const dict = {
   "home.projects": "Projek",
   "home.project.add": "Tambah projek",
   "home.recentlyClosed": "Baru ditutup",
+  "session.tabs.closed.search": "Cari yang baharu ditutup",
+  "session.tabs.closed.empty": "Tiada sesi baharu ditutup",
   "home.server.collapse": "Runtuhkan projek pelayan",
   "home.server.expand": "Kembangkan projek pelayan",
   "home.sessions.search.placeholder": "Cari sesi",
@@ -722,6 +724,7 @@ export const dict = {
   "home.sessions.group.older": "Lama",
   "home.providerTip":
     "Sambung ke lebih 75 penyedia untuk menggunakan model lain, termasuk Claude, GPT, Gemini dan lain-lain",
+  "session.search.noResults": "Tiada padanan",
   "session.tab.session": "Sesi",
   "session.tab.review": "Semak",
   "session.tab.context": "Konteks",

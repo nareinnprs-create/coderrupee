@@ -761,6 +761,8 @@ export const dict = {
   "home.projects": "Projeler",
   "home.project.add": "Proje ekle",
   "home.recentlyClosed": "Yakın zamanda kapatılanlar",
+  "session.tabs.closed.search": "Son kapatılanlarda ara",
+  "session.tabs.closed.empty": "Yakın zamanda kapatılan oturum yok",
   "home.server.collapse": "Sunucu projelerini daralt",
   "home.server.expand": "Sunucu projelerini genişlet",
   "home.sessions.search.placeholder": "Oturum ara",
@@ -774,6 +776,7 @@ export const dict = {
   "home.sessions.group.older": "Daha eski",
   "home.providerTip": "Claude, GPT, Gemini ve diğer modelleri kullanmak için 75'ten fazla sağlayıcıya bağlanın",
 
+  "session.search.noResults": "Eşleşme yok",
   "session.tab.session": "Oturum",
   "session.tab.review": "İnceleme",
   "session.tab.context": "Bağlam",

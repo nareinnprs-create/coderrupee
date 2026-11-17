@@ -579,6 +579,8 @@ export const dict = {
   "home.projects": "Projekte",
   "home.project.add": "Projekt hinzufügen",
   "home.recentlyClosed": "Kürzlich geschlossen",
+  "session.tabs.closed.search": "Kürzlich geschlossene durchsuchen",
+  "session.tabs.closed.empty": "Keine kürzlich geschlossenen Sitzungen",
   "home.server.collapse": "Serverprojekte einklappen",
   "home.server.expand": "Serverprojekte ausklappen",
   "home.sessions.search.placeholder": "Sitzungen durchsuchen",
@@ -592,6 +594,7 @@ export const dict = {
   "home.sessions.group.older": "Älter",
   "home.providerTip":
     "CoderRupee mit über 75 Anbietern verbinden, um weitere Modelle wie Claude, GPT, Gemini und andere zu nutzen",
+  "session.search.noResults": "Keine Treffer",
   "session.tab.session": "Sitzung",
   "session.tab.review": "Überprüfung",
   "session.tab.context": "Kontext",

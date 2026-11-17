@@ -713,6 +713,8 @@ export const dict = {
   "home.projects": "Лоиҳаҳо",
   "home.project.add": "Илова кардани лоиҳа",
   "home.recentlyClosed": "Ба наздикӣ баста",
+  "session.tabs.closed.search": "Ҷустуҷӯи басташудаҳои ба наздикӣ",
+  "session.tabs.closed.empty": "Ягон сессияи ба наздикӣ басташуда нест",
   "home.server.collapse": "Лоиҳаҳои серверро вайрон кунед",
   "home.server.expand": "Лоиҳаҳои серверро васеъ кунед",
   "home.sessions.search.placeholder": "Сеансҳои ҷустуҷӯ",
@@ -726,6 +728,7 @@ export const dict = {
   "home.sessions.group.older": "калонсолтар",
   "home.providerTip":
     "Барои истифодаи моделҳои дигар, аз ҷумла Claude, GPT, Gemini ва ғайра ба 75+ провайдерҳо пайваст шавед",
+  "session.search.noResults": "Мутобиқат нест",
   "session.tab.session": "Сессия",
   "session.tab.review": "Барраси",
   "session.tab.context": "Контекст",

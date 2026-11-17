@@ -651,6 +651,7 @@ export const dict = {
   "home.empty.title": "Ingen nylige prosjekter",
   "home.empty.description": "Kom i gang ved å åpne et lokalt prosjekt",
 
+  "session.search.noResults": "Ingen treff",
   "session.tab.session": "Sesjon",
   "session.tab.review": "Gjennomgang",
   "session.tab.context": "Kontekst",
@@ -1216,6 +1217,8 @@ export const dict = {
   "home.projects": "Prosjekter",
   "home.project.add": "Legg til prosjekt",
   "home.recentlyClosed": "Nylig lukket",
+  "session.tabs.closed.search": "Søk i nylig lukkede",
+  "session.tabs.closed.empty": "Ingen nylig lukkede sesjoner",
   "home.server.collapse": "Fold sammen serverprosjekter",
   "home.server.expand": "Utvid serverprosjekter",
   "home.sessions.search.placeholder": "Søk etter sesjoner",

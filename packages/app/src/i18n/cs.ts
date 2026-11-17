@@ -711,6 +711,8 @@ export const dict = {
   "home.projects": "Projekty",
   "home.project.add": "Přidat projekt",
   "home.recentlyClosed": "Nedávno zavřeno",
+  "session.tabs.closed.search": "Hledat v nedávno zavřených",
+  "session.tabs.closed.empty": "Žádné nedávno zavřené relace",
   "home.server.collapse": "Sbalit projekty serveru",
   "home.server.expand": "Rozbalte projekty serveru",
   "home.sessions.search.placeholder": "Vyhledávání relací",
@@ -724,6 +726,7 @@ export const dict = {
   "home.sessions.group.older": "Starší",
   "home.providerTip":
     "Připojte se k více než 75 poskytovatelům a použijte další modely, včetně Claude, GPT, Gemini atd",
+  "session.search.noResults": "Žádné shody",
   "session.tab.session": "Relace",
   "session.tab.review": "Recenze",
   "session.tab.context": "Kontext",

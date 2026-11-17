@@ -749,6 +749,8 @@ export const dict = {
   "home.projects": "โปรเจกต์",
   "home.project.add": "เพิ่มโปรเจกต์",
   "home.recentlyClosed": "ที่ปิดไปล่าสุด",
+  "session.tabs.closed.search": "ค้นหารายการที่ปิดล่าสุด",
+  "session.tabs.closed.empty": "ไม่มีเซสชันที่ปิดล่าสุด",
   "home.server.collapse": "ย่อโปรเจกต์ของเซิร์ฟเวอร์",
   "home.server.expand": "ขยายโปรเจกต์ของเซิร์ฟเวอร์",
   "home.sessions.search.placeholder": "ค้นหาเซสชัน",
@@ -762,6 +764,7 @@ export const dict = {
   "home.sessions.group.older": "ก่อนหน้านี้",
   "home.providerTip": "เชื่อมต่อกับผู้ให้บริการกว่า 75 รายเพื่อใช้โมเดลอื่น ๆ รวมถึง Claude, GPT, Gemini และอีกมากมาย",
 
+  "session.search.noResults": "ไม่พบรายการที่ตรงกัน",
   "session.tab.session": "เซสชัน",
   "session.tab.review": "ตรวจสอบ",
   "session.tab.context": "บริบท",

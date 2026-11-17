@@ -779,6 +779,8 @@ export const dict = {
   "home.projects": "Проєкти",
   "home.project.add": "Додати проєкт",
   "home.recentlyClosed": "Нещодавно закриті",
+  "session.tabs.closed.search": "Пошук серед нещодавно закритих",
+  "session.tabs.closed.empty": "Немає нещодавно закритих сесій",
   "home.server.collapse": "Згорнути проєкти сервера",
   "home.server.expand": "Розгорнути проєкти сервера",
   "home.sessions.search.placeholder": "Пошук сесій",
@@ -793,6 +795,7 @@ export const dict = {
   "home.providerTip":
     "Підключіться до понад 75 провайдерів, щоб використовувати інші моделі, зокрема Claude, GPT, Gemini та інші",
 
+  "session.search.noResults": "Немає збігів",
   "session.tab.session": "Сесія",
   "session.tab.review": "Огляд",
   "session.tab.context": "Контекст",

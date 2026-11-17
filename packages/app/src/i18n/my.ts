@@ -718,6 +718,8 @@ export const dict = {
   "home.projects": "ပရောဂျက်များ",
   "home.project.add": "ပရောဂျက်ကို ထည့်ပါ။",
   "home.recentlyClosed": "မကြာသေးမီက ပိတ်ထားသည်။",
+  "session.tabs.closed.search": "မကြာသေးမီက ပိတ်ထားသည်များ ရှာဖွေရန်",
+  "session.tabs.closed.empty": "မကြာသေးမီက ပိတ်ထားသော ဆက်ရှင် မရှိပါ",
   "home.server.collapse": "ဆာဗာပရောဂျက်များကို ခေါက်သိမ်းပါ။",
   "home.server.expand": "ဆာဗာ ပရောဂျက်များကို ချဲ့ထွင်ပါ။",
   "home.sessions.search.placeholder": "ရှာဖွေမှုကဏ္ဍများ",
@@ -731,6 +733,7 @@ export const dict = {
   "home.sessions.group.older": "အသက်ကြီးသည်။",
   "home.providerTip":
     "Claude၊ GPT၊ Gemini စသည်တို့အပါအဝင် အခြားမော်ဒယ်များကို အသုံးပြုရန် 75+ ဝန်ဆောင်မှုပေးသူများထံ ချိတ်ဆက်ပါ။",
+  "session.search.noResults": "ကိုက်ညီမှု မရှိပါ",
   "session.tab.session": "အပိုင်း",
   "session.tab.review": "သုံးသပ်ချက်",
   "session.tab.context": "ဆက်စပ်အကြောင်းအရာ",

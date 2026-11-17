@@ -722,6 +722,8 @@ export const dict = {
   "home.projects": "މަޝްރޫއުތައް",
   "home.project.add": "ޕްރޮޖެކްޓް އިތުރުކުރުން",
   "home.recentlyClosed": "ދާދިފަހުން ބަންދުކުރިއެވެ",
+  "session.tabs.closed.search": "ދާދިފަހުން ބަންދުކުރިތައް ހޯދޭ",
+  "session.tabs.closed.empty": "ދާދިފަހުން ބަންދުކުރި ސެޝަން ނެތެވެ",
   "home.server.collapse": "ސަރވަރ ޕްރޮޖެކްޓްތައް ކޮލަޕްސް ކުރުން",
   "home.server.expand": "ސަރވަރ ޕްރޮޖެކްޓްތައް ފުޅާކުރުން",
   "home.sessions.search.placeholder": "ސަރޗް ސެޝަންތަކެވެ",
@@ -735,6 +737,7 @@ export const dict = {
   "home.sessions.group.older": "އުމުރުން ދުވަސްވީއެވެ",
   "home.providerTip":
     "75+ ޕްރޮވައިޑަރުންނާ ގުޅިގެން އެހެން މޮޑެލްތައް ބޭނުންކުރުން، އޭގެ ތެރޭގައި Claude، GPT، Gemini ފަދަ މޮޑެލްތައް ހިމެނެއެވެ",
+  "session.search.noResults": "އެއްވެސް އެއްގަތުން ނެތެވެ",
   "session.tab.session": "ސެޝަން",
   "session.tab.review": "ރިވިއު",
   "session.tab.context": "ކޮންޓެކްސްޓް",

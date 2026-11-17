@@ -711,6 +711,8 @@ export const dict = {
   "home.projects": "პროექტები",
   "home.project.add": "პროექტის დამატება",
   "home.recentlyClosed": "ახლახან დაიხურა",
+  "session.tabs.closed.search": "ახლახან დახურულებში ძიება",
+  "session.tabs.closed.empty": "ახლახან დახურული სესიები არ არის",
   "home.server.collapse": "სერვერის პროექტების ჩაკეცვა",
   "home.server.expand": "სერვერის პროექტების გაფართოება",
   "home.sessions.search.placeholder": "ძიების სესიები",
@@ -724,6 +726,7 @@ export const dict = {
   "home.sessions.group.older": "ძველი",
   "home.providerTip":
     "დაკავშირება 75+ პროვაიდერთან სხვა მოდელების გამოსაყენებლად, მათ შორის, Claude, GPT, Gemini და ა.შ.",
+  "session.search.noResults": "დამთხვევა არ არის",
   "session.tab.session": "სესია",
   "session.tab.review": "მიმოხილვა",
   "session.tab.context": "კონტექსტი",

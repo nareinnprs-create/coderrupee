@@ -710,6 +710,8 @@ export const dict = {
   "home.projects": "پروژه ها",
   "home.project.add": "اضافه کردن پروژه",
   "home.recentlyClosed": "اخیرا بسته شده است",
+  "session.tabs.closed.search": "جستجو در موارد اخیراً بسته‌شده",
+  "session.tabs.closed.empty": "هیچ جلسهٔ اخیراً بسته‌شده‌ای وجود ندارد",
   "home.server.collapse": "پروژه های سرور را جمع کنید",
   "home.server.expand": "گسترش پروژه های سرور",
   "home.sessions.search.placeholder": "جست و جوی جلسات",
@@ -723,6 +725,7 @@ export const dict = {
   "home.sessions.group.older": "قدیمی تر",
   "home.providerTip":
     "برای استفاده از مدل‌های دیگر، از جمله Claude، GPT، Gemini و غیره به بیش از 75 ارائه‌دهنده متصل شوید.",
+  "session.search.noResults": "موردی یافت نشد",
   "session.tab.session": "جلسه",
   "session.tab.review": "بررسی کنید",
   "session.tab.context": "زمینه",
