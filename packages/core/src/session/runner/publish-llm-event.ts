@@ -69,6 +69,7 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
   let assistantActive = false
   let assistantFailed = false
   let providerFailed = false
+  let stepStreamed = false
   let stepSettlement: { readonly finish: string; readonly tokens: ReturnType<typeof tokens> } | undefined
 
   const startAssistant = Effect.fnUntraced(function* () {
@@ -82,6 +83,15 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
       snapshot: input.snapshot,
     })
     return assistantMessageID
+  })
+  const streamed = Effect.fnUntraced(function* () {
+    if (stepStreamed) return
+    stepStreamed = true
+    yield* events.publish(SessionEvent.Step.Streamed, {
+      ...input,
+      assistantMessageID: yield* startAssistant(),
+      timestamp: yield* timestamp,
+    })
   })
   const currentAssistantMessageID = () =>
     assistantMessageID === undefined
@@ -418,6 +428,7 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
     hasProviderError: () => providerFailed,
     stepSettlement: () => stepSettlement,
     startAssistant,
+    streamed,
     assistantMessageID: assistantMessageIDForTool,
   }
 }

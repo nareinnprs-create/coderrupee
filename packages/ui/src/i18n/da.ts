@@ -196,6 +196,7 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Kopier fejl",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
+  "ui.message.tokensPerSecond": "{{value}} tok/s",
   "ui.lineComment.contextPlaceholder": "Tilføj kontekst til denne ændring",
 
   "ui.promptInput.noMatchingItems": "Ingen matchende elementer",

@@ -188,6 +188,7 @@ export const dict: Record<string, string> = {
   "ui.message.copied": "Copiat",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
+  "ui.message.tokensPerSecond": "{{value}} tok/s",
   "ui.message.interrupted": "Întrerupt",
   "ui.message.queued": "În așteptare",
   "ui.message.attachment.alt": "atașament",

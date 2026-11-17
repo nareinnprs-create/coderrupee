@@ -186,6 +186,7 @@ export const dict: Record<string, string> = {
   "ui.message.copied": "འདྲ་བཤུས་འབད་ཡོདཔ།",
   "ui.message.duration.seconds": "{{count}}ས །",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}ས །",
+  "ui.message.tokensPerSecond": "{{value}} tok/s",
   "ui.message.interrupted": "བར་ཆད་ཅན།",
   "ui.message.queued": "གྱལ་བསྒྲིགས།",
   "ui.message.attachment.alt": "མཉམ༌སྦྲགས༌",

@@ -743,6 +743,12 @@ const layer = Layer.effect(
                     "agent.name": streamInput.agent.name,
                   },
                 }),
+                // Provider response body ended; must land before cleanup persists the message.
+                Effect.tap(() =>
+                  Effect.sync(() => {
+                    ctx.assistantMessage.time.streamed = Date.now()
+                  }),
+                ),
               )
           }).pipe(
             Effect.onInterrupt(() =>

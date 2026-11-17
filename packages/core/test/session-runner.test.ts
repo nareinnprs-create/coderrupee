@@ -1575,6 +1575,53 @@ describe("SessionRunnerLLM", () => {
     }),
   )
 
+  it.effect("records the stream boundary before local tools complete", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* SessionV2.Service
+      const events = yield* EventV2.Service
+      yield* session.prompt({ sessionID, prompt: Prompt.make({ text: "Echo this" }), resume: false })
+      responses = [
+        [
+          LLMEvent.stepStart({ index: 0 }),
+          LLMEvent.toolCall({ id: "call-streamed", name: "echo", input: { text: "hello" } }),
+          LLMEvent.stepFinish({ index: 0, reason: "tool-calls" }),
+          LLMEvent.finish({ reason: "tool-calls" }),
+        ],
+        [
+          LLMEvent.stepStart({ index: 0 }),
+          LLMEvent.stepFinish({ index: 0, reason: "stop" }),
+          LLMEvent.finish({ reason: "stop" }),
+        ],
+      ]
+      toolExecutionGate = yield* Deferred.make<void>()
+      toolExecutionsStarted = yield* Deferred.make<void>()
+      toolExecutionsReady = 1
+      const streamed = yield* events
+        .subscribe(SessionEvent.Step.Streamed)
+        .pipe(
+          Stream.filter((event) => event.data.sessionID === sessionID),
+          Stream.take(1),
+          Stream.runDrain,
+          Effect.forkScoped,
+        )
+      yield* Effect.yieldNow
+      const run = yield* Effect.forkChild(session.resume(sessionID))
+
+      yield* Deferred.await(toolExecutionsStarted)
+      yield* Fiber.join(streamed)
+      const assistant = (yield* session.context(sessionID)).find(
+        (message): message is SessionMessage.Assistant => message.type === "assistant",
+      )
+      expect(assistant?.time.streamed).toBeDefined()
+      expect(assistant?.time.completed).toBeUndefined()
+      expect(assistant?.content).toMatchObject([{ type: "tool", state: { status: "running" } }])
+
+      yield* Deferred.succeed(toolExecutionGate, undefined)
+      yield* Fiber.join(run)
+    }),
+  )
+
   it.effect("restores durable reasoning provider metadata in a second-turn request", () =>
     Effect.gen(function* () {
       yield* setup

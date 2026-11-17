@@ -193,6 +193,7 @@ export const dict: Record<Keys, string> = {
   "ui.toolErrorCard.copyError": "Kopier feil",
   "ui.message.duration.seconds": "{{count}} s",
   "ui.message.duration.minutesSeconds": "{{minutes}} min {{seconds}} s",
+  "ui.message.tokensPerSecond": "{{value}} tok/s",
 
   "ui.sessionReview.title.git": "Git-endringer",
   "ui.sessionReview.title.branch": "Grenendringer",

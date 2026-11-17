@@ -1077,6 +1077,19 @@ export function MessageTimeline(props: {
     return end - message.time.created
   }
 
+  const turnTokensPerSecond = (userMessageID: string) => {
+    const messages = assistantMessagesByParent().get(userMessageID) ?? emptyAssistantMessages
+    const durations = messages.flatMap((message) =>
+      typeof message.time.streamed === "number" ? [Math.max(0, message.time.streamed - message.time.created)] : [],
+    )
+    if (messages.length === 0 || durations.length !== messages.length) return
+    const output = messages.reduce((total, message) => total + message.tokens.output + message.tokens.reasoning, 0)
+    const duration = durations.reduce((total, value) => total + value, 0)
+    if (output <= 0 || duration <= 0) return
+    // Aggregate before dividing so each step is weighted by its provider-active duration.
+    return output / (duration / 1_000)
+  }
+
   const assistantCopyPartID = (userMessageID: string) => {
     if (workingTurn(userMessageID)) return null
     const messages = assistantMessagesByParent().get(userMessageID) ?? emptyAssistantMessages
@@ -1147,6 +1160,7 @@ export function MessageTimeline(props: {
                 message={message()}
                 showAssistantCopyPartID={assistantCopyPartID(row().userMessageID)}
                 turnDurationMs={turnDurationMs(row().userMessageID)}
+                turnTokensPerSecond={turnTokensPerSecond(row().userMessageID)}
                 useV2Actions={settings.general.newLayoutDesigns()}
                 defaultOpen={defaultOpen()}
                 toolOpen={toolOpen[part().id] ?? defaultOpen()}

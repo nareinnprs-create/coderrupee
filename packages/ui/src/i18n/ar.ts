@@ -233,6 +233,7 @@ export const dict = {
   "ui.toolErrorCard.copyError": "نسخ الخطأ",
   "ui.message.duration.seconds": "{{count}}ث",
   "ui.message.duration.minutesSeconds": "{{minutes}}د {{seconds}}ث",
+  "ui.message.tokensPerSecond": "{{value}} tok/s",
   "ui.sessionReviewV2.empty.changes.refresh": "Refresh",
   "ui.sessionReviewV2.empty.changes.refreshing": "Refreshing...",
   "ui.sessionReviewV2.empty.changes.openSession": "Open session",

@@ -26,6 +26,7 @@ export type Event =
   | EventSessionNextShellStarted
   | EventSessionNextShellEnded
   | EventSessionNextStepStarted
+  | EventSessionNextStepStreamed
   | EventSessionNextStepEnded
   | EventSessionNextStepFailed
   | EventSessionNextTextStarted
@@ -337,6 +338,7 @@ export type AssistantMessage = {
   role: "assistant"
   time: {
     created: number
+    streamed?: number
     completed?: number
   }
   error?:
@@ -922,6 +924,15 @@ export type GlobalEvent = {
           agent: string
           model: ModelRef
           snapshot?: string
+        }
+      }
+    | {
+        id: string
+        type: "session.next.step.streamed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
         }
       }
     | {
@@ -1627,6 +1638,7 @@ export type GlobalEvent = {
     | SyncEventSessionNextShellStarted
     | SyncEventSessionNextShellEnded
     | SyncEventSessionNextStepStarted
+    | SyncEventSessionNextStepStreamed
     | SyncEventSessionNextStepEnded
     | SyncEventSessionNextStepFailed
     | SyncEventSessionNextTextStarted
@@ -2809,6 +2821,7 @@ export type SessionDurableEvent =
   | SessionNextShellStarted
   | SessionNextShellEnded
   | SessionNextStepStarted
+  | SessionNextStepStreamed
   | SessionNextStepEnded
   | SessionNextStepFailed
   | SessionNextTextStarted
@@ -2936,6 +2949,7 @@ export type V2Event =
   | SessionNextShellStarted
   | SessionNextShellEnded
   | SessionNextStepStarted
+  | SessionNextStepStreamed
   | SessionNextStepEnded
   | SessionNextStepFailed
   | SessionNextTextStarted
@@ -3544,6 +3558,22 @@ export type SyncEventSessionNextStepStarted = {
       agent: string
       model: ModelRef
       snapshot?: string
+    }
+  }
+}
+
+export type SyncEventSessionNextStepStreamed = {
+  type: "sync"
+  id: string
+  syncEvent: {
+    type: "session.next.step.streamed.1"
+    id: string
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      assistantMessageID: string
     }
   }
 }
@@ -4206,6 +4236,7 @@ export type SessionMessageAssistant = {
   }
   time: {
     created: number
+    streamed?: number
     completed?: number
   }
   type: "assistant"
@@ -4457,6 +4488,25 @@ export type SessionNextStepStarted = {
     agent: string
     model: ModelRef
     snapshot?: string
+  }
+}
+
+export type SessionNextStepStreamed = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.step.streamed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
   }
 }
 
@@ -6476,6 +6526,16 @@ export type EventSessionNextStepStarted = {
     agent: string
     model: ModelRef
     snapshot?: string
+  }
+}
+
+export type EventSessionNextStepStreamed = {
+  id: string
+  type: "session.next.step.streamed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
   }
 }
 

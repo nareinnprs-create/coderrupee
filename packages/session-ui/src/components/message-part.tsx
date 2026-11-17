@@ -207,6 +207,7 @@ export interface MessagePartProps {
   onContentRendered?: () => void
   showAssistantCopyPartID?: string | null
   turnDurationMs?: number
+  turnTokensPerSecond?: number
   useV2Actions?: boolean
 }
 
@@ -734,6 +735,7 @@ export function AssistantParts(props: {
   messages: AssistantMessage[]
   showAssistantCopyPartID?: string | null
   turnDurationMs?: number
+  turnTokensPerSecond?: number
   useV2Actions?: boolean
   working?: boolean
   showReasoningSummaries?: boolean
@@ -819,6 +821,7 @@ export function AssistantParts(props: {
                         message={message()!}
                         showAssistantCopyPartID={props.showAssistantCopyPartID}
                         turnDurationMs={props.turnDurationMs}
+                        turnTokensPerSecond={props.turnTokensPerSecond}
                         useV2Actions={props.useV2Actions}
                         defaultOpen={partDefaultOpen(item()!, props.shellToolDefaultOpen, props.editToolDefaultOpen)}
                       />
@@ -1455,6 +1458,7 @@ export function Part(props: MessagePartProps) {
         onContentRendered={props.onContentRendered}
         showAssistantCopyPartID={props.showAssistantCopyPartID}
         turnDurationMs={props.turnDurationMs}
+        turnTokensPerSecond={props.turnTokensPerSecond}
         useV2Actions={props.useV2Actions}
       />
     </Show>
@@ -1702,6 +1706,16 @@ PART_MAPPING["text"] = function TextPartDisplay(props) {
     })
   })
 
+  const speed = createMemo(() => {
+    if (props.turnTokensPerSecond === undefined) return undefined
+    return i18n.t("ui.message.tokensPerSecond", {
+      value: new Intl.NumberFormat(i18n.locale(), {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(props.turnTokensPerSecond),
+    })
+  })
+
   const meta = createMemo(() => {
     if (props.message.role !== "assistant") return ""
     const agent = (props.message as AssistantMessage).agent
@@ -1760,6 +1774,14 @@ PART_MAPPING["text"] = function TextPartDisplay(props) {
             <Show when={meta()}>
               <span data-slot="text-part-meta" class="text-12-regular text-text-weak cursor-default">
                 {meta()}
+                <Show when={speed()}>
+                  {(label) => (
+                    <span data-slot="text-part-meta-speed">
+                      <span aria-hidden="true">{"\u00B7"}</span>
+                      <span dir="auto">{label()}</span>
+                    </span>
+                  )}
+                </Show>
               </span>
             </Show>
           </div>

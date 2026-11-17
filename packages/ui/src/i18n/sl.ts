@@ -193,6 +193,7 @@ export const dict: Record<string, string> = {
   "ui.message.copied": "Kopirano",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
+  "ui.message.tokensPerSecond": "{{value}} tok/s",
   "ui.message.interrupted": "Prekinjeno",
   "ui.message.queued": "V čakalni vrsti",
   "ui.message.attachment.alt": "priloga",

@@ -224,6 +224,7 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Скопировать ошибку",
   "ui.message.duration.seconds": "{{count}} с",
   "ui.message.duration.minutesSeconds": "{{minutes}} мин {{seconds}} с",
+  "ui.message.tokensPerSecond": "{{value}} tok/s",
   "ui.sessionReviewV2.empty.changes.refresh": "Refresh",
   "ui.sessionReviewV2.empty.changes.refreshing": "Refreshing...",
   "ui.sessionReviewV2.empty.changes.openSession": "Open session",

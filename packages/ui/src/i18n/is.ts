@@ -184,6 +184,7 @@ export const dict: Record<string, string> = {
   "ui.message.copied": "Afritað",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
+  "ui.message.tokensPerSecond": "{{value}} tok/s",
   "ui.message.interrupted": "Truflað",
   "ui.message.queued": "Í biðröð",
   "ui.message.attachment.alt": "viðhengi",

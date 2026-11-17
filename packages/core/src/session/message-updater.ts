@@ -206,6 +206,11 @@ export function update(adapter: Adapter, event: SessionEvent.Event) {
           )
         })
       },
+      "session.next.step.streamed": (event) => {
+        return updateOwnedAssistant(event.data.assistantMessageID, (draft) => {
+          draft.time.streamed = event.data.timestamp
+        })
+      },
       "session.next.step.ended": (event) => {
         return updateOwnedAssistant(event.data.assistantMessageID, (draft) => {
           draft.time.completed = event.data.timestamp
