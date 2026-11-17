@@ -9,6 +9,10 @@ export function useNewSessionCommands(input: {
     empty: () => boolean
     open: () => void
   }
+  worktree: {
+    enabled: () => boolean
+    open: () => void
+  }
 }) {
   const command = useCommand()
   const dialog = useDialog()
@@ -39,6 +43,14 @@ export function useNewSessionCommands(input: {
       keybind: "mod+shift+o",
       disabled: input.project.empty(),
       onSelect: input.project.open,
+    },
+    {
+      id: "session.location.select",
+      title: language.t("session.location.worktree"),
+      category: language.t("command.category.workspace"),
+      keybind: "mod+alt+o",
+      disabled: !input.worktree.enabled(),
+      onSelect: input.worktree.open,
     },
   ])
 }

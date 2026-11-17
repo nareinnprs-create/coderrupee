@@ -36,6 +36,7 @@ export function createNewSessionWorkspaceController() {
   const sync = useSync()
   const serverSync = useServerSync()
   const [worktree, setWorktree] = createSignal<string>()
+  const [menuOpen, setMenuOpen] = createSignal(false)
   const visible = createMemo(() => workspaceBarEnabled && sync().project?.vcs === "git")
   const value = createMemo(() =>
     resolveNewSessionWorktree({
@@ -70,6 +71,10 @@ export function createNewSessionWorkspaceController() {
     bar: {
       visible,
       branch,
+    },
+    menu: {
+      open: menuOpen,
+      setOpen: setMenuOpen,
     },
   }
 }

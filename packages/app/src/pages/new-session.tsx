@@ -26,6 +26,10 @@ export default function NewSessionPage() {
       empty: project.empty,
       open: () => project.setOpen(true),
     },
+    worktree: {
+      enabled: workspace.bar.visible,
+      open: () => workspace.menu.setOpen(true),
+    },
   })
   createEffect(() => {
     if (!draft.prompt.ready()) return

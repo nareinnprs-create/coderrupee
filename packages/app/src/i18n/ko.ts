@@ -110,6 +110,8 @@ export const dict = {
   "dialog.model.manage": "모델 관리",
   "dialog.model.manage.description": "모델 선택기에 표시할 모델 사용자 지정",
   "dialog.model.manage.provider.toggle": "모든 {{provider}} 모델 토글",
+  "dialog.model.favorites": "즐겨찾기",
+  "dialog.model.recent": "최근",
   "dialog.model.unpaid.freeModels.title": "CoderRupee에서 제공하는 무료 모델",
   "dialog.model.unpaid.addMore.title": "인기 공급자의 모델 추가",
   "dialog.model.unpaid.viewMoreProviders": "70개 이상의 공급자 더 보기",
@@ -1016,6 +1018,7 @@ export const dict = {
   "session.new.workspace.triggerLocal": "로컬",
   "session.new.workspace.local": "로컬 저장소",
   "session.new.workspace.existing": "작업 공간…",
+  "session.location.worktree": "작업 트리 선택",
   "session.new.git.none": "Git 없음",
 
   "sidebar.empty.title": "열린 프로젝트 없음",

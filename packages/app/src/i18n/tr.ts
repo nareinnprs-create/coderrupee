@@ -245,6 +245,8 @@ export const dict = {
   "dialog.model.manage": "Modelleri yönet",
   "dialog.model.manage.description": "Model seçicide hangi modellerin görüneceğini özelleştirin.",
   "dialog.model.manage.provider.toggle": "Tüm {{provider}} modellerini aç/kapat",
+  "dialog.model.favorites": "Favoriler",
+  "dialog.model.recent": "Son",
 
   "dialog.model.unpaid.freeModels.title": "CoderRupee tarafından sunulan ücretsiz modeller",
   "dialog.model.unpaid.addMore.title": "Popüler sağlayıcılardan daha fazla model ekleyin",
@@ -835,6 +837,7 @@ export const dict = {
   "session.new.workspace.triggerLocal": "Yerel",
   "session.new.workspace.local": "Yerel depo",
   "session.new.workspace.existing": "Çalışma alanı…",
+  "session.location.worktree": "Çalışma ağacı seç",
   "session.new.git.none": "Git yok",
   "session.new.lastModified": "Son değişiklik",
 

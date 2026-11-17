@@ -241,6 +241,8 @@ export const dict = {
   "dialog.model.manage": "Gestionar modelos",
   "dialog.model.manage.description": "Personalizar qué modelos aparecen en el selector de modelos.",
   "dialog.model.manage.provider.toggle": "Mostrar u ocultar todos los modelos de {{provider}}",
+  "dialog.model.favorites": "Favoritos",
+  "dialog.model.recent": "Recientes",
 
   "dialog.model.unpaid.freeModels.title": "Modelos gratuitos proporcionados por CoderRupee",
   "dialog.model.unpaid.addMore.title": "Añadir más modelos de proveedores populares",
@@ -837,6 +839,7 @@ export const dict = {
   "session.new.workspace.triggerLocal": "Local",
   "session.new.workspace.local": "Repositorio local",
   "session.new.workspace.existing": "Espacio de trabajo…",
+  "session.location.worktree": "Seleccionar árbol de trabajo",
   "session.new.git.none": "Sin Git",
   "session.new.lastModified": "Última modificación",
 

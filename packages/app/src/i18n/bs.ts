@@ -241,6 +241,8 @@ export const dict = {
   "dialog.model.manage": "Upravljaj modelima",
   "dialog.model.manage.description": "Prilagodi koji se modeli prikazuju u izborniku modela.",
   "dialog.model.manage.provider.toggle": "Uključi/isključi sve {{provider}} modele",
+  "dialog.model.favorites": "Favoriti",
+  "dialog.model.recent": "Nedavni",
 
   "dialog.model.unpaid.freeModels.title": "Besplatni modeli koje obezbjeđuje CoderRupee",
   "dialog.model.unpaid.addMore.title": "Dodaj još modela od popularnih provajdera",
@@ -834,6 +836,7 @@ export const dict = {
   "session.new.workspace.triggerLocal": "Lokalno",
   "session.new.workspace.local": "Lokalni repozitorij",
   "session.new.workspace.existing": "Radni prostor…",
+  "session.location.worktree": "Odaberi worktree",
   "session.new.git.none": "Nema Gita",
   "session.new.lastModified": "Posljednja izmjena",
 

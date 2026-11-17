@@ -241,6 +241,8 @@ export const dict = {
   "dialog.model.manage": "Керувати моделями",
   "dialog.model.manage.description": "Налаштуйте, які моделі відображатимуться у виборі моделей.",
   "dialog.model.manage.provider.toggle": "Перемкнути всі моделі {{provider}}",
+  "dialog.model.favorites": "Обране",
+  "dialog.model.recent": "Нещодавні",
 
   "dialog.model.unpaid.freeModels.title": "Безкоштовні моделі від CoderRupee",
   "dialog.model.unpaid.addMore.title": "Додати більше моделей від популярних провайдерів",
@@ -865,6 +867,7 @@ export const dict = {
   "session.new.workspace.triggerLocal": "Локально",
   "session.new.workspace.local": "Локальний репозиторій",
   "session.new.workspace.existing": "Робоча область…",
+  "session.location.worktree": "Вибрати робоче дерево",
   "session.new.git.none": "Немає Git",
   "session.new.lastModified": "Востаннє змінено",
 

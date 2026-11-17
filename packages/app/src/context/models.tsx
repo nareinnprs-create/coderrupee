@@ -5,6 +5,7 @@ import { filter, firstBy, flat, groupBy, mapValues, pipe, uniqueBy, values } fro
 import { createSimpleContext } from "@coderrupee/ui/context"
 import { useProviders } from "@/hooks/use-providers"
 import { Persist, persisted } from "@/utils/persist"
+import { nextFavorite } from "./models-favorite"
 
 export type ModelKey = { providerID: string; modelID: string }
 
@@ -13,6 +14,7 @@ type User = ModelKey & { visibility: Visibility; favorite?: boolean }
 type Store = {
   user: User[]
   recent: ModelKey[]
+  favorite: ModelKey[]
   variant?: Record<string, string | undefined>
 }
 
@@ -33,6 +35,7 @@ export const { use: useModels, provider: ModelsProvider } = createSimpleContext(
       createStore<Store>({
         user: [],
         recent: [],
+        favorite: [],
         variant: {},
       }),
     )
@@ -133,6 +136,11 @@ export const { use: useModels, provider: ModelsProvider } = createSimpleContext(
       setStore("recent", uniq)
     }
 
+    // Newest favorite first, as in the TUI.
+    const toggleFavorite = (model: ModelKey) => {
+      setStore("favorite", nextFavorite(store.favorite, model))
+    }
+
     const variantKey = (model: ModelKey) => `${model.providerID}/${model.modelID}`
     const getVariant = (model: ModelKey) => store.variant?.[variantKey(model)]
 
@@ -154,6 +162,16 @@ export const { use: useModels, provider: ModelsProvider } = createSimpleContext(
       (p) => p,
       { initialValue: [] },
     )
+
+    const [favoriteModels] = createResource(
+      async () => {
+        const favorite = store.favorite
+        await ready.promise
+        return favorite
+      },
+      (p) => p,
+      { initialValue: [] },
+    )
     return {
       ready,
       list,
@@ -163,6 +181,10 @@ export const { use: useModels, provider: ModelsProvider } = createSimpleContext(
       recent: {
         list: () => recentModels()!,
         push,
+      },
+      favorite: {
+        list: () => favoriteModels()!,
+        toggle: toggleFavorite,
       },
       variant: {
         get: getVariant,

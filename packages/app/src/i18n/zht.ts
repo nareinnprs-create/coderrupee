@@ -243,6 +243,8 @@ export const dict = {
   "dialog.model.manage": "管理模型",
   "dialog.model.manage.description": "自訂模型選擇器中顯示的模型。",
   "dialog.model.manage.provider.toggle": "切換所有 {{provider}} 模型",
+  "dialog.model.favorites": "最愛",
+  "dialog.model.recent": "最近",
 
   "dialog.model.unpaid.freeModels.title": "CoderRupee 提供的免費模型",
   "dialog.model.unpaid.addMore.title": "從熱門提供者新增更多模型",
@@ -816,6 +818,7 @@ export const dict = {
   "session.new.workspace.triggerLocal": "本機",
   "session.new.workspace.local": "本機儲存庫",
   "session.new.workspace.existing": "工作區…",
+  "session.location.worktree": "選擇 worktree",
   "session.new.git.none": "無 Git",
   "session.new.lastModified": "最後修改",
 

@@ -123,6 +123,8 @@ export const dict = {
   "dialog.model.manage": "Administrer modeller",
   "dialog.model.manage.description": "Tilpas hvilke modeller der vises i modelvælgeren.",
   "dialog.model.manage.provider.toggle": "Skift alle {{provider}}-modeller",
+  "dialog.model.favorites": "Favoritter",
+  "dialog.model.recent": "Seneste",
 
   "dialog.model.unpaid.freeModels.title": "Gratis modeller leveret af CoderRupee",
   "dialog.model.unpaid.addMore.title": "Tilføj flere modeller fra populære udbydere",
@@ -692,6 +694,7 @@ export const dict = {
   "session.new.workspace.triggerLocal": "Lokal",
   "session.new.workspace.local": "Lokalt repository",
   "session.new.workspace.existing": "Arbejdsområde…",
+  "session.location.worktree": "Vælg worktree",
   "session.new.git.none": "Ingen Git",
   "session.new.lastModified": "Sidst ændret",
 

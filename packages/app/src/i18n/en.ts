@@ -152,6 +152,8 @@ export const dict = {
   "dialog.model.manage": "Manage models",
   "dialog.model.manage.description": "Customize which models appear in the model selector.",
   "dialog.model.manage.provider.toggle": "Toggle all {{provider}} models",
+  "dialog.model.favorites": "Favorites",
+  "dialog.model.recent": "Recent",
 
   "dialog.model.unpaid.freeModels.title": "Free models provided by CoderRupee",
   "dialog.model.unpaid.addMore.title": "Add more models from popular providers",
@@ -763,6 +765,7 @@ export const dict = {
   "session.new.workspace.triggerLocal": "Local",
   "session.new.workspace.local": "Local repository",
   "session.new.workspace.existing": "Workspace…",
+  "session.location.worktree": "Choose worktree",
   "session.new.git.none": "No Git",
   "session.new.lastModified": "Last modified",
 

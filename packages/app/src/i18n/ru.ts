@@ -240,6 +240,8 @@ export const dict = {
   "dialog.model.manage": "Управление моделями",
   "dialog.model.manage.description": "Настройте, какие модели отображаются при выборе модели",
   "dialog.model.manage.provider.toggle": "Переключить все модели {{provider}}",
+  "dialog.model.favorites": "Избранное",
+  "dialog.model.recent": "Недавние",
 
   "dialog.model.unpaid.freeModels.title": "Бесплатные модели от CoderRupee",
   "dialog.model.unpaid.addMore.title": "Добавьте больше моделей от популярных провайдеров",
@@ -834,6 +836,7 @@ export const dict = {
   "session.new.workspace.triggerLocal": "Локально",
   "session.new.workspace.local": "Локальный репозиторий",
   "session.new.workspace.existing": "Рабочее пространство…",
+  "session.location.worktree": "Выбрать worktree",
   "session.new.git.none": "Нет Git",
   "session.new.lastModified": "Последнее изменение",
 
