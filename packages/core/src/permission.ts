@@ -94,6 +94,8 @@ export interface Interface {
   readonly assert: (input: AssertInput) => EffectRuntime.Effect<void, Error | SessionV2.NotFoundError>
   /** Fails only when the rules deny the request; never asks the user. */
   readonly assertNotDenied: (input: AssertInput) => EffectRuntime.Effect<void, BlockedError | SessionV2.NotFoundError>
+  /** True only when the rules already allow the request; never asks the user. */
+  readonly allows: (input: AssertInput) => EffectRuntime.Effect<boolean, SessionV2.NotFoundError>
   readonly reply: (input: ReplyInput) => EffectRuntime.Effect<void, NotFoundError>
   readonly get: (id: ID) => EffectRuntime.Effect<Request | undefined>
   readonly forSession: (sessionID: SessionV2.ID) => EffectRuntime.Effect<ReadonlyArray<Request>>
@@ -227,6 +229,11 @@ const layer = Layer.effect(
       })
     })
 
+    const allows = EffectRuntime.fn("PermissionV2.allows")(function* (input: AssertInput) {
+      const result = yield* evaluateInput(input)
+      return result.effect === "allow"
+    })
+
     const reply = EffectRuntime.fn("PermissionV2.reply")((input: ReplyInput) =>
       EffectRuntime.uninterruptible(
         EffectRuntime.gen(function* () {
@@ -307,7 +314,7 @@ const layer = Layer.effect(
       return Array.from(pending.values(), (item) => item.request).filter((request) => request.sessionID === sessionID)
     })
 
-    return Service.of({ ask, assert, assertNotDenied, reply, get, forSession, list })
+    return Service.of({ ask, assert, assertNotDenied, allows, reply, get, forSession, list })
   }),
 )
 

@@ -156,7 +156,18 @@ const layer = Layer.effectDiscard(
                   : EditReplace.matchView(source.text, input.oldString, input.newString)
                 const replacements = matched.matches.length
                 if (replacements === 0) {
-                  const hint = EditReplace.missHint(source.text, input.oldString, input.newString)
+                  // The hint shows file contents, so only when reading this file is already allowed.
+                  const readable = yield* permission
+                    .allows({
+                      action: "read",
+                      resources: [target.resource],
+                      save: ["*"],
+                      sessionID: context.sessionID,
+                      agent: context.agent,
+                      source: permissionSource,
+                    })
+                    .pipe(Effect.orElseSucceed(() => false))
+                  const hint = readable ? EditReplace.missHint(source.text, input.oldString, input.newString) : undefined
                   return yield* new ToolFailure({
                     message:
                       "Could not find oldString in the file. It must match exactly, including whitespace and indentation." +

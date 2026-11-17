@@ -76,6 +76,15 @@ const flatten = (command: ChildProcess.Command) => {
   }
 }
 
+export class KilledBySignal extends Error {
+  readonly signal: NodeJS.Signals
+
+  constructor(signal: NodeJS.Signals) {
+    super(`Process interrupted due to receipt of signal: '${signal}'`)
+    this.signal = signal
+  }
+}
+
 const toPlatformError = (
   method: string,
   err: NodeJS.ErrnoException,
@@ -420,13 +429,8 @@ export const make = Effect.gen(function* () {
             isRunning: Effect.map(Deferred.isDone(signal), (done) => !done),
             exitCode: Effect.flatMap(Deferred.await(signal), ([code, signal]) => {
               if (Predicate.isNotNull(code)) return Effect.succeed(ExitCode(code))
-              return Effect.fail(
-                toPlatformError(
-                  "exitCode",
-                  new Error(`Process interrupted due to receipt of signal: '${signal}'`),
-                  command,
-                ),
-              )
+              // Node reports a signal whenever the exit code is null.
+              return Effect.fail(toPlatformError("exitCode", new KilledBySignal(signal!), command))
             }),
             kill: (opts?: ChildProcess.KillOptions) => {
               const sig = opts?.killSignal ?? "SIGTERM"

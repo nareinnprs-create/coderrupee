@@ -6,6 +6,7 @@ import { Duration, Effect, Layer, Schema } from "effect"
 import { ChildProcess } from "effect/unstable/process"
 import { BackgroundJob } from "../background-job"
 import { Config } from "../config"
+import { CrossSpawnSpawner } from "../cross-spawn-spawner"
 import { makeLocationNode } from "../effect/app-node"
 import { FSUtil } from "../fs-util"
 import { LocationMutation } from "../location-mutation"
@@ -43,6 +44,7 @@ const BackgroundStatus = Schema.Literals(["running", "completed", "error", "canc
 
 const StructuredOutput = Schema.Struct({
   exit: Schema.Number.pipe(Schema.optional),
+  signal: Schema.String.pipe(Schema.optional),
   truncated: Schema.Boolean,
   timeout: Schema.Boolean.pipe(Schema.optional),
   jobID: Schema.String.pipe(Schema.optional),
@@ -75,7 +77,18 @@ const modelOutput = (output: Output) => {
     : ""
   if (output.status === "running") return `${warnings.trimStart()}${warnings ? "\n\n" : ""}${BACKGROUND_INSTRUCTION}`
   if (output.timeout) return `${warnings.trimStart()}${warnings ? "\n\n" : ""}Command timed out before completion.`
+  if (output.signal !== undefined) return `${warnings.trimStart()}${warnings ? "\n\n" : ""}Command killed by ${output.signal}.`
   return `${warnings.trimStart()}${warnings ? "\n\n" : ""}Command exited with code ${output.exit}.`
+}
+
+// The spawner fails an exit-code await on a signal death; walk the wrapped cause chain for it.
+const signalFrom = (error: AppProcess.AppProcessError): string | undefined => {
+  let cause: unknown = error.cause
+  while (cause instanceof Error) {
+    if (cause instanceof CrossSpawnSpawner.KilledBySignal) return cause.signal
+    cause = cause.cause
+  }
+  return undefined
 }
 
 const isTimeout = (error: AppProcess.AppProcessError) =>
@@ -96,13 +109,13 @@ const isTimeout = (error: AppProcess.AppProcessError) =>
 // TODO: Stream full shell output into managed storage while retaining only a bounded in-memory preview.
 
 const externalDirectories = Effect.fn("BashTool.externalDirectories")(function* (
-  fs: FSUtil.Interface,
   directories: ReadonlyArray<string>,
   cwd: string,
 ) {
   const resolved: string[] = []
   for (const directory of new Set(directories)) {
-    const canonical = yield* fs.resolve(directory)
+    // cd targets are relative to the command's working directory, not this process's cwd.
+    const canonical = LocationMutation.resolvePath(cwd, directory)
     if (FSUtil.contains(cwd, canonical)) continue
     resolved.push(canonical)
   }
@@ -210,7 +223,7 @@ const layer = Layer.effectDiscard(
               const parsed = yield* ShellParse.scan(input.command, shell, target.canonical).pipe(
                 Effect.mapError((error) => new ToolFailure({ message: error.message })),
               )
-              const warnings = (yield* externalDirectories(fs, parsed.directories, target.canonical)).map(
+              const warnings = (yield* externalDirectories(parsed.directories, target.canonical)).map(
                 (directory) =>
                   `Command changes into external directory ${directory.replaceAll("\\", "/")}. Bash runs with host-user filesystem, process, and network authority; this scan is advisory only.`,
               )
@@ -253,15 +266,27 @@ const layer = Layer.effectDiscard(
                   maxOutputBytes: MAX_CAPTURE_BYTES,
                 })
                 .pipe(
-                  Effect.catchTag("AppProcessError", (error) =>
-                    isTimeout(error) ? Effect.succeed(undefined) : Effect.fail(error),
-                  ),
+                  Effect.catchTag("AppProcessError", (error) => {
+                    if (isTimeout(error)) return Effect.succeed(undefined)
+                    const signal = signalFrom(error)
+                    // A signal death carries no exit code; report it instead of a generic failure.
+                    if (signal === undefined) return Effect.fail(error)
+                    return Effect.succeed({ signal, output: "(no output)", truncated: false })
+                  }),
                 )
               if (!result) {
                 return {
                   output: `Command exceeded timeout of ${timeout} ms. Retry with a larger timeout if the command is expected to take longer.`,
                   truncated: false,
                   timeout: true,
+                  ...(warnings.length ? { warnings } : {}),
+                }
+              }
+              if ("signal" in result) {
+                return {
+                  signal: result.signal,
+                  output: result.output,
+                  truncated: false,
                   ...(warnings.length ? { warnings } : {}),
                 }
               }

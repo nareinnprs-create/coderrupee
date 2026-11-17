@@ -43,6 +43,7 @@ const permission = Layer.succeed(
             : Effect.void,
         ),
       ),
+    allows: () => Effect.succeed(false),
     reply: () => Effect.die("unused"),
     get: () => Effect.die("unused"),
     forSession: () => Effect.die("unused"),

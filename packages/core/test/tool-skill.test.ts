@@ -51,6 +51,7 @@ describe("SkillTool", () => {
                 ),
               ask: () => Effect.die("unused"),
               assertNotDenied: () => Effect.void,
+    allows: () => Effect.succeed(false),
               reply: () => Effect.die("unused"),
               get: () => Effect.die("unused"),
               forSession: () => Effect.die("unused"),

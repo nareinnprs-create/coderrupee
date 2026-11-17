@@ -100,6 +100,21 @@ describe("ReadToolFileSystem", () => {
     }),
   )
 
+  it.effect("does not split a surrogate pair when clamping a long line", () =>
+    Effect.gen(function* () {
+      const { fs, files, directory } = yield* fixture
+      const file = path.join(directory, "emoji.txt")
+      yield* files.writeFileString(file, `${"a".repeat(1999)}😀tail`)
+
+      const result = yield* ReadToolFileSystem.read(fs, file, "emoji.txt", { limit: 1 })
+
+      expect(result).toMatchObject({
+        type: "text-page",
+        content: `${"a".repeat(1999)}... (line truncated to 2000 chars)`,
+      })
+    }),
+  )
+
   it.effect("preserves the media ingestion limit message", () =>
     Effect.gen(function* () {
       const { fs, files, directory } = yield* fixture

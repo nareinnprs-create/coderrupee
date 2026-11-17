@@ -239,6 +239,13 @@ export const read = Effect.fn("ReadTool.read")(function* (
       let line = 1
       let bytes = 0
       let next: number | undefined
+      const clampLine = (line: string) => {
+        if (line.length <= MAX_LINE_LENGTH) return line
+        // Never split a surrogate pair (e.g. an emoji) at the cut point.
+        const code = line.charCodeAt(MAX_LINE_LENGTH - 1)
+        const end = code >= 0xd800 && code <= 0xdbff ? MAX_LINE_LENGTH - 1 : MAX_LINE_LENGTH
+        return line.slice(0, end) + MAX_LINE_SUFFIX
+      }
       const append = (input: string) => {
         if (line < offset) {
           line++
@@ -248,7 +255,7 @@ export const read = Effect.fn("ReadTool.read")(function* (
           next = line
           return false
         }
-        const text = input.length > MAX_LINE_LENGTH ? input.slice(0, MAX_LINE_LENGTH) + MAX_LINE_SUFFIX : input
+        const text = clampLine(input)
         const size = Buffer.byteLength(text, "utf-8") + (lines.length > 0 ? 1 : 0)
         if (bytes + size > MAX_READ_BYTES) {
           next = line

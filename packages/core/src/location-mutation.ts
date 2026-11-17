@@ -41,6 +41,10 @@ export const externalDirectoryPermission = (input: ExternalDirectoryAuthorizatio
   save: [input.save],
 })
 
+/** Lexical absolute path, normalizing Windows shell drive paths before resolution. */
+export const resolvePath = (directory: string, input: string) =>
+  path.resolve(directory, FSUtil.windowsPath(input))
+
 export interface Target {
   /** Canonical existing path, or missing path below a canonical directory. */
   readonly canonical: string
@@ -87,7 +91,7 @@ const layer = Layer.effect(
       return effect.pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(undefined)))
     }
 
-    const resolvePath = Effect.fnUntraced(function* (absolute: string) {
+    const resolveExisting = Effect.fnUntraced(function* (absolute: string) {
       const existing = yield* notFound(fs.realPath(absolute))
       if (existing !== undefined) {
         const info = yield* fs.stat(existing)
@@ -119,11 +123,11 @@ const layer = Layer.effect(
 
     const resolve = Effect.fn("LocationMutation.resolve")(function* (input: ResolveInput) {
       const relative = !path.isAbsolute(input.path)
-      const absolute = path.resolve(location.directory, input.path)
+      const absolute = resolvePath(location.directory, input.path)
       const lexicallyInternal = FSUtil.contains(location.directory, absolute)
       if (relative && !lexicallyInternal) return yield* new PathError({ path: input.path, reason: "relative_escape" })
 
-      const resolved = yield* resolvePath(absolute)
+      const resolved = yield* resolveExisting(absolute)
       if (lexicallyInternal && !FSUtil.contains(locationRoot, resolved.canonical)) {
         return yield* new PathError({ path: input.path, reason: "location_escape" })
       }

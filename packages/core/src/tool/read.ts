@@ -4,6 +4,7 @@ import { ToolFailure } from "@coderrupee/llm"
 import { Effect, Layer, Schema } from "effect"
 import { makeLocationNode } from "../effect/app-node"
 import { FileSystem } from "../filesystem"
+import { FSUtil } from "../fs-util"
 import { Image } from "../image"
 import { LocationMutation } from "../location-mutation"
 import { PermissionV2 } from "../permission"
@@ -12,6 +13,7 @@ import { ReadToolFileSystem } from "./read-filesystem"
 import { ToolRegistry } from "./registry"
 import { Tool } from "./tool"
 import { Tools } from "./tools"
+import path from "path"
 
 export const name = "read"
 const SUPPORTED_IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"])
@@ -34,6 +36,65 @@ const layer = Layer.effectDiscard(
     const mutation = yield* LocationMutation.Service
     const image = yield* Image.Service
     const permission = yield* PermissionV2.Service
+
+    const isNotFound = (error: FSUtil.Error | ReadToolFileSystem.PathKindError) =>
+      error._tag === "PlatformError" && error.reason._tag === "NotFound"
+
+    const listing = Effect.fn("ReadTool.listing")(function* (folder: string) {
+      return yield* reader.list(AbsolutePath.make(folder), { limit: ReadToolFileSystem.MAX_READ_LINES }).pipe(
+        Effect.map((page) => ({ type: "found" as const, names: page.entries.map((entry) => entry.path) })),
+        Effect.catchIf(isNotFound, () => Effect.succeed({ type: "missing" as const })),
+        Effect.orElseSucceed(() => ({ type: "unknown" as const })),
+      )
+    })
+
+    const similar = (names: readonly string[], name: string) => {
+      const base = name.toLowerCase()
+      return names
+        .filter((entry) => {
+          const candidate = entry.toLowerCase()
+          return candidate.includes(base) || base.includes(candidate)
+        })
+        .slice(0, 3)
+    }
+
+    // A missing folder usually means a removed worktree, a moved directory, or a relative path
+    // resolved from the wrong place, so name the first missing folder and its nearest existing parent.
+    const missingFolder = Effect.fn("ReadTool.missingFolder")(function* (input: string, folder: string) {
+      let child = folder
+      let parent = path.dirname(folder)
+      while (parent !== child) {
+        const found = yield* listing(parent)
+        if (found.type === "unknown") break
+        if (found.type === "found") {
+          const suggestions = similar(found.names, path.basename(child)).map((entry) => path.join(parent, entry))
+          const message = [
+            `File not found: ${input}`,
+            `The folder ${child} does not exist. The nearest folder that does is ${parent}.`,
+            ...(suggestions.length === 0 ? [] : [`Did you mean one of these?\n${suggestions.join("\n")}`]),
+          ].join("\n\n")
+          return yield* new ToolFailure({ message })
+        }
+        child = parent
+        parent = path.dirname(parent)
+      }
+      return yield* new ToolFailure({ message: `File not found: ${input}` })
+    })
+
+    const missing = Effect.fn("ReadTool.missing")(function* (input: string, canonical: string) {
+      const folder = path.dirname(canonical)
+      const found = yield* listing(folder)
+      if (found.type === "missing") return yield* missingFolder(input, folder)
+      const suggestions =
+        found.type === "found"
+          ? similar(found.names, path.basename(input)).map((entry) => path.join(path.dirname(input), entry))
+          : []
+      const message =
+        suggestions.length === 0
+          ? `File not found: ${input}`
+          : `File not found: ${input}\n\nDid you mean one of these?\n${suggestions.join("\n")}`
+      return yield* new ToolFailure({ message })
+    })
 
     yield* tools
       .register({
@@ -68,7 +129,9 @@ const layer = Layer.effectDiscard(
                 })
               const resource = target.resource
               const absolute = AbsolutePath.make(target.canonical)
-              const type = yield* reader.inspect(absolute)
+              const type = yield* reader.inspect(absolute).pipe(
+                Effect.catchIf(isNotFound, () => missing(input.path, target.canonical)),
+              )
               yield* permission.assert({
                 action: name,
                 resources: [resource],
@@ -93,6 +156,7 @@ const layer = Layer.effectDiscard(
               return content
             }).pipe(
               Effect.mapError((error) => {
+                if (error instanceof ToolFailure) return error
                 const message =
                   error instanceof ReadToolFileSystem.BinaryFileError ||
                   error instanceof ReadToolFileSystem.MediaIngestLimitError ||

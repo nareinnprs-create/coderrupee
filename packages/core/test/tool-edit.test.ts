@@ -26,6 +26,7 @@ const writes: string[] = []
 let reads = 0
 let denyAction: string | undefined
 let afterRead = (_target: string, _content: Uint8Array): Effect.Effect<void> => Effect.void
+let readAllowed = true
 
 const permission = Layer.succeed(
   PermissionV2.Service,
@@ -38,6 +39,7 @@ const permission = Layer.succeed(
       ),
     ask: () => Effect.die("unused"),
     assertNotDenied: () => Effect.void,
+    allows: () => Effect.succeed(readAllowed),
     reply: () => Effect.die("unused"),
     get: () => Effect.die("unused"),
     forSession: () => Effect.die("unused"),
@@ -51,6 +53,7 @@ const reset = () => {
   reads = 0
   denyAction = undefined
   afterRead = () => Effect.void
+  readAllowed = true
 }
 
 const filesystem = Layer.effect(
@@ -472,6 +475,54 @@ describe("EditTool", () => {
                 type: "error",
                 value:
                   "Could not find oldString in the file. It must match exactly, including whitespace and indentation.\n\nnewString is already in the file, so this edit may already be applied.",
+              }),
+            ),
+          ),
+        )
+      },
+      (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]()),
+    ),
+  )
+
+  it.live("only hints on a missed oldString when reading the file is allowed", () =>
+    Effect.acquireUseRelease(
+      Effect.promise(() => tmpdir()),
+      (tmp) => {
+        reset()
+        const target = path.join(tmp.path, "miss.ts")
+        const missed =
+          "Could not find oldString in the file. It must match exactly, including whitespace and indentation."
+        return Effect.promise(() =>
+          fs.writeFile(target, "import { a } from './a'\n\nexport function run() {\n  const value = a()\n  return value + 1\n}\n"),
+        ).pipe(
+          Effect.andThen(
+            withTool(tmp.path, (registry) =>
+              Effect.gen(function* () {
+                expect(
+                  yield* executeTool(
+                    registry,
+                    call({
+                      path: "miss.ts",
+                      oldString: "export function run() {\n\tconst value = a()\n\treturn value + 2\n}",
+                      newString: "x",
+                    }),
+                  ),
+                ).toEqual({
+                  type: "error",
+                  value: `${missed}\n\nThe closest lines in the file:\n3: export function run() {\n4:   const value = a()\n5:   return value + 1\n6: }`,
+                })
+                readAllowed = false
+                expect(
+                  yield* executeTool(
+                    registry,
+                    call({
+                      path: "miss.ts",
+                      oldString: "export function run() {\n\tconst value = a()\n\treturn value + 2\n}",
+                      newString: "x",
+                    }),
+                  ),
+                ).toEqual({ type: "error", value: missed })
+                expect(writes).toEqual([])
               }),
             ),
           ),
