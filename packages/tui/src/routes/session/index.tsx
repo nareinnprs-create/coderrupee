@@ -74,6 +74,7 @@ import { setPreLayoutSiblingMargin } from "../../util/layout"
 import { useTuiConfig } from "../../config"
 import { useClipboard } from "../../context/clipboard"
 import { nextThinkingMode, reasoningSummary, useThinkingMode, type ThinkingMode } from "../../context/thinking"
+import { cycleVerbosity, effectiveToggle, verbosityHidesPart, type Verbosity } from "./verbosity"
 import { getScrollAcceleration } from "../../util/scroll"
 import { collapseToolOutput } from "../../util/collapse-tool-output"
 import { usePluginRuntime } from "../../plugin/runtime"
@@ -130,6 +131,7 @@ const sessionBindingCommands = [
   "session.toggle.scrollbar",
   "session.toggle.generic_tool_output",
   "session.toggle.status_bar",
+  "session.verbosity.cycle",
   "session.first",
   "session.last",
   "session.messages_last_user",
@@ -164,6 +166,7 @@ const context = createContext<{
   showTimestamps: () => boolean
   showDetails: () => boolean
   showGenericToolOutput: () => boolean
+  verbosity: () => Verbosity
   diffWrapMode: () => "word" | "none"
   providers: () => ReadonlyMap<string, Provider>
   sync: ReturnType<typeof useSync>
@@ -269,6 +272,10 @@ export function Session() {
   const [_animationsEnabled, _setAnimationsEnabled] = kv.signal("animations_enabled", true)
   const [showGenericToolOutput, setShowGenericToolOutput] = kv.signal("generic_tool_output_visibility", false)
   const [statusBarVisible, setStatusBarVisible] = kv.signal("session_status_bar_visible", true)
+  const [verbosity, setVerbosity] = kv.signal<Verbosity>("session_verbosity", "medium")
+  // High verbosity forces both detail toggles on for rendering; the raw kv values keep their toggle commands.
+  const effectiveShowDetails = createMemo(() => effectiveToggle(verbosity(), showDetails()))
+  const effectiveShowGenericToolOutput = createMemo(() => effectiveToggle(verbosity(), showGenericToolOutput()))
 
   const wide = createMemo(() => dimensions().width > 120)
   const sidebarVisible = createMemo(() => {
@@ -729,6 +736,8 @@ export function Session() {
       value: "session.toggle.actions",
       category: "Session",
       run: () => {
+        // A manual detail toggle opts out of the verbosity preset so the toggle takes effect.
+        setVerbosity(() => "medium")
         setShowDetails((prev) => !prev)
         dialog.clear()
       },
@@ -747,7 +756,18 @@ export function Session() {
       value: "session.toggle.generic_tool_output",
       category: "Session",
       run: () => {
+        // A manual detail toggle opts out of the verbosity preset so the toggle takes effect.
+        setVerbosity(() => "medium")
         setShowGenericToolOutput((prev) => !prev)
+        dialog.clear()
+      },
+    },
+    {
+      title: `Verbosity: ${Locale.titlecase(verbosity())}`,
+      value: "session.verbosity.cycle",
+      category: "Session",
+      run: () => {
+        setVerbosity(() => cycleVerbosity(verbosity()))
         dialog.clear()
       },
     },
@@ -1182,8 +1202,9 @@ export function Session() {
           thinkingMode,
           showThinking,
           showTimestamps,
-          showDetails,
-          showGenericToolOutput,
+          showDetails: effectiveShowDetails,
+          showGenericToolOutput: effectiveShowGenericToolOutput,
+          verbosity,
           diffWrapMode,
           providers,
           sync,
@@ -1506,9 +1527,12 @@ function AssistantMessage(props: { message: AssistantMessage; parts: Part[]; las
   const childShortcut = useCommandShortcut("session.child.first")
   const backgroundShortcut = useCommandShortcut("session.background")
 
+  // Low verbosity keeps only the assistant's text; tool and reasoning parts drop out entirely.
+  const visibleParts = createMemo(() => props.parts.filter((x) => !verbosityHidesPart(ctx.verbosity(), x.type)))
+
   return (
     <>
-      <For each={props.parts}>
+      <For each={visibleParts()}>
         {(part, index) => {
           const component = createMemo(() => PART_MAPPING[part.type as keyof typeof PART_MAPPING])
           return (
