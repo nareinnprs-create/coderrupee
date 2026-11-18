@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Accordion } from "./accordion"
+import { Accordion } from "@coderrupee/ui/accordion"
 import * as mod from "./sticky-accordion-header"
 
 const docs = `### Overview
@@ -17,7 +17,7 @@ Use only inside \`Accordion.Item\` with \`Accordion.Trigger\`.
 - Renders inside an Accordion item header.
 
 ### Accessibility
-- Renders Kobalte `Accordion.Header`, which is an `h3` heading containing the trigger button.
+- TODO: confirm semantics from Accordion.Header usage.
 
 ### Theming/tokens
 - Uses \`data-component="sticky-accordion-header"\`.

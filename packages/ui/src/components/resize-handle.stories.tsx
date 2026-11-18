@@ -19,7 +19,7 @@ Use alongside resizable panels and split layouts.
 - Drag updates size and calls \`onResize\` with clamped values.
 
 ### Accessibility
-- Resize is pointer-driven only: the handle exposes no keyboard interaction and no ARIA slider semantics.
+- TODO: provide keyboard resizing guidance if needed.
 
 ### Theming/tokens
 - Uses \`data-component="resize-handle"\` with direction/edge data attributes.
@@ -43,6 +43,7 @@ export default {
 export const Basic = {
   render: () => {
     const [size, setSize] = createSignal(240)
+
     return (
       <div style={{ display: "grid", gap: "8px" }}>
         <div style={{ color: "var(--text-weak)", "font-size": "12px" }}>Size: {size()}px</div>
@@ -70,6 +71,7 @@ export const Basic = {
 export const Vertical = {
   render: () => {
     const [size, setSize] = createSignal(180)
+
     return (
       <div style={{ display: "grid", gap: "8px", width: "220px" }}>
         <div style={{ color: "var(--text-weak)", "font-size": "12px" }}>Size: {size()}px</div>
@@ -99,8 +101,10 @@ export const Collapse = {
       size: 200,
       collapsed: false,
     })
+
     const size = () => state.size
     const collapsed = () => state.collapsed
+
     return (
       <div style={{ display: "grid", gap: "8px" }}>
         <div style={{ color: "var(--text-weak)", "font-size": "12px" }}>
@@ -135,6 +139,7 @@ export const Collapse = {
 export const EdgeStart = {
   render: () => {
     const [size, setSize] = createSignal(240)
+
     return (
       <div style={{ display: "grid", gap: "8px" }}>
         <div style={{ color: "var(--text-weak)", "font-size": "12px" }}>Size: {size()}px</div>

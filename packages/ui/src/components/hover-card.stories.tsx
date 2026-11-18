@@ -18,7 +18,7 @@ Use for short summaries; avoid dense interactive controls.
 - Opens on hover/focus over the trigger.
 
 ### Accessibility
-- Kobalte opens the card on trigger hover and keyboard focus, with a default `openDelay` of 700ms; focus is not trapped.
+- TODO: confirm focus and hover intent behavior from Kobalte.
 
 ### Theming/tokens
 - Uses \`data-component="hover-card-content"\` and slots for styling.
@@ -53,6 +53,7 @@ export const Basic = {
 export const InlineMount = {
   render: () => {
     const [mount, setMount] = createSignal<HTMLDivElement | undefined>(undefined)
+
     return (
       <div ref={setMount} style={{ padding: "16px", border: "1px dashed var(--border-weak)" }}>
         <mod.HoverCard

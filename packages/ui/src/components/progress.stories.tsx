@@ -19,7 +19,7 @@ Use in forms, uploads, or background tasks.
 - Uses Kobalte Progress for value calculation.
 
 ### Accessibility
-- Kobalte renders `role="progressbar"` with `aria-valuemin`/`aria-valuemax`/`aria-valuenow`/`aria-valuetext`.
+- TODO: confirm ARIA attributes from Kobalte.
 
 ### Theming/tokens
 - Uses \`data-component="progress"\` with track/fill slots.

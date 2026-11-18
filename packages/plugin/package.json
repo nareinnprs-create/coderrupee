@@ -15,7 +15,21 @@
     "./v2/effect": "./src/v2/effect/index.ts",
     "./v2/effect/integration": "./src/v2/effect/integration.ts",
     "./v2/effect/plugin": "./src/v2/effect/plugin.ts",
-    "./v2/promise": "./src/v2/promise/index.ts"
+    "./v2/promise": "./src/v2/promise/index.ts",
+    "./effect": "./src/effect/index.ts",
+    "./host": "./src/host.ts",
+    "./runtime": "./src/runtime.ts",
+    "./gui": "./src/gui/index.ts",
+    "./gui/main": "./src/gui/main.ts",
+    "./gui/host": "./src/gui/host.ts",
+    "./gui/builtin": "./src/gui/builtin.ts",
+    "./gui/file": "./src/gui/file.ts",
+    "./gui/review": "./src/gui/review.ts",
+    "./gui/browser": "./src/gui/browser.ts",
+    "./gui/updater": "./src/gui/updater.ts",
+    "./gui/vite": "./src/gui/vite.ts",
+    "./gui/*": null,
+    "./*": "./src/*.ts"
   },
   "files": [
     "dist"
@@ -24,12 +38,22 @@
     "@ai-sdk/provider": "3.0.8",
     "@coderrupee/sdk": "workspace:*",
     "effect": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "@coderrupee/ai": "workspace:*",
+    "@coderrupee/client": "workspace:*",
+    "@coderrupee/protocol": "workspace:*",
+    "@coderrupee/schema": "workspace:*",
+    "@coderrupee/util": "workspace:*"
   },
   "peerDependencies": {
     "@opentui/core": ">=0.4.5",
     "@opentui/keymap": ">=0.4.5",
-    "@opentui/solid": ">=0.4.5"
+    "@opentui/solid": ">=0.4.5",
+    "electron": "*",
+    "solid-js": ">=1.9.0",
+    "vite": ">=6",
+    "vite-plugin-solid": ">=2.11",
+    "@coderrupee/theme": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@opentui/core": {
@@ -40,6 +64,21 @@
     },
     "@opentui/solid": {
       "optional": true
+    },
+    "electron": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    },
+    "vite-plugin-solid": {
+      "optional": true
+    },
+    "@coderrupee/theme": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -49,6 +88,14 @@
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "@typescript/native-preview": "catalog:"
+    "@typescript/native-preview": "catalog:",
+    "@tsconfig/bun": "catalog:",
+    "@types/bun": "catalog:",
+    "electron": "44.9.1",
+    "solid-js": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "@typescript/native": "catalog:",
+    "@coderrupee/theme": "workspace:*"
   }
 }

@@ -20,7 +20,7 @@ Use within panels or popovers where keyboard navigation is expected.
 - Keyboard navigation via arrow keys; Enter selects.
 
 ### Accessibility
-- Items render as native `button` elements with arrow-key navigation and Enter selection from `useFilteredList`; the filter is a text input and the clear button exposes an `aria-label`.
+- TODO: confirm ARIA roles for list items and search input.
 
 ### Theming/tokens
 - Uses \`data-component="list"\` and data slots for structure.
@@ -61,6 +61,7 @@ export const Grouped = {
       { id: "a2", title: "Bravo", group: "Group A" },
       { id: "b1", title: "Delta", group: "Group B" },
     ]
+
     return (
       <mod.List items={items} key={(item) => item.id} groupBy={(item) => item.group} search={true}>
         {(item) => item.title}
@@ -73,6 +74,14 @@ export const Empty = {
   render: () => (
     <mod.List items={[]} key={(item) => item} search={true}>
       {(item) => item}
+    </mod.List>
+  ),
+}
+
+export const LoadFailed = {
+  render: () => (
+    <mod.List items={() => Promise.reject(new Error("offline"))} key={(item: string) => item} search={true}>
+      {(item: string) => item}
     </mod.List>
   ),
 }
@@ -156,6 +165,7 @@ export const GroupHeader = {
       { id: "a1", title: "Alpha", group: "Group A" },
       { id: "b1", title: "Beta", group: "Group B" },
     ]
+
     return (
       <mod.List
         items={items}
