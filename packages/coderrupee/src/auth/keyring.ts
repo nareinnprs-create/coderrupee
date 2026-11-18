@@ -31,12 +31,12 @@ import { Global } from "@coderrupee/core/global"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { existsSync } from "fs"
 import path from "path"
-import { ChildProcess } from "effect/unstable/process"
+import { ChildProcess } from "effect/process"
 import { Context, Effect, Layer, Schema } from "effect"
 
 export type Backend = "dpapi-vault" | "macos-security" | "linux-secret-tool" | "none"
 
-export class KeyringError extends Schema.TaggedErrorClass<KeyringError>()("KeyringError", {
+export class KeyringError extends Schema.TaggedError<KeyringError>()("KeyringError", {
   message: Schema.String,
   backend: Schema.String,
   cause: Schema.optional(Schema.Defect()),

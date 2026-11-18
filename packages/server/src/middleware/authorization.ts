@@ -3,8 +3,9 @@ import { UnauthorizedError } from "@coderrupee/protocol/errors"
 import { Authorization } from "@coderrupee/protocol/middleware/authorization"
 export { Authorization } from "@coderrupee/protocol/middleware/authorization"
 import { hasPtyConnectTicketURL } from "@coderrupee/protocol/groups/pty"
-import { Effect, Encoding, Layer, Redacted } from "effect"
-import { HttpEffect, HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
+import { Effect, Layer, Redacted } from "effect"
+import { Base64 as Encoding } from "effect/encoding"
+import { HttpEffect, HttpServerRequest, HttpServerResponse } from "effect/http"
 
 const AUTH_TOKEN_QUERY = "auth_token"
 const WWW_AUTHENTICATE = 'Basic realm="Secure Area"'

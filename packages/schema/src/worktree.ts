@@ -44,7 +44,7 @@ export const ListEntry = Schema.Struct({
 }).annotate({ identifier: "Worktree.ListEntry" })
 export interface ListEntry extends Schema.Schema.Type<typeof ListEntry> {}
 
-export class OperationError extends Schema.TaggedErrorClass<OperationError>()("Worktree.OperationError", {
+export class OperationError extends Schema.TaggedError<OperationError>()("Worktree.OperationError", {
   message: Schema.String,
   forceRequired: optional(Schema.Boolean),
 }) {}
@@ -52,7 +52,7 @@ export class OperationError extends Schema.TaggedErrorClass<OperationError>()("W
 export const List = Schema.Array(Directory).annotate({ identifier: "Worktree.List" })
 export type List = typeof List.Type
 
-// Re-authored for the fork event API (define) and Effect beta.83 (TaggedErrorClass);
+// Re-authored for the fork event API (define) and Effect beta.83 (TaggedError);
 // upstream 2.2.7 uses ephemeral()/durable()/Schema.TaggedError (Effect 4.1.0) — see L1.3.
 const Updated = define({
   type: "worktree.updated",

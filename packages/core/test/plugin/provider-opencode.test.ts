@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test"
 import { Effect } from "effect"
-import { HttpClient, HttpClientResponse } from "effect/unstable/http"
+import { HttpClient, HttpClientResponse } from "effect/http"
 import { Catalog } from "@coderrupee/core/catalog"
 import { Credential } from "@coderrupee/core/credential"
 import { EventV2 } from "@coderrupee/core/event"

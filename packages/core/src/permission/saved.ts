@@ -32,11 +32,11 @@ export const UpdateInput = Schema.Struct({
 }).annotate({ identifier: "PermissionSaved.UpdateInput" })
 export type UpdateInput = typeof UpdateInput.Type
 
-export class NotFoundError extends Schema.TaggedErrorClass<NotFoundError>()("PermissionSaved.NotFoundError", {
+export class NotFoundError extends Schema.TaggedError<NotFoundError>()("PermissionSaved.NotFoundError", {
   id: ID,
 }) {}
 
-export class ConflictError extends Schema.TaggedErrorClass<ConflictError>()("PermissionSaved.ConflictError", {
+export class ConflictError extends Schema.TaggedError<ConflictError>()("PermissionSaved.ConflictError", {
   id: ID,
   resource: Schema.String,
 }) {}

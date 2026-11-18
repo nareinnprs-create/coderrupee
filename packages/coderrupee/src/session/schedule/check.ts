@@ -1,6 +1,6 @@
 export * as ScheduleCheck from "./check"
 
-import { ChildProcess } from "effect/unstable/process"
+import { ChildProcess } from "effect/process"
 import { Cause, Duration, Effect, Option, Result, Schema } from "effect"
 import { AppProcess, collectStream } from "@coderrupee/core/process"
 import { Shell } from "@coderrupee/core/shell"

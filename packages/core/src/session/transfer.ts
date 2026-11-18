@@ -35,7 +35,7 @@ export interface Interface {
   }) => Effect.Effect<SessionV2.Info, ImportConflictError>
 }
 
-export class ImportConflictError extends Schema.TaggedErrorClass<ImportConflictError>()(
+export class ImportConflictError extends Schema.TaggedError<ImportConflictError>()(
   "SessionTransfer.ImportConflictError",
   { sessionID: SessionV2.ID },
 ) {}

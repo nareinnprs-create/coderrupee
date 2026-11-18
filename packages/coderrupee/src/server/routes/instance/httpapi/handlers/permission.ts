@@ -2,7 +2,7 @@ import { PermissionV1 } from "@coderrupee/core/v1/permission"
 import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { Permission } from "@/permission"
 import { Effect } from "effect"
-import { HttpApiBuilder, HttpApiError } from "effect/unstable/httpapi"
+import { HttpApiBuilder, HttpApiError } from "effect/http-api"
 import { InstanceHttpApi } from "../api"
 import { PermissionNotFoundError } from "../errors"
 

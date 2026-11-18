@@ -1,6 +1,6 @@
 import { SessionStats } from "@coderrupee/core/session/stats"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 import { InvalidRequestError } from "@coderrupee/protocol/errors"
 

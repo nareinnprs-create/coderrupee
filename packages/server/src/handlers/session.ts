@@ -1,7 +1,7 @@
 import { SessionV2 } from "@coderrupee/core/session"
 import { SessionTransfer } from "@coderrupee/core/session/transfer"
 import { DateTime, Effect, Stream } from "effect"
-import { HttpApiBuilder, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 import { SessionsCursor } from "@coderrupee/protocol/groups/session"
 import {

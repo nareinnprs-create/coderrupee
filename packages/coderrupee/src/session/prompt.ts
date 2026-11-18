@@ -21,7 +21,7 @@ import { ToolRegistry } from "@/tool/registry"
 import { MCP } from "../mcp"
 import { LSP } from "@/lsp/lsp"
 import { ulid } from "ulid"
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process"
+import { ChildProcess, ChildProcessSpawner } from "effect/process"
 import { CrossSpawnSpawner } from "@coderrupee/core/cross-spawn-spawner"
 import * as Stream from "effect/Stream"
 import { Command } from "../command"
@@ -116,7 +116,7 @@ export type GenerateInput = {
   prompt: string
 }
 
-export class GenerateError extends Schema.TaggedErrorClass<GenerateError>()("SessionPromptGenerateError", {
+export class GenerateError extends Schema.TaggedError<GenerateError>()("SessionPromptGenerateError", {
   message: Schema.String,
   overflow: Schema.optional(Schema.Boolean),
 }) {}

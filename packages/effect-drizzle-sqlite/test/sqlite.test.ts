@@ -8,8 +8,8 @@ import { eq, sql } from "drizzle-orm"
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors"
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
 import { Cause, Effect } from "effect"
-import type { SqlClient as SqlClientService } from "effect/unstable/sql/SqlClient"
-import { isSqlError } from "effect/unstable/sql/SqlError"
+import type { SqlClient as SqlClientService } from "effect/sql/SqlClient"
+import { isSqlError } from "effect/sql/SqlError"
 import { EffectDrizzleSqlite } from "../src"
 
 const users = sqliteTable("users", {

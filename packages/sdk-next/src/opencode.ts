@@ -5,7 +5,7 @@ import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { ApplicationTools } from "@coderrupee/core/tool/application-tools"
 import { createEmbeddedRoutes } from "@coderrupee/server/routes"
 import { Context, Effect, Layer, Scope } from "effect"
-import { FetchHttpClient, HttpRouter, HttpServer } from "effect/unstable/http"
+import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http"
 
 export const create = Effect.fn("CoderRupee.create")(function* () {
   const scope = yield* Scope.Scope

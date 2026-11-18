@@ -1,6 +1,6 @@
 import { QuestionV2 } from "@coderrupee/core/question"
 import { Effect } from "effect"
-import { HttpApiBuilder, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 import { QuestionNotFoundError } from "@coderrupee/protocol/errors"
 import { response } from "../location"

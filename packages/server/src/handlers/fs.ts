@@ -1,8 +1,8 @@
 import { FileSystem } from "@coderrupee/core/filesystem"
 import { RelativePath } from "@coderrupee/core/schema"
 import { Effect } from "effect"
-import { HttpServerResponse } from "effect/unstable/http"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpServerResponse } from "effect/http"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 import { response } from "../location"
 

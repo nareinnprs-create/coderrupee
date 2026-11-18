@@ -2,7 +2,7 @@ import { Location } from "@coderrupee/core/location"
 import { ProjectCopy } from "@coderrupee/core/project/copy"
 import { Git } from "@coderrupee/core/git"
 import { Effect } from "effect"
-import { HttpApiBuilder, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 import { ProjectCopyError } from "@coderrupee/protocol/groups/project-copy"
 

@@ -17,7 +17,7 @@ import type { SessionPrompt } from "./prompt"
 const ID = ScheduleSchema.ID
 type When = ScheduleSchema.When
 
-export class NotFoundError extends Schema.TaggedErrorClass<NotFoundError>()("Schedule.NotFoundError", {
+export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Schedule.NotFoundError", {
   scheduleID: ID,
 }) {
   override get message() {
@@ -25,7 +25,7 @@ export class NotFoundError extends Schema.TaggedErrorClass<NotFoundError>()("Sch
   }
 }
 
-export class InvalidError extends Schema.TaggedErrorClass<InvalidError>()("Schedule.InvalidError", {
+export class InvalidError extends Schema.TaggedError<InvalidError>()("Schedule.InvalidError", {
   reason: Schema.String,
 }) {
   override get message() {
@@ -33,7 +33,7 @@ export class InvalidError extends Schema.TaggedErrorClass<InvalidError>()("Sched
   }
 }
 
-export class DisabledError extends Schema.TaggedErrorClass<DisabledError>()("Schedule.DisabledError", {}) {
+export class DisabledError extends Schema.TaggedError<DisabledError>()("Schedule.DisabledError", {}) {
   override get message() {
     return "Scheduled tasks are disabled; set experimental.schedules in config"
   }

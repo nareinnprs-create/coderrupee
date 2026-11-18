@@ -1,0 +1,59 @@
+diff --git a/dist/http-api/HttpApiSchema.js b/dist/http-api/HttpApiSchema.js
+index 3a1d6e2b0353783d4cc4ab30b6dfbb63c1588aa5..3f03288a3d71fbbf07a1c9a20ca198ebc0cb83f5 100644
+--- a/dist/http-api/HttpApiSchema.js
++++ b/dist/http-api/HttpApiSchema.js
+@@ -162,7 +162,7 @@ const defaultMaxElementBytes = /*#__PURE__*/ByteSize.mebibytes(1);
+ export const StreamSse = options => {
+   const events = options.events ?? (options.data === undefined ? undefined : Schema.Struct({
+     ...Sse.EventEncoded.fields,
+-    data: Schema.fromJsonString(options.data)
++    data: sseDataJsonSchema(options.data)
+   }));
+   if (events === undefined) {
+     throw new Error("StreamSse requires either an events schema or a data schema");
+@@ -177,6 +177,14 @@ export const StreamSse = options => {
+     error: options.error ?? Schema.Never
+   });
+ };
++const sseDataJsonSchema = data => {
++  const identifier = SchemaAST.resolveIdentifier(data.ast);
++  return identifier === undefined ? Schema.fromJsonString(data) : Schema.fromJsonString(data).annotate({
++    // The SSE transport field is a JSON string. Give that wrapper its own
++    // OpenAPI identifier so it does not claim the decoded data schema's name.
++    identifier: `${identifier}Stream`
++  });
++};
+ /**
+  * Creates a streaming `Uint8Array` body schema.
+  *
+diff --git a/src/http-api/HttpApiSchema.ts b/src/http-api/HttpApiSchema.ts
+index dbf03b8f1af9ee9f3b4aa1b028f904676a9c3bbf..74400af2e5c6a6045713ded75d41f68f07aa69f0 100644
+--- a/src/http-api/HttpApiSchema.ts
++++ b/src/http-api/HttpApiSchema.ts
+@@ -600,7 +600,7 @@ export const StreamSse: {
+ }): StreamSse<Sse.EventCodec, Schema.Top, unknown> => {
+   const events = options.events ?? (options.data === undefined ? undefined : Schema.Struct({
+     ...Sse.EventEncoded.fields,
+-    data: Schema.fromJsonString(options.data)
++    data: sseDataJsonSchema(options.data)
+   }))
+   if (events === undefined) {
+     throw new Error("StreamSse requires either an events schema or a data schema")
+@@ -616,6 +616,17 @@ export const StreamSse: {
+   })
+ }
+ 
++const sseDataJsonSchema = (data: Schema.Constraint) => {
++  const identifier = SchemaAST.resolveIdentifier(data.ast)
++  return identifier === undefined
++    ? Schema.fromJsonString(data)
++    : Schema.fromJsonString(data).annotate({
++        // The SSE transport field is a JSON string. Give that wrapper its own
++        // OpenAPI identifier so it does not claim the decoded data schema's name.
++        identifier: `${identifier}Stream`
++      })
++}
++
+ /**
+  * Creates a streaming `Uint8Array` body schema.
+  *

@@ -5,7 +5,7 @@ import { MessageID, SessionID } from "@/session/schema"
 import { Slug } from "@coderrupee/core/util/slug"
 import { LLMEvent } from "@coderrupee/llm"
 import { Effect, Stream } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { InstanceHttpApi } from "../api"
 
 const COPY_NAME_AGENT: Agent.Info = {

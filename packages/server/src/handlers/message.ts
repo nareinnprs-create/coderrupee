@@ -1,7 +1,7 @@
 import { SessionMessage } from "@coderrupee/core/session/message"
 import { SessionV2 } from "@coderrupee/core/session"
 import { Effect, Schema } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 import { InvalidCursorError, SessionNotFoundError, UnknownError } from "@coderrupee/protocol/errors"
 

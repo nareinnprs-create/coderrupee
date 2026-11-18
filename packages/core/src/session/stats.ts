@@ -69,7 +69,7 @@ type ToolAggregate = {
   durations: number[]
 }
 
-export class InvalidRangeError extends Schema.TaggedErrorClass<InvalidRangeError>()("SessionStats.InvalidRangeError", {
+export class InvalidRangeError extends Schema.TaggedError<InvalidRangeError>()("SessionStats.InvalidRangeError", {
   from: Schema.Finite,
   to: Schema.Finite,
 }) {}

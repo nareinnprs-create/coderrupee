@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { HttpApiMiddleware } from "effect/unstable/httpapi"
+import { HttpApiMiddleware } from "effect/http-api"
 import { InvalidRequestError } from "@coderrupee/protocol/errors"
 import { SchemaErrorMiddleware } from "@coderrupee/protocol/middleware/schema-error"
 export { SchemaErrorMiddleware } from "@coderrupee/protocol/middleware/schema-error"

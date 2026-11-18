@@ -1,7 +1,7 @@
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { Effect, Layer, Context, Schema } from "effect"
 import { serviceUse } from "@coderrupee/core/effect/service-use"
-import { ChildProcess } from "effect/unstable/process"
+import { ChildProcess } from "effect/process"
 import { AppProcess } from "@coderrupee/core/process"
 import { InstanceState } from "@/effect/instance-state"
 import path from "path"

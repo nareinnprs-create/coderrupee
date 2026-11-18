@@ -2,7 +2,7 @@ import { Global } from "@coderrupee/core/global"
 import { HeapSnapshot } from "@coderrupee/core/util/heap-snapshot"
 import { UnknownError } from "@coderrupee/protocol/errors"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 
 export const DebugHandler = HttpApiBuilder.group(Api, "server.debug", (handlers) =>

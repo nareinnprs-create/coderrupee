@@ -21,16 +21,16 @@ const Markers = Schema.Array(Marker)
 const key = "checkpoints"
 const limit = 20
 
-export class DisabledError extends Schema.TaggedErrorClass<DisabledError>()("SessionCheckpoint.DisabledError", {}) {}
-export class ConfirmationRequiredError extends Schema.TaggedErrorClass<ConfirmationRequiredError>()(
+export class DisabledError extends Schema.TaggedError<DisabledError>()("SessionCheckpoint.DisabledError", {}) {}
+export class ConfirmationRequiredError extends Schema.TaggedError<ConfirmationRequiredError>()(
   "SessionCheckpoint.ConfirmationRequiredError",
   {},
 ) {}
-export class SessionBusyError extends Schema.TaggedErrorClass<SessionBusyError>()(
+export class SessionBusyError extends Schema.TaggedError<SessionBusyError>()(
   "SessionCheckpoint.SessionBusyError",
   {},
 ) {}
-export class MarkerNotFoundError extends Schema.TaggedErrorClass<MarkerNotFoundError>()(
+export class MarkerNotFoundError extends Schema.TaggedError<MarkerNotFoundError>()(
   "SessionCheckpoint.MarkerNotFoundError",
   { markerID: Schema.String },
 ) {}

@@ -1,6 +1,6 @@
 import { makeDefaultApi } from "@coderrupee/protocol/api"
 import { InvalidRequestError, SessionNotFoundError } from "@coderrupee/protocol/errors"
-import { HttpApiMiddleware } from "effect/unstable/httpapi"
+import { HttpApiMiddleware } from "effect/http-api"
 
 class LocationMiddleware extends HttpApiMiddleware.Service<LocationMiddleware>()(
   "@coderrupee/client/LocationMiddleware",

@@ -5,7 +5,7 @@ import { ascending } from "./identifier"
 import { DateTimeUtcFromMillis, NonNegativeInt, PositiveInt, optional, statics } from "./schema"
 import { SessionID } from "./session-id"
 
-export const ID = Schema.String.check(Schema.isStartsWith("sch_")).pipe(
+export const ID = Schema.String.check(Schema.isStartingWith("sch_")).pipe(
   Schema.brand("Schedule.ID"),
   Schema.annotate({ identifier: "Schedule.ID" }),
   statics((schema) => ({

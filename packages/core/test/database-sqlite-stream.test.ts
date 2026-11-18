@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { Effect, Layer, Stream } from "effect"
-import { SqlClient } from "effect/unstable/sql/SqlClient"
+import { SqlClient } from "effect/sql/SqlClient"
 import { SqliteBun } from "@coderrupee/core/database/sqlite.bun"
 import { SqliteNode } from "@coderrupee/core/database/sqlite.node"
 
