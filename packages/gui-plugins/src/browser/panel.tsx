@@ -1121,7 +1121,7 @@ function SiteInformation(props: {
 
             // An outside press already moved focus where it belongs.
             if (active && active !== document.body && !active.closest('[data-component="browser-site"]')) return
-            trigger?.focus({ preventScroll: true, focusVisible: false })
+            trigger?.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
           }}
         >
           <div data-slot="browser-site-row">

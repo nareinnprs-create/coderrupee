@@ -13,7 +13,7 @@ export interface IconButtonV2Props
   // icon: IconProps["name"]
   size?: "small" | "normal" | "large"
   // iconSize?: IconProps["size"]
-  variant?: "neutral" | "contrast" | "ghost" | "ghost-muted"
+  variant?: "neutral" | "contrast" | "ghost" | "ghost-muted" | "primary" // primary: fork-era alias styled as contrast in CSS
   state?: "rest" | "hover" | "pressed"
 }
 

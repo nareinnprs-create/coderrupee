@@ -1,6 +1,6 @@
 import { Button } from "@coderrupee/ui/button"
 import { useDialog } from "@coderrupee/ui/context/dialog"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { List, type ListRef } from "@coderrupee/ui/list"
 import { ProviderIcon } from "@coderrupee/ui/provider-icon"
 import { Tag } from "@coderrupee/ui/tag"

@@ -155,6 +155,9 @@ function PreparingSession(props: { sessionID: string; pending: PendingSession })
           session: [],
           session_status: {},
           session_diff: {},
+          message: {},
+          part: {},
+          part_text_accum_delta: {},
           provider: { all: providers.all(), default: providers.default(), connected: [] },
         }}
       >

@@ -28,6 +28,7 @@ import {
   type TooltipState,
 } from "./machine"
 import "./tooltip.css"
+import { Keybind } from "@coderrupee/ui/keybind"
 
 export interface TooltipProps extends ComponentProps<typeof Root> {
   value: JSX.Element
@@ -241,4 +242,25 @@ function ActiveTooltip(props: TooltipProps) {
 // A press on the trigger is outside the tooltip's layer; the machine decides whether it closes the tooltip.
 function preventDismiss(event: Event) {
   event.preventDefault()
+}
+
+// Fork-era API kept compiling; renders the kit Keybind chip inside the kit tooltip.
+export interface TooltipKeybindProps extends Omit<TooltipProps, "value"> {
+  title: string
+  keybind: string
+}
+
+export function TooltipKeybind(props: TooltipKeybindProps) {
+  const [local, others] = splitProps(props, ["title", "keybind"])
+  return (
+    <Tooltip
+      {...others}
+      value={
+        <>
+          {local.title}
+          <Keybind keys={[local.keybind]} variant="neutral" />
+        </>
+      }
+    />
+  )
 }

@@ -1,7 +1,7 @@
 import { Component, Show, createMemo, createResource, onMount, type JSX } from "solid-js"
 import { Button } from "@coderrupee/ui/button"
 import { Icon } from "@coderrupee/ui/icon"
-import { Select } from "@coderrupee/ui/select"
+import { Select } from "@coderrupee/ui/select-compat"
 import { Switch } from "@coderrupee/ui/switch"
 import { TextField } from "@coderrupee/ui/text-field"
 import { Tooltip } from "@coderrupee/ui/tooltip"

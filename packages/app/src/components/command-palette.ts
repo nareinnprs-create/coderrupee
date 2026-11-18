@@ -1,6 +1,7 @@
 import { getFilename } from "@coderrupee/core/util/path"
 import type { Project } from "@coderrupee/sdk/v2/client"
 import type { SessionInfo } from "@coderrupee/client/promise"
+import type { SessionInfoFork } from "@coderrupee/client/promise/legacy"
 import { useDialog } from "@coderrupee/ui/context/dialog"
 import { createMemo, onCleanup } from "solid-js"
 import { commandPaletteOptions, useCommand, type CommandOption } from "@/context/command"
@@ -226,7 +227,7 @@ export function createServerSessionEntries(props: {
   server: ServerConnection.Key
   opened: () => LocalProject[]
   stored: () => Project[]
-  load: (search: string, signal: AbortSignal) => Promise<{ data: SessionInfo[] }>
+  load: (search: string, signal: AbortSignal) => Promise<{ data: (SessionInfo | SessionInfoFork)[] }>
   untitled: () => string
   category: () => string
 }) {

@@ -1,6 +1,6 @@
 import { For, Show, createSignal } from "solid-js"
 import { useDialog } from "@coderrupee/ui/context/dialog"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { DialogBody, DialogFooter, DialogHeader, DialogTitleGroup, DialogV2 } from "@coderrupee/ui/v2/dialog-v2"
 import { Button } from "@coderrupee/ui/button"
 import { ButtonV2 } from "@coderrupee/ui/v2/button-v2"

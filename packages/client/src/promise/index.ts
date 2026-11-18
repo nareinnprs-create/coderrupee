@@ -21,10 +21,35 @@ export type {
   SessionApi,
   SkillApi,
 } from "./api.js"
-export type { EventSubscribeOutput as OpenCodeEvent } from "./generated/types.js"
-export type { EventSubscribeOutput as CoderRupeeEvent } from "./generated/types.js"
+export type { CoderRupeeEventFork as OpenCodeEvent } from "./legacy.js"
+export type { CoderRupeeEventFork as CoderRupeeEvent } from "./legacy.js"
 export type {
   MediaFileAttachment as PromptMediaFileAttachment,
   Attachment as PromptAttachment,
 } from "@coderrupee/schema/prompt"
 export type OpenCodeClient = ReturnType<typeof OpenCode.make>
+export { OpenCode as CoderRupee } from "./client.js"
+export type CoderRupeeClient = OpenCodeClient
+// Fork-era types; the named re-exports below take precedence over the generated star export.
+export type {
+  CatalogApi,
+  ProjectCurrent,
+  ProjectCurrentInput,
+  ProjectCurrentOutput,
+  SessionPendingMessage,
+  SessionInputAdmitted,
+  SessionInputPromoted,
+  SessionMessageProviderState,
+  SessionMessageAssistantReasoning,
+  SessionMessageCompactionRunning,
+  SessionMessageCompactionCompleted,
+  SessionMessageAssistant,
+  SessionMessageCompaction,
+  SessionMessageInfo,
+  SessionPendingUser,
+  SessionPendingCompaction,
+  SessionPromptOutput,
+  SessionCommandInput,
+  SessionCommandOutput,
+  SessionCompactOutput,
+} from "./legacy.js"

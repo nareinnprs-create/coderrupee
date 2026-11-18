@@ -2,6 +2,7 @@ export * as Goal from "./goal"
 
 import { Schema } from "effect"
 import { define, inventory } from "./event"
+import { Rpc } from "./rpc"
 import { optional } from "./schema"
 import { SessionID } from "./session-id"
 
@@ -34,3 +35,19 @@ const Updated = define({
   },
 })
 export const Event = { Updated, Definitions: inventory(Updated) }
+
+// Upstream 2.2.7 RPC definition, ported additively so the re-based app's goal renderer compiles.
+export const Definition = Rpc.define({
+  id: "opencode.goal",
+  methods: {
+    get: {
+      input: Schema.toStandardSchemaV1(Schema.Struct({ sessionID: Schema.String })),
+      output: Schema.toStandardSchemaV1(Schema.NullOr(State)),
+    },
+  },
+  events: {
+    changed: {
+      schema: Schema.toStandardSchemaV1(Schema.Struct({ sessionID: Schema.String, goal: Schema.NullOr(State) })),
+    },
+  },
+})

@@ -479,7 +479,9 @@ export function createTimelineVirtualizer(input: Input) {
     const first = instance.range?.startIndex
 
     const adjust = addedKeys.has(String(item.key))
-      ? item.end <= (instance.scrollOffset ?? 0) + instance.scrollAdjustments + instance.options.scrollMargin
+      ? // `scrollAdjustments` is private in @tanstack/virtual-core; at runtime it is a plain pixel counter.
+        item.end <=
+        (instance.scrollOffset ?? 0) + (instance as unknown as { scrollAdjustments: number }).scrollAdjustments + instance.options.scrollMargin
       : first !== undefined && item.index < first
 
     if (!defersAdjustments(input.follow.peek())) return adjust

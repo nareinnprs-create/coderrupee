@@ -47,7 +47,6 @@ import { springStyle } from "@coderrupee/ui/motion/solid"
 import { userRunSpring, type UserRun } from "../timeline/user-runs"
 import type {
   PromptAgentAttachment,
-  PromptAttachment,
   SessionMessageAssistant,
   SessionMessageAssistantReasoning,
   SessionMessageCompaction,
@@ -63,6 +62,7 @@ import {
   resolveAttachmentMediaTarget,
   transitionAttachmentMedia,
   viewAttachmentMedia,
+  type AttachmentFile,
   type AttachmentMediaEvent,
 } from "./attachment-media-machine"
 import {
@@ -292,8 +292,8 @@ export function CurrentUserMessageDisplay(props: {
   const sending = createMemo(() => status() === "sending")
   const pending = createMemo(() => status() !== undefined && status() !== "queued" && !sending())
   const waiting = createMemo(() => status() === "steering" || status() === "stranded" || sending())
-  // SAFETY: opted-in reads leave stored files as `media:` refs, a PromptAttachment variant the generated message type does not list.
-  const files = createMemo(() => (props.message.files ?? []) as PromptAttachment[])
+  // SAFETY: opted-in reads leave stored files as `media:` refs, a shape the generated message type does not list.
+  const files = createMemo(() => (props.message.files ?? []) as AttachmentFile[])
   const attachments = createMemo(() => files().filter(attached))
   const references = createMemo(() => props.references ?? [])
   const inlineFiles = createMemo(() => files().filter((file) => !!file.mention))
@@ -567,13 +567,13 @@ export function CurrentUserMessageDisplay(props: {
             const width = () => {
               const current = file()
 
-              return "width" in current ? current.width : undefined
+              return "width" in current && typeof current.width === "number" ? current.width : undefined
             }
 
             const height = () => {
               const current = file()
 
-              return "height" in current ? current.height : undefined
+              return "height" in current && typeof current.height === "number" ? current.height : undefined
             }
 
             const placeholderStyle = () =>
@@ -820,7 +820,7 @@ function scrollParent(element: HTMLElement) {
   return document.scrollingElement
 }
 
-function CurrentHighlightedText(props: { text: string; files: PromptAttachment[]; agents: PromptAgentAttachment[] }) {
+function CurrentHighlightedText(props: { text: string; files: AttachmentFile[]; agents: PromptAgentAttachment[] }) {
   const segments = createMemo(() => {
     const references = [
       ...props.files.flatMap((file) =>

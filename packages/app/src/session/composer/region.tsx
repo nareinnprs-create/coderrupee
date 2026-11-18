@@ -109,12 +109,10 @@ export function createActiveSessionRegion(input: {
   )
 
   const openAttachment: NonNullable<SessionUserActions["openAttachment"]> = (file) => {
-    const source = file.source
     const fileData = "data" in file ? file.data : undefined
     const fileUri = "uri" in file ? file.uri : undefined
 
-    const inlineUrl =
-      source?.type === "uri" ? source.uri : fileData !== undefined ? `data:${file.mime};base64,${fileData}` : undefined
+    const inlineUrl = fileData !== undefined ? `data:${file.mime};base64,${fileData}` : undefined
 
     const download = () => {
       void (

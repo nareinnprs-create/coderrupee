@@ -5,10 +5,19 @@ import type {
   ShellOutputInput,
   ShellOutputOutput,
 } from "@coderrupee/client/promise"
+import type { Message, Part, Provider } from "@coderrupee/sdk/v2/client"
 import { createSimpleContext } from "@coderrupee/ui/context"
 import { PreloadMultiFileDiffResult } from "@pierre/diffs/ssr"
 
 export type SessionSummary = Pick<SessionInfo, "id" | "parentID" | "title" | "time">
+
+// The normalized provider+model catalog the app's global-sync builds (normalizeProviderList).
+export type NormalizedProviderListResponse = {
+  all: Map<string, Provider>
+  connected: string[]
+  defaultModel?: { providerID: string; modelID: string } | null
+  default: Record<string, string>
+}
 
 type ProviderCatalog = {
   all: Map<string, { models: Record<string, { name: string }> }>
@@ -30,6 +39,15 @@ type Data = {
   }
   session_diff: {
     [sessionID: string]: FileDiffInfo[]
+  }
+  message: {
+    [sessionID: string]: Message[]
+  }
+  part: {
+    [messageID: string]: Part[]
+  }
+  part_text_accum_delta: {
+    [partID: string]: string
   }
   session_diff_preload?: {
     [sessionID: string]: PreloadMultiFileDiffResult<unknown, undefined>[]
@@ -83,6 +101,8 @@ export const {
     onSessionHref?: SessionHrefFn
     /** Whether `experimental.background_compaction` is on for this location; automatic compactions then show quietly. */
     backgroundCompaction?: boolean
+    /** Interrupts a session, e.g. a running subagent the timeline can cancel. */
+    onAbortSession?: (sessionID: string) => void
   }) => {
     return {
       get store() {
@@ -112,6 +132,7 @@ export const {
       },
       readMedia: props.readMedia,
       peekMedia: props.peekMedia,
+      abortSession: props.onAbortSession,
     }
   },
 })

@@ -353,7 +353,7 @@ function MenuContent(props: ComponentProps<typeof DropdownMenu.Content>) {
     if (active && active !== document.body && !active.closest('[role="menu"]')) return
     const labelledby = event.target instanceof Element ? event.target.getAttribute("aria-labelledby") : null
     const trigger = labelledby ? document.getElementById(labelledby) : null
-    trigger?.focus({ preventScroll: true, focusVisible: false })
+    trigger?.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
   }
 
   return (

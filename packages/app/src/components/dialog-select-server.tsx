@@ -1,6 +1,6 @@
 import { Button } from "@coderrupee/ui/button"
 import { useDialog } from "@coderrupee/ui/context/dialog"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { DropdownMenu } from "@coderrupee/ui/dropdown-menu"
 import { Icon } from "@coderrupee/ui/icon"
 import { IconButton } from "@coderrupee/ui/icon-button"
@@ -582,7 +582,6 @@ export function ServerConnectionList(props: { controller: ReturnType<typeof useS
           placeholder: language.t("dialog.server.search.placeholder"),
           autofocus: false,
         }}
-        noInitialSelection
         emptyMessage={language.t("dialog.server.empty")}
         items={props.controller.sortedItems}
         key={(x) => x.http.url}

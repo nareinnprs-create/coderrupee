@@ -1,43 +1,82 @@
 import type { ServerApi } from "./server"
 import type { ServerProtocol } from "./server-protocol"
-import type { AgentPartInput, FilePartInput, CoderrupeeClient, Session, TextPartInput } from "@coderrupee/sdk/v2/client"
+import type { AgentPartInput, CoderrupeeClient, FilePartInput, Project, QuestionRequest, Session, TextPartInput } from "@coderrupee/sdk/v2/client"
 import type {
-  Project,
   ProjectCurrent,
   SessionApi,
   SessionCommandInput,
   SessionCommandOutput,
   SessionCompactInput,
   SessionCompactOutput,
-  SessionInfo,
+  SessionGenerateInput,
+  SessionInterruptInput,
   SessionPromptInput,
   SessionPromptOutput,
   SessionShellInput,
   SessionShellOutput,
 } from "@coderrupee/client/promise"
+import type { SessionsResponseFork, SessionInfoFork } from "@coderrupee/client/promise/legacy"
 
 type LegacyClient = CoderrupeeClient
 type LegacyFor = (directory?: string) => LegacyClient
 type CompatibleSessionApi = Omit<
   SessionApi,
-  "prompt" | "command" | "shell" | "compact" | "rename" | "archive" | "remove"
+  "list" | "create" | "get" | "fork" | "prompt" | "command" | "shell" | "compact" | "rename" | "interrupt" | "generate"
 > & {
+  list: (
+    input?: Parameters<ServerApi["session"]["list"]>[0],
+    options?: Parameters<ServerApi["session"]["list"]>[1],
+  ) => Promise<SessionsResponseFork>
+  create: (input?: Parameters<ServerApi["session"]["create"]>[0]) => Promise<SessionInfoFork>
+  get: (input: Parameters<ServerApi["session"]["get"]>[0]) => Promise<SessionInfoFork>
+  fork: (input: { sessionID: string; messageID?: string }) => Promise<SessionInfoFork>
   prompt: (input: SessionPromptInput & LegacyPrompt) => Promise<SessionPromptOutput>
   command: (input: SessionCommandInput) => Promise<SessionCommandOutput>
   shell: (input: SessionShellInput & LegacyPrompt) => Promise<SessionShellOutput>
   compact: (input: SessionCompactInput & { model?: LegacyPrompt["model"] }) => Promise<SessionCompactOutput>
-  rename: (input: Parameters<SessionApi["rename"]>[0] & LegacyLocation) => ReturnType<SessionApi["rename"]>
-  // archive: (input: Parameters<SessionApi["archive"]>[0] & LegacyLocation) => ReturnType<SessionApi["archive"]>
+  rename: (input: { sessionID: string; title: string } & LegacyLocation) => Promise<void>
+  interrupt: (input: SessionInterruptInput) => Promise<void>
+  generate: (input: SessionGenerateInput) => Promise<{ text: string }>
   remove: (input: Parameters<SessionApi["remove"]>[0] & LegacyLocation) => ReturnType<SessionApi["remove"]>
 }
 type CompatiblePermissionApi = Omit<ServerApi["permission"], "reply"> & {
-  reply: (
-    input: Parameters<ServerApi["permission"]["reply"]>[0] & { location?: { directory?: string } },
-  ) => ReturnType<ServerApi["permission"]["reply"]>
+  reply: (input: {
+    sessionID: string
+    requestID: string
+    reply: "once" | "always" | "reject"
+    location?: { directory?: string }
+  }) => Promise<void>
 }
-export type CompatibleApi = Omit<ServerApi, "session" | "permission"> & {
+type CompatibleProjectApi = Omit<ServerApi["project"], "list" | "current" | "directories"> & {
+  list: () => Promise<Project[]>
+  current: (input?: { location?: { directory?: string } }) => Promise<ProjectCurrent>
+  directories: (input?: { location?: { directory?: string } }) => Promise<Array<{ directory: string }>>
+}
+type CompatibleQuestionApi = {
+  reply: (input: {
+    sessionID: string
+    requestID: string
+    answers: ReadonlyArray<ReadonlyArray<string>>
+  }) => Promise<void>
+  reject: (input: { sessionID: string; requestID: string }) => Promise<void>
+  request: { list: (input?: { location?: { directory?: string } }) => Promise<{ data: Array<QuestionRequest> }> }
+}
+type CompatibleIntegrationApi = Omit<ServerApi["integration"], "oauth"> & {
+  oauth: Omit<ServerApi["integration"]["oauth"], "connect"> & {
+    connect: (input: {
+      integrationID: string
+      location?: { directory?: string }
+      methodID: string
+      inputs: { [x: string]: string }
+    }) => ReturnType<ServerApi["integration"]["oauth"]["connect"]>
+  }
+}
+export type CompatibleApi = Omit<ServerApi, "session" | "permission" | "project" | "question" | "integration"> & {
   readonly session: CompatibleSessionApi
   readonly permission: CompatiblePermissionApi
+  readonly project: CompatibleProjectApi
+  readonly question: CompatibleQuestionApi
+  readonly integration: CompatibleIntegrationApi
 }
 type LegacyPrompt = {
   agent?: string
@@ -58,7 +97,7 @@ function mime(uri: string) {
   return match?.[1] ?? "application/octet-stream"
 }
 
-function sessionInfo(session: Session): SessionInfo {
+function sessionInfo(session: Session): SessionInfoFork {
   return {
     id: session.id,
     parentID: session.parentID,
@@ -85,9 +124,10 @@ function sessionInfo(session: Session): SessionInfo {
 
 export function createCompatibleApi(input: CompatibleInput): CompatibleApi {
   const v1 = createV1Api(input)
+  // The v2 branch is the future protocol; the workspace client shape is close but not exact yet.
   return lazyApi(
-    input.protocol.then((protocol) => (protocol === "v1" ? v1 : input.current)),
-    input.current,
+    input.protocol.then((protocol) => (protocol === "v1" ? v1 : (input.current as unknown as CompatibleApi))),
+    input.current as unknown as CompatibleApi,
   )
 }
 
@@ -180,7 +220,7 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
           ),
         )
       },
-      async rename(value: Parameters<ServerApi["session"]["rename"]>[0] & LegacyLocation) {
+      async rename(value: { sessionID: string; title: string } & LegacyLocation) {
         await legacy(value).session.update({ sessionID: value.sessionID, title: value.title })
       },
       // async archive(value: Parameters<ServerApi["session"]["archive"]>[0] & LegacyLocation) {
@@ -189,7 +229,7 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
       async remove(value: Parameters<ServerApi["session"]["remove"]>[0] & LegacyLocation) {
         await legacy(value).session.delete(value)
       },
-      async fork(value: Parameters<ServerApi["session"]["fork"]>[0]) {
+      async fork(value: { sessionID: string; messageID?: string }) {
         const result = await legacy().session.fork(value)
         if (!result.data) throw new Error("Failed to fork session")
         return sessionInfo(result.data)
@@ -197,7 +237,7 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
       async interrupt(value: Parameters<ServerApi["session"]["interrupt"]>[0]) {
         await legacy().session.abort(value)
       },
-      async generate(value: Parameters<SessionApi["generate"]>[0]) {
+      async generate(value: SessionGenerateInput) {
         const result = await legacy().session.generate(value)
         return { text: result.data ?? "" }
       },
@@ -305,9 +345,9 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
     project: {
       ...input.current.project,
       async list() {
-        return ((await legacy().project.list()).data ?? []) as Project[]
+        return (await legacy().project.list()).data ?? []
       },
-      async current(value?: Parameters<ServerApi["project"]["current"]>[0]) {
+      async current(value?: { location?: { directory?: string } }) {
         const result = await legacy(value?.location).project.current()
         if (!result.data) throw new Error("Project not found")
         return { id: result.data.id, directory: result.data.worktree } satisfies ProjectCurrent
@@ -321,8 +361,8 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
       //   if (!result.data) throw new Error(`Project not found: ${value.projectID}`)
       //   return result.data as Project
       // },
-      async directories(value: Parameters<ServerApi["project"]["directories"]>[0]) {
-        const result = await legacy(value.location).worktree.list()
+      async directories(value?: { location?: { directory?: string } }) {
+        const result = await legacy(value?.location).worktree.list()
         return (result.data ?? []).map((item) => ({ directory: item }))
       },
     },
@@ -345,8 +385,10 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
         return located(result.data ?? [], value?.location)
       },
       async diff(value: Parameters<ServerApi["vcs"]["diff"]>[0]) {
+        // "committed" is never sent by the app; the fork server only understands "branch" | "git".
+        const mode = (value.mode === "working" ? "git" : value.mode) as "branch" | "git"
         const result = await legacy(value.location).vcs.diff({
-          mode: value.mode === "working" ? "git" : value.mode,
+          mode,
           context: value.context,
         })
         return located(
@@ -411,7 +453,12 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
       },
       oauth: {
         ...input.current.integration.oauth,
-        connect: async (value: Parameters<ServerApi["integration"]["oauth"]["connect"]>[0]) => {
+        connect: async (value: {
+          integrationID: string
+          location?: { directory?: string }
+          methodID: string
+          inputs: { [x: string]: string }
+        }) => {
           const method = Number(value.methodID)
           const result = await legacy(value.location).provider.oauth.authorize(
             { providerID: value.integrationID, method, inputs: value.inputs },
@@ -497,7 +544,12 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
     },
     permission: {
       ...input.current.permission,
-      async reply(value: Parameters<ServerApi["permission"]["reply"]>[0] & { location?: { directory?: string } }) {
+      async reply(value: {
+        sessionID: string
+        requestID: string
+        reply: "once" | "always" | "reject"
+        location?: { directory?: string }
+      }) {
         await legacy(value.location).permission.respond({
           sessionID: value.sessionID,
           permissionID: value.requestID,
@@ -507,15 +559,26 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
       },
     },
     question: {
-      ...input.current.question,
-      async reply(value: Parameters<ServerApi["question"]["reply"]>[0]) {
+      async reply(value: {
+        sessionID: string
+        requestID: string
+        answers: ReadonlyArray<ReadonlyArray<string>>
+      }) {
         await legacy().question.reply({
           requestID: value.requestID,
           answers: value.answers.map((answer) => [...answer]),
         })
       },
-      async reject(value: Parameters<ServerApi["question"]["reject"]>[0]) {
+      async reject(value: { sessionID: string; requestID: string }) {
         await legacy().question.reject({ requestID: value.requestID })
+      },
+      request: {
+        async list(value?: { location?: { directory?: string } }) {
+          const result = await legacy(value?.location).question.list({
+            directory: value?.location?.directory,
+          })
+          return { data: result.data ?? [] }
+        },
       },
     },
   }

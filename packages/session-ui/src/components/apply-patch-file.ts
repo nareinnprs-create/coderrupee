@@ -1,18 +1,95 @@
 import type { FileDiffInfo } from "@coderrupee/client/promise"
 import { completePatchContents, normalize, type ViewDiff } from "./session-diff"
 
-type Kind = "add" | "update" | "delete"
+type Kind = "add" | "update" | "delete" | "move"
+
+type Raw = {
+  filePath?: string
+  relativePath?: string
+  type?: Kind
+  patch?: string
+  diff?: string
+  before?: string
+  after?: string
+  additions?: number
+  deletions?: number
+  movePath?: string
+}
 
 export type ApplyPatchFile = {
-  path: string
+  filePath: string
+  relativePath: string
   type: Kind
+  additions: number
+  deletions: number
+  movePath?: string
+  view: ViewDiff
+}
+
+function kind(value: unknown) {
+  if (value === "add" || value === "update" || value === "delete" || value === "move") return value
+}
+
+function status(type: Kind): "added" | "deleted" | "modified" {
+  if (type === "add") return "added"
+  if (type === "delete") return "deleted"
+  return "modified"
+}
+
+export function patchFile(raw: unknown): ApplyPatchFile | undefined {
+  if (!raw || typeof raw !== "object") return
+
+  const value = raw as Raw
+  const type = kind(value.type)
+  const filePath = typeof value.filePath === "string" ? value.filePath : undefined
+  const relativePath = typeof value.relativePath === "string" ? value.relativePath : filePath
+  const patch = typeof value.patch === "string" ? value.patch : typeof value.diff === "string" ? value.diff : undefined
+  const before = typeof value.before === "string" ? value.before : undefined
+  const after = typeof value.after === "string" ? value.after : undefined
+
+  if (!type || !filePath || !relativePath) return
+  if (!patch && before === undefined && after === undefined) return
+
+  const additions = typeof value.additions === "number" ? value.additions : 0
+  const deletions = typeof value.deletions === "number" ? value.deletions : 0
+  const movePath = typeof value.movePath === "string" ? value.movePath : undefined
+
+  return {
+    filePath,
+    relativePath,
+    type,
+    additions,
+    deletions,
+    movePath,
+    view: normalize({
+      file: relativePath,
+      patch,
+      before,
+      after,
+      additions,
+      deletions,
+      status: status(type),
+    }),
+  }
+}
+
+export function patchFiles(raw: unknown) {
+  if (!Array.isArray(raw)) return []
+  return raw.map(patchFile).filter((file): file is ApplyPatchFile => !!file)
+}
+
+// Compat for the FileDiffInfo-based tool renderers (`patch`/`edit`/`write`): the persisted
+// metadata shape is `{file, patch, additions, deletions, status}`, not the fork `{filePath, type}` shape.
+type FileDiffPatchFile = {
+  path: string
+  type: "add" | "update" | "delete"
   additions: number
   deletions: number
   view: ViewDiff
   contents?: { before: string; after: string }
 }
 
-export type ApplyPatchFileGroup = Omit<ApplyPatchFile, "view" | "contents"> & { views: ViewDiff[] }
+export type ApplyPatchFileGroup = Omit<FileDiffPatchFile, "view" | "contents"> & { views: ViewDiff[] }
 
 export function changedFileDiff(value: unknown): value is FileDiffInfo {
   if (!value || typeof value !== "object") return false
@@ -32,8 +109,7 @@ export function changedFileDiff(value: unknown): value is FileDiffInfo {
   return value.additions > 0 || value.deletions > 0
 }
 
-export function patchFile(value: unknown): ApplyPatchFile | undefined {
-  if (!changedFileDiff(value)) return
+function fileDiffPatchFile(value: FileDiffInfo): FileDiffPatchFile {
   let view: ViewDiff | undefined
 
   return {
@@ -48,44 +124,40 @@ export function patchFile(value: unknown): ApplyPatchFile | undefined {
   }
 }
 
-export function patchFiles(value: unknown) {
-  if (!Array.isArray(value)) return []
-
-  return value.map(patchFile).filter((file): file is ApplyPatchFile => !!file)
-}
-
 export function patchFileGroups(value: unknown): ApplyPatchFileGroup[] {
-  const groups = patchFiles(value).reduce((result, file) => {
-    const files = result.get(file.path)
+  const files = (Array.isArray(value) ? value : []).filter(changedFileDiff).map(fileDiffPatchFile)
 
-    if (files) files.push(file)
+  const groups = files.reduce((result, file) => {
+    const entries = result.get(file.path)
 
-    if (!files) result.set(file.path, [file])
+    if (entries) entries.push(file)
+
+    if (!entries) result.set(file.path, [file])
 
     return result
-  }, new Map<string, ApplyPatchFile[]>())
+  }, new Map<string, FileDiffPatchFile[]>())
 
-  return [...groups].map(([path, files]) => {
-    const first = files[0]!
-    const last = files.at(-1)!
+  return [...groups].map(([path, entries]) => {
+    const first = entries[0]!
+    const last = entries.at(-1)!
     const type = last.type === "delete" ? "delete" : first.type === "add" ? "add" : "update"
 
-    const chained = files.every(
-      (file, index) => !!file.contents && (index === 0 || files[index - 1]?.contents?.after === file.contents.before),
+    const chained = entries.every(
+      (file, index) => !!file.contents && (index === 0 || entries[index - 1]?.contents?.after === file.contents.before),
     )
 
     if (!chained) {
       return {
         path,
         type,
-        additions: files.reduce((total, file) => total + file.additions, 0),
-        deletions: files.reduce((total, file) => total + file.deletions, 0),
-        views: files.map((file) => file.view),
+        additions: entries.reduce((total, file) => total + file.additions, 0),
+        deletions: entries.reduce((total, file) => total + file.deletions, 0),
+        views: entries.map((file) => file.view),
       }
     }
 
     const view =
-      files.length === 1
+      entries.length === 1
         ? first.view
         : normalize({
             file: path,

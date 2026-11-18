@@ -28,7 +28,7 @@ import { FileProvider, selectionFromLines, useFile, type FileSelection, type Sel
 import { createStore } from "solid-js/store"
 import type { SessionReviewLineComment } from "@coderrupee/session-ui/session-review"
 import { ResizeHandle } from "@coderrupee/ui/resize-handle"
-import { Select } from "@coderrupee/ui/select"
+import { Select } from "@coderrupee/ui/select-compat"
 import { SelectV2 } from "@coderrupee/ui/v2/select-v2"
 import { isScrollKeyTarget, scrollKey, scrollKeyOwner } from "@coderrupee/ui/scroll-view"
 import { Tabs } from "@coderrupee/ui/tabs"
@@ -918,17 +918,24 @@ export default function Page() {
   let scrollMark = 0
   let messageMark = 0
 
+  // The current auto-scroll hook exposes only its ref setter; bridge the element back out for
+  // readers that need it as an accessor (the timeline quote's resize observer).
+  const [scrollEl, setScrollEl] = createSignal<HTMLElement | undefined>()
   const autoScroll = createAutoScroll({
     working: () => true,
     overflowAnchor: "none",
   })
+  const scrollRef = (el: HTMLElement | undefined) => {
+    setScrollEl(el)
+    autoScroll.scrollRef(el)
+  }
 
   // shortcut: no shell-mode guard; composer mode is component-local, a quote added in shell mode stays pending for the next normal prompt
   const quote = createTimelineQuote({
     // The quote's resize observer re-resolves its targets from this accessor, so it must be
     // reactive: the plain `scroller` closure is still undefined when the observer is created and
     // never invalidates, which would leave the observer with no target for the timeline's lifetime.
-    root: () => autoScroll.scrollElement(),
+    root: () => scrollEl(),
     sessionKey,
     enabled: () => !!params.id && !mobileChanges() && !isChildSession(),
     add: (text, comment) => {
@@ -1667,7 +1674,7 @@ export default function Page() {
 
   const setScrollRef = (el: HTMLDivElement | undefined) => {
     scroller = el
-    autoScroll.scrollRef(el)
+    scrollRef(el)
     if (!el) return
     scheduleScrollState(el)
     fill()

@@ -228,17 +228,7 @@ describe("queuedPromptAttachments", () => {
     const extracted = extractPromptFromMessage({
       id: "msg_queued_media",
       text: "queued with image",
-      files: [
-        {
-          uri: mediaUri,
-          mime: "image/png",
-          source: { type: "inline" },
-          width: 1,
-          height: 1,
-          bytes: pngBytes.byteLength,
-          name: "shot.png",
-        },
-      ],
+      files: [{ data: "", mime: "image/png", source: { type: "uri", uri: mediaUri }, name: "shot.png" }],
     })
 
     expect(extracted.find((part) => part.type === "image")).toMatchObject({

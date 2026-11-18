@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect"
-import type { PromptAttachment, SessionInboxInfo } from "@coderrupee/client/promise"
+import type { PromptFileAttachment, SessionInboxInfo } from "@coderrupee/client/promise"
 import type { ComposerDelivery } from "@/composer/adapter"
 import type { ComposerStateTarget } from "@/composer/submission-state"
 import type { ContextItem, ImageAttachmentPart, PathAttachmentPart, Prompt } from "@/composer/state"
@@ -849,8 +849,7 @@ export function queuedPromptText(item: QueuedPrompt) {
 // return as path parts. Mentions and `file://` context stay in the payload; see
 // editedPromptInput.
 export function queuedPromptAttachments(item: QueuedPrompt): (ImageAttachmentPart | PathAttachmentPart)[] {
-  // Opted-in reads leave stored files as `media:` refs, which the generated inbox type does not describe.
-  const files: readonly PromptAttachment[] = item.payload.files ?? []
+  const files = item.payload.files ?? []
   const inline = files.filter((file) => isComposerAttachment(file))
 
   return [
@@ -860,7 +859,7 @@ export function queuedPromptAttachments(item: QueuedPrompt): (ImageAttachmentPar
         id: `${item.id}:file:${index}`,
         filename: file.name ?? "attachment",
         mime: file.mime,
-        blob: createLegacyBlobReference("uri" in file ? file.uri : `data:${file.mime};base64,${file.data}`),
+        blob: createLegacyBlobReference(storedFileUri(file)),
       }),
     ),
     ...(readPromptPresentation(item.payload.metadata)?.attachments ?? []).map(
@@ -875,10 +874,15 @@ export function queuedPromptAttachments(item: QueuedPrompt): (ImageAttachmentPar
   ]
 }
 
-export function isComposerAttachment(file: PromptAttachment) {
-  const source = file.source
+// Inbox payload files are the fork read shape: inline composer files carry data, stored ones a uri source.
+export function isComposerAttachment(file: PromptFileAttachment) {
+  return !file.mention && file.source.type === "inline"
+}
 
-  return !file.mention && (!source || source.type === "inline")
+// A stored file re-admits by the URI it came from, as the TUI does, so a file:// reference keeps its
+// provenance (review comment files stay recognizable) instead of turning into an inline snapshot.
+export function storedFileUri(file: PromptFileAttachment) {
+  return file.source.type === "uri" ? file.source.uri : `data:${file.mime};base64,${file.data}`
 }
 
 function promptText(prompt: Prompt) {

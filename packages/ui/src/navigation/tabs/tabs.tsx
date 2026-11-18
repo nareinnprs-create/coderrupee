@@ -4,7 +4,7 @@ import type { Component, ComponentProps, ParentProps } from "solid-js"
 import { useI18n } from "../../context/i18n"
 import "./tabs-current.css"
 
-export type TabsVariant = "panel" | "underline" | "surface" | "line" | "pill" | "settings"
+export type TabsVariant = "panel" | "underline" | "surface" | "line" | "pill" | "settings" | "alt" | "normal"
 
 export interface TabsProps extends ComponentProps<typeof Root> {
   variant?: TabsVariant

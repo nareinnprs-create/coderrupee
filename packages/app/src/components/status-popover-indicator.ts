@@ -2,7 +2,7 @@ import type { LspStatus } from "@coderrupee/sdk/v2/client"
 import type { McpServer } from "@coderrupee/client/promise"
 
 export function hasServiceNeedingAttention(input: { mcp: Array<McpServer["status"]["status"]> }) {
-  return input.mcp.some((status) => status === "needs_auth" || status === "needs_client_registration")
+  return input.mcp.some((status) => status === "needs_auth" || (status as string) === "needs_client_registration")
 }
 
 export function hasNonBlockingServiceIssue(input: {

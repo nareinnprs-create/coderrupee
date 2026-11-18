@@ -1,6 +1,6 @@
 import type { FileAttachmentPart, ImageAttachmentPart, PathAttachmentPart, Prompt } from "@/composer/state"
 import { createLegacyBlobReference } from "@/runtime/persistence/drafts"
-import type { PromptAttachment, SessionMessageUser } from "@coderrupee/client/promise"
+import type { PromptFileAttachment, SessionMessageUser } from "@coderrupee/client/promise"
 import { commentContextItem, readPromptPresentation } from "./comment-note"
 import { buildPromptRequest } from "./request"
 import { contextItemKey, type FileContextItem } from "./schema"
@@ -63,12 +63,10 @@ function selectionFromFileUrl(url: string): Extract<Inline, { type: "file" }>["s
 }
 
 // A user message or a pending inbox item: the materialized transcript row shares the inbox payload's shape.
-export type PromptSource = Omit<
-  Pick<SessionMessageUser, "id" | "text" | "files" | "agents" | "skills" | "metadata">,
-  "files"
-> & {
-  files?: ReadonlyArray<PromptAttachment>
-}
+export type PromptSource = Pick<
+  SessionMessageUser,
+  "id" | "text" | "files" | "agents" | "skills" | "metadata"
+>
 
 // Restores the composer content that produced a prompt, losing nothing it carried. File references
 // without a mention return as context through extractPromptContext; unmentioned agents and skills
@@ -107,18 +105,7 @@ export function extractPromptFromMessage(
 
   for (const file of message.files ?? []) {
     const mention = file.mention
-    const source = file.source
-    const fileUri = "uri" in file ? file.uri : undefined
-    const fileData = "data" in file ? file.data : undefined
-
-    const uri =
-      source.type === "uri"
-        ? source.uri
-        : fileUri !== undefined
-          ? fileUri
-          : fileData !== undefined
-            ? `data:${file.mime};base64,${fileData}`
-            : ""
+    const uri = file.source.type === "uri" ? file.source.uri : `data:${file.mime};base64,${file.data}`
 
     if (mention) {
       inline.push({
@@ -137,24 +124,15 @@ export function extractPromptFromMessage(
     }
 
     // A file reference returns as a context chip through extractPromptContext.
-    if (source.type === "uri" && source.uri.startsWith("file:")) continue
+    if (uri.startsWith("file:")) continue
 
-    // Stored files carry their bytes or a media ref, and an empty file has empty data; only a local handoff row
-    // leaves data empty because its bytes live at a blob URL.
-    const stored = source.type === "inline" || !!fileData
-
-    const dataUrl =
-      source.type === "uri" && source.uri.startsWith("data:")
-        ? source.uri
-        : (fileUri ?? (stored ? `data:${file.mime};base64,${fileData ?? ""}` : undefined))
-
-    if (!dataUrl) continue
+    // Stored files carry their bytes or a media ref.
     attachments.push({
       type: "image",
       id: `${message.id}:file:${attachments.length}`,
       filename: file.name ?? attachmentName,
       mime: file.mime,
-      blob: createLegacyBlobReference(dataUrl),
+      blob: createLegacyBlobReference(uri),
     })
   }
 

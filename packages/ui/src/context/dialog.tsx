@@ -278,7 +278,8 @@ function returnFocus(focus: FocusReturn | undefined, layer: HTMLElement | undefi
 
   // Something outside the closed dialog already has focus, for example because the dialog's onClose moved it.
   if (active && active !== document.body && !layer?.contains(active)) return
-  focus.element.focus({ preventScroll: true, focusVisible: focus.visible })
+  // `focusVisible` is Chromium-only and absent from TS DOM lib; the cast keeps the runtime behavior.
+  focus.element.focus({ preventScroll: true, focusVisible: focus.visible } as FocusOptions)
 
   if (!focus.range || !focus.element.contains(focus.range.commonAncestorContainer)) return
   const selection = document.getSelection()

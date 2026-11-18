@@ -427,7 +427,7 @@ export function StatusPopoverBody(props: { shown: Accessor<boolean> }) {
                             "bg-icon-critical-base": status() === "failed",
                             "bg-border-weak-base": status() === "disabled",
                             "bg-icon-warning-base":
-                              status() === "needs_auth" || status() === "needs_client_registration",
+                              status() === "needs_auth" || (status() as string) === "needs_client_registration",
                           }}
                         />
                         <span class="flex flex-col min-w-0 flex-1">

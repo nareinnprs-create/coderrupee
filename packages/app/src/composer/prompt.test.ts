@@ -266,30 +266,15 @@ describe("extractPromptFromMessage", () => {
       type: "user",
       text: "inspect @src/app.ts",
       files: [
+        { data: "", mime: "image/png", source: { type: "uri", uri: `media:${imageHash}` }, name: "screen.png" },
         {
-          uri: `media:${imageHash}`,
-          mime: "image/png",
-          source: { type: "inline" },
-          width: 640,
-          height: 480,
-          bytes: 4096,
-          name: "screen.png",
-        },
-        {
-          uri: `media:${"b".repeat(64)}`,
+          data: "",
           mime: "text/plain",
-          bytes: 128,
           source: { type: "uri", uri: "file:///repo/src/app.ts?start=3&end=7" },
           name: "app.ts",
           mention: { text: "@src/app.ts", start: 8, end: 19 },
         },
-        {
-          uri: `media:${"c".repeat(64)}`,
-          mime: "text/plain",
-          bytes: 256,
-          source: { type: "uri", uri: "file:///repo/src/context.ts" },
-          name: "context.ts",
-        },
+        { data: "", mime: "text/plain", source: { type: "uri", uri: "file:///repo/src/context.ts" }, name: "context.ts" },
       ],
       time: { created: 1 },
     } satisfies PromptSource & { type: "user"; time: { created: number } }

@@ -1,6 +1,6 @@
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js"
 import { useDialog } from "@coderrupee/ui/context/dialog"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { IconButton } from "@coderrupee/ui/icon-button"
 import { Spinner } from "@coderrupee/ui/spinner"
 import { DialogBody, DialogHeader, DialogTitleGroup, DialogV2 } from "@coderrupee/ui/v2/dialog-v2"

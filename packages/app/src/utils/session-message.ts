@@ -336,7 +336,7 @@ function toolPart(sessionID: string, messageID: string, tool: SessionMessageAssi
               messageID,
               type: "file",
               mime: item.mime,
-              filename: item.name,
+              filename: item.name ?? undefined,
               url: item.uri,
             },
           ]
@@ -361,6 +361,9 @@ function toolPart(sessionID: string, messageID: string, tool: SessionMessageAssi
     callID: tool.id,
     tool: tool.name,
     state,
-    metadata: { providerState: tool.providerState, providerResultState: tool.providerResultState },
+    metadata: {
+      providerState: (tool as { providerState?: unknown }).providerState,
+      providerResultState: (tool as { providerResultState?: unknown }).providerResultState,
+    },
   }
 }

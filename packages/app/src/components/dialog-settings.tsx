@@ -1,5 +1,5 @@
 import { Component, createSignal, startTransition } from "solid-js"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { Tabs } from "@coderrupee/ui/tabs"
 import { Icon } from "@coderrupee/ui/icon"
 import { useLanguage } from "@/context/language"

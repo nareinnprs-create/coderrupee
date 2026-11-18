@@ -24,7 +24,7 @@ import { Icon as IconV2 } from "@coderrupee/ui/v2/icon"
 import { IconButton } from "@coderrupee/ui/icon-button"
 import { Tooltip } from "@coderrupee/ui/tooltip"
 import { DropdownMenu } from "@coderrupee/ui/dropdown-menu"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { getFilename } from "@coderrupee/core/util/path"
 import { Session } from "@coderrupee/sdk/v2/client"
 import { usePlatform } from "@/context/platform"
@@ -1191,11 +1191,8 @@ export default function LegacyLayout(props: ParentProps) {
     }
     const refreshDirs = async (target?: string) => {
       if (!target || target === root || canOpen(target)) return canOpen(target)
-      const listed = await Promise.resolve(
-        project?.id ?? serverSDK().api.project.current({ location: { directory: root } }),
-      )
-        .then((value) => (typeof value === "string" ? value : value.id))
-        .then((projectID) => serverSDK().api.project.directories({ projectID, location: { directory: root } }))
+      const listed = await serverSDK()
+        .api.project.directories({ location: { directory: root } })
         .then((items) => items.map((item) => item.directory).filter((item) => pathKey(item) !== pathKey(root)))
         .catch(() => [] as string[])
       dirs = effectiveWorkspaceOrder(root, [root, ...listed], store.workspaceOrder[root])

@@ -142,6 +142,7 @@ export function createTimelineCache(
                 readMedia: data.readMedia,
                 peekMedia: data.peekMedia,
                 shellRunning: data.shellRunning,
+                abortSession: data.abortSession,
                 // A hidden running shell stops polling its output and resumes from its cursor once selected.
                 get shellOutput() {
                   return active() ? data.shellOutput : undefined

@@ -2,11 +2,17 @@ import type {
   AgentListOutput,
   ModelDefaultOutput,
   ModelListOutput,
-  PermissionV2Request,
   ProviderListOutput,
 } from "@coderrupee/client/promise"
-import type { Agent, PermissionRequest, Project, Provider, ProviderListResponse } from "@coderrupee/sdk/v2/client"
-import type { Project as CurrentProject } from "@coderrupee/client/promise"
+import type {
+  Agent,
+  PermissionRequest,
+  PermissionV2Request,
+  Project,
+  Provider,
+  ProviderListResponse,
+} from "@coderrupee/sdk/v2/client"
+import type { Project as CurrentProject, PermissionRequest as WirePermissionRequest } from "@coderrupee/client/promise"
 import { NormalizedProviderListResponse } from "@coderrupee/session-ui/context"
 export { pathKey as directoryKey, type PathKey as DirectoryKey } from "@/utils/path-key"
 
@@ -36,7 +42,9 @@ export function normalizeAgentList(input: AgentListOutput["data"] | Agent[]): Ag
   }))
 }
 
-export function normalizePermissionRequest(input: PermissionV2Request | PermissionRequest): PermissionRequest {
+export function normalizePermissionRequest(
+  input: PermissionV2Request | PermissionRequest | WirePermissionRequest,
+): PermissionRequest {
   if ("permission" in input) return input
   return {
     id: input.id,
@@ -46,7 +54,13 @@ export function normalizePermissionRequest(input: PermissionV2Request | Permissi
     always: input.save ?? [],
     metadata: input.metadata ?? {},
     tool:
-      input.source?.type === "tool" ? { messageID: input.source.messageID, callID: input.source.callID } : undefined,
+      input.source?.type === "tool"
+        ? // The wire shape names the tool call `id`; the v2 request names it `callID`.
+          {
+            messageID: input.source.messageID,
+            callID: "callID" in input.source ? input.source.callID : input.source.id,
+          }
+        : undefined,
   }
 }
 
@@ -165,8 +179,17 @@ export function sanitizeProject(project: Project) {
 }
 
 export function normalizeProjectInfo(project: Project | CurrentProject): Project {
+  const vcs = project.vcs === "git" ? ("git" as const) : undefined
+  if ("worktree" in project) return { ...project, vcs }
+  // The promise client's Project carries its worktree as `canonical`.
   return {
-    ...project,
-    vcs: project.vcs === "git" ? "git" : undefined,
+    id: project.id,
+    worktree: project.canonical,
+    vcs,
+    name: project.name,
+    icon: project.icon,
+    commands: project.commands,
+    time: project.time,
+    sandboxes: project.sandboxes,
   }
 }

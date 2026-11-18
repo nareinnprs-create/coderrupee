@@ -1,4 +1,4 @@
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { List } from "@coderrupee/ui/list"
 import { Switch } from "@coderrupee/ui/switch"
 import { Tooltip } from "@coderrupee/ui/tooltip"

@@ -156,7 +156,9 @@ export type EventInput<D extends Definition> = {
 type EventPayloadFor<
   D extends Definition,
   Name extends keyof D["events"] & string,
-> = Omit<Event.Payload<Event.EphemeralDefinition>, "type" | "data" | "durable" | "location"> & {
+// This repo's event.ts has no durable/ephemeral definition split; the default Payload carries the same
+// common fields the Omit below keeps.
+> = Omit<Event.Payload, "type" | "data" | "durable" | "location"> & {
   readonly type: `rpc.${D["id"]}.${Name}`
   readonly data: EventData<D["events"][Name]["schema"]>
   readonly location: Location.Ref

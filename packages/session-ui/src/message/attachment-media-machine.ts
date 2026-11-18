@@ -1,4 +1,7 @@
-import type { PromptAttachment } from "@coderrupee/client/promise"
+import type { PromptFileAttachment } from "@coderrupee/client/promise"
+
+// The read shape plus the `media:` refs opted-in reads attach, which the generated message type does not describe.
+export type AttachmentFile = PromptFileAttachment & { readonly uri?: string }
 
 /** A media read that never settles shows the failed tile after this long, as file and markdown images do. */
 export const ATTACHMENT_MEDIA_TIMEOUT_MS = 15_000
@@ -70,16 +73,16 @@ const CANCEL_EFFECT: AttachmentMediaEffect = Object.freeze({ type: "cancel" })
 const CANCEL: readonly AttachmentMediaEffect[] = Object.freeze([CANCEL_EFFECT])
 
 export function resolveAttachmentMediaTarget(
-  file: PromptAttachment,
+  file: AttachmentFile,
   options: { readonly peekMedia?: (uri: string, mime: string) => string | undefined; readonly hasReader: boolean },
 ): AttachmentMediaTarget {
   if (!file.mime.startsWith("image/")) return NONE_ATTACHMENT_MEDIA_TARGET
 
-  if (file.source?.type === "uri") return { kind: "direct", src: file.source.uri }
+  if (file.source.type === "uri") return { kind: "direct", src: file.source.uri }
 
-  if ("data" in file && file.data !== undefined) return { kind: "direct", src: `data:${file.mime};base64,${file.data}` }
+  if (file.data) return { kind: "direct", src: `data:${file.mime};base64,${file.data}` }
 
-  const uri = "uri" in file ? file.uri : undefined
+  const uri = file.uri
 
   if (!uri) return UNREADABLE_ATTACHMENT_MEDIA_TARGET
 

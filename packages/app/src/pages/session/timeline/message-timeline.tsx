@@ -35,7 +35,7 @@ import { Icon as IconV2 } from "@coderrupee/ui/v2/icon"
 import { IconButtonV2 } from "@coderrupee/ui/v2/icon-button-v2"
 import { DropdownMenu } from "@coderrupee/ui/dropdown-menu"
 import { MenuV2 } from "@coderrupee/ui/v2/menu-v2"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { DialogFooter, DialogHeader, DialogTitleGroup, DialogV2 } from "@coderrupee/ui/v2/dialog-v2"
 import { InlineInput } from "@coderrupee/ui/inline-input"
 import { ButtonV2 } from "@coderrupee/ui/v2/button-v2"
@@ -271,7 +271,7 @@ function TimelineDiffSummaryRow(props: { diffs: SummaryDiff[] }) {
           multiple
           style={{ "--sticky-accordion-offset": "44px" }}
           value={expanded()}
-          onChange={(value) => setState("expanded", Array.isArray(value) ? value : value ? [value] : [])}
+          onChange={(value: string[]) => setState("expanded", value)}
         >
           <For each={visible()}>
             {(diff) => {

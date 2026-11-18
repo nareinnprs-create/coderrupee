@@ -464,7 +464,8 @@ export function createRegion(input: {
 
         // Focus the reader moved during the motion, such as into a menu they opened, stays where they put it.
         if (!root || root.contains(current) || (current !== focused && current !== document.body)) return
-        root.focus({ preventScroll: true, focusVisible: false })
+        // `focusVisible` is Chromium-only and absent from TS DOM lib; the cast keeps the runtime behavior.
+        root.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
       })
     },
     close(key: string) {

@@ -77,6 +77,9 @@ export function CurrentSessionProviders(props: {
           session_child_tests: { type: "busy" },
         },
         session_diff: { [CURRENT_SESSION_ID]: props.document.diffs },
+        message: {},
+        part: {},
+        part_text_accum_delta: {},
       }}
       turnDiff={props.turnDiff ?? { state: () => ({ status: "ready", diffs: props.document.diffs }), load: () => {} }}
     >

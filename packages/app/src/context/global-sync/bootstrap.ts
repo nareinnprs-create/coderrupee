@@ -3,6 +3,7 @@ import type {
   CoderrupeeClient,
   Path,
   PermissionRequest,
+  PermissionV2Request,
   Project,
   ProviderAuthResponse,
   QuestionRequest,
@@ -18,10 +19,8 @@ import type {
   CommandListOutput,
   ProjectCurrentInput,
   ProjectCurrentOutput,
-  ProjectListOutput,
   ReferenceListInput,
   ReferenceListOutput,
-  SessionApi,
 } from "@coderrupee/client/promise"
 import { showToast } from "@/utils/toast"
 import { getFilename } from "@coderrupee/core/util/path"
@@ -44,7 +43,7 @@ import { NormalizedProviderListResponse } from "@coderrupee/session-ui/context"
 import { ScopedKey, type ServerScope } from "@/utils/server-scope"
 import { normalizeSessionInfo } from "@/utils/session"
 import type { ServerProtocol } from "@/utils/server-protocol"
-import type { ServerApi } from "@/utils/server"
+import type { CompatibleApi } from "@/utils/server-compat"
 
 type GlobalStore = {
   ready: boolean
@@ -115,14 +114,9 @@ export const loadGlobalConfigQuery = (scope: ServerScope, sdk: CoderrupeeClient,
   })
 
 type ProjectApi = {
-  readonly list: () => Promise<ProjectListOutput>
+  readonly list: () => Promise<Project[]>
   readonly current: (input?: ProjectCurrentInput) => Promise<ProjectCurrentOutput>
 }
-
-type McpApi = ServerApi["mcp"]
-type PermissionApi = ServerApi["permission"]
-type QuestionApi = ServerApi["question"]
-type VcsApi = ServerApi["vcs"]
 
 export const loadProjectsQuery = (scope: ServerScope, api: ProjectApi) =>
   queryOptions({
@@ -204,7 +198,7 @@ function warmSessions(input: {
   ids: string[]
   store: Store<State>
   setStore: SetStoreFunction<State>
-  api: SessionApi
+  api: Pick<CompatibleApi["session"], "get">
 }) {
   const known = new Set(input.store.session.map((item) => item.id))
   const ids = [...new Set(input.ids)].filter((id) => !!id && !known.has(id))
@@ -332,17 +326,7 @@ export async function bootstrapDirectory(input: {
   scope: ServerScope
   mcp: boolean
   sdk: CoderrupeeClient
-  api: CatalogApi & {
-    readonly agent: AgentListApi
-    readonly command: CommandListApi
-    readonly mcp: McpApi
-    readonly permission: PermissionApi
-    readonly project: ProjectApi
-    readonly question: QuestionApi
-    readonly reference: ReferenceListApi
-    readonly session: SessionApi
-    readonly vcs: VcsApi
-  }
+  api: CatalogApi & CompatibleApi
   store: Store<State>
   setStore: SetStoreFunction<State>
   vcsCache: VcsCache
@@ -447,7 +431,8 @@ export async function bootstrapDirectory(input: {
             if ((await input.protocol) === "v1") return (await input.sdk.permission.list()).data ?? []
             return input.api.permission.request
               .list({ location: { directory: input.directory } })
-              .then((result) => result.data.map(normalizePermissionRequest))
+              // The promise client's v2 permission shape is the fork's PermissionV2Request modulo naming drift.
+              .then((result) => (result.data as PermissionV2Request[]).map(normalizePermissionRequest))
           })().then((permissions) => {
             const ids = permissions.map((permission) => permission.sessionID)
             const grouped = groupBySession(

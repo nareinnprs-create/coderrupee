@@ -364,7 +364,7 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       // A launcher row that held focus is gone; focus stays in the panel so closing it next returns focus. Closing the
       // strip's last New tab closes the panel too, which already gave focus back.
       if (panel && actions.session.layout.view().side.opened() && !panel.contains(document.activeElement))
-        panel.focus({ preventScroll: true, focusVisible: false })
+        panel.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
 
       return
     }

@@ -1,8 +1,8 @@
-import type { SessionApi } from "@coderrupee/client/promise"
 import { normalizeSessionInfo } from "@/utils/session"
 import type { CoderrupeeClient } from "@coderrupee/sdk/v2/client"
+import type { CompatibleApi } from "@/utils/server-compat"
 
-export async function loadRootSessions(input: { api: Pick<SessionApi, "list">; directory: string; limit: number }) {
+export async function loadRootSessions(input: { api: Pick<CompatibleApi["session"], "list">; directory: string; limit: number }) {
   const result = await input.api.list({
     directory: input.directory,
     parentID: null,

@@ -1,4 +1,5 @@
 import type { PromptAttachment } from "@coderrupee/client/promise"
+import type { AttachmentFile } from "./message/attachment-media-machine"
 
 export type SessionUserComment =
   | {
@@ -35,7 +36,7 @@ export type SessionUserAttachmentReference = {
 }
 
 export type SessionUserActions = {
-  openAttachment?: (file: PromptAttachment) => void
+  openAttachment?: (file: PromptAttachment | AttachmentFile) => void
   /** Opens the model picker, which a budget notice offers when a budget pauses the model in use. */
   chooseModel?: () => void
   revert?: (input: { sessionID: string; messageID: string }) => Promise<void> | void

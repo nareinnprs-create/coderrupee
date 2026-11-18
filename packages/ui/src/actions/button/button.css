@@ -71,19 +71,19 @@
   }
 
   /* Neutral */
-  [data-component="button-v2"][data-variant="neutral"] {
+  [data-component="button-v2"]:is([data-variant="neutral"], [data-variant="secondary"]) {
     background-color: var(--v2-background-bg-button-neutral);
     color: var(--v2-text-text-base);
     box-shadow: var(--v2-elevation-button-neutral);
   }
 
-  [data-component="button-v2"][data-variant="neutral"]:is(:hover, [data-state="hover"]):not(:disabled) {
+  [data-component="button-v2"]:is([data-variant="neutral"], [data-variant="secondary"]):is(:hover, [data-state="hover"]):not(:disabled) {
     background-image:
       linear-gradient(90deg, var(--v2-overlay-simple-overlay-hover) 0%, var(--v2-overlay-simple-overlay-hover) 100%),
       linear-gradient(90deg, var(--v2-background-bg-button-neutral) 0%, var(--v2-background-bg-button-neutral) 100%);
   }
 
-  [data-component="button-v2"][data-variant="neutral"]:is(:active, [data-state="pressed"]):not(:disabled) {
+  [data-component="button-v2"]:is([data-variant="neutral"], [data-variant="secondary"]):is(:active, [data-state="pressed"]):not(:disabled) {
     background-image:
       linear-gradient(
         90deg,
@@ -93,7 +93,7 @@
       linear-gradient(90deg, var(--v2-background-bg-button-neutral) 0%, var(--v2-background-bg-button-neutral) 100%);
   }
 
-  [data-component="button-v2"][data-variant="neutral"]:is(:disabled, [data-state="disabled"]) {
+  [data-component="button-v2"]:is([data-variant="neutral"], [data-variant="secondary"]):is(:disabled, [data-state="disabled"]) {
     opacity: 0.5;
     cursor: not-allowed;
   }

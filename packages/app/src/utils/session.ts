@@ -1,14 +1,25 @@
 import type { SessionApi, SessionInfo, SessionListInput } from "@coderrupee/client/promise"
+import type { SessionInfoFork, SessionsResponseFork } from "@coderrupee/client/promise/legacy"
 import type { Session } from "@coderrupee/sdk/v2/client"
 import { withTimestampedFallback } from "./session-title"
 
-export function normalizeSessionInfo(input: SessionInfo | Session): Session {
+type ListApi =
+  | Pick<SessionApi, "list">
+  | {
+      list: (
+        input?: SessionListInput,
+        options?: Parameters<SessionApi["list"]>[1],
+      ) => Promise<SessionsResponseFork>
+    }
+
+export function normalizeSessionInfo(input: SessionInfo | Session | SessionInfoFork): Session {
   if (!("location" in input)) return input
   return {
     id: input.id,
     slug: input.id,
     projectID: input.projectID,
-    workspaceID: input.location.workspaceID,
+    // Fork sessions carry only a public location ref; the promise client adds an optional workspaceID.
+    workspaceID: "workspaceID" in input.location ? input.location.workspaceID : undefined,
     directory: input.location.directory,
     path: input.subpath,
     parentID: input.parentID,
@@ -27,7 +38,7 @@ export function normalizeSessionInfo(input: SessionInfo | Session): Session {
   }
 }
 
-export async function listAllSessions(api: Pick<SessionApi, "list">, input: Omit<SessionListInput, "cursor">) {
+export async function listAllSessions(api: ListApi, input: Omit<SessionListInput, "cursor">) {
   const load = async (cursor?: string): Promise<Session[]> => {
     const result = await api.list({ ...input, limit: input.limit ?? 100, cursor })
     const sessions = result.data.map(normalizeSessionInfo)

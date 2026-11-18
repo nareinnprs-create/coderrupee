@@ -1,11 +1,11 @@
-import { Icon, type IconProps } from "@coderrupee/ui/icon"
+import { Icon } from "@coderrupee/ui/icon"
 import {
   Toast,
   showToast as showLegacyToast,
   toaster as legacyToaster,
   type ToastOptions,
-  type ToastVariant,
 } from "@coderrupee/ui/toast"
+import type { JSX } from "solid-js"
 import { ToastV2, showToastV2, toasterV2 } from "@coderrupee/ui/v2/toast-v2"
 
 let v2 = false
@@ -40,8 +40,9 @@ export function dismissToast(toastId: number) {
   return toasterV2.dismiss(toastId)
 }
 
-function resolveIcon(icon: IconProps["name"] | undefined, variant: ToastVariant | undefined) {
-  const name = icon ?? (variant === "success" ? "check" : undefined)
-  if (!name) return
-  return <Icon name={name} />
+function resolveIcon(icon: ToastOptions["icon"], variant: ToastOptions["variant"]) {
+  // SAFETY: solid-sonner inserts `icon` as a JSX child and Solid calls a function child under the
+  // toast's render owner; the v2 region renders it the same way, so the function passes through.
+  if (icon !== undefined) return icon as JSX.Element
+  return variant === "success" ? <Icon name="check" /> : undefined
 }

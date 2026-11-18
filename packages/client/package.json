@@ -10,6 +10,7 @@
     "./effect": "./src/effect.ts",
     "./promise": "./src/promise/index.ts",
     "./promise/api": "./src/promise/api.ts",
+    "./promise/legacy": "./src/promise/legacy.ts",
     "./service": "./src/promise/service.ts",
     "./solid": "./src/solid/index.ts",
     "./effect/api": "./src/effect/api.ts",

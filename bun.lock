@@ -971,7 +971,7 @@
       "name": "@coderrupee/session-ui",
       "version": "1.18.29",
       "dependencies": {
-        "@coderrupee/client": "file:../app/vendor/coderrupee-ai-client-1.17.13-v2.tgz",
+        "@coderrupee/client": "workspace:*",
         "@coderrupee/core": "workspace:*",
         "@coderrupee/patchmark": "workspace:*",
         "@coderrupee/sdk": "workspace:*",
@@ -6473,8 +6473,6 @@
     "@coderrupee/gui-plugins/ghostty-web": ["ghostty-web@github:anomalyco/ghostty-web#e91e38a", {}, "anomalyco-ghostty-web-e91e38a", "sha512-EUTn6D7Pc61P8EA4qFiy1KNXW8ORr23mkerDdyZR6ngDh0do/m1QP++t/uzzw6kRpxMes1gRifxjbTvdU7w++Q=="],
 
     "@coderrupee/plugin/electron": ["electron@44.9.1", "", { "dependencies": { "@electron-internal/extract-zip": "^1.0.1", "@electron/get": "^5.0.0", "@types/node": "^24.9.0" }, "bin": { "electron": "cli.js", "install-electron": "install.js" } }, "sha512-x/tECFFDa2OFNjMObFH0EGKWrCnFZPOR1wP2iMIVt0STecGl8FmDXdaiaryY0kf8mtw9kSLP2yK8dfdaWkfDmw=="],
-
-    "@coderrupee/session-ui/@coderrupee/client": ["@opencode-ai/client@../app/vendor/coderrupee-ai-client-1.17.13-v2.tgz", {}, "sha512-D9LKYrHZKJgc35/RjVJ+xrI/0R1tZqgJtEZU47qe8g60ZJsk762hjipcgezPKBlPiIbLfggR2/p2LaZAGWQ81A=="],
 
     "@coderrupee/session-ui/@solid-primitives/event-listener": ["@solid-primitives/event-listener@2.4.5", "", { "dependencies": { "@solid-primitives/utils": "^6.4.0" }, "peerDependencies": { "solid-js": "^1.6.12" } }, "sha512-nwRV558mIabl4yVAhZKY8cb6G+O1F0M6Z75ttTu5hk+SxdOnKSGj+eetDIu7Oax1P138ZdUU01qnBPR8rnxaEA=="],
 

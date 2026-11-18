@@ -41,17 +41,14 @@ export const AgentAttachment = Schema.Struct({
 // Additive port so adopted upstream modules (session-inbox, client promise types) resolve.
 export interface MediaFileAttachment extends Schema.Schema.Type<typeof MediaFileAttachment> {}
 export const MediaFileAttachment = Schema.Struct({
-  ...(() => {
-    const { data: _, ...fields } = FileAttachment.fields
-    return fields
-  })(),
+  ...FileAttachment.fields,
   uri: Schema.String.check(Schema.isPattern(/^media:[0-9a-f]{64}$/)).annotate({
     identifier: "Prompt.MediaRef",
   }),
   bytes: Schema.Finite.pipe(optional),
 }).annotate({ identifier: "Prompt.MediaFileAttachment" })
 
-export interface Attachment extends Schema.Schema.Type<typeof Attachment> {}
+export type Attachment = Schema.Schema.Type<typeof Attachment>
 export const Attachment = Schema.Union([FileAttachment, MediaFileAttachment]).annotate({
   identifier: "Prompt.Attachment",
 })

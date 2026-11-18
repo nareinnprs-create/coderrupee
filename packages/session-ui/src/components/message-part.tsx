@@ -23,7 +23,6 @@ import {
   Message as MessageType,
   Part as PartType,
   ReasoningPart,
-  Session,
   TextPart,
   ToolPart,
   UserMessage,
@@ -31,7 +30,7 @@ import {
   QuestionAnswer,
   QuestionInfo,
 } from "@coderrupee/sdk/v2"
-import { useData } from "../context"
+import { useData, type SessionSummary } from "../context"
 import { useFileComponent } from "@coderrupee/ui/context/file"
 import { useDialog } from "@coderrupee/ui/context/dialog"
 import { type UiI18n, useI18n } from "@coderrupee/ui/context/i18n"
@@ -601,7 +600,7 @@ function sessionLink(id: string | undefined, href?: (id: string) => string | und
 function taskSession(
   input: Record<string, any>,
   parentID: string | undefined,
-  sessions: Session[] | undefined,
+  sessions: SessionSummary[] | undefined,
   agents?: readonly { name: string; color?: string }[],
 ) {
   if (!parentID) return undefined
@@ -609,8 +608,8 @@ function taskSession(
   const agent = taskAgent(input.subagent_type, agents).name
   return (sessions ?? [])
     .filter((session) => session.parentID === parentID && !session.time?.archived)
-    .filter((session) => (description ? session.title.startsWith(description) : true))
-    .filter((session) => (agent ? session.title.includes(`@${agent}`) : true))
+    .filter((session) => (description ? session.title?.startsWith(description) ?? false : true))
+    .filter((session) => (agent ? session.title?.includes(`@${agent}`) ?? false : true))
     .sort((a, b) => (b.time.created ?? 0) - (a.time.created ?? 0))[0]?.id
 }
 
@@ -2463,7 +2462,7 @@ ToolRegistry.register({
                   data-scope="apply-patch"
                   style={{ "--sticky-accordion-offset": "calc(32px + var(--tool-content-gap))" }}
                   value={expanded()}
-                  onChange={(value) => setExpanded(Array.isArray(value) ? value : value ? [value] : [])}
+                  onChange={(value: string | string[]) => setExpanded(Array.isArray(value) ? value : value ? [value] : [])}
                 >
                   <For each={files()}>
                     {(file) => {

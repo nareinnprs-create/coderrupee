@@ -1,9 +1,11 @@
 import { bundledLanguagesInfo } from "shiki"
 import { getFilename } from "@coderrupee/core/util/path"
 import type { FilePart } from "@coderrupee/sdk/v2"
+import type { PromptFileAttachment } from "@coderrupee/client/promise"
 
-export function attached(part: FilePart) {
-  return part.url.startsWith("data:") && !inline(part)
+// Parts flow as TUI content parts (url-based) or message attachments (data-based).
+export function attached(part: FilePart | PromptFileAttachment) {
+  return "data" in part ? !part.mention && !!part.data : part.url.startsWith("data:") && !inline(part)
 }
 
 export function inline(part: FilePart) {

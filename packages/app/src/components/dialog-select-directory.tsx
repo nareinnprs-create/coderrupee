@@ -1,5 +1,5 @@
 import { useDialog } from "@coderrupee/ui/context/dialog"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { FileIcon } from "@coderrupee/ui/file-icon"
 import { List } from "@coderrupee/ui/list"
 import type { ListRef } from "@coderrupee/ui/list"

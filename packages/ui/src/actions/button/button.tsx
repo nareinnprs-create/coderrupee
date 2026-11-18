@@ -19,6 +19,9 @@ export interface ButtonProps
     | "ghost-faint"
     | "ghost-danger"
     | "loading"
+    // fork-era variants kept compiling; styled as aliases in CSS (primary=submit, secondary=neutral)
+    | "primary"
+    | "secondary"
   icon?: IconProps["name"]
 }
 

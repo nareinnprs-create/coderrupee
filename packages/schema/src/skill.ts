@@ -4,6 +4,13 @@ import { Schema } from "effect"
 import { optional } from "./schema"
 import { AbsolutePath } from "./schema"
 
+// Upstream 2.2.7 skill identity schemas — additive so the re-based app compiles against the fork module.
+export const ID = Schema.String.pipe(Schema.brand("Skill.ID")).annotate({ identifier: "Skill.ID" })
+export type ID = typeof ID.Type
+
+export const Name = Schema.String.pipe(Schema.brand("Skill.Name")).annotate({ identifier: "Skill.Name" })
+export type Name = typeof Name.Type
+
 export interface DirectorySource extends Schema.Schema.Type<typeof DirectorySource> {}
 export const DirectorySource = Schema.Struct({
   type: Schema.Literal("directory"),
