@@ -230,7 +230,9 @@ export const toDefinitions = (tools: Tools): ReadonlyArray<ToolDefinitionClass> 
   )
 
 const toJsonSchema = (schema: Schema.Top): JsonSchema.JsonSchema => {
-  const document = Schema.toJsonSchemaDocument(schema)
+  // Provider tool schemas must stay closed: 4.1.0 defaults onExcessProperty to
+  // "ignore", which emits additionalProperties: true.
+  const document = Schema.toJsonSchemaDocument(schema, { onExcessProperty: "error" })
   if (Object.keys(document.definitions).length === 0) return document.schema
   return { ...document.schema, $defs: document.definitions }
 }
