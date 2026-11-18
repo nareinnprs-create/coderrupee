@@ -30,8 +30,8 @@ export type ServiceClass<Self, Id extends string, Service> = Context.ServiceClas
  * class ServerAuthConfig extends ConfigService.Service<ServerAuthConfig>()(
  *   "@coderrupee/ServerAuthConfig",
  *   {
- *     password: Config.string("CODERRUPEE_SERVER_PASSWORD").pipe(Config.option),
- *     username: Config.string("CODERRUPEE_SERVER_USERNAME").pipe(Config.withDefault("coderrupee")),
+ *     password: Config.String("CODERRUPEE_SERVER_PASSWORD").pipe(Config.option),
+ *     username: Config.String("CODERRUPEE_SERVER_USERNAME").pipe(Config.withDefault("coderrupee")),
  *   },
  * ) {}
  *

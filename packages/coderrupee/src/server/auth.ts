@@ -15,8 +15,8 @@ export type DecodedCredentials = {
 }
 
 export class Config extends ConfigService.Service<Config>()("@coderrupee/ServerAuthConfig", {
-  password: EffectConfig.string("CODERRUPEE_SERVER_PASSWORD").pipe(EffectConfig.option),
-  username: EffectConfig.string("CODERRUPEE_SERVER_USERNAME").pipe(EffectConfig.withDefault("coderrupee")),
+  password: EffectConfig.String("CODERRUPEE_SERVER_PASSWORD").pipe(EffectConfig.option),
+  username: EffectConfig.String("CODERRUPEE_SERVER_USERNAME").pipe(EffectConfig.withDefault("coderrupee")),
 }) {}
 
 export type Info = Context.Service.Shape<typeof Config>

@@ -67,7 +67,11 @@ type Slot = {
   readonly schema: Schema.Top
 }
 
-const resolveHttpApiStatus = SchemaAST.resolveAt<number>("httpApiStatus")
+// 4.1.0's annotateKey stores annotations in the AST's context chain, not on the node;
+// mirror HttpApiSchema's internal resolver (checks -> context annotations).
+const resolveHttpApiStatus = (ast: SchemaAST.AST): number | undefined =>
+  SchemaAST.resolveAt<number>("httpApiStatus")(ast) ??
+    (ast.context?.annotations?.httpApiStatus as number | undefined)
 const resolveHttpApiEncoding = SchemaAST.resolveAt<HttpApiSchema.Encoding>("~httpApiEncoding")
 const resolveContentSchema = SchemaAST.resolveAt<SchemaAST.AST>("contentSchema")
 const Manifest = Schema.fromJsonString(Schema.Array(Schema.String))

@@ -3620,7 +3620,7 @@ export type ProjectCopiesRefreshInput = {
 
 export type ProjectCopiesRefreshOutput = void
 
-export type ServerStatsStatsInput = {
+export type StatsStatsInput = {
   readonly from?: {
     readonly from?: number | undefined
     readonly to?: number | undefined
@@ -3658,7 +3658,7 @@ export type ServerStatsStatsInput = {
   }["tools"]
 }
 
-export type ServerStatsStatsOutput = {
+export type StatsStatsOutput = {
   readonly data: {
     readonly range: { readonly from: number; readonly to: number }
     readonly sessions: number

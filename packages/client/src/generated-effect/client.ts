@@ -768,7 +768,7 @@ const adaptClient = (raw: RawClient) => ({
   questions: adaptGroup16(raw["server.question"]),
   references: adaptGroup17(raw["server.reference"]),
   projectCopies: adaptGroup18(raw["server.projectCopy"]),
-  "server.stats": adaptGroup19(raw["server.stats"]),
+  stats: adaptGroup19(raw["server.stats"]),
 })
 
 export const make = (options?: { readonly baseUrl?: URL | string }) =>
