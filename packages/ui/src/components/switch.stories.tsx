@@ -19,7 +19,7 @@ Use in settings panels or forms.
 - Controlled or uncontrolled usage via Kobalte props.
 
 ### Accessibility
-- Kobalte renders `role="switch"` with `aria-checked`; Space toggles.
+- Kobalte renders \`role="switch"\` with \`aria-checked\`; Space toggles.
 
 ### Theming/tokens
 - Uses \`data-component="switch"\` and slot attributes.

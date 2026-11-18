@@ -20,7 +20,7 @@ Use one trigger per item; keep content concise.
 - Controlled via \`value\`/\`onChange\` when provided.
 
 ### Accessibility
-- Kobalte Accordion triggers render `aria-expanded`/`aria-controls` and support arrow-key navigation between triggers; Enter/Space toggle.
+- Kobalte Accordion triggers render \`aria-expanded\`/\`aria-controls\` and support arrow-key navigation between triggers; Enter/Space toggle.
 
 ### Theming/tokens
 - Uses \`data-component="accordion"\` and slot data attributes.

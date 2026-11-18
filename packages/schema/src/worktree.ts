@@ -1,7 +1,7 @@
 export * as Worktree from "./worktree.js"
 
 import { Schema } from "effect"
-import { durable, ephemeral, inventory } from "./event.js"
+import { define, inventory } from "./event.js"
 import { AbsolutePath, optional } from "./schema.js"
 import { Project } from "./project.js"
 
@@ -44,7 +44,7 @@ export const ListEntry = Schema.Struct({
 }).annotate({ identifier: "Worktree.ListEntry" })
 export interface ListEntry extends Schema.Schema.Type<typeof ListEntry> {}
 
-export class OperationError extends Schema.TaggedError<OperationError>()("Worktree.OperationError", {
+export class OperationError extends Schema.TaggedErrorClass<OperationError>()("Worktree.OperationError", {
   message: Schema.String,
   forceRequired: optional(Schema.Boolean),
 }) {}
@@ -52,12 +52,14 @@ export class OperationError extends Schema.TaggedError<OperationError>()("Worktr
 export const List = Schema.Array(Directory).annotate({ identifier: "Worktree.List" })
 export type List = typeof List.Type
 
-const Updated = ephemeral({
+// Re-authored for the fork event API (define) and Effect beta.83 (TaggedErrorClass);
+// upstream 2.2.7 uses ephemeral()/durable()/Schema.TaggedError (Effect 4.1.0) — see L1.3.
+const Updated = define({
   type: "worktree.updated",
   schema: { projectID: Project.ID },
 })
 
-const Resolved = durable({
+const Resolved = define({
   type: "worktree.resolved",
   durable: { aggregate: "projectID", version: 1 },
   schema: {

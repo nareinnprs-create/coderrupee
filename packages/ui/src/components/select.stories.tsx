@@ -19,7 +19,7 @@ Use \`children\` to customize option rendering.
 - Uses Kobalte Select with optional item highlight callbacks.
 
 ### Accessibility
-- Kobalte renders `role="listbox"`/`option` with `aria-selected` and provides arrow-key navigation, typeahead, and Enter/Space selection.
+- Kobalte renders \`role="listbox"\`/\`option\` with \`aria-selected\` and provides arrow-key navigation, typeahead, and Enter/Space selection.
 
 ### Theming/tokens
 - Uses \`data-component="select"\` with slot attributes.

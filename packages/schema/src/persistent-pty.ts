@@ -1,7 +1,7 @@
 export * as PersistentPty from "./persistent-pty.js"
 
 import { Schema } from "effect"
-import { ephemeral, inventory } from "./event.js"
+import { define, inventory } from "./event.js"
 import { Pty } from "./pty.js"
 import { NonNegativeInt, PositiveInt, optional } from "./schema.js"
 import { Session } from "./session.js"
@@ -67,7 +67,8 @@ export const ReadResult = Schema.Struct({
 }).annotate({ identifier: "PersistentPty.ReadResult" })
 export interface ReadResult extends Schema.Schema.Type<typeof ReadResult> {}
 
-export const Added = ephemeral({ type: "persistent-pty.added", schema: { sessionID: Session.ID, terminal: Info } })
-export const Removed = ephemeral({ type: "persistent-pty.removed", schema: { sessionID: Session.ID, ptyID: Pty.ID } })
-export const Updated = ephemeral({ type: "persistent-pty.updated", schema: { sessionID: Session.ID, terminal: Info } })
+// Re-authored with fork define() — upstream 2.2.7 uses ephemeral() (Effect 4.1.0) — see L1.3.
+export const Added = define({ type: "persistent-pty.added", schema: { sessionID: Session.ID, terminal: Info } })
+export const Removed = define({ type: "persistent-pty.removed", schema: { sessionID: Session.ID, ptyID: Pty.ID } })
+export const Updated = define({ type: "persistent-pty.updated", schema: { sessionID: Session.ID, terminal: Info } })
 export const Event = { Added, Removed, Updated, Definitions: inventory(Added, Removed, Updated) }

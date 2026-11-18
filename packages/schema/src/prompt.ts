@@ -37,6 +37,25 @@ export const AgentAttachment = Schema.Struct({
   source: Source.pipe(optional),
 }).annotate({ identifier: "Prompt.AgentAttachment" })
 
+// Upstream 2.2.7 media attachment: bytes stay on the server, clients opt in via uri ref.
+// Additive port so adopted upstream modules (session-inbox, client promise types) resolve.
+export interface MediaFileAttachment extends Schema.Schema.Type<typeof MediaFileAttachment> {}
+export const MediaFileAttachment = Schema.Struct({
+  ...(() => {
+    const { data: _, ...fields } = FileAttachment.fields
+    return fields
+  })(),
+  uri: Schema.String.check(Schema.isPattern(/^media:[0-9a-f]{64}$/)).annotate({
+    identifier: "Prompt.MediaRef",
+  }),
+  bytes: Schema.Finite.pipe(optional),
+}).annotate({ identifier: "Prompt.MediaFileAttachment" })
+
+export interface Attachment extends Schema.Schema.Type<typeof Attachment> {}
+export const Attachment = Schema.Union([FileAttachment, MediaFileAttachment]).annotate({
+  identifier: "Prompt.Attachment",
+})
+
 export interface Prompt extends Schema.Schema.Type<typeof Prompt> {}
 export const Prompt = Schema.Struct({
   text: Schema.String,

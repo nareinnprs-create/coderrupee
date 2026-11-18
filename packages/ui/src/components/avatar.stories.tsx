@@ -19,7 +19,7 @@ Use in user lists and headers.
 - Uses grapheme-aware fallback rendering.
 
 ### Accessibility
-- Images render without `alt`: avatars are decorative, so convey identity through adjacent text.
+- Images render without \`alt\`: avatars are decorative, so convey identity through adjacent text.
 
 ### Theming/tokens
 - Uses \`data-component="avatar"\` with size and image state attributes.

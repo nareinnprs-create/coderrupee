@@ -5,7 +5,8 @@
   "type": "module",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts",
+    ".": "./src/promise/index.ts",
+    "./legacy": "./src/index.ts",
     "./effect": "./src/effect.ts",
     "./promise": "./src/promise/index.ts",
     "./promise/api": "./src/promise/api.ts",
