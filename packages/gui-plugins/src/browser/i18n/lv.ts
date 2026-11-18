@@ -1,0 +1,13 @@
+export default {
+  "command.open": "Atv??rt p??rl??kprogrammu",
+  "command.reload": "P??rl??d??t p??rl??kprogrammas lapu",
+  "tab.title": "P??rl??kprogramma",
+  "address.label": "P??rl??kprogrammas adrese",
+  "action.stop": "Aptur??t",
+  replaced: "P??rl??ka vad??ba ir p??rvietota uz citu darbvirsmas logu.",
+  unsupported: "???? darbvirsmas lietotne neatbalsta p??rl??kprogrammas r??ti.",
+  suspended: "P??rl??ka darb??ba ir aptur??ta. Mijiedarbojieties ar ??o sesiju, lai atjaunotu savienojumu.",
+  "failed.title": "URL nav sasniedzams",
+  "failed.description": "P??rbaudiet URL un savienojumu un m????iniet v??lreiz.",
+  "action.reload": "Iel??d??t atk??rtoti",
+}

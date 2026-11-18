@@ -1,0 +1,17 @@
+export default {
+  "tab.title": "Revizuire",
+  "tab.count.one": "{{count}} fi??ier a fost modificat",
+  "tab.count.few": "{{count}} fi??iere modificate",
+  "tab.count.other": "{{count}} de fi??iere modificate",
+  "mobile.title.one": "Modificare",
+  "mobile.title.few": "Modific??ri",
+  "mobile.title.other": "Modific??ri",
+  "empty.git": "Nicio modificare necomis?? ??nc??",
+  "empty.branch": "Nicio modificare pe ramur?? ??nc??",
+  "git.title": "Creeaz?? un depozit Git",
+  "git.description": "Urm??re??te, revizuie??te ??i anuleaz?? modific??rile din acest proiect",
+  loadingChanges: "Se ??ncarc?? modific??rile???",
+  noChanges: "Nicio modificare",
+  "settings.wrapLines.title": "??ncadreaz?? liniile",
+  "settings.wrapLines.description": "??nf????ura??i linii lungi ??n diferen??ele mobile ??n loc s?? derula??i pe orizontal??",
+}

@@ -1,0 +1,40 @@
+export default {
+  label: "SSH",
+  placeholder: "ssh user@example.com",
+  add: "Dodaj SSH stre??nik",
+  "server.menu.label": "SSH stre??nik",
+  target: "Gostitelj ali SSH ukaz",
+  connect: "Pove??i",
+  connectTo: "Pove??i z {{host}}",
+  authenticate: "SSH overjanje",
+  "session.disconnected": "SSH povezava ni aktivna",
+  "session.connecting": "Povezovanje s SSH stre??nikom",
+  "session.reconnectDescription":
+    "Pove??ite se znova, da si ogledate sejo in nadaljujete delo. Va??a oddaljena seja je ohranjena.",
+  "session.reconnect": "Pove??i znova",
+  trust: "Zaupaj in pove??i",
+  continue: "Nadaljuj",
+  update: "Posodobi in se pove??i znova",
+  project: "Odpri projekt na {{host}}",
+  "stage.incompatible": "Zahteva se posodobitev stre??nika",
+  "error.input": "Vnesite gostitelja ali SSH ukaz. Oddaljeni ukazi in nepodprte SSH opcije niso dovoljene.",
+  "error.connection": "Povezave SSH ni bilo mogo??e vzpostaviti. Preverite omre??je in SSH nastavitve.",
+  "error.platform":
+    "Ta oddaljena platforma ni podprta. Samodejna nastavitev trenutno zahteva Linux ali macOS na x64 ali arm64.",
+  "error.version": "Oddaljena storitev se mora ujemati s to namizno razli??ico pred povezavo.",
+  "error.install":
+    "Namestitev oddaljenega stre??nika ni uspela. Preverite povezljivost, prostor na disku in ali je tar name????en.",
+  "error.unpublished":
+    "Za to namizno razli??ico ni objavljenega oddaljenega stre??nika. Za razvojne razli??ice namestite in za??enite V2 na gostitelju, nato poskusite znova.",
+  "error.service": "SSH povezan, vendar OpenCode stre??nik ni postal pripravljen.",
+  "error.host-key":
+    "Osebnosti gostitelja ni bilo mogo??e preveriti. Pred posodobitvijo znanih gostiteljev SSH preverite njegov prstni odtis.",
+  "error.ssh-missing": "OpenSSH ni bilo najdeno. Namestite OpenSSH odjemalec in zagotovite, da je ssh na PATH.",
+  "action.authenticate": "Overi",
+  "stage.connecting": "Povezovanje preko SSH???",
+  "stage.authentication": "Zahtevano overjanje",
+  "form.name": "Ime stre??nika (neobvezno)",
+  "form.namePlaceholder": "Lokalni gostitelj",
+  "form.add": "Dodaj stre??nik",
+  "menu.delete": "Izbri??i",
+}

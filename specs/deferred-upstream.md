@@ -30,9 +30,9 @@ v1.2.0 integration wave. Revisit when the listed blocker changes.
 - **Claude Agent provider + Console plugin suite** — wired to opencode.ai Console accounts/managed policy. Revisit if zen gains a hosted console. Refs: `f29e281322`, `fa928beb84`, `a98e3fa7a1`, `288fa12843`, `993a280887`, #58782.
 - **Voice `client.voice.*` experimental API** — see Console-hosted voice above. Refs: #55951, #57194.
 - **Docs-site SolidStart V2 restructure** — our docs pipeline diverged (Starlight at /docs on Cloudflare Pages). Refs: #62229, #62951, #62389, #54906, #62182.
-- **`packages/sdk-next`** — dead upstream (superseded by `@opencode/ai`); ours already removed.
+- **`packages/sdk-next`** — dead upstream (superseded by `@coderrupee/ai`); ours already removed.
 - **Upstream package deletions** (`console`, `enterprise`, `docs`, `llm`, `slack`, `storybook`, `containers`) — do not sync as deletions; ours serve CoderRupee purposes.
-- **Wire-contract v2.1 `native` rename + `@opencode/ai` Promise-root restructure** — only relevant if we ever adopt upstream SDK/protocol wholesale; requires simultaneous core+SDK+VS Code crossing. Refs: #57260, #58847, `dad29a8991`, #62796, #63040.
+- **Wire-contract v2.1 `native` rename + `@coderrupee/ai` Promise-root restructure** — only relevant if we ever adopt upstream SDK/protocol wholesale; requires simultaneous core+SDK+VS Code crossing. Refs: #57260, #58847, `dad29a8991`, #62796, #63040.
 - **"Go" allowance/usage-limit product surfaces** — see upstream-brand above.
 - **One-time share links** — needs their share worker. Refs: `2caba90a63`, `0d07f915d2`.
 - **models.dev catalog pinned/verified at release + Console runtime config** — strip/stub; we already fetch models.dev directly. Refs: #59173, #62404.

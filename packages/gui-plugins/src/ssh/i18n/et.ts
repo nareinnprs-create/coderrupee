@@ -1,0 +1,40 @@
+export default {
+  label: "SSH",
+  placeholder: "ssh kasutaja@example.com",
+  add: "Lisa SSH server",
+  "server.menu.label": "SSH server",
+  target: "Host v??i SSH k??sk",
+  connect: "??hendage",
+  connectTo: "??hendage seadmega {{host}}",
+  authenticate: "SSH autentimine",
+  "session.disconnected": "SSH ??hendus inaktiivne",
+  "session.connecting": "??hendamine serveriga SSH",
+  "session.reconnectDescription":
+    "??hendage uuesti selle seansi vaatamiseks ja t???? j??tkamiseks. Teie kaugseanss s??ilib.",
+  "session.reconnect": "??hendage uuesti",
+  trust: "Usalda ja ??henda",
+  continue: "J??tka",
+  update: "V??rskendage ja ??hendage uuesti",
+  project: "Avatud projekt saidil {{host}}",
+  "stage.incompatible": "Vajalik serveri v??rskendus",
+  "error.input": "Sisestage hosti v??i SSH ??henduse k??sk. Kaugk??sklused ja toetamata SSH suvandid pole lubatud.",
+  "error.connection": "??hendust SSH ei ??nnestunud luua. Kontrollige oma v??rku ja SSH konfiguratsiooni.",
+  "error.platform":
+    "Seda kaugplatvormi ei toetata. Automaatne seadistamine n??uab praegu mudelit x64 v??i arm64 Linux v??i macOS.",
+  "error.version": "Kaugteenus peab enne ??henduse loomist vastama sellele t????lauaversioonile.",
+  "error.install":
+    "Kaugserverit ei saanud installida. Kontrollige ??henduvust, kettaruumi ja seda, kas tar on installitud.",
+  "error.unpublished":
+    "Sellel t????lauaversioonil pole avaldatud kaugserverit. Arendusj??rkude jaoks installige ja k??ivitage hostis V2, seej??rel proovige uuesti.",
+  "error.service": "SSH on ??hendatud, kuid server OpenCode ei saanud valmis.",
+  "error.host-key":
+    "V????rustaja identiteeti ei ??nnestunud kinnitada. Enne SSH teadaolevate hostide v??rskendamist kontrollige selle s??rmej??lge.",
+  "error.ssh-missing": "OpenSSH ei leitud. Installige OpenSSH klient ja veenduge, et ssh oleks PATH-il saadaval.",
+  "action.authenticate": "Autentida",
+  "stage.connecting": "??hendamine ??le SSH???",
+  "stage.authentication": "N??utav autentimine",
+  "form.name": "Serveri nimi (valikuline)",
+  "form.namePlaceholder": "Localhost",
+  "form.add": "Lisa server",
+  "menu.delete": "Kustuta",
+}

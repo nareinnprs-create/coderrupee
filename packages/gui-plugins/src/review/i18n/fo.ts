@@ -1,0 +1,15 @@
+export default {
+  "tab.title": "Umm??li",
+  "tab.count.one": "{{count}} f??lan er broytt",
+  "tab.count.other": "{{count}} f??lur broyttar",
+  "mobile.title.one": "Broyting",
+  "mobile.title.other": "Broytingar",
+  "empty.git": "Ongar ??bundnar broytingar enn",
+  "empty.branch": "Ongar greinarbroytingar enn",
+  "git.title": "Stovna eitt Git goymslusta??",
+  "git.description": "Fylg vi??, kanna og angra broytingar ?? hesi verk??tlan",
+  loadingChanges: "Heinta broytingar???",
+  noChanges: "Ongar broytingar",
+  "settings.wrapLines.title": "Br??t linjur",
+  "settings.wrapLines.description": "Pakka langar linjur inn ?? fartelefon diffs ?? sta??in fyri at rulla vatnr??tt",
+}

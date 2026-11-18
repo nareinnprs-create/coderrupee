@@ -1,0 +1,15 @@
+export default {
+  "tab.title": "??nceleme",
+  "tab.count.one": "{{count}} dosya de??i??tirildi",
+  "tab.count.other": "{{count}} dosya de??i??tirildi",
+  "mobile.title.one": "De??i??iklik",
+  "mobile.title.other": "De??i??iklik",
+  "empty.git": "Hen??z i??lenmemi?? de??i??iklik yok",
+  "empty.branch": "Hen??z dal de??i??ikli??i yok",
+  "git.title": "Git deposu olu??tur",
+  "git.description": "Bu projedeki de??i??iklikleri takip et, incele ve geri al",
+  loadingChanges: "De??i??iklikler y??kleniyor???",
+  noChanges: "De??i??iklik yok",
+  "settings.wrapLines.title": "Sat??rlar?? kayd??r",
+  "settings.wrapLines.description": "Yatay olarak kayd??rmak yerine mobil farklara uzun ??izgiler sar??n",
+}

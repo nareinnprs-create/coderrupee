@@ -1,0 +1,40 @@
+export default {
+  label: "SSH",
+  placeholder: "ssh user@example.com",
+  add: "Prid??ti SSH server??",
+  "server.menu.label": "SSH serveris",
+  target: "Pagrindinis arba SSH komanda",
+  connect: "Prisijunkite",
+  connectTo: "Prisijunkite prie {{host}}",
+  authenticate: "SSH autentifikavimas",
+  "session.disconnected": "SSH ry??ys neaktyvus",
+  "session.connecting": "Prisijungiama prie SSH serverio",
+  "session.reconnectDescription":
+    "Prisijunkite i?? naujo, kad per??i??r??tum??te ??i?? sesij?? ir t??stum??te darb??. J??s?? nuotolin?? sesija i??saugoma.",
+  "session.reconnect": "Prisijunkite i?? naujo",
+  trust: "autentifikavimas Pasitik??k ir prisijunk",
+  continue: "T??sti",
+  update: "Atnaujinkite ir v??l prijunkite",
+  project: "Atidaryti projekt?? {{host}}",
+  "stage.incompatible": "Reikalingas serverio atnaujinimas",
+  "error.input":
+    "??veskite pagrindinio kompiuterio arba SSH ry??io komand??. Nuotolin??s komandos ir nepalaikomos SSH parinktys neleid??iamos.",
+  "error.connection": "Nepavyko u??megzti SSH ry??io. Patikrinkite tinkl?? ir SSH konfig??racij??.",
+  "error.platform":
+    "??i nuotolin?? platforma nepalaikoma. ??iuo metu automatinei s??rankai reikia Linux arba macOS x64 arba arm64.",
+  "error.version": "Prie?? prisijungiant, nuotolin?? paslauga turi atitikti ??i?? darbalaukio versij??.",
+  "error.install": "Nepavyko ??diegti nuotolinio serverio. Patikrinkite ry????, vietos diske ir ar ??diegta tar.",
+  "error.unpublished":
+    "??ioje darbalaukio versijoje n??ra paskelbto nuotolinio serverio. Nor??dami sukurti k??rimo versij??, ??diekite ir paleiskite V2 pagrindiniame kompiuteryje, tada bandykite dar kart??.",
+  "error.service": "SSH prisijung??, bet OpenCode serveris nepasiruo????.",
+  "error.host-key":
+    "Nepavyko patvirtinti ??eimininko tapatyb??s. Prie?? atnaujindami ??inomus SSH pagrindinius kompiuterius, patikrinkite jo pir??t?? atspaudus.",
+  "error.ssh-missing": "OpenSSH nerastas. ??diekite OpenSSH klient?? ir ??sitikinkite, kad ssh yra PATH.",
+  "action.authenticate": "Autentifikuoti",
+  "stage.connecting": "Jungiamasi per SSH???",
+  "stage.authentication": "Reikalingas autentifikavimas",
+  "form.name": "Serverio pavadinimas (neprivaloma)",
+  "form.namePlaceholder": "Localhost",
+  "form.add": "Prid??ti server??",
+  "menu.delete": "I??trinti",
+}

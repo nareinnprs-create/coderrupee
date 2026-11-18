@@ -1,0 +1,15 @@
+export default {
+  "tab.title": "Tarkistus",
+  "tab.count.one": "{{count}} tiedosto muuttunut",
+  "tab.count.other": "{{count}} tiedostoa muuttunut",
+  "mobile.title.one": "Muutos",
+  "mobile.title.other": "Muutokset",
+  "empty.git": "Ei viel?? sitomattomia muutoksia",
+  "empty.branch": "Ei viel?? haaran muutoksia",
+  "git.title": "Luo Git-s??il??",
+  "git.description": "Seuraa, tarkista ja kumoa muutoksia t??ss?? projektissa",
+  loadingChanges: "Ladataan muutoksia???",
+  noChanges: "Ei muutoksia",
+  "settings.wrapLines.title": "Rivit?? rivit",
+  "settings.wrapLines.description": "Rivit?? pitk??t rivit mobiilidiffeiss?? vaakavierityksen sijaan",
+}

@@ -1,0 +1,17 @@
+export default {
+  "command.toggle": "Preklopi vrstico za razhro????evanje",
+  providerAriaLabel: "Diagnostika u??inkovitosti ponudnika",
+  na: "n/a",
+  "duration.label": "TIME",
+  "duration.tip": "??as od poziva, ki je za??el zadnjo potezo, do dokon??anja odgovora.",
+  "tps.label": "TPS",
+  "tps.tip": "Izhodni ??etoni in ??etoni sklepanja na sekundo v zahtevah za model v zadnji potezi, brez ??asa orodij.",
+  "focus.label": "FOCUS",
+  "focus.tip": "Vsili sloge fokusa na vse interaktivne elemente",
+  "focus.on": "ON",
+  "focus.off": "OFF",
+  "direction.label": "DIR",
+  "direction.tip": "Vsili celotno smer postavitve aplikacije brez spreminjanja izbranega jezika",
+  "direction.ltr": "LTR",
+  "direction.rtl": "RTL",
+}

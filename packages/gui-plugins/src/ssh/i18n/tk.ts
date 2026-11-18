@@ -1,0 +1,40 @@
+export default {
+  label: "SSH",
+  placeholder: "ssh user@example.com",
+  add: "SSH serwerini go??u??",
+  "server.menu.label": "SSH serweri",
+  target: "Host ??a-da SSH bu??rugy",
+  connect: "Birikdiri??",
+  connectTo: "{{host}} bilen birikdiri??",
+  authenticate: "SSH tanamak",
+  "session.disconnected": "SSH birikmesi hereketsiz",
+  "session.connecting": "SSH serwerine birikmek",
+  "session.reconnectDescription":
+    "Bu sessi??any g??rmek we ga??tadan i??lemek ????in ga??tadan birikdiri??. Uzakdaky sessi??a??yz saklan??ar.",
+  "session.reconnect": "Birikdiri??",
+  trust: "Ynam et we birikdir",
+  continue: "Dowam et",
+  update: "T??zelen we t??zeden birikdir",
+  project: "Taslamany {{host}}-da a??y??",
+  "stage.incompatible": "Serwer t??zelenmesi zerur",
+  "error.input":
+    "Host ??a-da SSH birikme bu??rugyny girizi??. Uzakdaky bu??ruklar we goldanma??an SSH opsi??alaryna rugsat berilme????r.",
+  "error.connection": "SSH birikmesini gurup bolmady. Toru??yzy we SSH konfigurasi??a??yzy barla??.",
+  "error.platform":
+    "Bu uzakdaky platforma goldanylma??ar. Awtomatiki gurnama h??zirki wagtda x64 ??a-da arm64-de Linux ??a-da macOS talap ed????r.",
+  "error.version": "Uzakdaky hyzmat birikmezden ozal bu i?? stoly wersi??asyna gabat gelmelidir.",
+  "error.install": "Uzak serweri gurup bolmady Baglany??ygy, disk ??erini barla?? we ??ol tar gurnalan.",
+  "error.unpublished":
+    "Bu i?? stoly wersi??asynda ??ap edilen uzak serwer ??ok. ??s???? gurmak ????in, hostda V2 guru?? we i??e girizi??, so??ra ga??tadan synany??y??.",
+  "error.service": "SSH birikdirildi, ????ne OpenCode serweri ta????ar bolmady.",
+  "error.host-key":
+    "???? e??esini?? ??ahsy??etini tassyklap bolmady SSH belli ???? e??eleri??izi t??zelemezden ozal barmak yzyny barla??.",
+  "error.ssh-missing": "OpenSSH tapylmady OpenSSH m????derisini guru?? we ssh-i?? PATH-da el??eterlidigine g??z ??etiri??.",
+  "action.authenticate": "Hakyky tassyklamak",
+  "stage.connecting": "SSH-e birikmek???",
+  "stage.authentication": "Hakyky tassyklamak zerur",
+  "form.name": "Serweri?? ady (islege g??r??)",
+  "form.namePlaceholder": "Localhost",
+  "form.add": "Serwer go??u??",
+  "menu.delete": "Poz",
+}

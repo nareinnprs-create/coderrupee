@@ -1,0 +1,17 @@
+export default {
+  "command.toggle": "R??d??t vai pasl??pt atk????do??anas joslu",
+  providerAriaLabel: "Pakalpojumu sniedz??ja veiktsp??jas diagnostika",
+  na: "nav",
+  "duration.label": "TIME",
+  "duration.tip": "Laiks no uzvednes, kas s??ka p??d??jo g??jienu, l??dz atbildes pabeig??anai.",
+  "tps.label": "TPS",
+  "tps.tip": "Izvades un sprie??anas ??etoni sekund?? p??d??j?? g??jiena mode??a piepras??jumos, neskaitot r??ku laiku.",
+  "focus.label": "FOKUSS",
+  "focus.tip": "Piespiedu k??rt?? par??d??t fokusa stilus visiem interakt??vajiem elementiem",
+  "focus.on": "IESL.",
+  "focus.off": "IZSL.",
+  "direction.label": "VIRZIENS",
+  "direction.tip": "Piespiedu k??rt?? lietot pilnu lietotnes izk??rtojuma virzienu, nemainot izv??l??to valodu",
+  "direction.ltr": "LTR",
+  "direction.rtl": "RTL",
+}

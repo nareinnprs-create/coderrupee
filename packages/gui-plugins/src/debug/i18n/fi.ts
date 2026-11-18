@@ -1,0 +1,17 @@
+export default {
+  "command.toggle": "N??yt?? tai piilota virheenkorjauspalkki",
+  providerAriaLabel: "Palveluntarjoajan suorituskyvyn diagnostiikka",
+  na: "n/a",
+  "duration.label": "TIME",
+  "duration.tip": "Aika viimeisimm??n vuoron aloittaneesta kehotteesta vastauksen valmistumiseen.",
+  "tps.label": "TPS",
+  "tps.tip": "Tuloste- ja p????ttelytokeneita sekunnissa viimeisimm??n vuoron mallipyynn??iss??, ilman ty??kalujen aikaa.",
+  "focus.label": "FOCUS",
+  "focus.tip": "Pakota kohdistustyylit kaikkiin vuorovaikutteisiin elementteihin",
+  "focus.on": "K??YT??SS??",
+  "focus.off": "EI K??YT??SS??",
+  "direction.label": "DIR",
+  "direction.tip": "Pakota koko sovelluksen asettelun suunta valittua kielt?? muuttamatta",
+  "direction.ltr": "LTR",
+  "direction.rtl": "RTL",
+}

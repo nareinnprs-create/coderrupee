@@ -1,0 +1,10 @@
+export default {
+  "command.category": "Termin??l",
+  "command.toggle": "Prepn???? termin??l",
+  "command.new": "Nov?? termin??l",
+  "command.new.description": "Vytvori?? nov?? kartu termin??lu",
+  loading: "Na????tava sa termin??l???",
+  "title.numbered": "Termin??l {{number}}",
+  close: "Zavrie?? termin??l",
+  "tab.title": "Termin??l",
+}

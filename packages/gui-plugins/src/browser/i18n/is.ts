@@ -1,0 +1,13 @@
+export default {
+  "command.open": "Opna??u vafra",
+  "command.reload": "Endurhla??a vafras????u",
+  "tab.title": "Vafri",
+  "address.label": "Heimilisfang vafra",
+  "action.stop": "St????va",
+  replaced: "Vafrast??ring f??r?? ?? annan skj??bor??sglugga.",
+  unsupported: "??etta skrifbor??sforrit sty??ur ekki vafrar????una.",
+  suspended: "Vafra loka??. Vertu ?? samskiptum vi?? ??essa lotu til a?? tengjast aftur.",
+  "failed.title": "Ekki n??st ?? vefsl????ina",
+  "failed.description": "Athuga??u vefsl????ina og tenginguna og reyndu aftur.",
+  "action.reload": "Endurhla??a",
+}

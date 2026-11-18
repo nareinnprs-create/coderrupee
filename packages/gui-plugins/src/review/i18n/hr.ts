@@ -1,0 +1,17 @@
+export default {
+  "tab.title": "Pregled",
+  "tab.count.one": "{{count}} datoteka je izmijenjena",
+  "tab.count.few": "{{count}} datoteke su izmijenjene",
+  "tab.count.other": "{{count}} datoteka je izmijenjeno",
+  "mobile.title.one": "Promijeniti",
+  "mobile.title.few": "Promjene",
+  "mobile.title.other": "Promjene",
+  "empty.git": "Jo?? nema neizvr??enih promjena",
+  "empty.branch": "Jo?? nema promjena grane",
+  "git.title": "Napravite Git spremi??te",
+  "git.description": "Pratite, pregledajte i poni??tite promjene u ovom projektu",
+  loadingChanges: "U??itavanje promjena???",
+  noChanges: "Nema promjena",
+  "settings.wrapLines.title": "Prelamaj retke",
+  "settings.wrapLines.description": "Zamotajte duge retke u mobilne razlike umjesto vodoravnog pomicanja",
+}

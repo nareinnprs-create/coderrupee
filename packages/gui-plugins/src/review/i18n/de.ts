@@ -1,0 +1,15 @@
+export default {
+  "tab.title": "??berpr??fung",
+  "tab.count.one": "{{count}} Datei ge??ndert",
+  "tab.count.other": "{{count}} Dateien ge??ndert",
+  "mobile.title.one": "??nderung",
+  "mobile.title.other": "??nderungen",
+  "empty.git": "Noch keine nicht committeten ??nderungen",
+  "empty.branch": "Noch keine Branch-??nderungen",
+  "git.title": "Git-Repository erstellen",
+  "git.description": "??nderungen in diesem Projekt verfolgen, ??berpr??fen und r??ckg??ngig machen",
+  loadingChanges: "??nderungen werden geladen???",
+  noChanges: "Keine ??nderungen",
+  "settings.wrapLines.title": "Zeilen umbrechen",
+  "settings.wrapLines.description": "Lange Zeilen in mobilen Diffs umbrechen, statt horizontal zu scrollen",
+}

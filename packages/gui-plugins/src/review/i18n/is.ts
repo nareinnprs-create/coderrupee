@@ -1,0 +1,15 @@
+export default {
+  "tab.title": "Upprifjun",
+  "tab.count.one": "{{count}} skr?? breytt",
+  "tab.count.other": "{{count}} skr??m breytt",
+  "mobile.title.one": "Breyta",
+  "mobile.title.other": "Breytingar",
+  "empty.git": "Engar ??bundnar breytingar enn????",
+  "empty.branch": "Engar greinarbreytingar enn????",
+  "git.title": "B????u til Git geymslu",
+  "git.description": "Fylgstu me??, sko??a??u og afturkalla??u breytingar ?? ??essu verkefni",
+  loadingChanges: "Hle??ur breytingum???",
+  noChanges: "Engar breytingar",
+  "settings.wrapLines.title": "Brj??ta l??nur",
+  "settings.wrapLines.description": "Vefji?? langar l??nur inn ?? fars??madiffur ?? sta?? ??ess a?? fletta l??r??tt",
+}

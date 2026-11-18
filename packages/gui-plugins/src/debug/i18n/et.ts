@@ -1,0 +1,17 @@
+export default {
+  "command.toggle": "L??lita silumisriba",
+  providerAriaLabel: "Pakkuja j??udluse diagnostika",
+  na: "n/a",
+  "duration.label": "TIME",
+  "duration.tip": "Aeg viimase k??igu alustanud viibast kuni vastuse valmimiseni.",
+  "tps.label": "TPS",
+  "tps.tip": "V??ljund- ja arutlusm??rgid sekundis viimase k??igu mudelip??ringute l??ikes, ilma t????riistade ajata.",
+  "focus.label": "FOCUS",
+  "focus.tip": "Sundige fookusstiilid k??igile interaktiivsetele elementidele",
+  "focus.on": "SEES",
+  "focus.off": "V??LJAS",
+  "direction.label": "DIR",
+  "direction.tip": "Sunnige kogu rakenduse paigutuse suund valitud keelt muutmata",
+  "direction.ltr": "LTR",
+  "direction.rtl": "RTL",
+}

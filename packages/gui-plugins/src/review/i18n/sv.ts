@@ -1,0 +1,15 @@
+export default {
+  "tab.title": "Granskning",
+  "tab.count.one": "{{count}} fil ??ndrad",
+  "tab.count.other": "{{count}} filer ??ndrade",
+  "mobile.title.one": "??ndring",
+  "mobile.title.other": "??ndringar",
+  "empty.git": "Inga ??ndringar som inte har checkats in ??nnu",
+  "empty.branch": "Inga gren??ndringar ??nnu",
+  "git.title": "Skapa ett Git-arkiv",
+  "git.description": "Sp??ra, granska och ??ngra ??ndringar i det h??r projektet",
+  loadingChanges: "L??ser in ??ndringar???",
+  noChanges: "Inga ??ndringar",
+  "settings.wrapLines.title": "Radbryt rader",
+  "settings.wrapLines.description": "Radbryt l??nga rader i mobila diffar i st??llet f??r att rulla v??gr??tt",
+}

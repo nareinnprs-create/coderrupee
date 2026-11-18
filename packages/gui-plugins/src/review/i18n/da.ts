@@ -1,0 +1,15 @@
+export default {
+  "tab.title": "Gennemgang",
+  "tab.count.one": "{{count}} fil ??ndret",
+  "tab.count.other": "{{count}} filer ??ndret",
+  "mobile.title.one": "??ndring",
+  "mobile.title.other": "??ndringer",
+  "empty.git": "Ingen ??ndringer uden commit endnu",
+  "empty.branch": "Ingen gren??ndringer endnu",
+  "git.title": "Opret et Git-repository",
+  "git.description": "Spor, gennemg?? og fortryd ??ndringer i dette projekt",
+  loadingChanges: "Indl??ser ??ndringer???",
+  noChanges: "Ingen ??ndringer",
+  "settings.wrapLines.title": "Ombryd linjer",
+  "settings.wrapLines.description": "Ombryd lange linjer i mobile diffs i stedet for at rulle vandret",
+}

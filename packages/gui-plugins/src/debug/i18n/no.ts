@@ -1,0 +1,17 @@
+export default {
+  "command.toggle": "Vis eller skjul feils??kingslinjen",
+  providerAriaLabel: "Ytelsesdiagnostikk for leverand??r",
+  na: "i/t",
+  "duration.label": "TIME",
+  "duration.tip": "Tid fra ledeteksten som startet siste tur, til svaret var ferdig.",
+  "tps.label": "TPS",
+  "tps.tip": "Utdata- og resonneringstokener per sekund p?? tvers av modellforesp??rslene i siste tur, uten verkt??ytid.",
+  "focus.label": "FOCUS",
+  "focus.tip": "Tving fokusstiler p?? alle interaktive elementer",
+  "focus.on": "P??",
+  "focus.off": "AV",
+  "direction.label": "DIR",
+  "direction.tip": "Tving layoutretningen for hele appen uten ?? endre valgt spr??k",
+  "direction.ltr": "LTR",
+  "direction.rtl": "RTL",
+}

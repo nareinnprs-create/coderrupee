@@ -1,0 +1,15 @@
+export default {
+  "tab.title": "Tekintse ??t",
+  "tab.count.one": "{{count}} f??jl megv??ltozott",
+  "tab.count.other": "{{count}} f??jl megv??ltozott",
+  "mobile.title.one": "V??ltoz??s",
+  "mobile.title.other": "V??ltoz??sok",
+  "empty.git": "M??g nincsenek v??grehajtatlan v??ltoztat??sok",
+  "empty.branch": "A fi??ktelep m??g nem v??ltozott",
+  "git.title": "Hozzon l??tre egy Git t??rol??t",
+  "git.description": "K??vesse nyomon, tekintse ??t ??s vonja vissza a v??ltoztat??sokat ebben a projektben",
+  loadingChanges: "M??dos??t??sok bet??lt??se???",
+  noChanges: "Nincs v??ltoz??s",
+  "settings.wrapLines.title": "Sorok t??rdel??se",
+  "settings.wrapLines.description": "V??zszintes g??rget??s helyett csavarja be a hossz?? sorokat mobil diff-be",
+}

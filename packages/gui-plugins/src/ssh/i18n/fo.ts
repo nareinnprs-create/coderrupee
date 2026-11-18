@@ -1,0 +1,40 @@
+export default {
+  label: "SSH",
+  placeholder: "ssh br??kari@d??mi.com",
+  add: "Legg SSH amb??tara til",
+  "server.menu.label": "SSH amb??tari",
+  target: "Vertur ella SSH skipan",
+  connect: "Samband",
+  connectTo: "Seta teg ?? samband vi?? {{host}}",
+  authenticate: "SSH g????kenning",
+  "session.disconnected": "SSH sambandi?? ??virki??",
+  "session.connecting": "Samband vi?? SSH amb??tara",
+  "session.reconnectDescription":
+    "Set samband aftur fyri at s??ggja hesa setuna og halda fram at arbei??a. T??n fjarseta er var??veitt.",
+  "session.reconnect": "Samband aftur",
+  trust: "L??t ?? og kn??ta samband",
+  continue: "Halt fram",
+  update: "Dagf??r og set samband aftur",
+  project: "Opi?? verk??tlan ?? {{host}}",
+  "stage.incompatible": "Amb??taradagf??ring krevst",
+  "error.input":
+    "Skriva eina verts- ella SSH sambandsskipan. Fjarskipanir og ??stu??la??ir SSH m??guleikar eru ikki loyvdir.",
+  "error.connection": "Kundi ikki f??a SSH sambandi?? upp. Kanna t??tt net og SSH uppseting.",
+  "error.platform":
+    "Hesin fjarskiftispallurin er ikki stu??la??ur. Sj??lvvirkandi uppseting krevur ?? l??tuni Linux ella macOS ?? x64 ella arm64.",
+  "error.version": "Fjart??nastan skal passa til hesa skrivibor??s??tg??vuna ????renn t?? setur samband.",
+  "error.install": "Kundi ikki seta fjar-amb??taran upp. Kanna samband, diskpl??ss, og at tar er sett upp.",
+  "error.unpublished":
+    "Hendan skrivibor??s??tg??van hevur ongan ??tgivnan fjarskiftis-amb??tara. Til menningarbyggingar, installera og byrja V2 ?? vertinum, royn s????ani aftur.",
+  "error.service": "SSH var?? kn??tt, men OpenCode amb??tarin gj??rdist ikki kl??rur.",
+  "error.host-key":
+    "Samleikin hj?? vertinum kundi ikki sta??festast. Sta??fest fingramerki?? ????renn t?? dagf??rir t??nar SSH kendu vertir.",
+  "error.ssh-missing": "OpenSSH var?? ikki funni??. Set ein OpenSSH klient upp og tryggja t??r at ssh er t??kt ?? PATH.",
+  "action.authenticate": "Sta??festa",
+  "stage.connecting": "Samband yvir SSH...",
+  "stage.authentication": "Sta??festing krevst",
+  "form.name": "Amb??taranavn (valfr??tt)",
+  "form.namePlaceholder": "Localhost",
+  "form.add": "Legg amb??tara til",
+  "menu.delete": "Strika",
+}

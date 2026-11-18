@@ -1,0 +1,18 @@
+export default {
+  "tab.title": "Revisi??",
+  "tab.count.one": "{{count}} fitxer ha canviat",
+  "tab.count.many": "{{count}} fitxers han canviat",
+  "tab.count.other": "S'han canviat {{count}} fitxers",
+  "mobile.title.one": "Canviar",
+  "mobile.title.many": "Canvis",
+  "mobile.title.other": "Canvis",
+  "empty.git": "Encara no hi ha canvis no compromesos",
+  "empty.branch": "Encara no hi ha canvis de branca",
+  "git.title": "Creeu un repositori Git.",
+  "git.description": "Feu un seguiment, reviseu i desfer els canvis en aquest projecte",
+  loadingChanges: "S'estan carregant els canvis???",
+  noChanges: "Sense canvis",
+  "settings.wrapLines.title": "Ajusta les l??nies",
+  "settings.wrapLines.description":
+    "Ajustar les l??nies llargues en diffs m??bils en lloc de despla??ar-se horitzontalment",
+}

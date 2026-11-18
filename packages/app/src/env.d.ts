@@ -1,7 +1,10 @@
 interface ImportMetaEnv {
-  readonly VITE_CODERRUPEE_SERVER_HOST: string
-  readonly VITE_CODERRUPEE_SERVER_PORT: string
-  readonly VITE_CODERRUPEE_CHANNEL?: "dev" | "beta" | "prod"
+  readonly VITE_OPENCODE_SERVER_MODE?: "none" | "origin"
+  readonly VITE_OPENCODE_SERVER_HOST: string
+  readonly VITE_OPENCODE_SERVER_PORT: string
+  readonly VITE_OPENCODE_CHANNEL?: "local" | "dev" | "beta" | "prod"
+  /** The release of the CLI whose server embeds this build. Absent in the hosted web app. */
+  readonly VITE_OPENCODE_VERSION?: string
 
   readonly VITE_SENTRY_DSN?: string
   readonly VITE_SENTRY_ENVIRONMENT?: string
@@ -27,10 +30,10 @@ export declare module "solid-js" {
     interface Directives {
       sortable: true
     }
-    // Solid types define `autocomplete` only on form/input-flavored
-    // attributes, but it is a valid global HTML attribute (e.g. contenteditable).
-    interface HTMLAttributes<T> {
-      autocomplete?: string | undefined
+
+    // The Element Timing attribute, which Solid's DOM types do not list.
+    interface ImgHTMLAttributes<T> {
+      elementtiming?: string
     }
   }
 }

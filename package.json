@@ -93,7 +93,20 @@
       "solid-sonner": "0.3.1",
       "vite-plugin-solid": "2.11.10",
       "@lydell/node-pty": "1.2.0-beta.12",
-      "string-width": "7.2.0"
+      "string-width": "7.2.0",
+      "@pierre/highlights": "0.2.0",
+      "@solid-primitives/event-listener": "2.4.6",
+      "@solid-primitives/media": "2.3.6",
+      "@solid-primitives/resize-observer": "2.2.0",
+      "@typescript/native": "npm:@typescript/native-preview@7.0.0-dev.20251207.1",
+      "@effect/platform-node-shared": "4.1.0",
+      "@effect/sql-sqlite-node": "4.1.0",
+      "@hona/strobe": "0.28.0",
+      "@standard-schema/spec": "1.1.0",
+      "@astrojs/starlight": "0.41.11",
+      "astro": "7.3.8",
+      "fast-check": "4.9.0",
+      "get-east-asian-width": "1.6.0"
     }
   },
   "devDependencies": {

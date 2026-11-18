@@ -1,0 +1,17 @@
+export default {
+  "command.toggle": "V??s ella fjala kembibj??lkan",
+  providerAriaLabel: "Avriksgreining hj?? veitara",
+  na: "n/a",
+  "duration.label": "TIME",
+  "duration.tip": "T???? fr?? fyrispurninginum, sum byrja??i seinasta umfar, til svari?? var li??ugt.",
+  "tps.label": "TPS",
+  "tps.tip": "??ttaks- og hugsunarmerki um sekundi?? ?? seinasta umfarsins fyrispurningum til modelli??, uttan ambo??st????.",
+  "focus.label": "FOCUS",
+  "focus.tip": "Tvinga fokus st??lar ?? ??ll samvirkin element",
+  "focus.on": "??",
+  "focus.off": "SL??KT",
+  "direction.label": "DIR",
+  "direction.tip": "Tvinga alla app-uppsetingina uttan at broyta valda m??li??",
+  "direction.ltr": "LTR",
+  "direction.rtl": "RTL",
+}
