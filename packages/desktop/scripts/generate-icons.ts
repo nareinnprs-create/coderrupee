@@ -14,7 +14,8 @@ type SharpInstance = {
     composite(layers: Array<{ input: Buffer; gravity: string }>): { png(): { toBuffer(): Promise<Buffer> } }
   }
 }
-type SharpModule = (input: Buffer, options?: { density?: number }) => SharpInstance
+type SharpCanvas = { create: { width: number; height: number; channels: 4; background: string } }
+type SharpModule = (input: Buffer | SharpCanvas, options?: { density?: number }) => SharpInstance
 
 // sharp lives in the Bun store, not in any package's dependencies; resolve it there.
 const sharpStorePath = "../../../node_modules/.bun/sharp@0.33.5/node_modules/sharp"
@@ -44,6 +45,38 @@ const androidForeground = new Map([
   ["mipmap-xxhdpi", 324],
   ["mipmap-xxxhdpi", 432],
 ])
+
+async function icoBuffer(svg: Buffer, sizes: number[]) {
+  const pngs = await Promise.all(sizes.map((size) => sharp(svg, { density: 300 }).resize(size, size).png().toBuffer()))
+  const images = pngs.map((data, i) => ({ width: sizes[i], height: sizes[i], data }))
+  const header = Buffer.alloc(6)
+  header.writeUInt16LE(0, 0)
+  header.writeUInt16LE(1, 2)
+  header.writeUInt16LE(images.length, 4)
+  let cursor = 6 + images.length * 16
+  const entries: Buffer[] = []
+  for (const image of images) {
+    const entry = Buffer.alloc(16)
+    entry.writeUInt8(image.width >= 256 ? 0 : image.width, 0)
+    entry.writeUInt8(image.height >= 256 ? 0 : image.height, 1)
+    entry.writeUInt16LE(1, 4)
+    entry.writeUInt16LE(32, 6)
+    entry.writeUInt32LE(image.data.length, 8)
+    entry.writeUInt32LE(cursor, 12)
+    entries.push(entry)
+    cursor += image.data.length
+  }
+  return Buffer.concat([header, ...entries, ...images.map((image) => image.data)])
+}
+
+// Maskable icons fill the full square with the tile color so OS cropping never
+// shows transparent corners; the emblem already keeps the mark in the safe zone.
+async function maskableBuffer(svg: Buffer, size: number) {
+  return sharp({ create: { width: size, height: size, channels: 4, background: "#171A2E" } })
+    .composite([{ input: await sharp(svg, { density: 300 }).resize(size, size).png().toBuffer() }])
+    .png()
+    .toBuffer()
+}
 
 async function iconSet(emblemPath: string, root: string) {
   const svg = Buffer.from(await Bun.file(emblemPath).text())
@@ -75,30 +108,7 @@ async function iconSet(emblemPath: string, root: string) {
   }
 
   async function writeIco() {
-    const sizes = [16, 24, 32, 48, 64, 128, 256]
-    const pngs = await Promise.all(sizes.map((size) => sharp(svg, { density: 300 }).resize(size, size).png().toBuffer()))
-    const images = pngs.map((data, i) => ({ width: sizes[i], height: sizes[i], data }))
-    const header = Buffer.alloc(6)
-    header.writeUInt16LE(0, 0)
-    header.writeUInt16LE(1, 2)
-    header.writeUInt16LE(images.length, 4)
-    let cursor = 6 + images.length * 16
-    const entries: Buffer[] = []
-    for (const image of images) {
-      const entry = Buffer.alloc(16)
-      entry.writeUInt8(image.width >= 256 ? 0 : image.width, 0)
-      entry.writeUInt8(image.height >= 256 ? 0 : image.height, 1)
-      entry.writeUInt16LE(1, 4)
-      entry.writeUInt16LE(32, 6)
-      entry.writeUInt32LE(image.data.length, 8)
-      entry.writeUInt32LE(cursor, 12)
-      entries.push(entry)
-      cursor += image.data.length
-    }
-    await Bun.write(
-      path.join(root, "icon.ico"),
-      Buffer.concat([header, ...entries, ...images.map((image) => image.data)]),
-    )
+    await Bun.write(path.join(root, "icon.ico"), await icoBuffer(svg, [16, 24, 32, 48, 64, 128, 256]))
   }
 
   async function writeIcns() {
@@ -169,9 +179,13 @@ for (const pair of pairs) await iconSet(pair.emblem, pair.root)
 {
   const appPublicDir = path.resolve(import.meta.dirname, "../../app/public")
   const svg = await Bun.file(pairs[0].emblem).text()
+  const svgBuf = Buffer.from(svg)
   await mkdir(appPublicDir, { recursive: true })
   await Bun.write(path.join(appPublicDir, "favicon-v3.svg"), svg)
-  await Bun.write(path.join(appPublicDir, "favicon-96x96-v3.png"), await sharp(Buffer.from(svg), { density: 300 }).resize(96, 96).png().toBuffer())
-  await Bun.write(path.join(appPublicDir, "apple-touch-icon-v3.png"), await sharp(Buffer.from(svg), { density: 300 }).resize(180, 180).png().toBuffer())
+  await Bun.write(path.join(appPublicDir, "favicon-v3.ico"), await icoBuffer(svgBuf, [16, 24, 32, 48, 64, 128, 256]))
+  await Bun.write(path.join(appPublicDir, "favicon-96x96-v3.png"), await sharp(svgBuf, { density: 300 }).resize(96, 96).png().toBuffer())
+  await Bun.write(path.join(appPublicDir, "apple-touch-icon-v3.png"), await sharp(svgBuf, { density: 300 }).resize(180, 180).png().toBuffer())
+  await Bun.write(path.join(appPublicDir, "web-app-manifest-192x192.png"), await maskableBuffer(svgBuf, 192))
+  await Bun.write(path.join(appPublicDir, "web-app-manifest-512x512.png"), await maskableBuffer(svgBuf, 512))
   console.log("app favicons written")
 }
