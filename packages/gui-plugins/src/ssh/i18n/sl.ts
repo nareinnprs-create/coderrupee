@@ -26,7 +26,7 @@ export default {
     "Namestitev oddaljenega stre??nika ni uspela. Preverite povezljivost, prostor na disku in ali je tar name????en.",
   "error.unpublished":
     "Za to namizno razli??ico ni objavljenega oddaljenega stre??nika. Za razvojne razli??ice namestite in za??enite V2 na gostitelju, nato poskusite znova.",
-  "error.service": "SSH povezan, vendar OpenCode stre??nik ni postal pripravljen.",
+  "error.service": "SSH povezan, vendar CoderRupee stre??nik ni postal pripravljen.",
   "error.host-key":
     "Osebnosti gostitelja ni bilo mogo??e preveriti. Pred posodobitvijo znanih gostiteljev SSH preverite njegov prstni odtis.",
   "error.ssh-missing": "OpenSSH ni bilo najdeno. Namestite OpenSSH odjemalec in zagotovite, da je ssh na PATH.",

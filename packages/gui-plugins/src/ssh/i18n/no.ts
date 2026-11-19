@@ -26,7 +26,7 @@ export default {
   "error.install": "Kunne ikke installere den eksterne serveren. Sjekk tilkobling, diskplass og at tar er installert.",
   "error.unpublished":
     "Denne skrivebordsversjonen har ingen publisert ekstern server. For utviklingsbygg, installer og start V2 p?? verten, og pr??v deretter p?? nytt.",
-  "error.service": "SSH koblet til, men OpenCode-serveren ble ikke klar.",
+  "error.service": "SSH koblet til, men CoderRupee-serveren ble ikke klar.",
   "error.host-key":
     "Vertens identitet kunne ikke bekreftes. Bekreft fingeravtrykket f??r du oppdaterer de kjente vertene dine for SSH.",
   "error.ssh-missing":

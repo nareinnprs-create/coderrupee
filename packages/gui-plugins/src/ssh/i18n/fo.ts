@@ -26,7 +26,7 @@ export default {
   "error.install": "Kundi ikki seta fjar-amb??taran upp. Kanna samband, diskpl??ss, og at tar er sett upp.",
   "error.unpublished":
     "Hendan skrivibor??s??tg??van hevur ongan ??tgivnan fjarskiftis-amb??tara. Til menningarbyggingar, installera og byrja V2 ?? vertinum, royn s????ani aftur.",
-  "error.service": "SSH var?? kn??tt, men OpenCode amb??tarin gj??rdist ikki kl??rur.",
+  "error.service": "SSH var?? kn??tt, men CoderRupee amb??tarin gj??rdist ikki kl??rur.",
   "error.host-key":
     "Samleikin hj?? vertinum kundi ikki sta??festast. Sta??fest fingramerki?? ????renn t?? dagf??rir t??nar SSH kendu vertir.",
   "error.ssh-missing": "OpenSSH var?? ikki funni??. Set ein OpenSSH klient upp og tryggja t??r at ssh er t??kt ?? PATH.",

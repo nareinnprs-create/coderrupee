@@ -25,7 +25,7 @@ export default {
   "error.install": "Et??palvelinta ei voitu asentaa. Tarkista liitett??vyys, levytila ??????ja ett?? tarra on asennettu.",
   "error.unpublished":
     "T??ll?? ty??p??yt??versiolla ei ole julkaistua et??palvelinta. Kehityskoonnuksia varten asenna ja k??ynnist?? V2 is??nn??ss?? ja yrit?? sitten uudelleen.",
-  "error.service": "SSH yhdistetty, mutta OpenCode-palvelin ei tullut valmiiksi.",
+  "error.service": "SSH yhdistetty, mutta CoderRupee-palvelin ei tullut valmiiksi.",
   "error.host-key":
     "Is??nn??n henkil??llisyytt?? ei voitu vahvistaa. Tarkista sen sormenj??lki ennen kuin p??ivit??t tunnettuja SSH-is??nti??si.",
   "error.ssh-missing": "OpenSSH ei l??ytynyt. Asenna OpenSSH-asiakas ja varmista, ett?? ssh on saatavilla PATH:ss??.",

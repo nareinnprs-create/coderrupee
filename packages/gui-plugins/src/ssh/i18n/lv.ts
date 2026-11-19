@@ -26,7 +26,7 @@ export default {
   "error.install": "Nevar??ja instal??t att??lo serveri. P??rbaudiet savienojumu, diska vietu un to, vai ir instal??ta tar.",
   "error.unpublished":
     "??ai darbvirsmas versijai nav public??ta att??l?? servera. Izstr??des b??v??jumiem instal??jiet un start??jiet V2 resursdator??, p??c tam m????iniet v??lreiz.",
-  "error.service": "SSH ir izveidots savienojums, ta??u serveris OpenCode nebija gatavs.",
+  "error.service": "SSH ir izveidots savienojums, ta??u serveris CoderRupee nebija gatavs.",
   "error.host-key":
     "Nevar??ja p??rbaud??t saimnieka identit??ti. Pirms SSH zin??mo saimniekdatoru atjaunin????anas p??rbaudiet t?? pirkstu nospiedumu.",
   "error.ssh-missing":

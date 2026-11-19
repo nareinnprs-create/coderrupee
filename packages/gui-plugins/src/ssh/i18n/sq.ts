@@ -27,7 +27,7 @@ export default {
     "Serveri n?? distanc?? nuk mund t?? instalohej. Kontrolloni lidhjen, hap??sir??n n?? disk dhe n??se tar ??sht?? instaluar.",
   "error.unpublished":
     "Ky version i desktopit nuk ka asnj?? server t?? publikuar n?? distanc??. P??r nd??rtimet e zhvillimit, instaloni dhe nisni V2 n?? host, m?? pas riprovoni.",
-  "error.service": "SSH u lidh, por serveri OpenCode nuk u b?? gati.",
+  "error.service": "SSH u lidh, por serveri CoderRupee nuk u b?? gati.",
   "error.host-key":
     "Identiteti i hostit nuk mund t?? verifikohej. Verifiko gjurm??n e gishtit t?? tij p??rpara se t?? p??rdit??sosh hostet e njohur SSH.",
   "error.ssh-missing":

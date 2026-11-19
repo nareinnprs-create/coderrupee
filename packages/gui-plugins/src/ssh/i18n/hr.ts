@@ -27,7 +27,7 @@ export default {
     "Nije bilo mogu??e instalirati udaljeni poslu??itelj. Provjerite vezu, prostor na disku i je li tar instaliran.",
   "error.unpublished":
     "Ova verzija Desktopa nema objavljen udaljeni poslu??itelj. Za razvojne verzije instalirajte i pokrenite V2 na ra??unalu doma??inu, pa poku??ajte ponovno.",
-  "error.service": "SSH je povezan, ali OpenCode poslu??itelj nije postao spreman.",
+  "error.service": "SSH je povezan, ali CoderRupee poslu??itelj nije postao spreman.",
   "error.host-key":
     "Identitet ra??unala doma??ina nije bilo mogu??e potvrditi. Provjerite njegov otisak prije a??uriranja poznatih SSH ra??unalo doma??inova.",
   "error.ssh-missing":

@@ -28,7 +28,7 @@ export default {
     "Nu s-a putut instala serverul la distan????. Verifica??i conectivitatea, spa??iul pe disc ??i dac?? tar este instalat.",
   "error.unpublished":
     "Aceast?? versiune desktop nu are un server la distan???? publicat. Pentru versiunile de dezvoltare, instala??i ??i porni??i V2 pe gazd??, apoi ??ncerca??i din nou.",
-  "error.service": "SSH s-a conectat, dar serverul OpenCode nu a devenit gata.",
+  "error.service": "SSH s-a conectat, dar serverul CoderRupee nu a devenit gata.",
   "error.host-key":
     "Identitatea gazdei nu a putut fi verificat??. Verifica??i-i amprenta ??nainte de a actualiza gazdele cunoscute SSH.",
   "error.ssh-missing":

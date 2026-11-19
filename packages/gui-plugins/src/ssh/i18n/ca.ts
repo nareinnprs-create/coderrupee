@@ -27,7 +27,7 @@ export default {
     "No s'ha pogut instal??lar el servidor remot. Comproveu la connectivitat, l'espai en disc i que el tar est?? instal??lat.",
   "error.unpublished":
     "Aquesta versi?? d'escriptori no t?? cap servidor remot publicat. Per a les compilacions de desenvolupament, instal??leu i inicieu la V2 a l'amfitri?? i, a continuaci??, torneu-ho a provar.",
-  "error.service": "SSH s'ha connectat, per?? el servidor OpenCode no est?? preparat.",
+  "error.service": "SSH s'ha connectat, per?? el servidor CoderRupee no est?? preparat.",
   "error.host-key":
     "No s'ha pogut verificar la identitat de l'amfitri??. Verifiqueu la seva empremta digital abans d'actualitzar els vostres amfitrions coneguts SSH.",
   "error.ssh-missing":

@@ -27,7 +27,7 @@ export default {
     "Det gick inte att installera fj??rrservern. Kontrollera anslutning, diskutrymme och att tar ??r installerat.",
   "error.unpublished":
     "Den h??r skrivbordsversionen har ingen publicerad fj??rrserver. F??r utvecklingsbyggen, installera och starta V2 p?? v??rden och f??rs??k sedan igen.",
-  "error.service": "SSH ansluten, men OpenCode-servern blev inte klar.",
+  "error.service": "SSH ansluten, men CoderRupee-servern blev inte klar.",
   "error.host-key":
     "V??rdens identitet kunde inte verifieras. Verifiera dess fingeravtryck innan du uppdaterar dina k??nda SSH-v??rdar.",
   "error.ssh-missing":

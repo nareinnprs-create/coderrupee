@@ -27,7 +27,7 @@ export default {
     "Vzd??len?? server se nepoda??ilo nainstalovat. Zkontrolujte p??ipojen??, m??sto na disku a instalaci programu tar.",
   "error.unpublished":
     "Pro tuto verzi aplikace Desktop nen?? publikov??n vzd??len?? server. U v??vojov??ch sestaven?? nainstalujte a spus??te V2 na hostiteli a zkuste to znovu.",
-  "error.service": "SSH se p??ipojilo, ale server OpenCode nebyl p??ipraven.",
+  "error.service": "SSH se p??ipojilo, ale server CoderRupee nebyl p??ipraven.",
   "error.host-key":
     "Identitu hostitele se nepoda??ilo ov????it. P??ed aktualizac?? zn??m??ch hostitel?? SSH ov????te jeho otisk.",
   "error.ssh-missing":

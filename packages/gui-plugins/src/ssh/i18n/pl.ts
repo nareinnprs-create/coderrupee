@@ -27,7 +27,7 @@ export default {
     "Nie uda??o si?? zainstalowa?? zdalnego serwera. Sprawd?? ????czno????, miejsce na dysku oraz czy tar jest zainstalowany.",
   "error.unpublished":
     "Ta wersja Desktop nie ma opublikowanego zdalnego serwera. W przypadku wersji deweloperskich zainstaluj i uruchom V2 na ho??cie, a nast??pnie spr??buj ponownie.",
-  "error.service": "SSH po????czony, ale serwer OpenCode nie sta?? si?? gotowy.",
+  "error.service": "SSH po????czony, ale serwer CoderRupee nie sta?? si?? gotowy.",
   "error.host-key":
     "To??samo???? hosta nie mog??a zosta?? zweryfikowana. Zweryfikuj jego odcisk palca przed aktualizacj?? znanych host??w SSH.",
   "error.ssh-missing": "Nie znaleziono OpenSSH. Zainstaluj klienta OpenSSH i upewnij si??, ??e ssh jest dost??pne w PATH.",

@@ -27,7 +27,7 @@ export default {
     "Fjernserveren kunne ikke installeres. Tjek tilslutningsmuligheder, diskplads, og at tar er installeret.",
   "error.unpublished":
     "Denne desktopversion har ingen offentliggjort fjernserver. For udviklingsbuilds, installer og start V2 p?? v??rten, og pr??v derefter igen.",
-  "error.service": "SSH tilsluttet, men OpenCode-serveren blev ikke klar.",
+  "error.service": "SSH tilsluttet, men CoderRupee-serveren blev ikke klar.",
   "error.host-key":
     "V??rtens identitet kunne ikke bekr??ftes. Bekr??ft dets fingeraftryk, f??r du opdaterer dine SSH kendte v??rter.",
   "error.ssh-missing":

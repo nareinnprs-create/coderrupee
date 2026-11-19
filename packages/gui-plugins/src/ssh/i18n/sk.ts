@@ -27,7 +27,7 @@ export default {
     "Nepodarilo sa nain??talova?? vzdialen?? server. Skontrolujte pripojenie, vo??n?? miesto na disku a ??i je nain??talovan?? tar.",
   "error.unpublished":
     "T??to verzia Desktopu nem?? publikovan?? vzdialen?? server. Pre v??vojov?? zostavenia nain??talujte a spustite V2 na hoste a potom sk??ste znova.",
-  "error.service": "SSH pripojenie nadviazan??, ale server OpenCode sa nedostal do stavu pripravenosti.",
+  "error.service": "SSH pripojenie nadviazan??, ale server CoderRupee sa nedostal do stavu pripravenosti.",
   "error.host-key":
     "Identitu hosta sa nepodarilo overi??. Overte jeho fingerprint pred aktualiz??ciou zn??mych hostite??ov SSH.",
   "error.ssh-missing": "OpenSSH sa nena??iel. Nain??talujte OpenSSH klienta a uistite sa, ??e ssh je dostupn?? v PATH.",

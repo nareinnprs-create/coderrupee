@@ -28,7 +28,7 @@ export default {
     "Der Remote-Server konnte nicht installiert werden. ??berpr??fen Sie die Konnektivit??t, den Speicherplatz und ob tar installiert ist.",
   "error.unpublished":
     "Diese Desktop-Version verf??gt ??ber keinen ver??ffentlichten Remote-Server. Installieren und starten Sie f??r Entwicklungs-Builds V2 auf dem Host und versuchen Sie es dann erneut.",
-  "error.service": "SSH ist verbunden, aber der OpenCode-Server ist nicht bereit.",
+  "error.service": "SSH ist verbunden, aber der CoderRupee-Server ist nicht bereit.",
   "error.host-key":
     "Die Identit??t des Hosts konnte nicht ??berpr??ft werden. ??berpr??fen Sie den Fingerabdruck, bevor Sie Ihre bekannten SSH-Hosts aktualisieren.",
   "error.ssh-missing":

@@ -3,7 +3,7 @@ import en from "./en"
 type Keys = keyof typeof en
 
 export const dict = {
-  "desktop.menu.app": "OpenCode",
+  "desktop.menu.app": "CoderRupee",
   "desktop.menu.file": "Dosya",
   "desktop.menu.edit": "D??zen",
   "desktop.menu.view": "G??r??n??m",
@@ -43,15 +43,15 @@ export const dict = {
   "desktop.menu.nextProject": "Sonraki proje",
   "desktop.menu.minimize": "Simge durumuna k??????lt",
   "desktop.menu.maximize": "Ekran?? kapla",
-  "desktop.menu.documentation": "OpenCode belgeleri",
+  "desktop.menu.documentation": "CoderRupee belgeleri",
   "desktop.menu.supportForum": "Destek forumu",
   "desktop.menu.shareFeedback": "Geri bildirim payla??",
   "desktop.menu.reportBug": "Hata bildir",
-  "desktop.menu.ariaLabel": "OpenCode men??s??",
+  "desktop.menu.ariaLabel": "CoderRupee men??s??",
 
   "desktop.cli.installed.title": "CLI y??klendi",
   "desktop.cli.installed.message":
-    "CLI, {{path}} konumuna y??klendi.\n\n'opencode2' komutunu kullanmak i??in terminalinizi yeniden ba??lat??n.",
+    "CLI, {{path}} konumuna y??klendi.\n\n'coderrupee2' komutunu kullanmak i??in terminalinizi yeniden ba??lat??n.",
   "desktop.cli.failed.title": "Y??kleme ba??ar??s??z oldu",
   "desktop.cli.failed.message": "CLI y??klenemedi: {{error}}",
 
@@ -59,9 +59,9 @@ export const dict = {
   "desktop.recovery.action.exportLogs": "G??nl??kleri d????a aktar",
   "desktop.recovery.action.keepWaiting": "Beklemeye devam et",
   "desktop.recovery.action.quit": "????k",
-  "desktop.recovery.loadFailed": "OpenCode y??klenemedi",
-  "desktop.recovery.terminated": "OpenCode penceresi beklenmedik ??ekilde sonland??r??ld??",
-  "desktop.recovery.unresponsive": "OpenCode yan??t vermiyor",
+  "desktop.recovery.loadFailed": "CoderRupee y??klenemedi",
+  "desktop.recovery.terminated": "CoderRupee penceresi beklenmedik ??ekilde sonland??r??ld??",
+  "desktop.recovery.unresponsive": "CoderRupee yan??t vermiyor",
   "desktop.recovery.unresponsive.detail":
     "Uygulamay?? yeniden ba??latabilir, g??nl??kleri a??abilir veya beklemeye devam edebilirsiniz.",
   "desktop.recovery.loadFailed.detail": "Pencere: {{window}}\nURL: {{url}}\nHata: {{code}} {{description}}",
@@ -166,7 +166,7 @@ export const dict = {
   "dialog.model.manage": "Modelleri y??net",
   "dialog.model.manage.description": "Model se??icide hangi modellerin g??r??nece??ini ??zelle??tirin.",
 
-  "dialog.model.unpaid.freeModels.title": "OpenCode taraf??ndan sunulan ??cretsiz modeller",
+  "dialog.model.unpaid.freeModels.title": "CoderRupee taraf??ndan sunulan ??cretsiz modeller",
   "dialog.model.unpaid.addMore.title": "Pop??ler sa??lay??c??lardan daha fazla model ekleyin",
   "dialog.model.unpaid.viewMoreProviders": "70'ten fazla sa??lay??c?? daha g??r??nt??le",
 
@@ -178,7 +178,7 @@ export const dict = {
   "provider.connect.status.waiting": "Yetkilendirme bekleniyor???",
   "provider.connect.status.failed": "Yetkilendirme ba??ar??s??z: {{error}}",
   "provider.connect.apiKey.description":
-    "{{provider}} hesab??n??z?? ba??lamak ve OpenCode'da {{provider}} modellerini kullanmak i??in API anahtar??n??z?? girin.",
+    "{{provider}} hesab??n??z?? ba??lamak ve CoderRupee'da {{provider}} modellerini kullanmak i??in API anahtar??n??z?? girin.",
   "provider.connect.apiKey.label": "{{provider}} API anahtar??",
   "provider.connect.apiKey.placeholder": "API anahtar??",
   "provider.connect.apiKey.required": "API anahtar?? gerekli",
@@ -311,7 +311,7 @@ export const dict = {
   "error.page.action.checking": "Kontrol ediliyor???",
   "error.page.action.checkUpdates": "G??ncellemeleri kontrol et",
   "error.page.action.updateTo": "{{version}} s??r??m??ne g??ncelle",
-  "error.page.report.prefix": "L??tfen bu hatay?? OpenCode ekibine",
+  "error.page.report.prefix": "L??tfen bu hatay?? CoderRupee ekibine",
   "error.page.report.discord": "Discord ??zerinden bildirin",
   "error.page.version": "S??r??m: {{version}}",
 
@@ -328,9 +328,9 @@ export const dict = {
   "error.chain.responseBody": "Yan??t g??vdesi:\n{{body}}",
   "error.chain.didYouMean": "Bunu mu demek istediniz: {{suggestions}}",
   "error.chain.modelNotFound": "Model bulunamad??: {{provider}}/{{model}}",
-  "error.chain.checkConfig": "Yap??land??rma dosyan??zdaki (opencode.json) sa??lay??c??/model adlar??n?? kontrol edin",
+  "error.chain.checkConfig": "Yap??land??rma dosyan??zdaki (coderrupee.json) sa??lay??c??/model adlar??n?? kontrol edin",
   "error.chain.mcpFailed":
-    'MCP sunucusu "{{name}}" ??al????t??r??lamad??. Not: OpenCode hen??z MCP kimlik do??rulamas??n?? desteklemiyor.',
+    'MCP sunucusu "{{name}}" ??al????t??r??lamad??. Not: CoderRupee hen??z MCP kimlik do??rulamas??n?? desteklemiyor.',
   "error.chain.providerAuthFailed": "Sa??lay??c?? kimlik do??rulamas?? ba??ar??s??z ({{provider}}): {{message}}",
   "error.chain.providerInitFailed":
     '"{{provider}}" sa??lay??c??s?? ba??lat??lamad??. Kimlik bilgilerini ve yap??land??rmay?? kontrol edin.',
@@ -426,7 +426,7 @@ export const dict = {
   "settings.general.section.sounds": "Ses efektleri",
 
   "settings.general.row.language.title": "Dil",
-  "settings.general.row.language.description": "OpenCode'un g??r??n??m dilini de??i??tirin",
+  "settings.general.row.language.description": "CoderRupee'un g??r??n??m dilini de??i??tirin",
   "settings.general.row.shell.title": "Terminal Kabu??u",
   "settings.general.row.shell.description":
     "Terminalinizde kullan??lacak kabu??u se??in. Uyumlu kabuklar, ajan ara?? ??a??r??lar??nda da kullan??l??r.",
@@ -434,9 +434,9 @@ export const dict = {
   "settings.general.row.shell.terminalOnly": "yaln??zca terminal",
   "settings.general.row.colorScheme.title": "Renk ??emas??",
   "settings.general.row.colorScheme.description":
-    "OpenCode'un sistem, a????k veya koyu temay?? takip etip etmeyece??ini se??in",
+    "CoderRupee'un sistem, a????k veya koyu temay?? takip etip etmeyece??ini se??in",
   "settings.general.row.theme.title": "Tema",
-  "settings.general.row.theme.description": "OpenCode'un temas??n?? ??zelle??tirin.",
+  "settings.general.row.theme.description": "CoderRupee'un temas??n?? ??zelle??tirin.",
   "settings.general.row.font.title": "Kod yaz?? tipi",
   "settings.general.row.font.description": "Kod bloklar??nda kullan??lan yaz?? tipini ??zelle??tirin",
   "settings.general.row.terminalFont.title": "Terminal yaz?? tipi",
@@ -629,7 +629,7 @@ export const dict = {
   "command.project.copyID": "Proje kimli??ini kopyala",
   "command.session.copyID": "Oturum kimli??ini kopyala",
   "server.row.incompatible":
-    "Bu sunucu, bu uygulamayla uyumlu olmayan OpenCode {{version}} s??r??m??n?? ??al????t??r??yor. Devam etmek i??in OpenCode V2'ye y??kseltin.",
+    "Bu sunucu, bu uygulamayla uyumlu olmayan CoderRupee {{version}} s??r??m??n?? ??al????t??r??yor. Devam etmek i??in CoderRupee V2'ye y??kseltin.",
   "toast.session.copyID.failed.title": "Oturum kimli??i kopyalanamad??",
   "toast.session.copyID.failed.description": "Oturum kimli??i kopyalan??rken bir hata olu??tu",
   "toast.project.copyID.failed.title": "Proje kimli??i kopyalanamad??",
@@ -639,7 +639,7 @@ export const dict = {
   "error.page.action.reload": "Yeniden y??kle",
   "session.error.incompatible": "Bu sunucu s??r??m?? desteklenmiyor",
   "session.error.incompatible.description":
-    "{{server}}, bu uygulamayla uyumlu olmayan OpenCode {{version}} s??r??m??n?? ??al????t??r??yor. Devam etmek i??in sunucuyu OpenCode V2'ye y??kseltin.",
+    "{{server}}, bu uygulamayla uyumlu olmayan CoderRupee {{version}} s??r??m??n?? ??al????t??r??yor. Devam etmek i??in sunucuyu CoderRupee V2'ye y??kseltin.",
   "session.background.moveInline": "??al????an i??i arka plana ta????mak i??in {{keybind}} tu??una bas??n",
 
   "command.session.background": "Arka plana ta????",
@@ -660,7 +660,7 @@ export const dict = {
   "settings.extensions.tab.mcps": "MCP'ler",
   "settings.extensions.tab.skills": "Beceriler",
   "settings.extensions.availableAll": "T??m projelerde kullan??labilir",
-  "settings.extensions.manageConfig": "opencode.json i??inde y??net",
+  "settings.extensions.manageConfig": "coderrupee.json i??inde y??net",
   "settings.extensions.addSkills": "Beceri ekleme",
   "project.settings.extensions.description": "Bu projede kullan??labilen uzant??lar?? g??r??nt??leyin",
   "project.settings.extensions.tab.lsps": "LSP'ler",
@@ -750,9 +750,9 @@ export const dict = {
   "settings.about.otherContributor.other": "{{count}} di??erleri",
   "settings.about.firstPublished": "??lk olarak Missouri, ABD'de yay??nland??",
   "settings.about.firstIllustrated": "??lk kez Londra, ??ngiltere'de resmedildi",
-  "settings.about.website": "www.opencode.ai",
-  "settings.about.description": "OpenCode, a????k kaynak kodlama arac??s??",
-  "settings.about.trademark": "OpenCode, Anomaly Innovations, Inc.'in tescilli ticari markas??d??r.",
+  "settings.about.website": "www.coderrupee.ai",
+  "settings.about.description": "CoderRupee, a????k kaynak kodlama arac??s??",
+  "settings.about.trademark": "CoderRupee, Anomaly Innovations, Inc.'in tescilli ticari markas??d??r.",
   "settings.about.typeset": "Inter ve IBM Plex Mono'da dizgi",
   "settings.about.tagline": "Yapay zeka siz olmadan m??kemmel yaz??l??m geli??tiremez",
   "settings.about.copyright": "?? Anomaly Innovations, Inc.",
@@ -792,9 +792,9 @@ export const dict = {
   "server.connect.address.invalid": "Ge??erli bir HTTP veya HTTPS sunucu adresi girin.",
   "server.connect.failed": "Ba??lant?? kurulamad??. Sunucu adresini ve ??ifreyi kontrol edip tekrar deneyin.",
   "server.connect.scan": "QR kodunu taray??n",
-  "server.connect.scan.description": "Kameran??z?? opencode pair taraf??ndan g??sterilen QR koduna do??rultun.",
+  "server.connect.scan.description": "Kameran??z?? coderrupee pair taraf??ndan g??sterilen QR koduna do??rultun.",
   "server.connect.scan.invalid":
-    "Bu bir OpenCode e??le??tirme kodu de??ildir. opencode pair taraf??ndan g??sterilen kodu taray??n.",
+    "Bu bir CoderRupee e??le??tirme kodu de??ildir. coderrupee pair taraf??ndan g??sterilen kodu taray??n.",
   "server.connect.camera": "Kamera e??leniyor",
   "server.connect.camera.starting": "Kamera a????l??yor???",
   "server.connect.mixedContent":
@@ -830,18 +830,18 @@ export const dict = {
     "Temsilcilerin web'de arama yapmak i??in kullanaca???? arama sa??lay??c??s??n?? se??in",
   "settings.projects.search.placeholder": "Proje ara",
   "project.settings.name.title": "Proje ad??",
-  "project.settings.name.description": "OpenCode genelinde bu proje i??in g??sterilen ad",
+  "project.settings.name.description": "CoderRupee genelinde bu proje i??in g??sterilen ad",
   "project.settings.icon.description": "??nerilen: 128??128 piksel. Bir g??rseli y??klemek i??in t??klay??n veya s??r??kleyin.",
   "project.settings.color.description": "??zel bir g??r??nt?? ayarlanmad??????nda proje simgesi i??in kullan??l??r",
   "project.settings.worktree.startup.description": "Yeni bir ??al????ma a??ac?? olu??turulduktan sonra bir kez ??al????t??r??l??r",
   "project.settings.worktree.startup.hint.base": "Temel ??al????ma a??ac?? i??in $OPENCODE_WORKTREE_BASE kullan??n.",
   "project.settings.worktree.startup.hint.new": "Yeni ??al????ma a??ac?? i??in $OPENCODE_WORKTREE_PATH'yi kullan??n.",
   "project.settings.extensions.empty.mcps.title": "Hen??z MCPs yok",
-  "project.settings.extensions.empty.mcps.description": "OpenCode taraf??ndan kullan??labilen MCPs burada g??r??necek",
+  "project.settings.extensions.empty.mcps.description": "CoderRupee taraf??ndan kullan??labilen MCPs burada g??r??necek",
   "project.settings.extensions.empty.plugins.title": "Hen??z eklenti yok",
-  "project.settings.extensions.empty.plugins.description": "OpenCode'de kullan??labilen eklentiler burada g??r??necek",
+  "project.settings.extensions.empty.plugins.description": "CoderRupee'de kullan??labilen eklentiler burada g??r??necek",
   "project.settings.extensions.empty.skills.title": "Hen??z beceri yok",
-  "project.settings.extensions.empty.skills.description": "OpenCode'nin kullanabilece??i beceriler burada g??r??necek",
+  "project.settings.extensions.empty.skills.description": "CoderRupee'nin kullanabilece??i beceriler burada g??r??necek",
   "project.settings.extensions.lsp.configured": "Yap??land??r??lm???? dil sunucular??",
   "project.settings.extensions.lsp.status.enabled": "Yap??land??rmada etkinle??tirildi",
   "project.settings.extensions.lsp.status.disabled": "Yap??land??rmada devre d?????? b??rak??ld??",
@@ -861,7 +861,7 @@ export const dict = {
   "settings.timeline.collapsed.label": "{{activity}} ????kt??",
   "session.new.workspace.search.empty": "E??le??en ??al????ma a??ac?? yok",
   "settings.workspaces.description": "??al????ma a??a??lar??n?? inceleyin ve disk kullan??m??n?? y??netin",
-  "settings.workspaces.empty.description": "OpenCode'de olu??turulan ??al????ma a??a??lar?? burada g??r??necek",
+  "settings.workspaces.empty.description": "CoderRupee'de olu??turulan ??al????ma a??a??lar?? burada g??r??necek",
   "settings.workspaces.sessions.filtered.one": "{{count}} oturumu",
   "settings.workspaces.sessions.filtered.other": "{{count}} oturumlar??",
   "settings.workspaces.deleteAll.confirm.one": "Bu, {{count}} se??ili ??al????ma a??ac??n?? kal??c?? olarak silecektir.",

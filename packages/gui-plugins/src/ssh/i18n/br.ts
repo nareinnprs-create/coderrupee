@@ -27,7 +27,7 @@ export default {
     "N??o foi poss??vel instalar o servidor remoto. Verifique a conectividade, o espa??o em disco e se o tar est?? instalado.",
   "error.unpublished":
     "Esta vers??o Desktop n??o possui servidor remoto publicado. Para compila????es de desenvolvimento, instale e inicie o V2 no host e tente novamente.",
-  "error.service": "SSH conectado, mas o servidor OpenCode n??o ficou pronto.",
+  "error.service": "SSH conectado, mas o servidor CoderRupee n??o ficou pronto.",
   "error.host-key":
     "A identidade do anfitri??o n??o p??de ser verificada. Verifique sua impress??o digital antes de atualizar seus hosts conhecidos SSH.",
   "error.ssh-missing":

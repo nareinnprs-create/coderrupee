@@ -27,7 +27,7 @@ export default {
     "Nije bilo mogu??e instalirati udaljeni server. Provjerite vezu, prostor na disku i je li tar instaliran.",
   "error.unpublished":
     "Ova verzija Desktopa nema objavljen udaljeni server. Za razvojne verzije instalirajte i pokrenite V2 na hostu, pa poku??ajte ponovo.",
-  "error.service": "SSH je povezan, ali OpenCode server nije postao spreman.",
+  "error.service": "SSH je povezan, ali CoderRupee server nije postao spreman.",
   "error.host-key":
     "Identitet hosta nije bilo mogu??e potvrditi. Provjerite njegov otisak prije a??uriranja poznatih SSH hostova.",
   "error.ssh-missing":

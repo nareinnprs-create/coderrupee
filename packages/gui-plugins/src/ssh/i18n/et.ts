@@ -26,7 +26,7 @@ export default {
     "Kaugserverit ei saanud installida. Kontrollige ??henduvust, kettaruumi ja seda, kas tar on installitud.",
   "error.unpublished":
     "Sellel t????lauaversioonil pole avaldatud kaugserverit. Arendusj??rkude jaoks installige ja k??ivitage hostis V2, seej??rel proovige uuesti.",
-  "error.service": "SSH on ??hendatud, kuid server OpenCode ei saanud valmis.",
+  "error.service": "SSH on ??hendatud, kuid server CoderRupee ei saanud valmis.",
   "error.host-key":
     "V????rustaja identiteeti ei ??nnestunud kinnitada. Enne SSH teadaolevate hostide v??rskendamist kontrollige selle s??rmej??lge.",
   "error.ssh-missing": "OpenSSH ei leitud. Installige OpenSSH klient ja veenduge, et ssh oleks PATH-il saadaval.",

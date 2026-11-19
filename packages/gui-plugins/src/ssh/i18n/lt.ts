@@ -26,7 +26,7 @@ export default {
   "error.install": "Nepavyko ??diegti nuotolinio serverio. Patikrinkite ry????, vietos diske ir ar ??diegta tar.",
   "error.unpublished":
     "??ioje darbalaukio versijoje n??ra paskelbto nuotolinio serverio. Nor??dami sukurti k??rimo versij??, ??diekite ir paleiskite V2 pagrindiniame kompiuteryje, tada bandykite dar kart??.",
-  "error.service": "SSH prisijung??, bet OpenCode serveris nepasiruo????.",
+  "error.service": "SSH prisijung??, bet CoderRupee serveris nepasiruo????.",
   "error.host-key":
     "Nepavyko patvirtinti ??eimininko tapatyb??s. Prie?? atnaujindami ??inomus SSH pagrindinius kompiuterius, patikrinkite jo pir??t?? atspaudus.",
   "error.ssh-missing": "OpenSSH nerastas. ??diekite OpenSSH klient?? ir ??sitikinkite, kad ssh yra PATH.",

@@ -27,7 +27,7 @@ export default {
     "Impossible d'installer le serveur distant. V??rifiez la connectivit??, l'espace disque et que tar est install??.",
   "error.unpublished":
     "Cette version de bureau n'a pas de serveur distant publi??. Pour les versions de d??veloppement, installez et d??marrez V2 sur l'h??te, puis r??essayez.",
-  "error.service": "SSH s'est connect??, mais le serveur OpenCode n'est pas pr??t.",
+  "error.service": "SSH s'est connect??, mais le serveur CoderRupee n'est pas pr??t.",
   "error.host-key":
     "L???identit?? de l???h??te n???a pas pu ??tre v??rifi??e. V??rifiez son empreinte digitale avant de mettre ?? jour vos h??tes connus SSH.",
   "error.ssh-missing":
