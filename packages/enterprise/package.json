@@ -1,5 +1,6 @@
 {
   "name": "@coderrupee/enterprise",
+  "description": "CoderRupee enterprise features",
   "version": "1.18.29",
   "private": true,
   "type": "module",

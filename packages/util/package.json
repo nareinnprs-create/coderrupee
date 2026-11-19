@@ -1,12 +1,13 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@coderrupee/util",
+  "description": "CoderRupee shared utilities",
   "version": "2.2.7",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/anomalyco/opencode.git",
+    "url": "git+https://github.com/nareinnprs-create/coderrupee.git",
     "directory": "packages/util"
   },
   "publishConfig": {

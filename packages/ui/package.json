@@ -1,11 +1,12 @@
 {
   "name": "@coderrupee/ui",
+  "description": "CoderRupee shared UI components",
   "version": "1.18.29",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/coderrupee/coderrupee.git",
+    "url": "git+https://github.com/nareinnprs-create/coderrupee.git",
     "directory": "packages/ui"
   },
   "publishConfig": {

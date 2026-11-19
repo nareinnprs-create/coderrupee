@@ -1,5 +1,6 @@
 {
   "name": "@coderrupee/web",
+  "description": "CoderRupee docs site",
   "type": "module",
   "license": "MIT",
   "version": "1.18.29",

@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@coderrupee/patchmark",
+  "description": "Structured patch parsing, rendering, and healing",
   "version": "2.2.7",
   "private": true,
   "type": "module",

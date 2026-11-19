@@ -1,5 +1,6 @@
 {
   "name": "@coderrupee/slack",
+  "description": "CoderRupee Slack integration",
   "version": "1.18.29",
   "type": "module",
   "license": "MIT",

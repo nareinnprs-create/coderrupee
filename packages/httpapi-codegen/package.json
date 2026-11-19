@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@coderrupee/httpapi-codegen",
+  "description": "TypeScript client generation for Effect HttpApi servers",
   "private": true,
   "type": "module",
   "exports": {

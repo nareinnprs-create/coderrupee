@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@coderrupee/latex",
+  "description": "LaTeX layout and rendering for markdown",
   "version": "2.2.7",
   "private": true,
   "type": "module",

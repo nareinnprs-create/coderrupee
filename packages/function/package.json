@@ -1,5 +1,6 @@
 {
   "name": "@coderrupee/function",
+  "description": "CoderRupee cloud API client",
   "version": "1.18.29",
   "$schema": "https://json.schemastore.org/package.json",
   "private": true,

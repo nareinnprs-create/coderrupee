@@ -1,5 +1,6 @@
 {
   "name": "@coderrupee/desktop",
+  "description": "CoderRupee desktop app",
   "private": true,
   "version": "1.18.29",
   "type": "module",

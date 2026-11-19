@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@coderrupee/nav-menus",
+  "description": "Navigation menu components for the CoderRupee desktop app",
   "version": "2.2.7",
   "private": true,
   "type": "module",

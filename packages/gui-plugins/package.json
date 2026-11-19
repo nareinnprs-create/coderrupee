@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@coderrupee/gui-plugins",
+  "description": "CoderRupee desktop GUI plugin API and built-ins",
   "version": "2.2.7",
   "private": true,
   "type": "module",
