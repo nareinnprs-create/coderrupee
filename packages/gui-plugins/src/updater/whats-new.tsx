@@ -5,7 +5,7 @@ import { Dialog } from "@coderrupee/ui/dialog"
 import { usePlugin, type DialogHandle, type SetupContext } from "@coderrupee/plugin/gui"
 import type definition from "./index"
 
-const CHANGELOG_URL = "https://opencode.ai/changelog.json"
+const CHANGELOG_URL = "https://coderrupee.opraiz.com/changelog.json"
 
 export type Highlight = {
   title: string
