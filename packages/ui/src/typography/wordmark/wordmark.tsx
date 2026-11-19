@@ -9,7 +9,7 @@ export function Wordmark(
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 720 129"
+      viewBox="0 0 904.62 129"
       fill="none"
       classList={{
         [props.class ?? ""]: !!props.class,
@@ -26,44 +26,52 @@ export function Wordmark(
           >
             <path
               pathLength={props.outline ? 1 : undefined}
-              d="M55.3846 36.4286H18.4615V91.7143H55.3846V36.4286ZM73.8462 110.143H0V18H73.8462V110.143Z"
+              d="M73.8462 36.8571H18.4615V92.1429H73.8462V110.5714H0V18.4286H73.8462V36.8571Z"
             />
             <path
               pathLength={props.outline ? 1 : undefined}
-              d="M110.462 91.7143H147.385V36.4286H110.462V91.7143ZM165.846 110.143H110.462V128.571H92V18H165.846V110.143Z"
+              d="M147.6923 36.8571H110.7692V92.1429H147.6923V36.8571ZM166.1538 110.5714H92.3077V18.4286H166.1538V110.5714Z"
             />
             <path
               pathLength={props.outline ? 1 : undefined}
-              d="M258.846 73.2857H203.462V91.7143H258.846V110.143H185V18H258.846V73.2857ZM203.462 54.8571H240.385V36.4286H203.462V54.8571Z"
+              d="M240 36.8571H203.0769V92.1429H240V36.8571ZM258.4615 110.5714H184.6154V18.4286H240V0H258.4615V110.5714Z"
             />
             <path
               pathLength={props.outline ? 1 : undefined}
-              d="M332.385 36.4286H295.462V110.143H277V18H332.385V36.4286ZM350.846 110.143H332.385V36.4286H350.846V110.143Z"
+              d="M295.3846 36.8571V55.2857H332.3077V36.8571H295.3846ZM350.7692 73.7143H295.3846V92.1429H350.7692V110.5714H276.9231V18.4286H350.7692V73.7143Z"
             />
             <path
               pathLength={props.outline ? 1 : undefined}
-              d="M442.846 36.4286H387.462V91.7143H442.846V110.143H369V18H442.846V36.4286Z"
+              d="M387.6923 110.5714H369.2308V18.4286H387.6923V110.5714ZM424.6154 36.8571H387.6923V18.4286H424.6154V36.8571ZM424.6154 55.2857H406.1538V36.8571H424.6154V55.2857Z"
             />
             <path
               pathLength={props.outline ? 1 : undefined}
-              d="M517.385 36.4286H480.462V91.7143H517.385V36.4286ZM535.846 110.143H462V18H535.846V110.143Z"
+              d="M480 110.5714H461.5385V18.4286H480V110.5714ZM516.9231 36.8571H480V18.4286H516.9231V36.8571ZM516.9231 55.2857H498.4615V36.8571H516.9231V55.2857Z"
             />
             <path
               pathLength={props.outline ? 1 : undefined}
-              d="M609.385 36.8571H572.462V92.1429H609.385V36.8571ZM627.846 110.571H554V18.4286H609.385V0H627.846V110.571Z"
+              d="M572.3077 92.1429H609.2308V18.4286H627.6923V110.5714H553.8462V18.4286H572.3077V92.1429Z"
             />
             <path
               pathLength={props.outline ? 1 : undefined}
-              d="M664.462 36.4286V54.8571H701.385V36.4286H664.462ZM719.846 73.2857H664.462V91.7143H719.846V110.143H646V18H719.846V73.2857Z"
+              d="M664.6154 92.1429H701.5385V36.8571H664.6154V92.1429ZM720 110.5714H664.6154V129H646.1538V18.4286H720V110.5714Z"
+            />
+            <path
+              pathLength={props.outline ? 1 : undefined}
+              d="M756.9231 36.8571V55.2857H793.8462V36.8571H756.9231ZM812.3077 73.7143H756.9231V92.1429H812.3077V110.5714H738.4615V18.4286H812.3077V73.7143Z"
+            />
+            <path
+              pathLength={props.outline ? 1 : undefined}
+              d="M849.2308 36.8571V55.2857H886.1538V36.8571H849.2308ZM904.6154 73.7143H849.2308V92.1429H904.6154V110.5714H830.7692V18.4286H904.6154V73.7143Z"
             />
           </g>
         </g>
       </g>
       <defs>
-        <mask id={mask} style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="720" height="129">
-          <rect width="720" height="129" fill={`url(#${maskGradient})`} />
+        <mask id={mask} style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="904.62" height="129">
+          <rect width="904.62" height="129" fill={`url(#${maskGradient})`} />
         </mask>
-        <linearGradient id={maskGradient} x1="360" y1="68" x2="360" y2="129" gradientUnits="userSpaceOnUse">
+        <linearGradient id={maskGradient} x1="452.31" y1="68" x2="452.31" y2="129" gradientUnits="userSpaceOnUse">
           <stop stop-color="white" stop-opacity="0.7" />
           <stop offset="1" stop-color="white" stop-opacity="0" />
         </linearGradient>
