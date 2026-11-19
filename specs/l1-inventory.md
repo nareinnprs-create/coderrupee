@@ -114,6 +114,49 @@ settings, types. **Preserve**; re-surface on the new shell as a panel (K1e slot)
 - Old `src/i18n/` path once locales move to `src/runtime/i18n/`
 - Duplicate file-tree/prompt-input v1 implementations after parity check
 
+## L1.4 retire half — executed (post-re-base, 2026-11-19)
+
+Import-graph verification (entry.tsx → shell/routes routes.tsx): 0 of 87 `pages/` files
+reachable from the app entry; every fork-era page surface is dead code. Corrections to the
+pre-re-base conclusions above:
+
+- `components/settings-v2/` — post-re-base it is DEAD (its importers — settings-dialog,
+  settings-general, settings-keybinds — are themselves unwired). Deleted the settings-v2
+  surfaces; kept `parts/list.tsx`, `parts/row.tsx`, `settings-v2.css` because kept
+  `dialog-manage-models.tsx` and `settings-keybinds.tsx` import them.
+- `dialog-select-model-unpaid.tsx` — its only importer was `prompt-input.tsx` v1 (deleted);
+  clean delete.
+- `file-tree.tsx` v1 parity check FAILED: `file-tree-v2.tsx` imports its helpers
+  (`pathToFileUrl`, `withFileDragImage`, `Kind`) and kept
+  `pages/session/session-side-panel.tsx` renders the v1 component. Retained; revisit when
+  session-side-panel ports.
+
+Deleted (32 files): `pages/layout-new.tsx`, `pages/layout.tsx`, `pages/session.tsx`,
+`pages/new-session.tsx`, `pages/error.tsx`, `pages/error-description.ts`,
+`pages/directory-layout.tsx`, `pages/home-session-archive.ts`, `pages/home-session-open.ts`,
+`pages/home/**` (10), `components/settings-v2/**` minus parts+css (10),
+`components/dialog-select-directory.tsx`, `components/prompt-input.tsx`,
+`components/dialog-select-model-unpaid.tsx`.
+
+Patches (6 sites):
+- `components/settings-dialog.tsx` / `components/settings-general.tsx`: dynamic import of the
+  deleted `settings-v2/index` retargeted to kept `dialog-settings.tsx` (v1); the v2-preview
+  affordance in settings-general removed; orphaned `useDialog`/`useParams` cleanup.
+- `components/directory-picker.tsx`: v1 modal fallback collapsed to the already-lazy v2
+  dialog (retire-list: v1 superseded by v2); orphaned `useSettings` cleanup.
+- `context/server-sync.tsx`: `InitError` type rehomed to `utils/server-errors.ts`
+  (pages/error deleted; server-sync was the only consumer, type-only).
+- `pages/session/composer/session-composer-region-controller.ts`: `PromptInputState` now
+  imported from `components/prompt-input/contracts.ts`.
+
+Retained (do-not-silently-delete port material, keep-list item 3): `pages/session/**`
+(timeline/composer/v2 — J-series), `pages/new-session/*` sub-controllers, `pages/layout/*`
+helpers (imported by kept dialog/titlebar components), `pages/session/helpers.ts` +
+`session-layout.ts` + `agent-tree.ts`. Old `src/i18n/` locale merge remains tracked under
+L1.4/L3.9 — not part of this pass.
+
+Gates: app typecheck 0 (official runner), vite build green, client tests 16/16.
+
 ## Locale math
 
 Fork app i18n: 65 files; upstream 2.2.7 `runtime/i18n`: 64 files. Fork carries the richer key

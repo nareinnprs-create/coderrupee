@@ -7,7 +7,6 @@ import { TextField } from "@coderrupee/ui/text-field"
 import { Tooltip } from "@coderrupee/ui/tooltip"
 import { Tag } from "@coderrupee/ui/v2/badge-v2"
 import { useTheme, type ColorScheme } from "@coderrupee/ui/theme/context"
-import { useDialog } from "@coderrupee/ui/context/dialog"
 import { useParams } from "@solidjs/router"
 import { useLanguage } from "@/context/language"
 import { usePermission } from "@/context/permission"
@@ -87,7 +86,6 @@ export const SettingsGeneral: Component = () => {
   const language = useLanguage()
   const permission = usePermission()
   const platform = usePlatform()
-  const dialog = useDialog()
   const params = useParams()
   const settings = useSettings()
 
@@ -280,13 +278,7 @@ export const SettingsGeneral: Component = () => {
           <div data-action="settings-new-layout-designs">
             <Switch
               checked={settings.general.newLayoutDesigns()}
-              onChange={(checked) => {
-                settings.general.setNewLayoutDesigns(checked)
-                if (!checked) return
-                void import("@/components/settings-v2").then((module) => {
-                  void dialog.show(() => <module.DialogSettings />)
-                })
-              }}
+              onChange={(checked) => settings.general.setNewLayoutDesigns(checked)}
             />
           </div>
         </SettingsRow>
