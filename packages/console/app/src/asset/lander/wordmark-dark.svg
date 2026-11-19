@@ -1,3 +1,9 @@
 <svg width="22" height="26" viewBox="0 0 22 26" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M4.33203 7.99967V6.33301H10.9987M17.6654 7.99967V6.33301H10.9987M10.9987 6.33301V19.6663M10.9987 19.6663H9.33203M10.9987 19.6663H12.6654" stroke="#F1ECEC" stroke-width="2" stroke-linecap="square"/>
+<svg x="0" y="7" width="12" height="12" viewBox="0 0 300 300"><g color="#F1ECEC"><g fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="square" stroke-linejoin="miter">
+  <path d="M132 66 H72 V234 H132"/>
+  <path d="M132 66 H222 V150 H132"/>
+  <path d="M132 150 L228 234"/>
+</g></g></svg>
+<rect x="14" y="9" width="8" height="3" fill="#F1ECEC"/>
+<rect x="14" y="14" width="8" height="3" fill="#F1ECEC"/>
 </svg>
