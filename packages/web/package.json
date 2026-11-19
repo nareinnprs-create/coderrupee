@@ -3,7 +3,7 @@
   "description": "CoderRupee docs site",
   "type": "module",
   "license": "MIT",
-  "version": "1.18.29",
+  "version": "1.3.17",
   "scripts": {
     "dev": "astro dev",
     "dev:remote": "VITE_API_URL=https://api.coderrupee.ai astro dev",
