@@ -61,7 +61,7 @@ async function start(command: StartCommand) {
       hostname: command.hostname,
       username: "coderrupee",
       password: command.password,
-      cors: ["oc://renderer"],
+      cors: ["coderrupee://renderer"],
     })
     parentPort.postMessage({ type: "ready" })
   } catch (error) {

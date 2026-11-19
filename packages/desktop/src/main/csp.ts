@@ -4,7 +4,7 @@
 export type CspMode = "report-only" | "enforce"
 
 // The renderer fetches the local sidecar (http://127.0.0.1:<random port>,
-// ws for streams) from the oc://renderer origin, so localhost http/ws are
+// ws for streams) from the coderrupee://renderer origin, so localhost http/ws are
 // part of the app's real connect needs; https:/wss: covers user-configured
 // remote default servers. style-src keeps 'unsafe-inline' for theme/style
 // tags the app injects at runtime.

@@ -73,7 +73,7 @@ function sanitizedAppName(channel: string, appName: string) {
 }
 
 // State-changing handlers only accept senders on the app's own origin
-// (packaged oc://renderer or the dev server). Read-only handlers stay open.
+// (packaged coderrupee://renderer or the dev server). Read-only handlers stay open.
 function requireTrustedSender(channel: string, event: IpcMainInvokeEvent) {
   if (isTrustedSender(event, { devUrl: process.env.ELECTRON_RENDERER_URL })) return
   writeLog("ipc", "blocked untrusted sender", { channel, url: event.senderFrame?.url }, "warn")

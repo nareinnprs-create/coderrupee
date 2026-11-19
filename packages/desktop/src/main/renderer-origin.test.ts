@@ -4,9 +4,9 @@ import { isRendererOriginUrl, isTrustedSender, UntrustedSenderError } from "./re
 const devUrl = "http://localhost:5173"
 
 describe("isRendererOriginUrl", () => {
-  test("accepts the packaged oc://renderer origin", () => {
-    expect(isRendererOriginUrl("oc://renderer/index.html")).toBe(true)
-    expect(isRendererOriginUrl("oc://renderer/assets/app.js")).toBe(true)
+  test("accepts the packaged coderrupee://renderer origin", () => {
+    expect(isRendererOriginUrl("coderrupee://renderer/index.html")).toBe(true)
+    expect(isRendererOriginUrl("coderrupee://renderer/assets/app.js")).toBe(true)
   })
 
   test("accepts the dev server origin when ELECTRON_RENDERER_URL matches", () => {
@@ -17,7 +17,7 @@ describe("isRendererOriginUrl", () => {
   test("rejects foreign origins even when a dev url is set", () => {
     expect(isRendererOriginUrl("https://evil.example/index.html", { devUrl })).toBe(false)
     expect(isRendererOriginUrl("file:///C:/Windows/index.html", { devUrl })).toBe(false)
-    expect(isRendererOriginUrl("oc://other/index.html", { devUrl })).toBe(false)
+    expect(isRendererOriginUrl("coderrupee://other/index.html", { devUrl })).toBe(false)
   })
 
   test("rejects missing and unparseable values", () => {
@@ -27,8 +27,8 @@ describe("isRendererOriginUrl", () => {
   })
 
   test("html flag only accepts document responses", () => {
-    expect(isRendererOriginUrl("oc://renderer/index.html", { html: true })).toBe(true)
-    expect(isRendererOriginUrl("oc://renderer/assets/app.js", { html: true })).toBe(false)
+    expect(isRendererOriginUrl("coderrupee://renderer/index.html", { html: true })).toBe(true)
+    expect(isRendererOriginUrl("coderrupee://renderer/assets/app.js", { html: true })).toBe(false)
   })
 
   test("dev origin is not trusted without a configured dev url", () => {
@@ -38,7 +38,7 @@ describe("isRendererOriginUrl", () => {
 
 describe("isTrustedSender", () => {
   test("accepts a sender frame on the app origin", () => {
-    expect(isTrustedSender({ senderFrame: { url: "oc://renderer/index.html" } })).toBe(true)
+    expect(isTrustedSender({ senderFrame: { url: "coderrupee://renderer/index.html" } })).toBe(true)
     expect(isTrustedSender({ senderFrame: { url: "http://localhost:5173/index.html" } }, { devUrl })).toBe(true)
   })
 

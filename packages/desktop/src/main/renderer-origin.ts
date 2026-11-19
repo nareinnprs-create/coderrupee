@@ -1,7 +1,7 @@
 // Definition of the app's own renderer origin, shared by window loading,
 // permission checks, and IPC sender validation. Kept free of Electron
 // imports so the trust decision can be unit-tested.
-export const rendererProtocol = "oc"
+export const rendererProtocol = "coderrupee"
 export const rendererHost = "renderer"
 
 export type TrustedSenderEvent = { senderFrame?: { url?: string } | null }
@@ -16,7 +16,7 @@ export function isRendererOriginUrl(value: string | undefined | null, options?: 
   return url.origin === new URL(devUrl).origin
 }
 
-// Packaged windows load oc://renderer/index.html; dev windows load the
+// Packaged windows load coderrupee://renderer/index.html; dev windows load the
 // electron-vite server URL. Anything else must not drive state-changing IPC.
 export function isTrustedSender(event: TrustedSenderEvent, options?: { devUrl?: string }) {
   return isRendererOriginUrl(event.senderFrame?.url, options)
