@@ -3,7 +3,7 @@
 import { createMemo, createSignal, onCleanup, onMount, untrack } from "solid-js"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { createSimpleContext } from "../context/helper"
-import oc2ThemeJson from "./themes/oc-2.json"
+import coderrupeeThemeJson from "./themes/coderrupee.json"
 import { resolveThemeVariant, themeToCss } from "./resolve"
 import { resolveThemeVariantV2, themeV2ToCss } from "./v2/resolve"
 import type { DesktopTheme } from "./types"
@@ -30,6 +30,12 @@ const STORAGE_KEYS = {
   COLOR_SCHEME: "opencode-color-scheme",
   THEME_CSS_LIGHT: "opencode-theme-css-light",
   THEME_CSS_DARK: "opencode-theme-css-dark",
+} as const
+
+// Fork builds stored these under `coderrupee-*`; the preload script migrates them, these reads are the fallback.
+const LEGACY_STORAGE_KEYS = {
+  THEME_ID: "coderrupee-theme-id",
+  COLOR_SCHEME: "coderrupee-color-scheme",
 } as const
 
 const THEME_STYLE_ID = "oc-theme"
@@ -65,6 +71,7 @@ function knownThemes() {
 
 const names = new Map(
   Object.entries({
+    coderrupee: "CoderRupee",
     "oc-2": "OpenCode",
     amoled: "AMOLED",
     aura: "Aura",
@@ -104,9 +111,9 @@ const names = new Map(
   }),
 )
 
-// SAFETY: oc-2.json follows desktop-theme.schema.json; JSON modules only widen its colors to `string`, and
+// SAFETY: coderrupee.json follows desktop-theme.schema.json; JSON modules only widen its colors to `string`, and
 // v2/resolve.test.ts resolves the same file as a DesktopTheme.
-const oc2Theme = oc2ThemeJson as DesktopTheme
+const defaultTheme = coderrupeeThemeJson as DesktopTheme
 
 // Storage access throws where localStorage is missing or blocked; every caller treats that as no stored value.
 function read(key: string) {
@@ -167,12 +174,15 @@ function applyThemeCss(theme: DesktopTheme, themeId: string, mode: "light" | "da
   ensureThemeStyleElement().textContent = fullCss
   document.documentElement.dataset.theme = themeId
   document.documentElement.dataset.colorScheme = mode
-  document.documentElement.style.backgroundColor = isDark ? "#080808" : "#fafafa"
+  const flash = isDark
+    ? (theme.dark.palette?.neutral ?? "#080808")
+    : (theme.light.palette?.neutral ?? "#fafafa")
+  document.documentElement.style.backgroundColor = flash
 
   // Update theme-color meta tag to match light/dark mode
   const meta = document.querySelector('meta[name="theme-color"]')
 
-  if (meta) meta.setAttribute("content", isDark ? "#080808" : "#fafafa")
+  if (meta) meta.setAttribute("content", flash)
 }
 
 function cacheThemeVariants(theme: DesktopTheme) {
@@ -195,10 +205,13 @@ export const { use: useTheme, provider: ThemeProvider } = createSimpleContext({
   }) => {
     // An id no theme has yet stays selected until `settle`: a registered theme can arrive after startup.
     const initial = createThemeState({
-      themeId: read(STORAGE_KEYS.THEME_ID) || props.defaultTheme || DEFAULT_THEME_ID,
-      scheme: parseColorScheme(read(STORAGE_KEYS.COLOR_SCHEME)),
+      themeId:
+        (read(STORAGE_KEYS.THEME_ID) ?? read(LEGACY_STORAGE_KEYS.THEME_ID)) ||
+        props.defaultTheme ||
+        DEFAULT_THEME_ID,
+      scheme: parseColorScheme(read(STORAGE_KEYS.COLOR_SCHEME) ?? read(LEGACY_STORAGE_KEYS.COLOR_SCHEME)),
       systemMode: getSystemMode(),
-      defaultTheme: oc2Theme,
+      defaultTheme,
       bundled: knownThemes(),
     })
 
