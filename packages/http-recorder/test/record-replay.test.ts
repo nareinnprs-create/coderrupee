@@ -1,6 +1,6 @@
 import { NodeFileSystem } from "@effect/platform-node"
 import { describe, expect, test } from "bun:test"
-import { Cause, Deferred, Effect, Exit, Layer, Scope, Stream } from "effect"
+import { Cause, Deferred, Effect, Exit, FiberSet, Layer, Queue, Scope, Stream } from "effect"
 import { Headers, HttpBody, HttpClient, HttpClientRequest } from "effect/http"
 import { Socket } from "effect/socket"
 import * as fs from "node:fs"
@@ -10,6 +10,76 @@ import { HttpRecorder } from "../src"
 import { HttpRecorderInternal } from "../src/internal"
 import { redactedErrorRequest } from "../src/internal-effect"
 import type { Interaction } from "../src/schema"
+
+type RawFrame = string | Uint8Array
+type RawHandler = (message: RawFrame) => Effect.Effect<unknown, unknown, unknown> | void
+
+// 4.1.0 removed Socket.runRaw: drive a socket's reader loop like beta.83 did —
+// run onOpen, dispatch pulled frames to the handler concurrently, treat close as the run's end.
+const runRawFrames = (
+  socket: Socket.Socket,
+  handler: RawHandler,
+  options?: { readonly onOpen?: Effect.Effect<void, unknown, unknown> | undefined },
+) =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const reader = yield* socket.reader
+      if (options?.onOpen) yield* options.onOpen
+      const pull = reader.pull as Effect.Effect<readonly RawFrame[], unknown, unknown>
+      const handlers = yield* FiberSet.make<unknown, unknown>()
+      const run = yield* FiberSet.runtime(handlers)<unknown>()
+      const dispatch = (frame: RawFrame) => {
+        const result = handler(frame)
+        if (Effect.isEffect(result)) run(result)
+      }
+      const loop = Effect.gen(function* () {
+        while (true) {
+          const batch = yield* pull
+          for (const frame of batch) dispatch(frame)
+        }
+      })
+      yield* loop.pipe(Effect.catch(() => Effect.void), Effect.raceFirst(FiberSet.join(handlers)))
+      yield* FiberSet.awaitEmpty(handlers).pipe(Effect.raceFirst(FiberSet.join(handlers)))
+    }),
+  )
+
+// A scriptable upstream socket: writes invoke `onWrite` with push/close handles,
+// queued frames are delivered to pulls, closing the queue ends the stream.
+const makeScriptedUpstream = (
+  onWrite: (chunk: RawFrame | Socket.CloseEvent, push: (frame: RawFrame) => void, close: () => void) => void,
+) =>
+  Effect.gen(function* () {
+    type Item = { readonly frame: RawFrame } | { readonly end: true }
+    const queue = yield* Queue.unbounded<Item>()
+    return Socket.make({
+      reader: Effect.succeed({
+        pull: Queue.take<Item>(queue).pipe(
+          Effect.flatMap((item) =>
+            "frame" in item
+              ? Effect.succeed([item.frame] as const)
+              : Effect.fail(new Socket.SocketCloseError({ code: 1000 })),
+          ),
+        ),
+        upgrade: () => Effect.die(new Error("scripted upstream does not support TLS upgrade")),
+      }),
+      writer: Effect.succeed((chunk: RawFrame | Socket.CloseEvent) =>
+        Effect.sync(() => {
+          onWrite(
+            chunk,
+            (frame) => Queue.offerUnsafe(queue, { frame }),
+            () => Queue.offerUnsafe(queue, { end: true }),
+          )
+        }),
+      ),
+    })
+  })
+
+const deadUpstream = (message: string) =>
+  Socket.make({
+    reader: Effect.die(new Error(message)),
+    writer: Effect.succeed(() => Effect.die(new Error(message))),
+  })
+
 
 const seedCassetteDirectory = (directory: string, name: string, interactions: ReadonlyArray<Interaction>) =>
   Effect.runPromise(
@@ -210,28 +280,14 @@ describe("http-recorder", () => {
   test("records WebSocket frames in observed client/server order", async () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "http-recorder-websocket-"))
     const response = JSON.stringify({ type: "response.completed", token: "server-secret" })
-    let receive: ((message: string | Uint8Array) => Effect.Effect<unknown, unknown, unknown> | void) | undefined
-    const upstream = Socket.make({
-      runRaw: (handler, options) =>
-        Effect.gen(function* () {
-          receive = handler
-          if (options?.onOpen) yield* options.onOpen
-          receive = undefined
-        }),
-      writer: Effect.succeed(() =>
-        Effect.suspend(() => {
-          const result = receive?.(response)
-          return Effect.isEffect(result) ? Effect.asVoid(result) : Effect.void
-        }),
-      ),
-    })
 
     await Effect.runPromise(
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
         const write = yield* socket.writer
-        yield* socket.runRaw(() => {}, {
+        yield* runRawFrames(socket, () => {}, {
           onOpen: write(JSON.stringify({ type: "response.create", token: "client-secret" })),
+          onClose: () => Effect.void,
         })
       }).pipe(
         Effect.scoped,
@@ -240,7 +296,18 @@ describe("http-recorder", () => {
             "websocket/record",
             { url: "wss://example.test/realtime", headers: { "content-type": "application/json" } },
             { directory, metadata: { provider: "test" }, mode: "record" },
-          ).pipe(Layer.provide(Layer.succeed(Socket.Socket, upstream))),
+          ).pipe(
+            Layer.provide(
+              Layer.effect(
+                Socket.Socket,
+                makeScriptedUpstream((chunk, push, close) => {
+                  if (Socket.isCloseEvent(chunk)) return close()
+                  push(response)
+                  close()
+                }),
+              ),
+            ),
+          ),
         ),
       ),
     )
@@ -278,12 +345,16 @@ describe("http-recorder", () => {
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
         const write = yield* socket.writer
-        yield* socket.runRaw((message) => {
-          if (typeof message !== "string") return
-          received.push(message)
-          if (JSON.parse(message).type === "session.created")
-            return write('{"prompt":"hello","type":"response.create"}')
-        })
+        yield* runRawFrames(
+          socket,
+          (message) => {
+            if (typeof message !== "string") return
+            received.push(message)
+            if (JSON.parse(message).type === "session.created")
+              return write('{"prompt":"hello","type":"response.create"}')
+          },
+          { onClose: () => Effect.void },
+        )
       }).pipe(
         Effect.scoped,
         Effect.provide(
@@ -291,17 +362,7 @@ describe("http-recorder", () => {
             "websocket/replay",
             { url: "wss://example.test/realtime" },
             { directory, compareClientMessagesAsJson: true, mode: "replay" },
-          ).pipe(
-            Layer.provide(
-              Layer.succeed(
-                Socket.Socket,
-                Socket.make({
-                  runRaw: () => Effect.die(new Error("unexpected live WebSocket run")),
-                  writer: Effect.succeed(() => Effect.die(new Error("unexpected live WebSocket write"))),
-                }),
-              ),
-            ),
-          ),
+          ).pipe(Layer.provide(Layer.succeed(Socket.Socket, deadUpstream("unexpected live WebSocket run")))),
         ),
       ),
     )
@@ -327,10 +388,11 @@ describe("http-recorder", () => {
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
         const write = yield* socket.writer
-        yield* socket.runString(
+        yield* runRawFrames(
+          socket,
           (message) =>
             Effect.gen(function* () {
-              received.push(message)
+              received.push(String(message))
               yield* write(new Socket.CloseEvent(1000))
             }),
           { onOpen: write("hello") },
@@ -339,15 +401,7 @@ describe("http-recorder", () => {
         Effect.scoped,
         Effect.provide(
           HttpRecorder.socket("websocket/public-layer", { directory }).pipe(
-            Layer.provide(
-              Layer.succeed(
-                Socket.Socket,
-                Socket.make({
-                  runRaw: () => Effect.die(new Error("unexpected live WebSocket run")),
-                  writer: Effect.succeed(() => Effect.die(new Error("unexpected live WebSocket write"))),
-                }),
-              ),
-            ),
+            Layer.provide(Layer.succeed(Socket.Socket, deadUpstream("unexpected live WebSocket run"))),
           ),
         ),
       ),
@@ -373,8 +427,13 @@ describe("http-recorder", () => {
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
         const second = yield* Deferred.make<void>()
-        yield* socket.runString((message) =>
-          message === "first" ? Deferred.await(second) : Deferred.succeed(second, undefined),
+        yield* runRawFrames(
+          socket,
+          (message) =>
+            typeof message === "string" && message === "first"
+              ? Deferred.await(second)
+              : Deferred.succeed(second, undefined),
+          { onClose: () => Effect.void },
         )
       }).pipe(
         Effect.scoped,
@@ -383,17 +442,7 @@ describe("http-recorder", () => {
             "websocket/concurrent-handlers",
             { url: "wss://example.test/realtime" },
             { directory, mode: "replay" },
-          ).pipe(
-            Layer.provide(
-              Layer.succeed(
-                Socket.Socket,
-                Socket.make({
-                  runRaw: () => Effect.die(new Error("unexpected live WebSocket run")),
-                  writer: Effect.succeed(() => Effect.die(new Error("unexpected live WebSocket write"))),
-                }),
-              ),
-            ),
-          ),
+          ).pipe(Layer.provide(Layer.succeed(Socket.Socket, deadUpstream("unexpected live WebSocket run")))),
         ),
       ),
     )
@@ -413,7 +462,7 @@ describe("http-recorder", () => {
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
         const write = yield* socket.writer
-        return yield* Effect.exit(socket.runRaw(() => {}, { onOpen: write(new Socket.CloseEvent(1000)) }))
+        return yield* Effect.exit(runRawFrames(socket, () => {}, { onOpen: write(new Socket.CloseEvent(1000)) }))
       }).pipe(
         Effect.scoped,
         Effect.provide(
@@ -421,17 +470,7 @@ describe("http-recorder", () => {
             "websocket/early-close",
             { url: "wss://example.test/realtime" },
             { directory, mode: "replay" },
-          ).pipe(
-            Layer.provide(
-              Layer.succeed(
-                Socket.Socket,
-                Socket.make({
-                  runRaw: () => Effect.die(new Error("unexpected live WebSocket run")),
-                  writer: Effect.succeed(() => Effect.die(new Error("unexpected live WebSocket write"))),
-                }),
-              ),
-            ),
-          ),
+          ).pipe(Layer.provide(Layer.succeed(Socket.Socket, deadUpstream("unexpected live WebSocket run")))),
         ),
       ),
     )
@@ -444,7 +483,7 @@ describe("http-recorder", () => {
     const exit = await Effect.runPromise(
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
-        return yield* Effect.exit(socket.runRaw(() => {}))
+        return yield* Effect.exit(runRawFrames(socket, () => {}))
       }).pipe(
         Effect.scoped,
         Effect.provide(
@@ -457,7 +496,7 @@ describe("http-recorder", () => {
               Layer.succeed(
                 Socket.Socket,
                 Socket.make({
-                  runRaw: () => Effect.die(new Error("connection failed")),
+                  reader: Effect.die(new Error("connection failed")),
                   writer: Effect.succeed(() => Effect.void),
                 }),
               ),
@@ -498,12 +537,13 @@ describe("http-recorder", () => {
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
         const write = yield* socket.writer
-        const run = socket.runRaw(
+        const run = runRawFrames(
+          socket,
           (message) => {
             if (typeof message === "string") throw new Error("Expected a binary WebSocket frame")
             received.push([...message])
           },
-          { onOpen: write(new Uint8Array([1, 2])) },
+          { onOpen: write(new Uint8Array([1, 2])), onClose: () => Effect.void },
         )
         yield* run
         yield* run
@@ -514,17 +554,7 @@ describe("http-recorder", () => {
             "websocket/binary",
             { url: "wss://example.test/binary" },
             { directory, mode: "replay" },
-          ).pipe(
-            Layer.provide(
-              Layer.succeed(
-                Socket.Socket,
-                Socket.make({
-                  runRaw: () => Effect.die(new Error("unexpected live WebSocket run")),
-                  writer: Effect.succeed(() => Effect.die(new Error("unexpected live WebSocket write"))),
-                }),
-              ),
-            ),
-          ),
+          ).pipe(Layer.provide(Layer.succeed(Socket.Socket, deadUpstream("unexpected live WebSocket run")))),
         ),
       ),
     )

@@ -65,52 +65,6 @@ const assertEvent = (actual: WebSocketEvent, expected: WebSocketEvent | undefine
     throw new Error(`WebSocket event ${index + 1}: expected ${safeText(expected)}, received ${safeText(actual)}`)
   })
 
-const runHandler = <A, E, R>(handler: (value: A) => Effect.Effect<unknown, E, R> | void, value: A) =>
-  Effect.suspend(() => {
-    const result = handler(value)
-    return Effect.isEffect(result) ? Effect.asVoid(result) : Effect.void
-  })
-
-const runReplay = <A, E, R>(
-  state: ActiveReplay,
-  handler: (value: A) => Effect.Effect<unknown, E, R> | void,
-  decode: (event: WebSocketEvent) => A,
-  onOpen: Effect.Effect<void> | undefined,
-) =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const handlers = yield* FiberSet.make<unknown, E>()
-      const run = yield* FiberSet.runtime(handlers)<R>()
-      if (onOpen) yield* onOpen
-
-      const drive = Effect.gen(function* () {
-        while (true) {
-          const current = yield* Ref.get(state.progress)
-          const event = state.interaction.events[current.position]
-          if (!event) return
-          if (yield* Ref.get(state.closed))
-            return yield* Effect.die(
-              new Error(
-                `WebSocket closed with unconsumed events: used ${current.position} of ${state.interaction.events.length}`,
-              ),
-            )
-          if (event.direction === "server") {
-            yield* Ref.set(state.progress, {
-              position: current.position + 1,
-              changed: yield* Deferred.make<void>(),
-            })
-            run(runHandler(handler, decode(event)))
-            continue
-          }
-          yield* Deferred.await(current.changed)
-        }
-      })
-
-      yield* drive.pipe(Effect.raceFirst(FiberSet.join(handlers)))
-      yield* FiberSet.awaitEmpty(handlers).pipe(Effect.raceFirst(FiberSet.join(handlers)))
-    }),
-  )
-
 const openSnapshot = (request: WebSocketRequest, redactor: Redactor) => {
   const snapshot = redactor.request({ method: "GET", url: request.url, headers: request.headers ?? {}, body: "" })
   return { url: snapshot.url, headers: snapshot.headers }
@@ -129,57 +83,52 @@ const makeRecordingSocket = (
     const writeLock = yield* Semaphore.make(1)
 
     return Socket.make({
-      runRaw: (handler, runOptions) =>
-        Effect.gen(function* () {
-          const state: ActiveRecording = {
-            events: [],
-            eventLock: yield* Semaphore.make(1),
-            accepting: yield* Ref.make(true),
-            opened: false,
-            valid: true,
-          }
-          const occupied = yield* Ref.modify(active, (current) => [current !== undefined, current ?? state])
-          if (occupied) return yield* Effect.die("Concurrent runs of a recorded WebSocket are not supported")
-          yield* upstream
-            .runRaw(
-              (message) => {
+      reader: Effect.gen(function* () {
+        const upstreamReader = yield* upstream.reader
+        const state: ActiveRecording = {
+          events: [],
+          eventLock: yield* Semaphore.make(1),
+          accepting: yield* Ref.make(true),
+          opened: true,
+          valid: true,
+        }
+        const occupied = yield* Ref.modify(active, (current) => [current !== undefined, current ?? state])
+        if (occupied) return yield* Effect.die("Concurrent runs of a recorded WebSocket are not supported")
+        yield* Effect.addFinalizer((exit) =>
+          writeLock.withPermit(
+            state.eventLock.withPermit(
+              Effect.gen(function* () {
+                yield* Ref.set(state.accepting, false)
+                yield* Ref.set(active, undefined)
+                if (!Exit.isSuccess(exit) || !state.valid) return
+                yield* cassette
+                  .append(
+                    name,
+                    {
+                      transport: "websocket",
+                      open: openSnapshot(request, redactor),
+                      events: [...state.events],
+                    },
+                    options.metadata,
+                  )
+                  .pipe(Effect.orDie)
+              }),
+            ),
+          ),
+        )
+        return {
+          pull: upstreamReader.pull.pipe(
+            Effect.map((batch) => {
+              for (const message of batch) {
                 if (!Ref.getUnsafe(state.accepting)) throw new Error("WebSocket received a frame after closing")
                 state.events.push(redactEvent(encodeEvent("server", message), redactor))
-                return handler(message)
-              },
-              {
-                ...runOptions,
-                onOpen: Effect.gen(function* () {
-                  state.opened = true
-                  if (runOptions?.onOpen) yield* runOptions.onOpen
-                }),
-              },
-            )
-            .pipe(
-              Effect.onExit((exit) =>
-                writeLock.withPermit(
-                  state.eventLock.withPermit(
-                    Effect.gen(function* () {
-                      yield* Ref.set(state.accepting, false)
-                      yield* Ref.set(active, undefined)
-                      if (!Exit.isSuccess(exit) || !state.opened || !state.valid) return
-                      yield* cassette
-                        .append(
-                          name,
-                          {
-                            transport: "websocket",
-                            open: openSnapshot(request, redactor),
-                            events: [...state.events],
-                          },
-                          options.metadata,
-                        )
-                        .pipe(Effect.orDie)
-                    }),
-                  ),
-                ),
-              ),
-            )
-        }),
+              }
+              return batch
+            }),
+          ),
+          upgrade: upstreamReader.upgrade,
+        }
+      }),
       writer: upstream.writer.pipe(
         Effect.map(
           (write) => (message) =>
@@ -211,37 +160,59 @@ const makeReplaySocket = (
     const active = yield* Ref.make<ActiveReplay | undefined>(undefined)
 
     return Socket.make({
-      runRaw: (handler, runOptions) =>
-        Effect.gen(function* () {
-          const claimed = yield* replay
-            .claim((interaction, index) =>
-              Effect.sync(() => {
-                const incoming = openSnapshot(request, redactor)
-                if (
-                  interaction &&
-                  JSON.stringify(canonicalizeJson(incoming)) === JSON.stringify(canonicalizeJson(interaction.open))
-                )
-                  return
-                throw new Error(
-                  `WebSocket open ${index + 1}: expected ${safeText(interaction?.open)}, received ${safeText(incoming)}`,
-                )
-              }),
-            )
-            .pipe(Effect.orDie)
-          const progress = yield* Ref.make({ position: 0, changed: yield* Deferred.make<void>() })
-          const writeLock = yield* Semaphore.make(1)
-          const state = {
-            interaction: claimed.interaction,
-            progress,
-            writeLock,
-            closed: yield* Ref.make(false),
-          }
-          const occupied = yield* Ref.modify(active, (current) => [current !== undefined, current ?? state])
-          if (occupied) return yield* Effect.die("Concurrent runs of a replayed WebSocket are not supported")
-          yield* runReplay(state, handler, decodeEvent, runOptions?.onOpen).pipe(
-            Effect.ensuring(Ref.set(active, undefined)),
+      reader: Effect.gen(function* () {
+        const claimed = yield* replay
+          .claim((interaction, index) =>
+            Effect.sync(() => {
+              const incoming = openSnapshot(request, redactor)
+              if (
+                interaction &&
+                JSON.stringify(canonicalizeJson(incoming)) === JSON.stringify(canonicalizeJson(interaction.open))
+              )
+                return
+              throw new Error(
+                `WebSocket open ${index + 1}: expected ${safeText(interaction?.open)}, received ${safeText(incoming)}`,
+              )
+            }),
           )
-        }),
+          .pipe(Effect.orDie)
+        const progress = yield* Ref.make({ position: 0, changed: yield* Deferred.make<void>() })
+        const writeLock = yield* Semaphore.make(1)
+        const state = {
+          interaction: claimed.interaction,
+          progress,
+          writeLock,
+          closed: yield* Ref.make(false),
+        }
+        const occupied = yield* Ref.modify(active, (current) => [current !== undefined, current ?? state])
+        if (occupied) return yield* Effect.die("Concurrent runs of a replayed WebSocket are not supported")
+        yield* Effect.addFinalizer(() => Ref.set(active, undefined))
+        return {
+          pull: Effect.gen(function* () {
+            while (true) {
+              const current = yield* Ref.get(state.progress)
+              const event = state.interaction.events[current.position]
+              // Cassette exhausted: closing the synthesized connection ends the run.
+              if (!event) return yield* Effect.fail(new Socket.SocketCloseError({ code: 1000 }))
+              if (yield* Ref.get(state.closed))
+                return yield* Effect.die(
+                  new Error(
+                    `WebSocket closed with unconsumed events: used ${current.position} of ${state.interaction.events.length}`,
+                  ),
+                )
+              if (event.direction === "server") {
+                yield* Ref.set(state.progress, {
+                  position: current.position + 1,
+                  changed: yield* Deferred.make<void>(),
+                })
+                return [decodeEvent(event)]
+              }
+              yield* Deferred.await(current.changed)
+            }
+          }),
+          upgrade: () => Effect.die(new Error("WebSocket replay does not support TLS upgrade")),
+        }
+      }),
       writer: Effect.succeed((message) => {
         return Ref.get(active).pipe(
           Effect.flatMap((state) =>
