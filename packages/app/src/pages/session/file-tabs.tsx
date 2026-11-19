@@ -1,10 +1,9 @@
 import { createEffect, createMemo, createSignal, Match, on, onCleanup, Show, Switch } from "solid-js"
-import { createStore } from "solid-js/store"
+import { cloneSelectedLineRange, previewSelectedLines } from "@coderrupee/session-ui/pierre/selection-bridge"
 import { Dynamic } from "solid-js/web"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import type { FileSearchHandle } from "@coderrupee/session-ui/file"
 import { useFileComponent } from "@coderrupee/ui/context/file"
-import { cloneSelectedLineRange, previewSelectedLines } from "@coderrupee/session-ui/pierre/selection-bridge"
 import { createLineCommentController } from "@coderrupee/session-ui/line-comment-annotations"
 import { createLineCommentControllerV2 } from "@coderrupee/session-ui/v2/line-comment-annotations-v2"
 import { sampledChecksum } from "@coderrupee/core/util/encode"
@@ -329,19 +328,13 @@ function SessionFileViewV1(props: { tab: string }) {
 
   const commentedLines = createMemo(() => fileComments().map((comment) => comment.selection))
 
-  const [note, setNote] = createStore({
-    openedComment: null as string | null,
-    commenting: null as SelectedLineRange | null,
-    selected: null as SelectedLineRange | null,
-  })
-
   const syncSelected = (range: SelectedLineRange | null) => {
     const p = path()
     if (!p) return
     file.setSelectedLines(p, range ? cloneSelectedLineRange(range) : null)
   }
 
-  const activeSelection = () => note.selected ?? selectedLines()
+  const activeSelection = () => selectedLines()
 
   const commentsUi = createLineCommentController({
     comments: fileComments,
@@ -350,19 +343,7 @@ function SessionFileViewV1(props: { tab: string }) {
     mention: {
       items: file.searchFilesAndDirectories,
     },
-    state: {
-      opened: () => note.openedComment,
-      setOpened: (id) => setNote("openedComment", id),
-      selected: () => note.selected,
-      setSelected: (range) => setNote("selected", range),
-      commenting: () => note.commenting,
-      setCommenting: (range) => setNote("commenting", range),
-      syncSelected,
-      hoverSelected: syncSelected,
-    },
-    getHoverSelectedRange: activeSelection,
-    cancelDraftOnCommentToggle: true,
-    clearSelectionOnSelectionEndNull: true,
+    onSyncSelected: syncSelected,
     onSubmit: ({ comment, selection }) => {
       const p = path()
       if (!p) return
@@ -410,7 +391,7 @@ function SessionFileViewV1(props: { tab: string }) {
     on(
       path,
       () => {
-        commentsUi.note.reset()
+        commentsUi.reset()
       },
       { defer: true },
     ),
@@ -426,7 +407,7 @@ function SessionFileViewV1(props: { tab: string }) {
     const target = fileComments().find((comment) => comment.id === focus.id)
     if (!target) return
 
-    commentsUi.note.openComment(target.id, target.selection, { cancelDraft: true })
+    commentsUi.focusComment(target.id, target.selection)
     requestAnimationFrame(() => comments.clearFocus())
   })
 
@@ -614,19 +595,13 @@ function SessionFileViewV2(props: { tab: string }) {
 
   const commentedLines = createMemo(() => fileComments().map((comment) => comment.selection))
 
-  const [note, setNote] = createStore({
-    openedComment: null as string | null,
-    commenting: null as SelectedLineRange | null,
-    selected: null as SelectedLineRange | null,
-  })
-
   const syncSelected = (range: SelectedLineRange | null) => {
     const p = path()
     if (!p) return
     file.setSelectedLines(p, range ? cloneSelectedLineRange(range) : null)
   }
 
-  const activeSelection = () => note.selected ?? selectedLines()
+  const activeSelection = () => selectedLines()
 
   const commentsUi = createLineCommentControllerV2({
     comments: fileComments,
@@ -636,16 +611,7 @@ function SessionFileViewV2(props: { tab: string }) {
       items: file.searchFilesAndDirectories,
     },
     getSide: selectionSide,
-    state: {
-      opened: () => note.openedComment,
-      setOpened: (id) => setNote("openedComment", id),
-      selected: () => note.selected,
-      setSelected: (range) => setNote("selected", range),
-      commenting: () => note.commenting,
-      setCommenting: (range) => setNote("commenting", range),
-      syncSelected,
-      hoverSelected: syncSelected,
-    },
+    onSyncSelected: syncSelected,
     onSubmit: ({ comment, selection }) => {
       const p = path()
       if (!p) return
@@ -693,7 +659,7 @@ function SessionFileViewV2(props: { tab: string }) {
     on(
       path,
       () => {
-        commentsUi.note.reset()
+        commentsUi.reset()
       },
       { defer: true },
     ),
@@ -709,7 +675,7 @@ function SessionFileViewV2(props: { tab: string }) {
     const target = fileComments().find((comment) => comment.id === focus.id)
     if (!target) return
 
-    commentsUi.note.openComment(target.id, target.selection, { cancelDraft: true })
+    commentsUi.focusComment(target.id, target.selection)
     requestAnimationFrame(() => comments.clearFocus())
   })
 
@@ -753,15 +719,7 @@ function SessionFileViewV2(props: { tab: string }) {
           commentsUi.onLineSelected(range)
         }}
         onLineSelectionEnd={(range: SelectedLineRange | null) => {
-          if (!range) {
-            commentsUi.note.select(null)
-            commentsUi.note.cancelDraft()
-            return
-          }
           commentsUi.onLineSelectionEnd(range)
-        }}
-        onLineNumberSelectionEnd={(range: SelectedLineRange | null) => {
-          commentsUi.onLineNumberSelectionEnd(range)
         }}
         search={search}
         class="select-text"

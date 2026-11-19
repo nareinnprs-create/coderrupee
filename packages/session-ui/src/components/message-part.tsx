@@ -33,7 +33,7 @@ import {
 import { useData, type SessionSummary } from "../context"
 import { useFileComponent } from "@coderrupee/ui/context/file"
 import { useDialog } from "@coderrupee/ui/context/dialog"
-import { type UiI18n, useI18n } from "@coderrupee/ui/context/i18n"
+import { pluralCategory, pluralKey, type UiI18n, useI18n, type UiI18nPluralKey } from "@coderrupee/ui/context/i18n"
 import { BasicTool, GenericTool } from "./basic-tool"
 import { Accordion } from "@coderrupee/ui/accordion"
 import { StickyAccordionHeader } from "@coderrupee/ui/sticky-accordion-header"
@@ -469,6 +469,14 @@ function newLayout() {
   return typeof document !== "undefined" && document.body.hasAttribute("data-new-layout")
 }
 
+/** Counted-subtitle text for a plural key family, e.g. "ui.common.file" -> "1 file" / "3 files". */
+function pluralCount(i18n: ReturnType<typeof useI18n>, base: UiI18nPluralKey, count: number) {
+  return (
+    i18n.pluralForm?.(base, pluralCategory(i18n.locale(), count)) ??
+    (i18n.t as (key: string) => string)(pluralKey(base, pluralCategory(i18n.locale(), count)))
+  )
+}
+
 function webSearchProviderLabel(provider: unknown, i18n: ReturnType<typeof useI18n>) {
   const name = provider === "parallel" ? "Parallel" : provider === "exa" ? "Exa" : undefined
   if (name) return i18n.t("ui.tool.websearch.provider", { provider: name })
@@ -553,9 +561,7 @@ export function getToolInfo(
       return {
         icon: "code-lines",
         title: i18n.t("ui.tool.patch"),
-        subtitle: input.files?.length
-          ? `${input.files.length} ${i18n.t(input.files.length > 1 ? "ui.common.file.other" : "ui.common.file.one")}`
-          : undefined,
+        subtitle: input.files?.length ? `${input.files.length} ${pluralCount(i18n, "ui.common.file", input.files.length)}` : undefined
       }
     case "todowrite":
       return {
@@ -2439,7 +2445,7 @@ ToolRegistry.register({
     const subtitle = createMemo(() => {
       const count = files().length
       if (count === 0) return ""
-      return `${count} ${i18n.t(count > 1 ? "ui.common.file.other" : "ui.common.file.one")}`
+      return `${count} ${pluralCount(i18n, "ui.common.file", count)}`
     })
 
     return (
@@ -2680,7 +2686,7 @@ ToolRegistry.register({
       const count = questions().length
       if (count === 0) return ""
       if (completed()) return i18n.t("ui.question.subtitle.answered", { count })
-      return `${count} ${i18n.t(count > 1 ? "ui.common.question.other" : "ui.common.question.one")}`
+      return `${count} ${pluralCount(i18n, "ui.common.question", count)}`
     })
 
     return (

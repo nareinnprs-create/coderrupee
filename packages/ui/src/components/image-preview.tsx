@@ -1,4 +1,10 @@
 import { Dialog as Kobalte, useDialogContext } from "@kobalte/core/dialog"
+
+type MoveBeforeElement = Element & { moveBefore: (node: Element, child: Element | null) => void }
+// moveBefore is Chromium-only and missing from the current DOM lib typings.
+const moveBefore = (self: Element, node: Element, child: Element | null) =>
+  (self as MoveBeforeElement).moveBefore(node, child)
+
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { createEffect, createMemo, createSignal, on, onCleanup, Show, untrack } from "solid-js"
@@ -435,7 +441,7 @@ export function ImagePreview(props: ImagePreviewProps) {
       borderRadius: getComputedStyle(video).borderTopLeftRadius,
     })
     video.before(holder)
-    root.moveBefore(video, null)
+    moveBefore(root, video, null)
   }
 
   const giveBack = () => {
@@ -444,7 +450,7 @@ export function ImagePreview(props: ImagePreviewProps) {
     if (!video || !holder) return
 
     // A page that closed under the preview, such as its tab, has nowhere to take the video back: let it go.
-    if (holder.isConnected && holder.parentElement) holder.parentElement.moveBefore(video, holder)
+    if (holder.isConnected && holder.parentElement) moveBefore(holder.parentElement, video, holder)
     else dispose(video)
     holder.remove()
     holder = undefined
