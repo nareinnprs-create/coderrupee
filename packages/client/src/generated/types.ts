@@ -1925,7 +1925,7 @@ export type SessionsImportInput = {
                       >
                       readonly outputPaths?: ReadonlyArray<string>
                       readonly structured: { readonly [x: string]: JsonValue }
-                      readonly result: JsonValue
+                      readonly result?: JsonValue
                     }
                   | {
                       readonly status: "error"
@@ -1936,7 +1936,7 @@ export type SessionsImportInput = {
                       >
                       readonly structured: { readonly [x: string]: JsonValue }
                       readonly error: { readonly type: "unknown"; readonly message: string }
-                      readonly result: JsonValue
+                      readonly result?: JsonValue
                     }
                 readonly time: {
                   readonly created: number
@@ -2110,7 +2110,7 @@ export type SessionsImportInput = {
                       >
                       readonly outputPaths?: ReadonlyArray<string>
                       readonly structured: { readonly [x: string]: JsonValue }
-                      readonly result: JsonValue
+                      readonly result?: JsonValue
                     }
                   | {
                       readonly status: "error"
@@ -2121,7 +2121,7 @@ export type SessionsImportInput = {
                       >
                       readonly structured: { readonly [x: string]: JsonValue }
                       readonly error: { readonly type: "unknown"; readonly message: string }
-                      readonly result: JsonValue
+                      readonly result?: JsonValue
                     }
                 readonly time: {
                   readonly created: number
@@ -2295,7 +2295,7 @@ export type SessionsImportInput = {
                       >
                       readonly outputPaths?: ReadonlyArray<string>
                       readonly structured: { readonly [x: string]: JsonValue }
-                      readonly result: JsonValue
+                      readonly result?: JsonValue
                     }
                   | {
                       readonly status: "error"
@@ -2306,7 +2306,7 @@ export type SessionsImportInput = {
                       >
                       readonly structured: { readonly [x: string]: JsonValue }
                       readonly error: { readonly type: "unknown"; readonly message: string }
-                      readonly result: JsonValue
+                      readonly result?: JsonValue
                     }
                 readonly time: {
                   readonly created: number
@@ -2522,7 +2522,7 @@ export type SessionsExportOutput = {
                       >
                       readonly outputPaths?: ReadonlyArray<string>
                       readonly structured: { readonly [x: string]: JsonValue }
-                      readonly result: JsonValue
+                      readonly result?: JsonValue
                     }
                   | {
                       readonly status: "error"
@@ -2533,7 +2533,7 @@ export type SessionsExportOutput = {
                       >
                       readonly structured: { readonly [x: string]: JsonValue }
                       readonly error: { readonly type: "unknown"; readonly message: string }
-                      readonly result: JsonValue
+                      readonly result?: JsonValue
                     }
                 readonly time: {
                   readonly created: number
