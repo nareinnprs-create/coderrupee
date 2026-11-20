@@ -136,6 +136,7 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
       })
     if (path === "/api/command") return json(route, { location: location(config), data: [] })
     if (path === "/api/mcp") return json(route, { location: location(config), data: [] })
+    if (path === "/api/config") return json(route, [])
     if (path === "/api/mcp/resource")
       return json(route, { location: location(config), data: { resources: [], templates: [] } })
     const integration = path.match(/^\/api\/integration\/([^/]+)$/)?.[1]
@@ -220,6 +221,9 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
     if (/^\/api\/session\/[^/]+\/shell$/.test(path) && route.request().method() === "POST") {
       return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } })
     }
+    if (/^\/api\/experimental\/session\/[^/]+\/terminal$/.test(path)) return json(route, { data: [] })
+    if (path === "/api/shell") return json(route, { location: location(config), data: [] })
+    if (/^\/api\/session\/[^/]+\/inbox$/.test(path)) return json(route, { data: [] })
     if (/^\/api\/session\/[^/]+\/question\/[^/]+\/(reply|reject)$/.test(path) && route.request().method() === "POST") {
       return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } })
     }
