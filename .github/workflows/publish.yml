@@ -345,6 +345,18 @@ jobs:
           CODERRUPEE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
           CODERRUPEE_UNSIGNED: ${{ ((runner.os == 'macOS' && secrets.APPLE_CERTIFICATE == '') || (runner.os == 'Windows' && secrets.AZURE_CLIENT_ID == '')) && '1' || '' }}
 
+      - name: Smoke packaged app (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a bun ./scripts/smoke.ts
+        working-directory: packages/desktop
+        timeout-minutes: 10
+
+      - name: Smoke packaged app
+        if: runner.os != 'Linux'
+        run: bun ./scripts/smoke.ts
+        working-directory: packages/desktop
+        timeout-minutes: 10
+
       - name: Create macOS .app.tar.gz
         if: runner.os == 'macOS' && needs.version.outputs.release
         working-directory: packages/desktop/dist
