@@ -1,11 +1,21 @@
 #!/usr/bin/env bun
 // Per-platform smoke: launch the packaged desktop app, assert the renderer boots and paints, then exit.
 // Uses the Electron remote-debugging port directly so it needs no extra dependency.
-import { existsSync, mkdtempSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
 const dist = path.resolve(import.meta.dir, "../dist")
+// Dev/beta builds ship a channel-suffixed executable ("CoderRupee Dev.exe"), so fall back to a scan.
+function scan() {
+  for (const entry of readdirSync(dist).filter((name) => name.endsWith("unpacked"))) {
+    const dir = path.join(dist, entry)
+    const exe = readdirSync(dir).find((name) => name.endsWith(".exe"))
+    if (exe) return path.join(dir, exe)
+  }
+  return undefined
+}
+
 const candidates: Record<string, string[]> = {
   win32: ["win-unpacked/CoderRupee.exe", "win-arm64-unpacked/CoderRupee.exe"],
   darwin: [
@@ -15,7 +25,10 @@ const candidates: Record<string, string[]> = {
   ],
   linux: ["linux-unpacked/ai.coderrupee", "linux-arm64-unpacked/ai.coderrupee"],
 }
-const exe = process.argv[2] ?? (candidates[process.platform] ?? []).map((name) => path.join(dist, name)).find(existsSync)
+const exe =
+  process.argv[2] ??
+  (candidates[process.platform] ?? []).map((name) => path.join(dist, name)).find(existsSync) ??
+  scan()
 
 if (!exe) throw new Error(`No packaged app found for ${process.platform}-${process.arch} under ${dist}`)
 
@@ -91,6 +104,7 @@ const state = `JSON.stringify({
   nodes: document.getElementById("root")?.childElementCount ?? -1,
   text: (document.body?.innerText ?? "").length,
   fatal: /something went wrong/i.test(document.body?.innerText ?? ""),
+  detail: (document.body?.innerText ?? "").slice(0, 600),
 })`
 
 try {
@@ -102,8 +116,8 @@ try {
     if (wsUrl) {
       last = await evaluate(wsUrl, state).catch((error: Error) => error.message)
       if (last.startsWith("{")) {
-        const value = JSON.parse(last) as { theme?: string; scheme?: string; nodes: number; text: number; fatal: boolean }
-        if (value.fatal) throw new Error(`Renderer reported a fatal error state`)
+        const value = JSON.parse(last) as { theme?: string; scheme?: string; nodes: number; text: number; fatal: boolean; detail: string }
+        if (value.fatal) throw new Error(`Renderer reported a fatal error state: ${value.detail}`)
         if (value.theme && value.scheme && value.nodes > 0 && value.text > 20) {
           console.log(`smoke passed: ${process.platform}-${process.arch} ${exe} (${value.nodes} root nodes)`)
           process.exitCode = 0

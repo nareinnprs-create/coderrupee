@@ -369,10 +369,9 @@ function DesktopRoot(props: { windowState: DesktopWindowState }) {
 
   return (
     <PlatformProvider value={platform}>
-      <AppBaseProviders
-        locale={locale.latest}
-        onNativeTranslations={(bundle) => void window.api.setNativeTranslations(bundle as never).catch(() => undefined)}
-      >
+      {/* shortcut: native menu translations stay off until the fork and upstream desktop-native key sets are
+          unified (110 vs 75 keys); the main process rejects either bundle today. */}
+      <AppBaseProviders locale={locale.latest}>
         <Show when={true}>{(_) => <App />}</Show>
       </AppBaseProviders>
     </PlatformProvider>
