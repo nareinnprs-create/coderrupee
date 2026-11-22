@@ -17,58 +17,58 @@ interface LayoutContext {
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
 
 const superscripts: Readonly<Record<string, string>> = {
-  "0": "???",
-  "1": "??",
-  "2": "??",
-  "3": "??",
-  "4": "???",
-  "5": "???",
-  "6": "???",
-  "7": "???",
-  "8": "???",
-  "9": "???",
-  "+": "???",
-  "-": "???",
-  "=": "???",
-  "(": "???",
-  ")": "???",
-  n: "???",
-  i: "???",
+  "0": "⁰",
+  "1": "¹",
+  "2": "²",
+  "3": "³",
+  "4": "⁴",
+  "5": "⁵",
+  "6": "⁶",
+  "7": "⁷",
+  "8": "⁸",
+  "9": "⁹",
+  "+": "⁺",
+  "-": "⁻",
+  "=": "⁼",
+  "(": "⁽",
+  ")": "⁾",
+  n: "ⁿ",
+  i: "ⁱ",
 }
 
 const subscripts: Readonly<Record<string, string>> = {
-  "0": "???",
-  "1": "???",
-  "2": "???",
-  "3": "???",
-  "4": "???",
-  "5": "???",
-  "6": "???",
-  "7": "???",
-  "8": "???",
-  "9": "???",
-  "+": "???",
-  "-": "???",
-  "=": "???",
-  "(": "???",
-  ")": "???",
-  a: "???",
-  e: "???",
-  h: "???",
-  i: "???",
-  j: "???",
-  k: "???",
-  l: "???",
-  m: "???",
-  n: "???",
-  o: "???",
-  p: "???",
-  r: "???",
-  s: "???",
-  t: "???",
-  u: "???",
-  v: "???",
-  x: "???",
+  "0": "₀",
+  "1": "₁",
+  "2": "₂",
+  "3": "₃",
+  "4": "₄",
+  "5": "₅",
+  "6": "₆",
+  "7": "₇",
+  "8": "₈",
+  "9": "₉",
+  "+": "₊",
+  "-": "₋",
+  "=": "₌",
+  "(": "₍",
+  ")": "₎",
+  a: "ₐ",
+  e: "ₑ",
+  h: "ₕ",
+  i: "ᵢ",
+  j: "ⱼ",
+  k: "ₖ",
+  l: "ₗ",
+  m: "ₘ",
+  n: "ₙ",
+  o: "ₒ",
+  p: "ₚ",
+  r: "ᵣ",
+  s: "ₛ",
+  t: "ₜ",
+  u: "ᵤ",
+  v: "ᵥ",
+  x: "ₓ",
 }
 
 export function layoutMath(node: MathNode, options: RenderLatexOptions = {}): MathLayout {
@@ -152,7 +152,7 @@ function layoutFraction(node: Extract<MathNode, { type: "fraction" }>, context: 
         ? width - numerator.width - 1
         : Math.floor((width - numerator.width) / 2)
   overlay(result, numerator, numeratorX, 0)
-  if (node.bar) drawHorizontal(result, numerator.height, 0, width, "???", context.style)
+  if (node.bar) drawHorizontal(result, numerator.height, 0, width, "─", context.style)
   overlay(result, denominator, Math.floor((width - denominator.width) / 2), numerator.height + gap)
   return result
 }
@@ -169,11 +169,11 @@ function layoutRoot(bodyNode: MathNode, indexNode: MathNode | undefined, context
   const baseline = top + body.baseline + 1
   const result = blank(width, height, baseline)
 
-  setCell(result, bodyX - 1, top, "???", context.style)
-  drawHorizontal(result, top, bodyX, body.width, "???", context.style)
-  for (let y = top + 1; y < height - 1; y++) setCell(result, bodyX - 1, y, "???", context.style)
-  setCell(result, bodyX - 2, height - 1, "???", context.style)
-  setCell(result, bodyX - 1, height - 1, "???", context.style)
+  setCell(result, bodyX - 1, top, "╭", context.style)
+  drawHorizontal(result, top, bodyX, body.width, "─", context.style)
+  for (let y = top + 1; y < height - 1; y++) setCell(result, bodyX - 1, y, "│", context.style)
+  setCell(result, bodyX - 2, height - 1, "╰", context.style)
+  setCell(result, bodyX - 1, height - 1, "╯", context.style)
   overlay(result, body, bodyX, top + 1)
   if (index) overlay(result, index, 0, 0)
   return result
@@ -289,7 +289,7 @@ function layoutMatrix(node: Extract<MathNode, { type: "matrix" }>, context: Layo
   for (let boundary = 0; boundary <= columnCount; boundary++) {
     for (let rule = 0; rule < (rules[boundary] ?? 0); rule++) {
       for (let row = 0; row < height; row++) {
-        setCell(result, boundaryX + (boundary === 0 ? 0 : 1) + rule, row, "???", context.style)
+        setCell(result, boundaryX + (boundary === 0 ? 0 : 1) + rule, row, "│", context.style)
       }
     }
     boundaryX += gaps[boundary] + (columnWidths[boundary] ?? 0)
@@ -312,10 +312,10 @@ function layoutBrace(node: Extract<MathNode, { type: "brace" }>, context: Layout
   const result = blank(width, body.height + 1, body.baseline + (over ? 1 : 0))
   const y = over ? 0 : body.height
   overlay(result, body, Math.floor((width - body.width) / 2), over ? 1 : 0)
-  drawHorizontal(result, y, 0, width, "???", context.style)
-  setCell(result, 0, y, over ? "???" : "???", context.style)
-  setCell(result, width - 1, y, over ? "???" : "???", context.style)
-  setCell(result, Math.floor((width - 1) / 2), y, over ? "???" : "???", context.style)
+  drawHorizontal(result, y, 0, width, "─", context.style)
+  setCell(result, 0, y, over ? "╭" : "╰", context.style)
+  setCell(result, width - 1, y, over ? "╮" : "╯", context.style)
+  setCell(result, Math.floor((width - 1) / 2), y, over ? "┴" : "┬", context.style)
   return result
 }
 
@@ -328,7 +328,7 @@ function layoutAccent(
   if (accent === "underline") {
     const result = blank(body.width, body.height + 1, body.baseline)
     overlay(result, body, 0, 0)
-    drawHorizontal(result, body.height, 0, body.width, "???", context.style)
+    drawHorizontal(result, body.height, 0, body.width, "─", context.style)
     return result
   }
 
@@ -338,16 +338,16 @@ function layoutAccent(
     accent === "hat" || accent === "widehat"
       ? body.width === 1
         ? "^"
-        : "???"
+        : "⌢"
       : accent === "bar" || accent === "overline"
-        ? "???"
+        ? "─"
         : accent === "vec"
-          ? "???"
+          ? "→"
           : accent === "tilde"
             ? "~"
             : accent === "dot"
-              ? "??"
-              : "??"
+              ? "·"
+              : "¨"
 
   if (accent === "bar" || accent === "overline") drawHorizontal(result, 0, 0, body.width, mark, context.style)
   else setCell(result, Math.max(0, Math.floor((body.width - cellWidth(mark)) / 2)), 0, mark, context.style)
@@ -371,7 +371,7 @@ function delimiterBox(
     setCell(result, 0, y, glyph, style)
   }
   if ((delimiter === "{" || delimiter === "}") && height >= 3) {
-    setCell(result, 0, Math.floor(height / 2), left ? "???" : "???", style)
+    setCell(result, 0, Math.floor(height / 2), left ? "⎨" : "⎬", style)
   }
   return result
 }
@@ -379,29 +379,29 @@ function delimiterBox(
 function delimiterGlyphs(delimiter: string): [string, string, string] {
   switch (delimiter) {
     case "(":
-      return ["???", "???", "???"]
+      return ["⎛", "⎜", "⎝"]
     case ")":
-      return ["???", "???", "???"]
+      return ["⎞", "⎟", "⎠"]
     case "[":
-      return ["???", "???", "???"]
+      return ["⎡", "⎢", "⎣"]
     case "]":
-      return ["???", "???", "???"]
+      return ["⎤", "⎥", "⎦"]
     case "{":
-      return ["???", "???", "???"]
+      return ["⎧", "⎪", "⎩"]
     case "}":
-      return ["???", "???", "???"]
-    case "???":
-      return ["???", "???", "???"]
-    case "???":
-      return ["???", "???", "???"]
-    case "???":
-      return ["???", "???", "???"]
-    case "???":
-      return ["???", "???", "???"]
-    case "???":
-      return ["/", "???", "\\"]
-    case "???":
-      return ["\\", "???", "/"]
+      return ["⎫", "⎪", "⎭"]
+    case "⌊":
+      return ["│", "│", "⌊"]
+    case "⌋":
+      return ["│", "│", "⌋"]
+    case "⌈":
+      return ["⌈", "│", "│"]
+    case "⌉":
+      return ["⌉", "│", "│"]
+    case "⟨":
+      return ["/", "│", "\\"]
+    case "⟩":
+      return ["\\", "│", "/"]
     default:
       return [delimiter, delimiter, delimiter]
   }
@@ -416,9 +416,9 @@ function matrixDelimiters(environment: string): [string, string] | undefined {
     case "Bmatrix":
       return ["{", "}"]
     case "vmatrix":
-      return ["???", "???"]
+      return ["│", "│"]
     case "Vmatrix":
-      return ["???", "???"]
+      return ["║", "║"]
     case "cases":
       return ["{", ""]
     default:
@@ -575,33 +575,33 @@ function applyVariant(value: string, variant: MathVariant | undefined): string {
 
   const exceptions: Partial<Record<MathVariant, Readonly<Record<string, string>>>> = {
     "double-struck": {
-      C: "???",
-      H: "???",
-      N: "???",
-      P: "???",
-      Q: "???",
-      R: "???",
-      Z: "???",
+      C: "ℂ",
+      H: "ℍ",
+      N: "ℕ",
+      P: "ℙ",
+      Q: "ℚ",
+      R: "ℝ",
+      Z: "ℤ",
     },
     script: {
-      B: "???",
-      E: "???",
-      F: "???",
-      H: "???",
-      I: "???",
-      L: "???",
-      M: "???",
-      R: "???",
-      e: "???",
-      g: "???",
-      o: "???",
+      B: "ℬ",
+      E: "ℰ",
+      F: "ℱ",
+      H: "ℋ",
+      I: "ℐ",
+      L: "ℒ",
+      M: "ℳ",
+      R: "ℛ",
+      e: "ℯ",
+      g: "ℊ",
+      o: "ℴ",
     },
     fraktur: {
-      C: "???",
-      H: "???",
-      I: "???",
-      R: "???",
-      Z: "???",
+      C: "ℭ",
+      H: "ℌ",
+      I: "ℑ",
+      R: "ℜ",
+      Z: "ℨ",
     },
   }
 

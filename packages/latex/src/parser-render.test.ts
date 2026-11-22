@@ -3,10 +3,10 @@ import { renderLatexToString } from "./render"
 
 describe("parser rendering regressions", () => {
   test.each([
-    [String.raw`\|v\|`, "???v???"],
-    [String.raw`\left\|v\right\|`, "???v???"],
-    [String.raw`\left|v\right|`, "???v???"],
-    [String.raw`\left(A\rightarrow B\right)`, "(A ??? B)"],
+    [String.raw`\|v\|`, "║v║"],
+    [String.raw`\left\|v\right\|`, "║v║"],
+    [String.raw`\left|v\right|`, "│v│"],
+    [String.raw`\left(A\rightarrow B\right)`, "(A → B)"],
     [String.raw`\left\lbrace x\right\rbrace`, "{x}"],
     [String.raw`\operatorname{arg\,max} x`, "arg max x"],
     [String.raw`\textrm{if }x`, "if x"],

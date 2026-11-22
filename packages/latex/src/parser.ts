@@ -279,7 +279,7 @@ class Parser {
     if (command === "not") {
       const target = this.parseAtom()
       if (target.type === "symbol") return { ...target, value: negateSymbol(target.value) }
-      return { type: "row", body: [{ type: "symbol", value: "??" }, target] }
+      return { type: "row", body: [{ type: "symbol", value: "¬" }, target] }
     }
     if (command === "pmod") {
       return {
@@ -567,8 +567,8 @@ function row(body: MathNode[]): MathNode {
 }
 
 function inferRole(value: string): "binary" | "relation" | "punctuation" | "opening" | "closing" | "ordinary" {
-  if ("+-*/?????????".includes(value)) return "binary"
-  if ("=<>????????????????????????".includes(value)) return "relation"
+  if ("+-*/×÷±∓".includes(value)) return "binary"
+  if ("=<>≤≥≠≈∈∉⊂⊃".includes(value)) return "relation"
   if (",;:".includes(value)) return "punctuation"
   if ("([{".includes(value)) return "opening"
   if (")]}".includes(value)) return "closing"
@@ -577,22 +577,22 @@ function inferRole(value: string): "binary" | "relation" | "punctuation" | "open
 
 function negateSymbol(value: string): string {
   const negated: Record<string, string> = {
-    "=": "???",
-    "???": "???",
-    "???": "???",
-    "???": "???",
-    "???": "???",
-    "???": "???",
-    "<": "???",
-    ">": "???",
-    "???": "???",
-    "???": "???",
-    "???": "???",
-    "???": "???",
-    "???": "???",
-    "???": "???",
-    "???": "???",
-    "???": "???",
+    "=": "≠",
+    "∈": "∉",
+    "∋": "∌",
+    "≡": "≢",
+    "≈": "≉",
+    "∼": "≁",
+    "<": "≮",
+    ">": "≯",
+    "≤": "≰",
+    "≥": "≱",
+    "⊂": "⊄",
+    "⊃": "⊅",
+    "⊆": "⊈",
+    "⊇": "⊉",
+    "∣": "∤",
+    "∥": "∦",
   }
-  return negated[value] ?? `${value}??`
+  return negated[value] ?? `${value}̸`
 }

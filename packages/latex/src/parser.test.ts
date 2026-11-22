@@ -48,17 +48,17 @@ describe("parseLatex", () => {
   test("preserves double norm delimiters without changing single bars", () => {
     expect(parseLatex(String.raw`\|v\|`, { strict: true })).toMatchObject({
       type: "row",
-      body: [{ value: "???" }, { value: "v" }, { value: "???" }],
+      body: [{ value: "║" }, { value: "v" }, { value: "║" }],
     })
     expect(parseLatex(String.raw`\left\|v\right\|`, { strict: true })).toMatchObject({
       type: "delimited",
-      left: "???",
-      right: "???",
+      left: "║",
+      right: "║",
     })
     expect(parseLatex(String.raw`\left|v\right|`, { strict: true })).toMatchObject({
       type: "delimited",
-      left: "???",
-      right: "???",
+      left: "│",
+      right: "│",
     })
   })
 
@@ -66,12 +66,12 @@ describe("parseLatex", () => {
     expect(parseLatex(String.raw`\left(A\rightarrow B\right)`, { strict: true })).toMatchObject({
       type: "delimited",
       left: "(",
-      body: { type: "row", body: [{ value: "A" }, { value: "???" }, { value: "B" }] },
+      body: { type: "row", body: [{ value: "A" }, { value: "→" }, { value: "B" }] },
       right: ")",
     })
     expect(parseLatex(String.raw`\left(\left[A\right]\rightharpoonup B\right)`)).toMatchObject({
       type: "delimited",
-      body: { type: "row", body: [{ type: "delimited" }, { value: "???" }, { value: "B" }] },
+      body: { type: "row", body: [{ type: "delimited" }, { value: "⇀" }, { value: "B" }] },
     })
     expect(() => parseLatex(String.raw`\left(A\rightarrow B`, { strict: true })).toThrow(/Missing \\right/)
     expect(() => parseLatex(String.raw`\left(A\rightward B\right)`, { strict: true })).toThrow(
@@ -226,11 +226,11 @@ describe("parseLatex", () => {
     })
     expect(parseLatex(String.raw`\int\limits_0^1`)).toMatchObject({
       type: "scripts",
-      base: { type: "operator", value: "???", limits: true },
+      base: { type: "operator", value: "∫", limits: true },
     })
     expect(parseLatex(String.raw`\sum\nolimits_{i=1}`)).toMatchObject({
       type: "scripts",
-      base: { type: "operator", value: "???", limits: false },
+      base: { type: "operator", value: "∑", limits: false },
     })
   })
 

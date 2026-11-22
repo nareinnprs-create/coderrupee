@@ -1,4 +1,4 @@
-import { Plugin } from "@coderrupee/plugin/tui"
+import { Plugin } from "@opencode/plugin/tui"
 import { createLatexCodeBlockRenderer } from "./markdown"
 
 export default Plugin.define({

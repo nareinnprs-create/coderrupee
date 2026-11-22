@@ -18,19 +18,19 @@ describe("structured math layout", () => {
   })
 
   test("centers annotations over even-width brace junctions", () => {
-    expect(renderLatexToString(String.raw`\overbrace{abcd}^{n}`)).toBe([" n", "????????????", "abcd"].join("\n"))
-    expect(renderLatexToString(String.raw`\underbrace{abcd}_{n}`)).toBe(["abcd", "????????????", " n"].join("\n"))
+    expect(renderLatexToString(String.raw`\overbrace{abcd}^{n}`)).toBe([" n", "╭┴─╮", "abcd"].join("\n"))
+    expect(renderLatexToString(String.raw`\underbrace{abcd}_{n}`)).toBe(["abcd", "╰┬─╯", " n"].join("\n"))
   })
 
   test("raises powers above tall matrix delimiters", () => {
     expect(renderLatexToString(String.raw`\begin{pmatrix}a&b\\c&d\end{pmatrix}^2`)).toBe(
-      ["     2", "???a b???", "???   ???", "???c d???"].join("\n"),
+      ["     2", "⎛a b⎞", "⎜   ⎟", "⎝c d⎠"].join("\n"),
     )
   })
 
   test("keeps piecewise values left-aligned", () => {
     expect(renderLatexToString(String.raw`\begin{cases}x & x>0\\x^2+1 & x\le0\end{cases}`)).toBe(
-      ["???x       x > 0", "???", "???x?? + 1  x ??? 0"].join("\n"),
+      ["⎧x       x > 0", "⎨", "⎩x² + 1  x ≤ 0"].join("\n"),
     )
   })
 
@@ -45,7 +45,7 @@ describe("structured math layout", () => {
           [text("long"), text("b")],
         ],
       }).toString(),
-    ).toBe(["a    ??? wide", "     ???", "long ???    b"].join("\n"))
+    ).toBe(["a    │ wide", "     │", "long │    b"].join("\n"))
   })
 
   test("preserves edge rules and double array separators", () => {
@@ -59,7 +59,7 @@ describe("structured math layout", () => {
           [text("long"), text("c")],
         ],
       }).toString(),
-    ).toBe(["??? a    ?????? b ???", "???      ??????   ???", "??? long ?????? c ???"].join("\n"))
+    ).toBe(["│ a    ││ b │", "│      ││   │", "│ long ││ c │"].join("\n"))
   })
 
   test.each(["left", "right"] as const)("aligns continued-fraction numerators to the %s", (numeratorAlign) => {
@@ -70,7 +70,7 @@ describe("structured math layout", () => {
       bar: true,
       numeratorAlign,
     })
-    expect(layout.toString()).toBe([numeratorAlign === "left" ? " 1" : "     1", "?????????????????????", " 12345"].join("\n"))
+    expect(layout.toString()).toBe([numeratorAlign === "left" ? " 1" : "     1", "───────", " 12345"].join("\n"))
   })
 
   test.each(["over", "under"] as const)("stretches %s braces and places annotations outside them", (position) => {
@@ -80,7 +80,7 @@ describe("structured math layout", () => {
       ...(position === "over" ? { superscript: text("n") } : { subscript: text("n") }),
     })
     expect(layout.toString()).toBe(
-      (position === "over" ? ["    n", "???????????????????????????", "a + b + c"] : ["a + b + c", "???????????????????????????", "    n"]).join("\n"),
+      (position === "over" ? ["    n", "╭───┴───╮", "a + b + c"] : ["a + b + c", "╰───┬───╯", "    n"]).join("\n"),
     )
     expect(layout.baseline).toBe(position === "over" ? 2 : 0)
   })
