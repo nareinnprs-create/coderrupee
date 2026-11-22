@@ -705,10 +705,13 @@ export class TestLLMServer extends Context.Service<TestLLMServer, TestLLMServer.
       yield* server.serve(router.asHttpEffect())
 
       return TestLLMServer.of({
-        url:
-          server.address._tag === "TcpAddress"
-            ? `http://127.0.0.1:${server.address.port}/v1`
-            : `unix://${server.address.path}/v1`,
+        // `HttpServer.address` is a SocketAddress; format it and swap the wildcard host for loopback so the
+        // client can connect on every platform.
+        url: (() => {
+          const address = HttpServer.formatAddress(server.address)
+          if (address.startsWith("unix:")) return `${address}/v1`
+          return `${address.replace("[::]", "127.0.0.1").replace("0.0.0.0", "127.0.0.1")}/v1`
+        })(),
         push: Effect.fn("TestLLMServer.push")(function* (...input: (Item | Reply)[]) {
           queue(...input)
         }),
