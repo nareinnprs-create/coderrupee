@@ -1,5 +1,6 @@
 import { app } from "electron"
 import log from "electron-log/main.js"
+import type Store from "electron-store"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
@@ -31,11 +32,31 @@ function tauriAppId() {
   return app.isPackaged ? TAURI_APP_IDS[CHANNEL] : "ai.coderrupee.desktop.dev"
 }
 
+// `coderrupee.settings.dat` maps to the `coderrupee.settings` store (the electron-store name without the
+// `.dat` extension). All other .dat files keep their full filename as the electron-store name so they match
+// what the renderer already passes via IPC (e.g. `"default.dat"`, `"coderrupee.global.dat"`).
+export function storeNameFor(filename: string) {
+  return filename === "coderrupee.settings.dat" ? "coderrupee.settings" : filename
+}
+
+// Don't overwrite values the user has already set in the Electron app.
+export function migrateValues(data: Record<string, unknown>, target: Pick<Store, "has" | "set">) {
+  const migrated: string[] = []
+  const skipped: string[] = []
+
+  for (const [key, value] of Object.entries(data)) {
+    if (target.has(key)) {
+      skipped.push(key)
+      continue
+    }
+    target.set(key, value)
+    migrated.push(key)
+  }
+
+  return { migrated, skipped }
+}
+
 // Migrate a single Tauri .dat file into the corresponding electron-store.
-// `coderrupee.settings.dat` is special: it maps to the `coderrupee.settings` store
-// (the electron-store name without the `.dat` extension). All other .dat files
-// keep their full filename as the electron-store name so they match what the
-// renderer already passes via IPC (e.g. `"default.dat"`, `"coderrupee.global.dat"`).
 function migrateFile(datPath: string, filename: string) {
   let data: Record<string, unknown>
   try {
@@ -45,23 +66,8 @@ function migrateFile(datPath: string, filename: string) {
     return
   }
 
-  // coderrupee.settings.dat → the electron settings store ("coderrupee.settings").
-  // All other .dat files keep their full filename as the store name so they match
-  // what the renderer passes via IPC (e.g. "default.dat", "coderrupee.global.dat").
-  const storeName = filename === "coderrupee.settings.dat" ? "coderrupee.settings" : filename
-  const target = getStore(storeName)
-  const migrated: string[] = []
-  const skipped: string[] = []
-
-  for (const [key, value] of Object.entries(data)) {
-    // Don't overwrite values the user has already set in the Electron app.
-    if (target.has(key)) {
-      skipped.push(key)
-      continue
-    }
-    target.set(key, value)
-    migrated.push(key)
-  }
+  const storeName = storeNameFor(filename)
+  const { migrated, skipped } = migrateValues(data, getStore(storeName))
 
   log.log("tauri migration: migrated", filename, "→", storeName, { migrated, skipped })
 }
