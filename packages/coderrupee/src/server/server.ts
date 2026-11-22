@@ -142,9 +142,11 @@ function startListener(opts: ListenOptions, port: number) {
 
 function tcpAddress(state: ListenerState) {
   return Effect.gen(function* () {
-    if (state.server.address._tag === "TcpAddress") return state.server.address
+    const address = state.server.address
+    // Effect 4.1 replaced the `TcpAddress` tag with `InetAddressV4` / `InetAddressV6`.
+    if (address._tag === "InetAddressV4" || address._tag === "InetAddressV6") return address
     yield* Scope.close(state.scope, Exit.void).pipe(Effect.ignore)
-    return yield* Effect.die(new Error(`Unexpected HttpServer address tag: ${state.server.address._tag}`))
+    return yield* Effect.die(new Error(`Unexpected HttpServer address tag: ${address._tag}`))
   })
 }
 
