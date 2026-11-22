@@ -167,8 +167,9 @@ const layer = Layer.effect(
     const sessions = yield* Session.Service
     const config = yield* Config.Service
     const doorbell = yield* Latch.make()
-const appProcess = yield* AppProcess.Service
-const shell = Shell.acceptable((yield* config.get()).shell)
+    const appProcess = yield* AppProcess.Service
+    // `config` is instance-scoped: it must be read per run, never while the layer is constructed.
+    const shell = Effect.map(config.get(), (cfg) => Shell.acceptable(cfg.shell))
 
     const admitWake = (prompt: SessionPrompt.Interface, sessionID: SessionID, text: string) =>
       prompt.prompt({ sessionID, parts: [{ type: "text", text }] }).pipe(Effect.orDie)
@@ -233,7 +234,8 @@ const shell = Shell.acceptable((yield* config.get()).shell)
       }
       if (row.check !== null) {
         const check = row.check
-        const outcome = yield* ScheduleCheck.evaluate(appProcess, session.directory, shell, check, row.state ?? null)
+        const shellImpl = yield* shell
+        const outcome = yield* ScheduleCheck.evaluate(appProcess, session.directory, shellImpl, check, row.state ?? null)
         if (!outcome.ok) {
           const strikes = row.failures + 1
           if (!outcome.invalid && strikes < MAX_CHECK_FAILURES) {
@@ -432,7 +434,8 @@ const shell = Shell.acceptable((yield* config.get()).shell)
                   (check.condition.type === "shell" && check.condition.changes === true)
                 if (!shouldSeed) return { matched: false as const, state: null as Schema.Json, checks: 0 }
                 const session = yield* sessions.get(input.sessionID).pipe(Effect.orDie)
-                const init = yield* ScheduleCheck.evaluate(appProcess, session.directory, shell, check, null)
+                const shellImpl = yield* shell
+                const init = yield* ScheduleCheck.evaluate(appProcess, session.directory, shellImpl, check, null)
                 if (!init.ok) {
                   if (init.invalid) return yield* new InvalidError({ reason: init.error })
                   return { matched: false as const, state: null as Schema.Json, checks: 0 }
