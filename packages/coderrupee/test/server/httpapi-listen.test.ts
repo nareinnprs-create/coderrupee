@@ -472,7 +472,7 @@ describe("HttpApi Server.listen", () => {
       const headers = { authorization: authorization(), "x-coderrupee-directory": tmp.path }
       const before = await fetch(new URL("/api/location", listener.url), { headers })
       expect(before.status).toBe(200)
-      expect(((await before.json()) as { location: { directory: string } }).location.directory).toBe(tmp.path)
+      expect(((await before.json()) as { directory: string }).directory).toBe(tmp.path)
 
       const reloaded = await fetch(new URL("/api/location/reload", listener.url), {
         method: "POST",
@@ -483,7 +483,7 @@ describe("HttpApi Server.listen", () => {
 
       const after = await fetch(new URL("/api/location", listener.url), { headers })
       expect(after.status).toBe(200)
-      expect(((await after.json()) as { location: { directory: string } }).location.directory).toBe(tmp.path)
+      expect(((await after.json()) as { directory: string }).directory).toBe(tmp.path)
     } finally {
       await stop(listener, "timed out cleaning up reload listener").catch(() => undefined)
     }
