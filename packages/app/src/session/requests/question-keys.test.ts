@@ -96,7 +96,7 @@ describe("questionKey", () => {
   test("typing on the custom answer starts the answer", () => {
     expect(press("a", { zone: "custom" })).toEqual({ type: "type" })
     expect(press("A", { zone: "custom", shift: true })).toEqual({ type: "type" })
-    expect(press("??", { zone: "custom", alt: true })).toEqual({ type: "type" })
+    expect(press("\u00e9", { zone: "custom", alt: true })).toEqual({ type: "type" })
     expect(press("0", { zone: "custom" })).toEqual({ type: "type" })
     expect(press("1", { zone: "custom" })).toEqual({ type: "number", index: 0 })
     expect(press("a", { zone: "custom", meta: true })).toEqual({ type: "none" })

@@ -24,7 +24,9 @@ test("files distinguish pending, failed, unknown and missing desktop copies", as
     ).rejects.toThrow("Do not retry an identical capture")
     // The page sees the temp basename as File.name: spaces and non-ASCII stay, only characters no
     // filesystem accepts change, and a bare dot or separator cannot leave the per-file directory.
-    expect(path.basename(files.add("Quarter 1 ?????????.csv", "text/csv").path)).toBe("Quarter 1 ?????????.csv")
+    expect(path.basename(files.add("Quarter 1 \u00e9\u00e8\u00ea\u00eb\u00e0\u00e7\u00fc\u00f1\u00f8.csv", "text/csv").path)).toBe(
+      "Quarter 1 \u00e9\u00e8\u00ea\u00eb\u00e0\u00e7\u00fc\u00f1\u00f8.csv",
+    )
     expect(path.basename(files.add("a/b:c?.txt", "text/plain").path)).toBe("a_b_c_.txt")
     expect(path.basename(files.add("..", "text/plain").path)).toBe("file")
     expect(path.dirname(files.add(".", "text/plain").path).startsWith(files.directory)).toBe(true)

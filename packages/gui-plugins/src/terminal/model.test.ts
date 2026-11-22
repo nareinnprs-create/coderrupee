@@ -2,7 +2,7 @@ import { describe, expect, jest, test } from "bun:test"
 import { createStore, produce } from "solid-js/store"
 import { ClientError, type PersistentPtyInfo } from "@coderrupee/client"
 import type { Layout, ServerRef, SessionRef, Storage, ToastOptions } from "@coderrupee/plugin/gui"
-import { PtyFeatureUnsupportedError, PtyNotFoundError, ServiceUnavailableError } from "@coderrupee/protocol/errors"
+import { PtyNotFoundError, ServiceUnavailableError } from "@coderrupee/protocol/errors"
 import { TERMINAL_REQUEST_TIMEOUT_MS } from "./machine"
 import { createTerminalModel } from "./model"
 
@@ -525,7 +525,10 @@ describe("terminal model", () => {
 
   test("tells the user renaming waits for the terminal service to restart and restores the title", async () => {
     const server = fakeServer()
-    server.state.updateError = new PtyFeatureUnsupportedError({ feature: "rename", message: "rename unsupported" })
+    server.state.updateError = Object.assign(new Error("rename unsupported"), {
+      _tag: "PtyFeatureUnsupportedError" as const,
+      feature: "rename",
+    })
     server.terminals.set("ses_1", [info("pty_1", "Terminal 1")])
     const { model, session, toasts } = setup(server)
     const terminal = model.load(session)
