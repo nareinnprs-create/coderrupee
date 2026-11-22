@@ -1,5 +1,5 @@
 import { ProxyUtil } from "@/server/proxy-util"
-import { runRawFrames } from "@/util/socket-run"
+import { runRawFrames } from "@coderrupee/core/util/socket-run"
 import { Effect, Stream } from "effect"
 import { HttpBody, HttpClient, HttpClientRequest, HttpServerRequest, HttpServerResponse } from "effect/http"
 import * as Socket from "effect/socket/Socket"

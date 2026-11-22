@@ -1,5 +1,5 @@
 import * as InstanceState from "@/effect/instance-state"
-import { runRawFrames } from "@/util/socket-run"
+import { runRawFrames } from "@coderrupee/core/util/socket-run"
 import { registerDisposer } from "@/effect/instance-registry"
 import { InstanceRef, WorkspaceRef } from "@/effect/instance-ref"
 import { Plugin } from "@/plugin"
