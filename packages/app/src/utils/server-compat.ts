@@ -223,9 +223,14 @@ function createV1Api(input: CompatibleInput): CompatibleApi {
       async rename(value: { sessionID: string; title: string } & LegacyLocation) {
         await legacy(value).session.update({ sessionID: value.sessionID, title: value.title })
       },
-      // async archive(value: Parameters<ServerApi["session"]["archive"]>[0] & LegacyLocation) {
-      //   await legacy(value).session.update({ sessionID: value.sessionID, time: { archived: Date.now() } })
-      // },
+      // The app renames and archives through `session.update`; a v1 server only has the legacy update route.
+      async update(value: Parameters<ServerApi["session"]["update"]>[0] & LegacyLocation) {
+        await legacy(value).session.update({
+          sessionID: value.sessionID,
+          title: value.title,
+          ...(value.archived === undefined ? {} : { time: { archived: value.archived ? Date.now() : undefined } }),
+        })
+      },
       async remove(value: Parameters<ServerApi["session"]["remove"]>[0] & LegacyLocation) {
         await legacy(value).session.delete(value)
       },
