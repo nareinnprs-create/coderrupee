@@ -93,6 +93,7 @@ const getBase = (appId: string): Configuration => ({
     "resources/**/*",
     "!resources/coderrupee-cli*",
     "!resources/rtk*",
+    "!resources/skills/**",
     ...nodePtyExcludes,
     // Log export imports Zip.js as ESM. Keep index.js and lib, including its inline worker.
     "!**/node_modules/@zip.js/zip.js/dist{,/**/*}",
@@ -124,6 +125,11 @@ const getBase = (appId: string): Configuration => ({
       from: "resources/",
       to: "",
       filter: ["rtk*"],
+    },
+    {
+      from: "resources/",
+      to: "",
+      filter: ["skills/**"],
     },
   ],
   mac: {

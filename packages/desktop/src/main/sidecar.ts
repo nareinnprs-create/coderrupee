@@ -84,12 +84,15 @@ async function stop() {
 
 function prepareSidecarEnv(password: string, userDataPath: string) {
   const rtk = join(process.resourcesPath, process.platform === "win32" ? "rtk.exe" : "rtk")
+  const skills = join(process.resourcesPath, "skills")
   Object.assign(process.env, {
     CODERRUPEE_SERVER_USERNAME: "coderrupee",
     CODERRUPEE_SERVER_PASSWORD: password,
     XDG_STATE_HOME: process.env.XDG_STATE_HOME ?? userDataPath,
     // Only when the bundled binary exists; the shell tool ignores the toggle otherwise.
     ...(existsSync(rtk) ? { CODERRUPEE_RTK_BINARY: rtk } : {}),
+    // Bundled Graphify/Strix skills; absent in CLI installs, which use config skill paths instead.
+    ...(existsSync(skills) ? { CODERRUPEE_BUNDLED_SKILLS: skills } : {}),
   })
 }
 

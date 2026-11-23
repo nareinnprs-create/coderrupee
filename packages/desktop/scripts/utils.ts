@@ -1,5 +1,5 @@
 import { $ } from "bun"
-import { chmod, copyFile, mkdtemp, rm } from "node:fs/promises"
+import { chmod, cp, copyFile, mkdir, mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -166,4 +166,69 @@ export async function downloadRtkToResources() {
   if (process.platform === "darwin") await $`codesign --force --sign - ${dest}`
 
   console.log(`Copied rtk-oss ${RTK_VERSION} to ${dest}`)
+}
+
+// Skill bundles: the opencode variant of Graphify plus the nine Strix pentest skills (both Apache-2.0).
+const SKILL_BUNDLES = [
+  { repo: "Graphify-Labs/graphify", ref: "v8" },
+  { repo: "usestrix/strix", ref: "main" },
+]
+const STRIX_SKILLS = [
+  "api-security-testing",
+  "application-security-testing",
+  "ci-security-scanning-with-strix",
+  "find-security-vulnerabilities-in-code",
+  "fix-security-vulnerabilities-with-strix",
+  "managed-pentesting-with-strix",
+  "owasp-top-10-testing",
+  "penetration-testing-with-strix",
+  "web-app-penetration-testing",
+]
+
+async function extractTarball(repo: string, ref: string, into: string) {
+  const archive = join(into, `${repo.replace("/", "-")}.tar.gz`)
+  const response = await fetch(`https://codeload.github.com/${repo}/tar.gz/${ref}`)
+  if (!response.ok) throw new Error(`GET ${repo}@${ref} -> ${response.status}`)
+  await Bun.write(archive, response)
+  const out = join(into, repo.replace("/", "-"))
+  await mkdir(out, { recursive: true })
+  await $`tar -xzf ${archive} -C ${out}`.quiet()
+  const [root] = await readdir(out)
+  if (!root) throw new Error(`empty archive for ${repo}@${ref}`)
+  return join(out, root)
+}
+
+/**
+ * Copies the bundled skills into `resources/skills/`, where the desktop points
+ * `CODERRUPEE_BUNDLED_SKILLS` at. Non-fatal: a failed fetch leaves the skill list as it was.
+ */
+export async function downloadSkillsToResources() {
+  const root = "resources/skills"
+  const directory = await mkdtemp(join(tmpdir(), "coderrupee-skills-"))
+  try {
+    const [graphify, strix] = await Promise.all(
+      SKILL_BUNDLES.map((bundle) => extractTarball(bundle.repo, bundle.ref, directory)),
+    )
+
+    await mkdir(join(root, "graphify", "references"), { recursive: true })
+    await copyFile(join(graphify!, "graphify", "skill-opencode.md"), join(root, "graphify", "SKILL.md"))
+    await cp(join(graphify!, "graphify", "skills", "opencode", "references"), join(root, "graphify", "references"), {
+      recursive: true,
+    })
+
+    for (const name of STRIX_SKILLS) {
+      await cp(join(strix!, "skills", name), join(root, name), { recursive: true })
+    }
+  } catch (error) {
+    console.warn(
+      `Skipping bundled skills; the app ships without them. Reason: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    )
+    return
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+
+  console.log(`Copied bundled skills to ${root}`)
 }
