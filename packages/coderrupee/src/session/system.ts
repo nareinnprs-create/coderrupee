@@ -22,7 +22,9 @@ import { AbsolutePath } from "@coderrupee/core/schema"
 import { Location } from "@coderrupee/core/location"
 import { LocationServiceMap, locationServiceMapLayer } from "@coderrupee/core/location-services"
 import { Reference } from "@coderrupee/core/reference"
+import { Config } from "@/config/config"
 import { MCP } from "@/mcp"
+import { stackRules } from "./stack"
 import { PermissionV1 } from "@coderrupee/core/v1/permission"
 
 export function provider(model: Provider.Model) {
@@ -61,6 +63,7 @@ export class Service extends Context.Service<Service, Interface>()("@coderrupee/
 const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
+    const config = yield* Config.Service
     const skill = yield* Skill.Service
     const mcp = yield* MCP.Service
     const locations = yield* LocationServiceMap.Service
@@ -68,6 +71,7 @@ const layer = Layer.effect(
     return Service.of({
       environment: Effect.fn("SystemPrompt.environment")(function* (model: Provider.Model) {
         const ctx = yield* InstanceState.context
+        const rules = stackRules((yield* config.get()).stack)
         const references = yield* Effect.gen(function* () {
           return (yield* (yield* Reference.Service).list()).filter((reference) => reference.description !== undefined)
         }).pipe(Effect.provide(locations.get(Location.Ref.make({ directory: AbsolutePath.make(ctx.directory) }))))
@@ -83,6 +87,7 @@ const layer = Layer.effect(
             `  Today's date: ${new Date().toDateString()}`,
             `</env>`,
           ].join("\n"),
+          ...rules,
           references.length === 0
             ? undefined
             : [

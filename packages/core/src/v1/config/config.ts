@@ -141,6 +141,17 @@ export const Info = Schema.Struct({
   instructions: Schema.optional(Schema.mutable(Schema.Array(Schema.String))).annotate({
     description: "Additional instruction files or patterns to include",
   }),
+  stack: Schema.optional(
+    Schema.Struct({
+      ponytail: Schema.optional(Schema.Boolean),
+      caveman: Schema.optional(Schema.Boolean),
+      rtk: Schema.optional(Schema.Boolean),
+      graphify: Schema.optional(Schema.Boolean),
+    }).annotate({ identifier: "ConfigStack" }),
+  ).annotate({
+    description:
+      "Optional active-stack behaviours, all off unless enabled: ponytail (lean code-generation rules), caveman (terse output style), rtk (compress shell output), graphify (answer from the project graph)",
+  }),
   layout: Schema.optional(ConfigLayoutV1.Layout).annotate({ description: "@deprecated Always uses stretch layout." }),
   permission: Schema.optional(ConfigPermissionV1.Info),
   tools: Schema.optional(Schema.Record(Schema.String, Schema.Boolean)),
