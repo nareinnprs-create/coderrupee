@@ -936,6 +936,20 @@ export const dict = {
   "settings.desktop.wsl.title": "WSL integration",
   "settings.desktop.wsl.description": "Run the CoderRupee server inside WSL on Windows.",
 
+  "settings.stack.title": "Active stack",
+  "settings.stack.ponytail.title": "Ponytail",
+  "settings.stack.ponytail.description":
+    "Lean code generation: the smallest change that solves the task, nothing speculative.",
+  "settings.stack.caveman.title": "Caveman",
+  "settings.stack.caveman.description":
+    "Terse output: no filler, bullets over prose, caveats and safety warnings kept.",
+  "settings.stack.rtk.title": "RTK",
+  "settings.stack.rtk.description":
+    "Compress shell output before it reaches the model. Errors and exit codes stay verbatim.",
+  "settings.stack.graphify.title": "Graphify",
+  "settings.stack.graphify.description":
+    "Answer from the project knowledge graph, falling back to reading files when the graph has no answer.",
+
   "settings.general.section.appearance": "Appearance",
   "settings.general.section.advanced": "Advanced",
   "settings.general.section.notifications": "System notifications",
