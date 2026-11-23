@@ -11,16 +11,13 @@ const titleA = "Alpha session"
 const titleB = "Beta session"
 const ptyID = "pty_tab_switch"
 const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
-// Marks the terminal DOM node so a remount (fresh node) is detectable.
-const PROBE = "original"
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
-// Terminals are workspace-scoped: switching between session tabs in the same
-// workspace must keep the terminal mounted and its PTY connection open instead
-// of tearing it down and reconnecting.
-test("keeps the terminal session alive when switching session tabs in a workspace", async ({ page }) => {
-  const connections = await setup(page)
+// A terminal belongs to the session that owns it: switching session tabs leaves the first session's terminal running
+// on the server, and coming back reattaches to that terminal instead of creating a second one.
+test("keeps a session's terminal on the server when switching session tabs", async ({ page }) => {
+  const { connections, terminals } = await setup(page)
 
   await page.goto(sessionHref(sessionA))
   await expectSessionTitle(page, titleA)
@@ -30,38 +27,24 @@ test("keeps the terminal session alive when switching session tabs in a workspac
   await expect(terminal).toBeVisible()
   await expect.poll(() => connections.length).toBe(1)
   const connection = new URL(connections[0]!)
-  expect(connection.pathname).toBe(`/api/pty/${ptyID}/connect`)
-  expect(connection.searchParams.get("location[directory]")).toBe(directory)
-  expect(connection.searchParams.get("ticket")).toBeNull()
-  await writeProbe(page)
+  expect(connection.pathname).toBe(`/api/experimental/persistent-pty/${ptyID}/connect`)
+  expect(connection.searchParams.get("ticket")).toBe("e2e-ticket")
 
+  // The other session keeps its own tabs, so no terminal shows there.
   await switchTab(page, titleB)
   await expectSessionTitle(page, titleB)
-  await expect(terminal).toBeVisible()
-  expect(await readProbe(page)).toBe(PROBE)
-  expect(connections.length).toBe(1)
+  await expect(terminal).toHaveCount(0)
 
   await switchTab(page, titleA)
   await expectSessionTitle(page, titleA)
   await expect(terminal).toBeVisible()
-  expect(await readProbe(page)).toBe(PROBE)
-  expect(connections.length).toBe(1)
+  await expect.poll(() => connections.length).toBe(2)
+  // Coming back lists the terminal the server still runs; nothing created a second one.
+  expect(terminals.get(sessionA)).toHaveLength(1)
 })
-
-type Probed = HTMLElement & { __e2eProbe?: string }
 
 async function switchTab(page: Page, title: string) {
   await page.locator("[data-titlebar-tab-slot]", { hasText: title }).click()
-}
-
-async function writeProbe(page: Page) {
-  await page.locator('[data-component="terminal"]').evaluate((el, probe) => {
-    ;(el as Probed).__e2eProbe = probe
-  }, PROBE)
-}
-
-async function readProbe(page: Page) {
-  return page.locator('[data-component="terminal"]').evaluate((el) => (el as Probed).__e2eProbe)
 }
 
 async function setup(page: Page) {
@@ -90,33 +73,54 @@ async function setup(page: Page) {
     sessions: [session(sessionA, titleA, 1700000000000), session(sessionB, titleB, 1700000001000)],
     pageMessages: () => ({ items: [] }),
   })
-  await page.route("**/api/pty*", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ location: ptyLocation(), data: ptyInfo() }),
-    }),
-  )
-  await page.route(`**/api/pty/${ptyID}*`, (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ location: ptyLocation(), data: ptyInfo() }),
-    }),
-  )
-  await page.route(`**/api/pty/${ptyID}/connect-token*`, (route) => {
-    expect(route.request().headers()["x-coderrupee-ticket"]).toBe("1")
+  // Terminals are created and listed per session; a created one stays listed, as the server keeps it.
+  const terminals = new Map<string, ReturnType<typeof ptyInfo>[]>()
+  await page.route("**/api/experimental/session/*/terminal", (route) => {
     const url = new URL(route.request().url())
-    expect(url.searchParams.get("location[directory]")).toBe(directory)
+    const sessionID = url.pathname.split("/")[4]!
+    const listed = terminals.get(sessionID) ?? []
+
+    if (route.request().method() === "POST") {
+      const created = ptyInfo(sessionID)
+
+      terminals.set(sessionID, [...listed, created])
+
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify({ location: ptyLocation(), data: created }),
+      })
+    }
+
     return route.fulfill({
       status: 200,
       contentType: "application/json",
       headers: { "access-control-allow-origin": "*" },
-      body: JSON.stringify({ location: ptyLocation(), data: { ticket: "e2e-ticket", expires_in: 60 } }),
+      body: JSON.stringify({ location: ptyLocation(), data: listed }),
     })
   })
+  await page.route("**/api/experimental/persistent-pty/*/connect-token", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ location: ptyLocation(), data: { ticket: "e2e-ticket", expires_in: 60 } }),
+    }),
+  )
+  await page.route("**/api/experimental/persistent-pty/*/snapshot", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({
+        location: ptyLocation(),
+        data: { info: ptyInfo(), text: "", checkpoint: "", cursor: { x: 0, y: 0 } },
+      }),
+    }),
+  )
   const connections: string[] = []
-  await page.routeWebSocket(new RegExp(`/api/pty/${ptyID}/connect`), (ws) => {
+  await page.routeWebSocket(new RegExp(`/api/experimental/persistent-pty/${ptyID}/connect`), (ws) => {
     connections.push(ws.url())
   })
 
@@ -137,7 +141,7 @@ async function setup(page: Page) {
     },
     { directory, server, sessions: [sessionA, sessionB] },
   )
-  return connections
+  return { connections, terminals }
 }
 
 function session(id: string, title: string, created: number) {
@@ -160,6 +164,19 @@ function ptyLocation() {
   return { directory, project: { id: projectID, directory } }
 }
 
-function ptyInfo() {
-  return { id: ptyID, title: "Terminal 1", command: "cmd.exe", args: [], cwd: directory, status: "running", pid: 1 }
+function ptyInfo(sessionID = sessionA) {
+  return {
+    id: ptyID,
+    title: "Terminal 1",
+    command: "cmd.exe",
+    args: [],
+    cwd: directory,
+    status: "running" as const,
+    pid: 1,
+    sessionID,
+    userTitle: null,
+    foregroundProcess: null,
+    size: { cols: 80, rows: 24 },
+    output: { head: 0, tail: 0 },
+  }
 }
