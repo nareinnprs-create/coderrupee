@@ -92,6 +92,7 @@ const getBase = (appId: string): Configuration => ({
     "out/**/*",
     "resources/**/*",
     "!resources/coderrupee-cli*",
+    "!resources/rtk*",
     ...nodePtyExcludes,
     // Log export imports Zip.js as ESM. Keep index.js and lib, including its inline worker.
     "!**/node_modules/@zip.js/zip.js/dist{,/**/*}",
@@ -118,6 +119,12 @@ const getBase = (appId: string): Configuration => ({
           },
         ]
       : []),
+    // Bundled but off: rtk-oss ships beside the app so enabling `stack.rtk` needs no download.
+    {
+      from: "resources/",
+      to: "",
+      filter: ["rtk*"],
+    },
   ],
   mac: {
     category: "public.app-category.developer-tools",

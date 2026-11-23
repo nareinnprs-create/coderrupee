@@ -1,5 +1,7 @@
 import * as http from "node:http"
 import * as tls from "node:tls"
+import { existsSync } from "node:fs"
+import { join } from "node:path"
 
 type NodeHttpWithEnvProxy = typeof http & {
   setGlobalProxyFromEnv: () => void
@@ -81,10 +83,13 @@ async function stop() {
 }
 
 function prepareSidecarEnv(password: string, userDataPath: string) {
+  const rtk = join(process.resourcesPath, process.platform === "win32" ? "rtk.exe" : "rtk")
   Object.assign(process.env, {
     CODERRUPEE_SERVER_USERNAME: "coderrupee",
     CODERRUPEE_SERVER_PASSWORD: password,
     XDG_STATE_HOME: process.env.XDG_STATE_HOME ?? userDataPath,
+    // Only when the bundled binary exists; the shell tool ignores the toggle otherwise.
+    ...(existsSync(rtk) ? { CODERRUPEE_RTK_BINARY: rtk } : {}),
   })
 }
 
