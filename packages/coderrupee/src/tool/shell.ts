@@ -16,6 +16,7 @@ import { Shell } from "@coderrupee/core/shell"
 import { ShellID } from "./shell/id"
 
 import * as Truncate from "./truncate"
+import { rtkBinary, wrapCommand } from "./rtk"
 import { Plugin } from "@/plugin"
 import { ChildProcess } from "effect/process"
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner"
@@ -481,7 +482,8 @@ export const ShellTool = Tool.define(
       const code: number | null = yield* Effect.scoped(
         Effect.gen(function* () {
           yield* Effect.addFinalizer(closeSink)
-          const handle = yield* spawner.spawn(cmd(input.shell, input.command, input.cwd, input.env))
+          const rtk = rtkBinary({ enabled: (yield* config.get()).stack?.rtk === true })
+          const handle = yield* spawner.spawn(cmd(input.shell, wrapCommand(input.command, rtk), input.cwd, input.env))
 
           yield* Effect.forkScoped(
             Stream.runForEach(Stream.decodeText(handle.all), (chunk) => {
