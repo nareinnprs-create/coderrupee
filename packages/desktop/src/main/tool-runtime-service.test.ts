@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { nodeRuntimeNotice, runToolRuntime, type ToolRuntimeInput } from "./tool-runtime-service"
+import { runToolRuntime, type ToolRuntimeInput } from "./tool-runtime-service"
 import type { ManifestTool } from "./tool-runtime"
 
 const tool = (name: string, version: string): ManifestTool => ({
@@ -109,19 +109,5 @@ describe("runToolRuntime", () => {
       }),
     )
     expect(result).toEqual({ status: "skipped", reason: "busy" })
-  })
-})
-
-describe("nodeRuntimeNotice", () => {
-  test("stays quiet when the runtime satisfies the project", () => {
-    expect(nodeRuntimeNotice({ engines: ">=18", runtime: "22.4.1" })).toBeUndefined()
-    expect(nodeRuntimeNotice({ runtime: "22.4.1" })).toBeUndefined()
-  })
-
-  test("explains the gap without offering to replace the runtime", () => {
-    const notice = nodeRuntimeNotice({ engines: ">=24", runtime: "22.4.1" })
-    expect(notice).toContain("Node >=24")
-    expect(notice).toContain("Node 22.4.1")
-    expect(notice).toContain("Install Node 24")
   })
 })

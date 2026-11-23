@@ -69,19 +69,3 @@ export async function runToolRuntime(input: ToolRuntimeInput): Promise<ToolRunti
     coverage: { missing, uncovered: input.bundled.filter((name) => !covered.has(name)) },
   }
 }
-
-/**
- * Notifies when a project asks for a Node version the app's own runtime cannot satisfy. Detection
- * only: the project runtime is never replaced.
- */
-export function nodeRuntimeNotice(input: {
-  engines?: string
-  runtime: string
-}): string | undefined {
-  if (!input.engines) return
-  const required = /(\d+)/.exec(input.engines.replace(/\s+/g, ""))?.[1]
-  const running = /^(\d+)/.exec(input.runtime)?.[1]
-  if (!required || !running) return
-  if (Number(running) >= Number(required)) return
-  return `This project asks for Node ${input.engines}, but CoderRupee runs Node ${input.runtime}. Install Node ${required} for this project if its scripts fail.`
-}

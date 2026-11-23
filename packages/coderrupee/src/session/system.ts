@@ -22,6 +22,8 @@ import { AbsolutePath } from "@coderrupee/core/schema"
 import { Location } from "@coderrupee/core/location"
 import { LocationServiceMap, locationServiceMapLayer } from "@coderrupee/core/location-services"
 import { Reference } from "@coderrupee/core/reference"
+import path from "path"
+import { nodeRuntimeNotice, packageNodeEngines } from "@coderrupee/core/util/node-runtime"
 import { Config } from "@/config/config"
 import { MCP } from "@/mcp"
 import { stackRules } from "./stack"
@@ -72,6 +74,12 @@ const layer = Layer.effect(
       environment: Effect.fn("SystemPrompt.environment")(function* (model: Provider.Model) {
         const ctx = yield* InstanceState.context
         const rules = stackRules((yield* config.get()).stack)
+        const engines = yield* Effect.promise(async () => {
+          const file = Bun.file(path.join(ctx.directory, "package.json"))
+          if (!(await file.exists())) return undefined
+          return packageNodeEngines(await file.json().catch(() => undefined))
+        })
+        const nodeNotice = nodeRuntimeNotice({ engines, runtime: process.versions.node })
         const references = yield* Effect.gen(function* () {
           return (yield* (yield* Reference.Service).list()).filter((reference) => reference.description !== undefined)
         }).pipe(Effect.provide(locations.get(Location.Ref.make({ directory: AbsolutePath.make(ctx.directory) }))))
@@ -88,6 +96,7 @@ const layer = Layer.effect(
             `</env>`,
           ].join("\n"),
           ...rules,
+          nodeNotice,
           references.length === 0
             ? undefined
             : [
