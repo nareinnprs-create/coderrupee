@@ -207,6 +207,13 @@ const discoverSkills = Effect.fnUntraced(function* (
     yield* scan(state, dir, CODERRUPEE_SKILL_PATTERN)
   }
 
+  // Skills the desktop bundles with the app (rtk/Graphify/Strix stack); read-only, so they always match the
+  // installed version. Absent in a CLI install, where the user supplies skills through config.
+  const bundled = process.env.CODERRUPEE_BUNDLED_SKILLS
+  if (bundled && (yield* fsys.isDir(bundled))) {
+    yield* scan(state, bundled, SKILL_PATTERN)
+  }
+
   const cfg = yield* config.get()
   for (const item of cfg.skills?.paths ?? []) {
     const expanded = item.startsWith("~/") ? path.join(global.home, item.slice(2)) : item
