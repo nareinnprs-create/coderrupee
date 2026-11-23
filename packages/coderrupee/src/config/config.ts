@@ -329,6 +329,20 @@ const layer = Layer.effect(
       function* (ctx: InstanceContext) {
         const auth = yield* authSvc.all().pipe(Effect.orDie)
 
+        // A machine points at the team config with one env var; the remote layer merges as global scope,
+        // so a staff machine reads it and local files still win.
+        const teamConfig = process.env.CODERRUPEE_TEAM_CONFIG?.trim().replace(/\/+$/, "")
+        const sources = teamConfig
+          ? {
+              ...auth,
+              [teamConfig]: new Auth.WellKnown({
+                type: "wellknown",
+                key: "CODERRUPEE_TEAM_TOKEN",
+                token: process.env.CODERRUPEE_TEAM_TOKEN ?? "",
+              }),
+            }
+          : auth
+
         let result: Info = {}
         const authEnv: Record<string, string> = {}
         const consoleManagedProviders = new Set<string>()
@@ -367,7 +381,7 @@ const layer = Layer.effect(
           return mergePluginOrigins(source, next.plugin, kind)
         }
 
-        for (const [key, value] of Object.entries(auth)) {
+        for (const [key, value] of Object.entries(sources)) {
           if (value.type === "wellknown") {
             const url = key.replace(/\/+$/, "")
             authEnv[value.key] = value.token

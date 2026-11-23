@@ -1710,6 +1710,28 @@ trailingSlashWellKnown.it.instance("wellknown URL with trailing slash is normali
     expect(trailingSlashWellKnown.seen.wellKnown).toBe("https://example.com/.well-known/coderrupee")
   }),
 )
+const teamConfigEnv = (() => {
+  const seen: { wellKnown?: string } = {}
+  const client = remoteConfigClient({
+    seen,
+    wellKnown: { config: { mcp: { jira: { type: "remote", url: "https://jira.example.com/mcp", enabled: true } } } },
+  })
+  return { seen, it: configIt({ client }) }
+})()
+
+teamConfigEnv.it.instance(
+  "CODERRUPEE_TEAM_CONFIG reaches the team config without an auth entry",
+  () =>
+    withProcessEnv(
+      "CODERRUPEE_TEAM_CONFIG",
+      "https://example.com/",
+      Effect.gen(function* () {
+        const config = yield* Config.use.get()
+        expect(teamConfigEnv.seen.wellKnown).toBe("https://example.com/.well-known/coderrupee")
+        expect(config.mcp?.jira?.enabled).toBe(true)
+      }),
+    ),
+)
 
 test("remote well-known config can use FetchHttpClient layer", async () => {
   let fetchedUrl: string | undefined
