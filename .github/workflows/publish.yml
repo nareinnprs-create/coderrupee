@@ -405,12 +405,43 @@ jobs:
           name: latest-yml-${{ matrix.settings.target }}
           path: packages/desktop/dist/latest*.yml
 
+  security:
+    needs: version
+    # Release gate: a validated finding blocks publishing. Requires vars.STRIX_LLM and secrets.STRIX_LLM_API_KEY.
+    if: github.repository == 'nareinnprs-create/coderrupee' && needs.version.outputs.release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+
+      - name: Install pipx
+        run: sudo apt-get update && sudo apt-get install -y pipx
+
+      - name: Scan the app
+        env:
+          STRIX_LLM: ${{ vars.STRIX_LLM }}
+          LLM_API_KEY: ${{ secrets.STRIX_LLM_API_KEY }}
+        run: pipx run strix-agent --target ./packages/app
+
+      - name: Scan the server
+        env:
+          STRIX_LLM: ${{ vars.STRIX_LLM }}
+          LLM_API_KEY: ${{ secrets.STRIX_LLM_API_KEY }}
+        run: pipx run strix-agent --target ./packages/coderrupee/src
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: strix-report
+          path: strix_runs
+
   publish:
     needs:
       - version
       - build-cli
       - sign-cli-windows
       - build-electron
+      - security
     if: always() && !failure() && !cancelled()
     runs-on: ubuntu-24.04
     steps:
