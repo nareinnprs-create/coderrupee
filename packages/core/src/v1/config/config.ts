@@ -147,10 +147,16 @@ export const Info = Schema.Struct({
       caveman: Schema.optional(Schema.Boolean),
       rtk: Schema.optional(Schema.Boolean),
       graphify: Schema.optional(Schema.Boolean),
+      // Per-tool update policy for the Tool Runtime Manager: auto installs, notify only reports, pinned never touches it.
+      tools: Schema.optional(
+        Schema.Record(Schema.String, Schema.Literals(["auto", "notify", "pinned"])).annotate({
+          identifier: "ConfigStackTools",
+        }),
+      ),
     }).annotate({ identifier: "ConfigStack" }),
   ).annotate({
     description:
-      "Optional active-stack behaviours, all off unless enabled: ponytail (lean code-generation rules), caveman (terse output style), rtk (compress shell output), graphify (answer from the project graph)",
+      "Optional active-stack behaviours, all off unless enabled: ponytail (lean code-generation rules), caveman (terse output style), rtk (compress shell output), graphify (answer from the project graph), tools (per-tool update policy)",
   }),
   layout: Schema.optional(ConfigLayoutV1.Layout).annotate({ description: "@deprecated Always uses stretch layout." }),
   permission: Schema.optional(ConfigPermissionV1.Info),

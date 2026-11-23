@@ -46,6 +46,7 @@ import {
 } from "./windows"
 import { createWslServersController } from "./wsl/servers"
 import { registerWslIpcHandlers } from "./wsl/ipc"
+import { startToolRuntime } from "./tool-runtime-start"
 import { spawnWslSidecar } from "./wsl/sidecar"
 import { migrate } from "./migrate"
 import { cleanupStoreFiles } from "./store-cleanup"
@@ -448,6 +449,11 @@ const main = Effect.gen(function* () {
         url: sidecar.url,
         username: sidecar.username,
         password: sidecar.password,
+      })
+      startToolRuntime({
+        url: sidecar.url,
+        password: sidecar.password,
+        log: (message, data) => logger.log(message, data),
       })
 
       if (process.platform === "win32") {
