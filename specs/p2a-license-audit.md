@@ -13,10 +13,33 @@ only.
 
 | Tool | Source | Version basis | License | Redistribution | Verdict |
 |---|---|---|---|---|---|
-| RTK | github.com/rtk-ai/rtk | `develop` @ 2026-11-22 | Apache-2.0 | permitted | BUNDLE |
+| RTK (**`rtk-oss` edition**) | github.com/rtk-ai/rtk | `develop` @ 2026-11-22 | Apache-2.0 only | permitted | BUNDLE `rtk-oss` |
 | Graphify | github.com/Graphify-Labs/graphify | `v8` @ 2026-11-22 | Apache-2.0 (+ NOTICE, LICENSE-MIT) | permitted | BUNDLE |
 | Strix (skills) | github.com/usestrix/strix | `main` @ 2026-11-22 | Apache-2.0 | permitted | BUNDLE |
 | Ponytail | npm `@dietrichgebert/ponytail` | 5.3.3 | MIT | permitted | BUNDLE |
+
+### RTK is dual-licensed - ship the OSS edition only
+
+The GitHub license metadata says Apache-2.0, but that is only the primary `LICENSE`. The README's
+edition table is authoritative:
+
+| Download | Licence | Contains |
+|---|---|---|
+| `rtk-<target>` | **Apache-2.0 + BUSL-1.1** | hook core, command filters, **and** `rtk-engine` (`engine/`, BUSL) |
+| `rtk-oss-<target>` | **Apache-2.0 only** | hook core and every command filter, no engine |
+| `rtk-proxy-<target>` | BUSL-1.1 | proxy daemon, never bundled with either `rtk` |
+
+BUSL's additional use grant covers running the engine *as part of the `rtk` binary*, but not using
+it "on its own, or inside another product" before the Change Date. Bundling the full binary inside
+CoderRupee sits on the wrong side of that line, so:
+
+- **Ship `rtk-oss`.** It keeps every command filter (all the compression we need) and drops the
+  pipeline engine, which we do not use.
+- **Never ship `rtk-proxy`** (BUSL).
+- If we later need the engine, that is a commercial conversation with `contact@rtk-ai.app`, not a
+  bundling decision.
+
+This is why the audit checks the README's licence section, not just the repo's license metadata.
 
 ## First-party rules (no third-party license)
 
@@ -36,11 +59,13 @@ add that upstream's notice.
 
 ## Per-tool obligations
 
-### RTK - Apache-2.0
+### RTK - Apache-2.0 (`rtk-oss` edition)
 - Ship the upstream `LICENSE` verbatim.
 - Ship the upstream `DISCLAIMER.md` (present in the repo root; it is part of the distributed
   artifact upstream ships).
 - No `NOTICE` file exists, so no NOTICE propagation is required.
+- Ship the `rtk-oss` build, never the full `rtk` (which links the BUSL `rtk-engine`) and never
+  `rtk-proxy`.
 - State that the bundled binary is unmodified. If we ever patch it, Apache-2.0 §4(b) requires a
   prominent change notice.
 
@@ -90,6 +115,8 @@ third-party/
   strix/LICENSE
   ponytail/LICENSE
 ```
+
+The RTK entry documents the `rtk-oss` edition; the full `rtk` and `rtk-proxy` builds never ship.
 
 and surface the same list in the in-app notices screen (the settings/about notices already
 render crates/npm attributions), so the attribution ships with every installer.
