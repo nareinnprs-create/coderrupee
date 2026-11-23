@@ -74,7 +74,9 @@ const cli = yargs(args)
     Heap.start()
 
     process.env.AGENT = "1"
+    // Tools written against the upstream CLI still read OPENCODE; both markers name this process.
     process.env.OPENCODE = "1"
+    process.env.CODERRUPEE = "1"
     process.env.CODERRUPEE_PID = String(process.pid)
   })
   .usage("")
