@@ -1,0 +1,11 @@
+Use the bundled `graphify` skill to build or query this project's knowledge graph.
+
+1. Check the CLI first: run `graphify --version`. If it is missing, try `uvx graphifyy --version`. If neither works, tell
+   the user to install it with `pipx install graphifyy` (or `pip install graphifyy`) and stop - never invent graph
+   results.
+2. Follow the `graphify` skill for this project at `${path}`. It writes `graphify-out/graph.json`,
+   `graphify-out/GRAPH_REPORT.md`, and `graphify-out/graph.html`.
+3. Report the highlights from `GRAPH_REPORT.md`: god nodes, communities, surprising connections, and three questions
+   worth asking next. Mention the HTML view and that `graphify query`, `graphify path A B`, and `graphify explain X`
+   answer from the persisted graph.
+4. On later questions, query the persisted graph instead of re-reading the same files.

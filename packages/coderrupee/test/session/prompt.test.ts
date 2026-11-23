@@ -2468,3 +2468,14 @@ noLLMServer.instance(
     }),
   30_000,
 )
+
+it.instance(
+  "lists the bundled graphify command",
+  () =>
+    Effect.gen(function* () {
+      const command = yield* Command.Service
+      const list = yield* command.list()
+      expect(list.some((item) => item.name === "graphify")).toBe(true)
+    }),
+  30_000,
+)

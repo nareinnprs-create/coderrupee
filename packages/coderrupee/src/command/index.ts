@@ -10,6 +10,7 @@ import { Skill } from "../skill"
 import PROMPT_INITIALIZE from "./template/initialize.txt"
 import PROMPT_REVIEW from "./template/review.txt"
 import PROMPT_SCHEDULE from "./template/schedule.txt"
+import PROMPT_GRAPHIFY from "./template/graphify.txt"
 import { LegacyEvent } from "@coderrupee/schema/legacy-event"
 
 type State = {
@@ -49,6 +50,7 @@ export const Default = {
   REVIEW: "review",
   SCHEDULE: "schedule",
   GOAL: "goal",
+  GRAPHIFY: "graphify",
 } as const
 
 export interface Interface {
@@ -95,6 +97,15 @@ const layer = Layer.effect(
         source: "command",
         template: PROMPT_SCHEDULE,
         hints: hints(PROMPT_SCHEDULE),
+      }
+      commands[Default.GRAPHIFY] = {
+        name: Default.GRAPHIFY,
+        description: "build or query this project's knowledge graph",
+        source: "command",
+        get template() {
+          return PROMPT_GRAPHIFY.replaceAll("${path}", ctx.worktree)
+        },
+        hints: hints(PROMPT_GRAPHIFY),
       }
       // Handled as a special case in SessionPrompt.command; registered so clients can list and dispatch it.
       commands[Default.GOAL] = {
