@@ -77,6 +77,14 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
     if (path === "/api/health" && config.protocol === "v2")
       return json(route, { healthy: true, version: "2.0.0", pid: 1 })
     if (path === "/experimental/capabilities") return json(route, { backgroundSubagents: true })
+    if (path === "/api/info")
+      return json(route, {
+        version: "2.0.0",
+        pid: 1,
+        urls: [config.directory],
+        paths: { tmp: "C:/CoderRupee/tmp" },
+        capabilities: { persistentPty: true },
+      })
     if (path === "/provider")
       return json(route, typeof config.provider === "function" ? config.provider() : config.provider)
     if (path === "/provider/auth") return json(route, config.integrationMethods ?? {})

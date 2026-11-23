@@ -87,7 +87,31 @@ function TargetServerRoute(props: ParentProps) {
   )
 
   return (
-    <Show when={connection()} keyed>
+    <Show
+      when={connection()}
+      keyed
+      fallback={
+        <div class="flex min-h-0 flex-1 px-[var(--shell-inline-inset,8px)] pb-[var(--shell-bottom-inset,8px)] pt-[var(--shell-top-inset,8px)]">
+          <SessionPanelFrame raised>
+            <div data-component="unknown-server" class="flex flex-col gap-2 p-4">
+              <p class="text-13-medium">This server is not in your list.</p>
+              <p class="text-12-regular text-v2-text-text-muted" data-server-key={requireServerKey(params.serverKey)}>
+                {requireServerKey(params.serverKey)}
+              </p>
+              <p
+                class="text-12-regular text-v2-text-text-muted"
+                data-known-servers={global.servers
+                  .list()
+                  .map((item) => ServerConnection.key(item))
+                  .join(",")}
+              >
+                Known servers: {global.servers.list().map((item) => ServerConnection.key(item)).join(", ") || "none"}
+              </p>
+            </div>
+          </SessionPanelFrame>
+        </div>
+      }
+    >
       {(connection) => (
         <ServerProvider
           conn={connection}
