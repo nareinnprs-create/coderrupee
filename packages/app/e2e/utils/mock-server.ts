@@ -21,6 +21,8 @@ export interface MockServerConfig {
   onMessage?: (input: { sessionID: string; messageID: string }) => void
   events?: () => unknown[]
   eventRetry?: number
+  /** Serves the event stream from a real socket, so the connection stays open; use `liveEventStream()` to start it. */
+  liveEvents?: boolean
   todos?: (sessionID: string) => unknown[]
   permissions?: unknown[] | (() => unknown[])
   questions?: unknown[] | (() => unknown[])
@@ -58,6 +60,9 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
 
     const path = url.pathname
     if (path === "/global/event" || path === "/event" || path === "/api/event") {
+      // A spec that needs a stable connection serves the stream itself; the request goes to that socket.
+      if (config.liveEvents) return route.fallback()
+
       const events = config.events?.()
       return sse(
         route,
@@ -183,9 +188,43 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
         data: typeof config.questions === "function" ? config.questions() : (config.questions ?? []),
       })
     if (path === "/api/vcs")
-      return json(route, { location: location(config), data: { branch: "main", defaultBranch: "main" } })
+      return json(route, {
+        location: location(config),
+        data: { provider: "git", branch: { current: "main", default: "main" } },
+      })
     if (path === "/api/vcs/status") return json(route, { location: location(config), data: [] })
     if (path === "/api/vcs/diff") return json(route, { location: location(config), data: config.vcsDiff ?? [] })
+    if (/^\/api\/session\/[^/]+\/diff$/.test(path))
+      return json(route, { location: location(config), data: config.vcsDiff ?? [] })
+    // The v2 file endpoints carry the same fixtures as the v1 ones, as `{ path, type }` entries.
+    if (path === "/api/fs/list")
+      return json(route, {
+        location: location(config),
+        data: entries(await config.fileList?.(url.searchParams.get("path") ?? "")),
+      })
+    if (path === "/api/fs/find")
+      return json(route, {
+        location: location(config),
+        data: entries(
+          await config.findFiles?.({
+            query: url.searchParams.get("query") ?? "",
+            dirs: url.searchParams.get("dirs") ?? undefined,
+            limit: Number(url.searchParams.get("limit") ?? 50),
+          }),
+        ),
+      })
+    const fileRead = path.match(/^\/api\/fs\/read\/(.+)$/)
+    if (fileRead) {
+      const content = await config.fileContent?.(decodeURIComponent(fileRead[1]!))
+      const text = typeof content === "object" && content && "content" in content ? String(content.content) : ""
+
+      return route.fulfill({
+        status: 200,
+        contentType: "text/plain; charset=utf-8",
+        headers: { "access-control-allow-origin": "*" },
+        body: text,
+      })
+    }
     if (path === "/api/pty/shells") return json(route, { location: location(config), data: [] })
     if (/^\/api\/pty\/[^/]+\/connect-token$/.test(path))
       return json(route, { location: location(config), data: { ticket: "e2e-ticket", expires_in: 60 } })
@@ -323,6 +362,18 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
 
     if (url.port === targetPort && targetPort !== appPort) return json(route, {})
     return route.fallback()
+  })
+}
+
+// The v2 file endpoints list `{ path, type }` entries; the fixtures name files as strings or v1 entries.
+function entries(value: unknown) {
+  if (!Array.isArray(value)) return []
+
+  return value.flatMap((item) => {
+    if (typeof item === "string") return [{ path: item, type: "file" }]
+    if (!item || typeof item !== "object" || !("path" in item)) return []
+
+    return [{ path: String(item.path), type: item.type === "directory" ? "directory" : "file" }]
   })
 }
 

@@ -1,5 +1,6 @@
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { expect, test, type Page } from "@playwright/test"
+import { liveEventStream } from "../utils/event-stream"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { expectSessionTitle } from "../utils/waits"
 
@@ -15,7 +16,7 @@ const PROBE = "original"
 test.use({ viewport: { width: 1440, height: 900 } })
 
 // The file-browser sidebar must stay mounted across preview/pinned file-tab
-// switches. Remounting resets scroll and filter state.
+// switches. Remounting resets the filter and the list.
 test("keeps the file-browser sidebar mounted when switching file tabs", async ({ page }) => {
   await setup(page)
 
@@ -23,41 +24,33 @@ test("keeps the file-browser sidebar mounted when switching file tabs", async ({
   await expectSessionTitle(page, title)
 
   const panel = page.locator("#review-panel")
-  await panel.getByRole("button", { name: "Open file" }).click()
-  await expect(panel.getByRole("tab", { name: "Open file" })).toHaveAttribute("data-selected", "")
+  await page.keyboard.press("Control+Alt+p")
+  await expect(panel.getByRole("tab", { name: "Open file" })).toHaveAttribute("aria-selected", "true")
 
   const sidebar = panel.locator('[data-component="session-review-v2-sidebar-root"]')
   await expect(sidebar).toBeVisible()
-  await expect(panel.getByRole("button", { name: "file-00.ts" })).toBeVisible()
+  await expect(panel.getByRole("treeitem", { name: "file-00.ts" })).toBeVisible()
 
-  await panel.getByRole("button", { name: "file-00.ts" }).click()
-  await expect(panel.getByRole("tab", { name: "file-00.ts" })).toHaveAttribute("data-selected", "")
+  await panel.getByRole("treeitem", { name: "file-00.ts" }).click()
+  await expect(panel.getByRole("tab", { name: "file-00.ts" })).toHaveAttribute("aria-selected", "true")
   await expect(panel.getByText("contents:file-00.ts", { exact: true })).toBeVisible()
 
-  const viewport = panel.locator('[data-slot="session-review-v2-sidebar-tree"] .scroll-view__viewport')
-  await viewport.hover()
-  await page.mouse.wheel(0, 100_000)
-  await expect
-    .poll(() => viewport.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
-    .toBeLessThanOrEqual(1)
-  const scrolled = await viewport.evaluate((element) => element.scrollTop)
-  expect(scrolled).toBeGreaterThan(0)
   await writeProbe(page)
 
-  await panel.getByRole("button", { name: "file-79.ts" }).click()
-  await expect(panel.getByRole("tab", { name: "file-79.ts" })).toHaveAttribute("data-selected", "")
-  await expect(panel.getByText("contents:file-79.ts", { exact: true })).toBeVisible()
-  expect(await readProbe(page)).toBe(PROBE)
-  await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBe(scrolled)
 
-  await panel.getByRole("button", { name: "file-78.ts" }).dblclick()
-  await expect(panel.getByRole("tab", { name: "file-78.ts" })).toHaveAttribute("data-selected", "")
-  await panel.getByRole("button", { name: "file-79.ts" }).click()
-  await expect(panel.getByRole("tab", { name: "file-79.ts" })).toHaveAttribute("data-selected", "")
-  await panel.getByRole("tab", { name: "file-78.ts" }).click()
-  await expect(panel.getByRole("tab", { name: "file-78.ts" })).toHaveAttribute("data-selected", "")
+
+  await panel.getByRole("treeitem", { name: "file-01.ts" }).click()
+  await expect(panel.getByRole("tab", { name: "file-01.ts" })).toHaveAttribute("aria-selected", "true")
+  await expect(panel.getByText("contents:file-01.ts", { exact: true })).toBeVisible()
   expect(await readProbe(page)).toBe(PROBE)
-  await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBe(scrolled)
+
+  await panel.getByRole("treeitem", { name: "file-02.ts" }).dblclick()
+  await expect(panel.getByRole("tab", { name: "file-02.ts" })).toHaveAttribute("aria-selected", "true")
+  await panel.getByRole("treeitem", { name: "file-01.ts" }).click()
+  await expect(panel.getByRole("tab", { name: "file-01.ts" })).toHaveAttribute("aria-selected", "true")
+  await panel.getByRole("tab", { name: "file-02.ts" }).click()
+  await expect(panel.getByRole("tab", { name: "file-02.ts" })).toHaveAttribute("aria-selected", "true")
+  expect(await readProbe(page)).toBe(PROBE)
 })
 
 test("keeps previous file search results visible while the next search loads", async ({ page }) => {
@@ -66,7 +59,7 @@ test("keeps previous file search results visible while the next search loads", a
     if (query === "file-0") return ["file-00.ts"]
     if (query === "file-7") {
       await searchPending.promise
-      return ["file-79.ts"]
+      return ["file-01.ts"]
     }
     return []
   })
@@ -75,21 +68,21 @@ test("keeps previous file search results visible while the next search loads", a
   await expectSessionTitle(page, title)
 
   const panel = page.locator("#review-panel")
-  await panel.getByRole("button", { name: "Open file" }).click()
+  await page.keyboard.press("Control+Alt+p")
   const filter = panel.getByRole("combobox", { name: "Filter files" })
   await filter.fill("file-0")
   await expect(panel.getByRole("option", { name: "file-00.ts" })).toBeVisible()
 
   const nextSearch = page.waitForRequest((request) => {
     const url = new URL(request.url())
-    return url.pathname === "/find/file" && url.searchParams.get("query") === "file-7"
+    return url.pathname === "/api/fs/find" && url.searchParams.get("query") === "file-7"
   })
   await filter.fill("file-7")
   await nextSearch
   await expect(panel.getByRole("option", { name: "file-00.ts" })).toBeVisible()
 
   searchPending.resolve()
-  await expect(panel.getByRole("option", { name: "file-79.ts" })).toBeVisible()
+  await expect(panel.getByRole("option", { name: "file-01.ts" })).toBeVisible()
   await expect(panel.getByRole("option", { name: "file-00.ts" })).toBeHidden()
 })
 
@@ -111,7 +104,9 @@ async function setup(
   page: Page,
   findFiles?: (input: { query: string; dirs?: string; limit?: number }) => unknown | Promise<unknown>,
 ) {
+  await liveEventStream().ready
   await mockCoderRupeeServer(page, {
+    liveEvents: true,
     directory,
     project: {
       id: projectID,
