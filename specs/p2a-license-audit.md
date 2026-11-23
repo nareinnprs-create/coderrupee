@@ -18,6 +18,22 @@ only.
 | Strix (skills) | github.com/usestrix/strix | `main` @ 2026-11-22 | Apache-2.0 | permitted | BUNDLE |
 | Ponytail | npm `@dietrichgebert/ponytail` | 5.3.3 | MIT | permitted | BUNDLE |
 
+## First-party rules (no third-party license)
+
+The stack also ships three rules artifacts that are ours, not vendored: **Caveman** output
+discipline, the **noise-filter**, and **graphify-first** navigation.
+
+- **Caveman** - the canonical text is `~/.config/opencode/skills/caveman/SKILL.md` (734 bytes:
+  no greetings, telegraphic phrasing, bullets over prose, never compress away correctness or
+  safety warnings). It is not present in the ECC skill bundle (`affaan-m/ECC`, MIT) or in the
+  Ponytail package, so there is no upstream to attribute; it is authored locally.
+- **noise-filter / graphify-first** - same status: local rules text.
+
+Verdict: **SHIP**, with no license file and no third-party attribution. Keep them in the
+first-party rules path (`rules/`), not in `third-party/`, so the notices screen never implies an
+upstream author. If any of the three is later replaced by an upstream copy, re-run this audit and
+add that upstream's notice.
+
 ## Per-tool obligations
 
 ### RTK - Apache-2.0
@@ -53,7 +69,8 @@ only.
 - **P2b** (bundle RTK) - cleared.
 - **P2c** (bundle Graphify + Strix skills) - cleared, subject to shipping the three notice files
   above.
-- **P2d** (bake Ponytail rules) - cleared, MIT notice required.
+- **P2d** (bake Ponytail + Caveman rules) - cleared; MIT notice for Ponytail, no notice for
+  Caveman.
 - **P3a** (`/graphify` command) - cleared.
 - **P3b** (Strix release gate in CI) - not a redistribution question; still needs the founder's
   go-ahead to gate releases.
@@ -76,6 +93,15 @@ third-party/
 
 and surface the same list in the in-app notices screen (the settings/about notices already
 render crates/npm attributions), so the attribution ships with every installer.
+
+First-party rules ship separately, with no license file:
+
+```
+rules/
+  caveman.md
+  noise-filter.md
+  graphify-first.md
+```
 
 ## Re-check triggers
 
