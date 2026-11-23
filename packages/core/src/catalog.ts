@@ -17,7 +17,7 @@ export type ProviderRecord = {
 
 export type DefaultModel = { providerID: ProviderV2.ID; modelID: ModelV2.ID }
 
-export const PolicyActions = Schema.Literals(["provider.use"])
+export const PolicyActions = Schema.Literals(["provider.use", "model.use"])
 
 export const Event = Catalog.Event
 
@@ -162,6 +162,13 @@ const layer = Layer.effect(
           for (const record of [...catalog.provider.list()]) {
             if ((yield* policy.evaluate("provider.use", record.provider.id, "allow")) === "deny") {
               catalog.provider.remove(record.provider.id)
+              continue
+            }
+            // A team policy can disable one model without disabling the provider it belongs to.
+            for (const modelID of [...record.models.keys()]) {
+              if ((yield* policy.evaluate("model.use", `${record.provider.id}/${modelID}`, "allow")) === "deny") {
+                catalog.model.remove(record.provider.id, modelID)
+              }
             }
           }
         }
