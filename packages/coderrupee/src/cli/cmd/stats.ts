@@ -8,6 +8,7 @@ import { Project } from "@/project/project"
 import { InstanceRef } from "@/effect/instance-ref"
 import { Provider } from "@/provider/provider"
 import { cacheSavings } from "@/session/usage"
+import { renderDashboard } from "./stats-dashboard"
 
 interface SessionStats {
   totalSessions: number
@@ -24,6 +25,7 @@ interface SessionStats {
     }
   }
   toolUsage: Record<string, number>
+  projectUsage: Record<string, { sessions: number; cost: number; tokens: { input: number; output: number; cache: { read: number; write: number } } }>
   modelUsage: Record<
     string,
     {
@@ -69,6 +71,14 @@ export const StatsCommand = effectCmd({
       .option("project", {
         describe: "filter by project (default: all projects, empty string: current project)",
         type: "string",
+      })
+      .option("serve", {
+        describe: "serve the dashboard on http://127.0.0.1:<port> instead of printing it",
+        type: "boolean",
+      })
+      .option("port", {
+        describe: "port for --serve (default: 7777)",
+        type: "number",
       }),
   handler: Effect.fn("Cli.stats")(function* (args) {
     const ctx = yield* InstanceRef
@@ -80,6 +90,7 @@ export const StatsCommand = effectCmd({
     } else if (typeof args.models === "number") {
       modelLimit = args.models
     }
+    if (args.serve) return serve(stats, args.port ?? 7777)
     displayStats(stats, args.tools, modelLimit)
   }),
 })
@@ -142,6 +153,7 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
       },
     },
     toolUsage: {},
+    projectUsage: {},
     modelUsage: {},
     dateRange: {
       earliest: Date.now(),
@@ -236,6 +248,7 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
             sessionTokens.cache.write,
           sessionToolUsage,
           sessionModelUsage,
+          projectID: session.projectID,
           earliestTime: cutoffTime > 0 ? session.time.updated : session.time.created,
           latestTime: session.time.updated,
         }
@@ -259,6 +272,18 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
     for (const [tool, count] of Object.entries(result.sessionToolUsage)) {
       stats.toolUsage[tool] = (stats.toolUsage[tool] || 0) + count
     }
+
+    const project = (stats.projectUsage[result.projectID] ??= {
+      sessions: 0,
+      cost: 0,
+      tokens: { input: 0, output: 0, cache: { read: 0, write: 0 } },
+    })
+    project.sessions += 1
+    project.cost += result.sessionCost
+    project.tokens.input += result.sessionTokens.input
+    project.tokens.output += result.sessionTokens.output
+    project.tokens.cache.read += result.sessionTokens.cache.read
+    project.tokens.cache.write += result.sessionTokens.cache.write
 
     for (const [model, usage] of Object.entries(result.sessionModelUsage)) {
       if (!stats.modelUsage[model]) {
@@ -410,4 +435,37 @@ function formatNumber(num: number): string {
     return (num / 1000).toFixed(1) + "K"
   }
   return num.toString()
+}
+
+/** Serves the same numbers as JSON at `/api/stats` and as a page at `/`, until the process is stopped. */
+function serve(stats: SessionStats, port: number) {
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port,
+    fetch(request) {
+      const url = new URL(request.url)
+
+      if (url.pathname === "/api/stats")
+        return Response.json({
+          sessions: stats.totalSessions,
+          messages: stats.totalMessages,
+          cost: stats.totalCost,
+          cacheSavings: stats.cacheSavings,
+          days: stats.days,
+          costPerDay: stats.costPerDay,
+          tokens: stats.totalTokens,
+          models: stats.modelUsage,
+          projects: stats.projectUsage,
+        })
+
+      if (url.pathname !== "/") return new Response("Not found", { status: 404 })
+
+      return new Response(renderDashboard(stats), { headers: { "content-type": "text/html; charset=utf-8" } })
+    },
+  })
+
+  console.log(`CoderRupee spend on http://127.0.0.1:${server.port} (Ctrl+C to stop)`)
+
+  // The command returns once the snapshot is served, so hold the process open until the user stops it.
+  return new Promise<void>(() => {})
 }
