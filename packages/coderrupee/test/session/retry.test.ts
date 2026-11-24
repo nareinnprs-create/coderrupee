@@ -396,6 +396,7 @@ describe("session.retry.retryable", () => {
         label: "open settings",
         link: "https://coderrupee.opraiz.com/workspace/wrk_01K6XGM22R6FM8JVABE9XDQXGH/go",
       },
+      stop: true,
     })
   })
 

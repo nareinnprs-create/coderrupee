@@ -13,6 +13,7 @@ import { Provider } from "@/provider/provider"
 import { type Tool as AITool, tool, jsonSchema } from "ai"
 import type { JSONSchema7 } from "@ai-sdk/provider"
 import { SessionCompaction } from "./compaction"
+import { pickCheapest, routerNeed, routerUsesTools } from "./router"
 import { SystemPrompt } from "./system"
 import { Instruction } from "./instruction"
 import { Plugin } from "../plugin"
@@ -711,6 +712,25 @@ const layer = Layer.effect(
       return answer
     })
 
+    /**
+     * The routed model for a turn, or nothing when routing is off. Cheapest connected model that carries the turn's
+     * tools, modalities and request size; a model named by the request or its agent always wins over it.
+     *
+     * shortcut: the context need is the request's own size, not the whole transcript, so a long session can route to a
+     * model the history overflows. Upgrade when the session row carries a token total.
+     */
+    const routed = Effect.fnUntraced(function* (input: PromptInput) {
+      const cfg = yield* config.get()
+      if (cfg.router !== "rupee-auto") return undefined
+
+      const listed = yield* provider.list()
+      const models = Object.values(listed).flatMap((info) => Object.values(info.models))
+
+      const model = pickCheapest(models, routerNeed({ parts: input.parts, tools: routerUsesTools(input.tools) }))
+
+      return model && { providerID: model.providerID, modelID: model.id }
+    })
+
     const createUserMessage = Effect.fn("SessionPrompt.createUserMessage")(function* (input: PromptInput) {
       const agentName = input.agent
       const ag = agentName ? yield* agents.get(agentName) : yield* agents.defaultInfo()
@@ -722,7 +742,7 @@ const layer = Layer.effect(
         throw error
       }
 
-      const model = input.model ?? ag.model ?? (yield* currentModel(input.sessionID))
+      const model = input.model ?? ag.model ?? (yield* routed(input)) ?? (yield* currentModel(input.sessionID))
       const same = ag.model && model.providerID === ag.model.providerID && model.modelID === ag.model.modelID
       const full =
         !input.variant && ag.variant && same

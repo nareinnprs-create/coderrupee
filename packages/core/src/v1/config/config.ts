@@ -202,6 +202,10 @@ export const Info = Schema.Struct({
     description:
       "Cost budget guard. Entirely disabled when no session limit is set, so existing sessions are unaffected.",
   }),
+  router: Schema.optional(Schema.Literals(["rupee-auto"])).annotate({
+    description:
+      "Model routing. 'rupee-auto' picks the cheapest connected model that supports the turn's tools, modalities and request size, unless the request or its agent names a model. Omit to use the configured default model.",
+  }),
   compaction: Schema.optional(
     Schema.Struct({
       auto: Schema.optional(Schema.Boolean).annotate({
