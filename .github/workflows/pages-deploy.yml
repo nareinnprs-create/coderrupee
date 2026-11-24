@@ -34,6 +34,7 @@ jobs:
           cp site/zen.html site/out/zen.html
           cp site/inbox.html site/out/inbox.html
           cp site/account.html site/out/account.html
+          cp site/spend.html site/out/spend.html
           mkdir -p site/out/team
           cp site/inbox.json site/out/team/inbox.json
           cp site/go.html site/out/go.html

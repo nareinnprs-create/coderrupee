@@ -16,6 +16,7 @@ import { ServeCommand } from "./cli/cmd/serve"
 import { DebugCommand } from "./cli/cmd/debug"
 import { StatsCommand } from "./cli/cmd/stats"
 import { AccountKeysCommand } from "./cli/cmd/account-keys"
+import { ShareCommand } from "./cli/cmd/share"
 import { McpCommand } from "./cli/cmd/mcp"
 import { GithubCommand } from "./cli/cmd/github"
 import { ExportCommand } from "./cli/cmd/export"
@@ -100,6 +101,7 @@ const cli = yargs(args)
   .command(ModelsCommand)
   .command(StatsCommand)
   .command(AccountKeysCommand)
+  .command(ShareCommand)
   .command(ExportCommand)
   .command(ImportCommand)
   .command(GithubCommand)

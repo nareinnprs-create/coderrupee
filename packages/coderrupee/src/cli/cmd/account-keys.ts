@@ -1,40 +1,11 @@
 import { Effect } from "effect"
 import { effectCmd } from "../effect-cmd"
+import { call, owner } from "./control-api"
 
 /**
  * Keys come from the CoderRupee control API on `coderrupee.opraiz.com`. The service token is the gate; `owner` is the
  * self-declared label the API records, so staff numbers are attribution rather than access control.
  */
-
-const BASE = process.env.CODERRUPEE_API_URL ?? "https://coderrupee.opraiz.com"
-
-function serviceToken() {
-  const token = process.env.CODERRUPEE_SERVICE_TOKEN
-  if (!token) throw new Error("CODERRUPEE_SERVICE_TOKEN is not set; ask the founder for the team token")
-  return token
-}
-
-async function call(path: string, init: { method?: string; body?: unknown } = {}) {
-  const response = await fetch(`${BASE}${path}`, {
-    method: init.method ?? "GET",
-    headers: {
-      authorization: `Bearer ${serviceToken()}`,
-      ...(init.body === undefined ? {} : { "content-type": "application/json" }),
-    },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  })
-  const body = await response.json().catch(() => ({}))
-
-  if (!response.ok) throw new Error(`${path}: ${response.status} ${JSON.stringify(body)}`)
-
-  return body as Record<string, any>
-}
-
-function owner(explicit?: string) {
-  const value = explicit ?? process.env.CODERRUPEE_OWNER ?? process.env.EMAIL
-  if (!value) throw new Error("Pass --owner <email> or set CODERRUPEE_OWNER")
-  return value
-}
 
 export const AccountKeysCommand = effectCmd({
   command: "account-keys <action>",

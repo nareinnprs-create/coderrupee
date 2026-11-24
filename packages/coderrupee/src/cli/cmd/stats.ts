@@ -9,6 +9,7 @@ import { InstanceRef } from "@/effect/instance-ref"
 import { Provider } from "@/provider/provider"
 import { cacheSavings } from "@/session/usage"
 import { renderDashboard } from "./stats-dashboard"
+import { call, owner } from "./control-api"
 
 interface SessionStats {
   totalSessions: number
@@ -26,6 +27,8 @@ interface SessionStats {
   }
   toolUsage: Record<string, number>
   projectUsage: Record<string, { sessions: number; cost: number; tokens: { input: number; output: number; cache: { read: number; write: number } } }>
+  /** One row per day, project and model, shaped for the control API. */
+  spendRows: { day: string; project: string; model: string; cost: number; cacheSavings: number; input: number; output: number; cacheRead: number; cacheWrite: number }[]
   modelUsage: Record<
     string,
     {
@@ -72,6 +75,11 @@ export const StatsCommand = effectCmd({
         describe: "filter by project (default: all projects, empty string: current project)",
         type: "string",
       })
+      .option("push", {
+        describe: "upload these numbers to the team dashboard (needs CODERRUPEE_SERVICE_TOKEN)",
+        type: "boolean",
+      })
+      .option("owner", { describe: "who the numbers belong to (default: CODERRUPEE_OWNER)", type: "string" })
       .option("serve", {
         describe: "serve the dashboard on http://127.0.0.1:<port> instead of printing it",
         type: "boolean",
@@ -90,6 +98,18 @@ export const StatsCommand = effectCmd({
     } else if (typeof args.models === "number") {
       modelLimit = args.models
     }
+    if (args.push) {
+      const body = yield* Effect.promise(() =>
+        call("/api/spend", {
+          method: "POST",
+          body: { rows: stats.spendRows.map((row) => ({ ...row, owner: owner(args.owner) })) },
+        }),
+      )
+
+      console.log(`Pushed ${body.rows} row(s) as ${owner(args.owner)}.`)
+      return
+    }
+
     if (args.serve) return serve(stats, args.port ?? 7777)
     displayStats(stats, args.tools, modelLimit)
   }),
@@ -154,6 +174,7 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
     },
     toolUsage: {},
     projectUsage: {},
+    spendRows: [],
     modelUsage: {},
     dateRange: {
       earliest: Date.now(),
@@ -249,6 +270,7 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
           sessionToolUsage,
           sessionModelUsage,
           projectID: session.projectID,
+          day: new Date(session.time.updated).toISOString().slice(0, 10),
           earliestTime: cutoffTime > 0 ? session.time.updated : session.time.created,
           latestTime: session.time.updated,
         }
@@ -271,6 +293,20 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
 
     for (const [tool, count] of Object.entries(result.sessionToolUsage)) {
       stats.toolUsage[tool] = (stats.toolUsage[tool] || 0) + count
+    }
+
+    for (const [model, usage] of Object.entries(result.sessionModelUsage)) {
+      stats.spendRows.push({
+        day: result.day,
+        project: result.projectID,
+        model,
+        cost: usage.cost,
+        cacheSavings: usage.cacheSavings,
+        input: usage.tokens.input,
+        output: usage.tokens.output,
+        cacheRead: usage.tokens.cache.read,
+        cacheWrite: usage.tokens.cache.write,
+      })
     }
 
     const project = (stats.projectUsage[result.projectID] ??= {
