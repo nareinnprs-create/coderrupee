@@ -6,11 +6,14 @@ import { Database } from "@coderrupee/core/database/database"
 import { SessionTable } from "@coderrupee/core/session/sql"
 import { Project } from "@/project/project"
 import { InstanceRef } from "@/effect/instance-ref"
+import { Provider } from "@/provider/provider"
+import { cacheSavings } from "@/session/usage"
 
 interface SessionStats {
   totalSessions: number
   totalMessages: number
   totalCost: number
+  cacheSavings: number
   totalTokens: {
     input: number
     output: number
@@ -34,6 +37,7 @@ interface SessionStats {
         }
       }
       cost: number
+      cacheSavings: number
     }
   >
   dateRange: {
@@ -91,6 +95,8 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
   currentProject?: Project.Info,
 ) {
   const svc = yield* Session.Service
+  const provider = yield* Provider.Service
+  const listed = yield* provider.list()
   const sessions = yield* getAllSessions()
   const MS_IN_DAY = 24 * 60 * 60 * 1000
 
@@ -125,6 +131,7 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
     totalSessions: filteredSessions.length,
     totalMessages: 0,
     totalCost: 0,
+    cacheSavings: 0,
     totalTokens: {
       input: 0,
       output: 0,
@@ -177,6 +184,7 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
             messages: number
             tokens: { input: number; output: number; cache: { read: number; write: number } }
             cost: number
+            cacheSavings: number
           }
         > = {}
 
@@ -188,6 +196,7 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
                 messages: 0,
                 tokens: { input: 0, output: 0, cache: { read: 0, write: 0 } },
                 cost: 0,
+                cacheSavings: 0,
               }
             }
             sessionModelUsage[modelKey].messages++
@@ -199,6 +208,12 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
                 (message.info.tokens.output || 0) + (message.info.tokens.reasoning || 0)
               sessionModelUsage[modelKey].tokens.cache.read += message.info.tokens.cache?.read || 0
               sessionModelUsage[modelKey].tokens.cache.write += message.info.tokens.cache?.write || 0
+
+              // A model that left the catalog has no price to compare against, so it saves nothing here.
+              const price = listed[message.info.providerID]?.models[message.info.modelID]?.cost
+              if (price) {
+                sessionModelUsage[modelKey].cacheSavings += cacheSavings(message.info.tokens.cache?.read || 0, price)
+              }
             }
           }
 
@@ -251,6 +266,7 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
           messages: 0,
           tokens: { input: 0, output: 0, cache: { read: 0, write: 0 } },
           cost: 0,
+          cacheSavings: 0,
         }
       }
       stats.modelUsage[model].messages += usage.messages
@@ -259,6 +275,8 @@ const aggregateSessionStats = Effect.fn("Cli.stats.aggregate")(function* (
       stats.modelUsage[model].tokens.cache.read += usage.tokens.cache.read
       stats.modelUsage[model].tokens.cache.write += usage.tokens.cache.write
       stats.modelUsage[model].cost += usage.cost
+      stats.modelUsage[model].cacheSavings += usage.cacheSavings
+      stats.cacheSavings += usage.cacheSavings
     }
   }
 
@@ -325,6 +343,7 @@ export function displayStats(stats: SessionStats, toolLimit?: number, modelLimit
   console.log(renderRow("Output", formatNumber(stats.totalTokens.output)))
   console.log(renderRow("Cache Read", formatNumber(stats.totalTokens.cache.read)))
   console.log(renderRow("Cache Write", formatNumber(stats.totalTokens.cache.write)))
+  console.log(renderRow("Cache Savings", `$${stats.cacheSavings.toFixed(2)}`))
   console.log("└────────────────────────────────────────────────────────┘")
   console.log()
 
@@ -345,6 +364,7 @@ export function displayStats(stats: SessionStats, toolLimit?: number, modelLimit
       console.log(renderRow("  Cache Read", formatNumber(usage.tokens.cache.read)))
       console.log(renderRow("  Cache Write", formatNumber(usage.tokens.cache.write)))
       console.log(renderRow("  Cost", `$${usage.cost.toFixed(4)}`))
+      console.log(renderRow("  Cache Savings", `$${usage.cacheSavings.toFixed(4)}`))
       console.log("├────────────────────────────────────────────────────────┤")
     }
     // Remove last separator and add bottom border

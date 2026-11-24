@@ -499,7 +499,8 @@ export const resolve = Effect.fn("SessionTools.resolve")(function* (input: {
     tools[key] = item
   }
 
-  return tools
+  // A provider caches on the request prefix, so the tool order must not follow plugin, config or MCP connect order.
+  return Object.fromEntries(Object.entries(tools).sort(([a], [b]) => a.localeCompare(b)))
 })
 
 function toRecord(value: unknown) {
