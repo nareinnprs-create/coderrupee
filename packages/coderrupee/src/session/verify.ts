@@ -29,3 +29,48 @@ export function resolve(config: ConfigV1.Info["verification"] | undefined): Veri
 }
 
 export * as SessionVerify from "./verify"
+
+export type GateFailure = {
+  command: string
+  code: number
+  seconds: number
+  output: string
+}
+
+function shell(command: string) {
+  return Bun.env.ComSpec ? [Bun.env.ComSpec, "/d", "/s", "/c", command] : ["/bin/sh", "-c", command]
+}
+
+/**
+ * Runs the gate and returns the commands that failed, with their output, so a caller can report or feed them back.
+ * Every command runs unless `keepGoing` is false, in which case the first failure ends the run.
+ */
+export async function runGate(input: {
+  commands: readonly string[]
+  cwd: string
+  timeoutMs: number
+  keepGoing?: boolean
+}): Promise<GateFailure[]> {
+  const failures: GateFailure[] = []
+
+  for (const command of input.commands) {
+    const started = Date.now()
+    const child = Bun.spawn({ cmd: shell(command), cwd: input.cwd, stdout: "pipe", stderr: "pipe", env: Bun.env })
+    const timer = setTimeout(() => child.kill(), input.timeoutMs)
+
+    const output = await Promise.all([
+      new Response(child.stdout as ReadableStream).text(),
+      new Response(child.stderr as ReadableStream).text(),
+    ]).then(([out, err]) => [out, err].filter(Boolean).join("\\n"))
+
+    const code = await child.exited
+    clearTimeout(timer)
+
+    if (code === 0) continue
+
+    failures.push({ command, code, seconds: (Date.now() - started) / 1000, output: output.trim() })
+    if (!input.keepGoing) break
+  }
+
+  return failures
+}
