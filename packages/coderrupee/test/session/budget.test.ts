@@ -151,3 +151,60 @@ describe("session.budget firstNotice", () => {
     expect(SessionBudget.firstNotice("ses_notice_c", "warn")).toBe(true)
   })
 })
+
+describe("session.budget project allowance", () => {
+  test("is disabled without a positive project limit", () => {
+    expect(SessionBudget.resolveProject(undefined)).toBeUndefined()
+    expect(SessionBudget.resolveProject({ sessionMaxUsd: 5 })).toBeUndefined()
+    expect(SessionBudget.resolveProject({ projectMaxUsd: 0 })).toBeUndefined()
+    expect(SessionBudget.resolveProject({ projectMaxUsd: -1 })).toBeUndefined()
+    expect(SessionBudget.resolveProject({ projectMaxUsd: Number.NaN })).toBeUndefined()
+  })
+
+  test("defaults the period to a month and keeps the shared warn settings", () => {
+    expect(SessionBudget.resolveProject({ projectMaxUsd: 50 })).toEqual({
+      limit: 50,
+      warnAt: 0.8,
+      action: "stop",
+      period: "month",
+    })
+    expect(SessionBudget.resolveProject({ projectMaxUsd: 50, period: "week", warnAt: 0.5, action: "warn-only" })).toEqual({
+      limit: 50,
+      warnAt: 0.5,
+      action: "warn-only",
+      period: "week",
+    })
+  })
+
+  test("starts the period at local midnight", () => {
+    const thursday = new Date(2026, 4, 14, 15, 30)
+
+    expect(SessionBudget.periodStart("day", thursday)).toBe(new Date(2026, 4, 14).getTime())
+    expect(SessionBudget.periodStart("week", thursday)).toBe(new Date(2026, 4, 11).getTime())
+    expect(SessionBudget.periodStart("month", thursday)).toBe(new Date(2026, 4, 1).getTime())
+  })
+
+  test("counts a week from Monday, including a Sunday", () => {
+    const sunday = new Date(2026, 4, 17, 9)
+
+    expect(SessionBudget.periodStart("week", sunday)).toBe(new Date(2026, 4, 11).getTime())
+  })
+
+  test("sums the project's spend and leaves out the running session", () => {
+    const rows = [
+      { id: "ses_a", cost: 1.5 },
+      { id: "ses_b", cost: 2 },
+      { id: "ses_self", cost: 10 },
+    ]
+
+    expect(SessionBudget.sumSpend(rows, "ses_self")).toBeCloseTo(3.5, 6)
+    expect(SessionBudget.sumSpend(rows)).toBeCloseTo(13.5, 6)
+  })
+
+  test("a project evaluation names the project, not the session", () => {
+    const result = SessionBudget.evaluate({ spent: 12, limit: 10, warnAt: 0.8, scope: "project" })
+
+    expect(result.level).toBe("exceeded")
+    expect(result.message).toContain("Project cost budget exceeded")
+  })
+})

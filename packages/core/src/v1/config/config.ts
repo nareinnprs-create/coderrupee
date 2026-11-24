@@ -190,6 +190,13 @@ export const Info = Schema.Struct({
         description:
           "Reserved: spend limit across all sessions. Not enforced yet; enforcement needs a durable spend ledger, so only per-session budgets apply today.",
       }),
+      projectMaxUsd: Schema.optional(Schema.Finite).annotate({
+        description:
+          "Spend limit for one project over `period`, counting every session that ran in it. Exceeding it stops the run, or only warns with action 'warn-only'. Omit to disable the project allowance.",
+      }),
+      period: Schema.optional(Schema.Literals(["day", "week", "month"])).annotate({
+        description: "Window the project allowance is measured over (default: month).",
+      }),
       warnAt: Schema.optional(Schema.Finite).annotate({
         description: "Fraction of the limit where the warning fires, between 0 and 1 (default: 0.8)",
       }),

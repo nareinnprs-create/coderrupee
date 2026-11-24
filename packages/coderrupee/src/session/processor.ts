@@ -29,6 +29,8 @@ import { isRecord } from "@/util/record"
 import { EventV2Bridge } from "@/event-v2-bridge"
 import { Database } from "@coderrupee/core/database/database"
 import { Usage, type LLMEvent } from "@coderrupee/llm"
+import { SessionTable } from "@coderrupee/core/session/sql"
+import { and, eq, gte } from "drizzle-orm"
 
 const DOOM_LOOP_THRESHOLD = 3
 export type Result = "compact" | "stop" | "continue"
@@ -101,7 +103,7 @@ const layer = Layer.effect(
     const status = yield* SessionStatus.Service
     const image = yield* Image.Service
     const events = yield* EventV2Bridge.Service
-    const database = yield* Database.Service
+    const { db } = yield* Database.Service
     const warming = yield* Warming.Service
 
     const create = Effect.fn("SessionProcessor.create")(function* (input: Input) {
@@ -266,6 +268,9 @@ const layer = Layer.effect(
 
       const isFilePart = (value: unknown): value is SessionV1.FilePart => Schema.is(SessionV1.FilePart)(value)
 
+      // The project's spend before this run, read once: the guard compares it against the period allowance.
+      let projectBase: number | undefined
+
       // Budget guard (A3). Disabled unless config.budget.sessionMaxUsd is set.
       // warn: surface once per session through the TUI toast event (or the log
       // in warn-only mode). exceeded + action "stop": mark the message with a
@@ -273,27 +278,36 @@ const layer = Layer.effect(
       // interrupt path does; the stream takeUntil below then aborts the
       // in-flight run and process() returns "stop". exceeded in warn-only mode
       // only logs, once per session.
-      const enforceBudget = Effect.fn("SessionProcessor.enforceBudget")(function* () {
-        if (ctx.budgetStop) return
-        const budget = SessionBudget.resolve((yield* config.get()).budget)
-        if (!budget) return
-        const spent = ctx.baseCost + ctx.assistantMessage.cost
+      // One evaluation against one limit, with the scope's own notice latch so a session warning does not swallow a
+      // project one. Returns true when the run must stop.
+      const enforceLimit = Effect.fnUntraced(function* (input: {
+        scope: SessionBudget.BudgetScope
+        spent: number
+        limit: number
+        warnAt: number
+        action: SessionBudget.BudgetAction
+        label: string
+      }) {
         const result = SessionBudget.evaluate({
-          spent,
-          limit: budget.limits.sessionMaxUsd,
-          warnAt: budget.limits.warnAt,
+          spent: input.spent,
+          limit: input.limit,
+          warnAt: input.warnAt,
+          scope: input.scope,
         })
-        if (result.level === "ok" || !result.message) return
+        if (result.level === "ok" || !result.message) return false
+
+        const notice = input.scope === "project" ? `${ctx.sessionID}:project` : ctx.sessionID
+
         if (result.level === "warn") {
-          if (!SessionBudget.firstNotice(input.sessionID, "warn")) return
-          if (budget.action === "warn-only") {
-            yield* Effect.logWarning("session cost budget warning", {
-              "session.id": input.sessionID,
-              messageID: input.assistantMessage.id,
-              spent,
-              limit: budget.limits.sessionMaxUsd,
+          if (!SessionBudget.firstNotice(notice, "warn")) return false
+          if (input.action === "warn-only") {
+            yield* Effect.logWarning(`${input.scope} cost budget warning`, {
+              "session.id": ctx.sessionID,
+              messageID: ctx.assistantMessage.id,
+              spent: input.spent,
+              limit: input.limit,
             })
-            return
+            return false
           }
           yield* events.publish(TuiEvent.ToastShow, {
             title: "Cost budget",
@@ -301,22 +315,73 @@ const layer = Layer.effect(
             variant: "warning",
             duration: 8000,
           })
-          return
+          return false
         }
-        if (budget.action === "warn-only") {
-          if (!SessionBudget.firstNotice(input.sessionID, "exceeded")) return
-          yield* Effect.logWarning("session cost budget exceeded (warn-only)", {
-            "session.id": input.sessionID,
-            messageID: input.assistantMessage.id,
-            spent,
-            limit: budget.limits.sessionMaxUsd,
+
+        if (input.action === "warn-only") {
+          if (!SessionBudget.firstNotice(notice, "exceeded")) return false
+          yield* Effect.logWarning(`${input.scope} cost budget exceeded (warn-only)`, {
+            "session.id": ctx.sessionID,
+            messageID: ctx.assistantMessage.id,
+            spent: input.spent,
+            limit: input.limit,
           })
-          return
+          return false
         }
+
         ctx.budgetStop = true
         const error = new NamedError.Unknown({ message: `${result.message} Run stopped.` }).toObject()
         ctx.assistantMessage.error = error
         yield* events.publish(Session.Event.Error, { sessionID: ctx.sessionID, error })
+        return true
+      })
+
+      const enforceBudget = Effect.fn("SessionProcessor.enforceBudget")(function* () {
+        if (ctx.budgetStop) return
+
+        const cfg = yield* config.get()
+        const spent = ctx.baseCost + ctx.assistantMessage.cost
+        const budget = SessionBudget.resolve(cfg.budget)
+
+        if (
+          budget &&
+          (yield* enforceLimit({
+            scope: "session",
+            spent,
+            limit: budget.limits.sessionMaxUsd,
+            warnAt: budget.limits.warnAt,
+            action: budget.action,
+            label: "session",
+          }))
+        )
+          return
+
+        const project = SessionBudget.resolveProject(cfg.budget)
+        if (!project) return
+
+        if (projectBase === undefined) {
+          const projectID = base?.projectID
+          if (!projectID) return
+
+          const since = SessionBudget.periodStart(project.period)
+          const rows = yield* db
+            .select({ id: SessionTable.id, cost: SessionTable.cost })
+            .from(SessionTable)
+            .where(and(eq(SessionTable.project_id, projectID), gte(SessionTable.time_updated, since)))
+            .all()
+            .pipe(Effect.orDie)
+
+          projectBase = SessionBudget.sumSpend(rows, ctx.sessionID)
+        }
+
+        yield* enforceLimit({
+          scope: "project",
+          spent: projectBase + spent,
+          limit: project.limit,
+          warnAt: project.warnAt,
+          action: project.action,
+          label: "project",
+        })
       })
 
       const toolResultOutput = (
@@ -416,7 +481,7 @@ const layer = Layer.effect(
             }))
 
             const parts = yield* MessageV2.parts(ctx.assistantMessage.id).pipe(
-              Effect.provideService(Database.Service, database),
+              Effect.provideService(Database.Service, { db }),
             )
             const recentParts = parts.slice(-DOOM_LOOP_THRESHOLD)
 
