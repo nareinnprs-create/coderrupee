@@ -54,6 +54,21 @@ export function provider(model: Provider.Model) {
   return [PROMPT_DEFAULT]
 }
 
+/**
+ * The project memory the agent sees every turn, from `.coderrupee/memory.md`. The newest lines win when the file is
+ * longer than the cap, so an appended gotcha is never the one that falls off.
+ */
+export const MEMORY_LIMIT = 4_000
+
+export function memorySection(text: string, limit = MEMORY_LIMIT) {
+  const trimmed = text.trim()
+  if (!trimmed) return undefined
+
+  const body = trimmed.length > limit ? `…\n${trimmed.slice(-limit)}` : trimmed
+
+  return ["<project_memory>", body, "</project_memory>"].join("\n")
+}
+
 export interface Interface {
   readonly environment: (model: Provider.Model) => Effect.Effect<string[]>
   readonly skills: (agent: Agent.Info) => Effect.Effect<string | undefined>
@@ -80,6 +95,12 @@ const layer = Layer.effect(
           return packageNodeEngines(await file.json().catch(() => undefined))
         })
         const nodeNotice = nodeRuntimeNotice({ engines, runtime: process.versions.node })
+        const memory = yield* Effect.promise(async () => {
+          const file = Bun.file(path.join(ctx.directory, ".coderrupee", "memory.md"))
+          if (!(await file.exists())) return undefined
+
+          return memorySection(await file.text().catch(() => ""))
+        })
         const references = yield* Effect.gen(function* () {
           return (yield* (yield* Reference.Service).list()).filter((reference) => reference.description !== undefined)
         }).pipe(Effect.provide(locations.get(Location.Ref.make({ directory: AbsolutePath.make(ctx.directory) }))))
@@ -97,6 +118,7 @@ const layer = Layer.effect(
           ].join("\n"),
           ...rules,
           nodeNotice,
+          memory,
           references.length === 0
             ? undefined
             : [
