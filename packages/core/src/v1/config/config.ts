@@ -209,6 +209,23 @@ export const Info = Schema.Struct({
     description:
       "Cost budget guard. Entirely disabled when no session limit is set, so existing sessions are unaffected.",
   }),
+  verification: Schema.optional(
+    Schema.Struct({
+      commands: Schema.optional(Schema.Array(Schema.String)).annotate({
+        description:
+          "Shell commands a change must pass, in order, such as a typecheck, a lint and the tests. Empty disables the gate.",
+      }),
+      timeoutMs: Schema.optional(Schema.Finite).annotate({
+        description: "How long one command may run before it counts as failed (default: 600000).",
+      }),
+      action: Schema.optional(Schema.Literals(["block", "warn"])).annotate({
+        description:
+          "What a failure means: 'block' keeps the session working, 'warn' only reports it (default: block).",
+      }),
+    }),
+  ).annotate({
+    description: "Verification gate: commands the agent must pass before it can call a change done.",
+  }),
   router: Schema.optional(Schema.Literals(["rupee-auto"])).annotate({
     description:
       "Model routing. 'rupee-auto' picks the cheapest connected model that supports the turn's tools, modalities and request size, unless the request or its agent names a model. Omit to use the configured default model.",

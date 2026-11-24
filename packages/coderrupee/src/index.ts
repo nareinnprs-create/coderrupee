@@ -18,6 +18,7 @@ import { StatsCommand } from "./cli/cmd/stats"
 import { AccountKeysCommand } from "./cli/cmd/account-keys"
 import { ShareCommand } from "./cli/cmd/share"
 import { MemoryCommand } from "./cli/cmd/memory"
+import { VerifyCommand } from "./cli/cmd/verify"
 import { McpCommand } from "./cli/cmd/mcp"
 import { GithubCommand } from "./cli/cmd/github"
 import { ExportCommand } from "./cli/cmd/export"
@@ -104,6 +105,7 @@ const cli = yargs(args)
   .command(AccountKeysCommand)
   .command(ShareCommand)
   .command(MemoryCommand)
+  .command(VerifyCommand)
   .command(ExportCommand)
   .command(ImportCommand)
   .command(GithubCommand)
