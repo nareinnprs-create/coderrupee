@@ -1,0 +1,146 @@
+/**
+ * The CoderRupee control API: keys, spend and share links, guarded by one service token.
+ *
+ * Deployed as a Pages Function; the D1 database `coderrupee` is bound as `DB` and the shared secret as
+ * `CODERRUPEE_SERVICE_TOKEN`. Owners are self-declared: the token is the gate, the label is attribution.
+ */
+
+type Env = { DB: D1Database; CODERRUPEE_SERVICE_TOKEN: string }
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
+
+async function hash(key: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("")
+}
+
+function mint() {
+  const bytes = crypto.getRandomValues(new Uint8Array(24))
+  return `crk_${[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`
+}
+
+function authorized(request: Request, env: Env) {
+  const header = request.headers.get("authorization") ?? ""
+  const expected = `Bearer ${env.CODERRUPEE_SERVICE_TOKEN ?? ""}`
+
+  if (!env.CODERRUPEE_SERVICE_TOKEN || header.length !== expected.length) return false
+
+  // Constant-time compare, so a wrong token cannot be recovered by timing.
+  let mismatch = 0
+  for (let index = 0; index < expected.length; index += 1) mismatch |= header.charCodeAt(index) ^ expected.charCodeAt(index)
+
+  return mismatch === 0
+}
+
+export const onRequest: PagesFunction<Env> = async (context) => {
+  const { request, env } = context
+  const url = new URL(request.url)
+
+  if (!authorized(request, env)) return json({ error: "unauthorized" }, 401)
+
+  const body = request.method === "POST" ? ((await request.json().catch(() => ({}))) as Record<string, any>) : {}
+
+  if (url.pathname === "/api/keys" && request.method === "POST") {
+    const owner = String(body.owner ?? "").trim()
+    if (!owner) return json({ error: "owner is required" }, 400)
+
+    const key = mint()
+    await env.DB.prepare("INSERT INTO api_key (hash, owner, label, created_at) VALUES (?, ?, ?, ?)")
+      .bind(await hash(key), owner, body.label ? String(body.label) : null, Date.now())
+      .run()
+
+    return json({ key, owner, label: body.label ?? null })
+  }
+
+  if (url.pathname === "/api/keys" && request.method === "GET") {
+    const rows = await env.DB.prepare("SELECT owner, label, created_at, revoked_at FROM api_key ORDER BY created_at DESC")
+      .all()
+    return json({ keys: rows.results })
+  }
+
+  if (url.pathname === "/api/keys/revoke" && request.method === "POST") {
+    const result = body.hash
+      ? await env.DB.prepare("UPDATE api_key SET revoked_at = ? WHERE hash = ? AND revoked_at IS NULL")
+          .bind(Date.now(), String(body.hash))
+          .run()
+      : await env.DB.prepare("UPDATE api_key SET revoked_at = ? WHERE owner = ? AND revoked_at IS NULL")
+          .bind(Date.now(), String(body.owner ?? ""))
+          .run()
+
+    return json({ revoked: result.meta?.changes ?? 0 })
+  }
+
+  if (url.pathname === "/api/spend" && request.method === "POST") {
+    const rows = Array.isArray(body.rows) ? body.rows : []
+    const statement = env.DB.prepare(
+      `INSERT INTO spend_daily (day, project, model, owner, cost, cache_savings, input_tokens, output_tokens, cache_read, cache_write)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (day, project, model, owner) DO UPDATE SET
+         cost = excluded.cost, cache_savings = excluded.cache_savings, input_tokens = excluded.input_tokens,
+         output_tokens = excluded.output_tokens, cache_read = excluded.cache_read, cache_write = excluded.cache_write`,
+    )
+
+    await env.DB.batch(
+      rows.map((row: Record<string, any>) =>
+        statement.bind(
+          String(row.day),
+          String(row.project),
+          String(row.model),
+          String(row.owner ?? "unknown"),
+          Number(row.cost ?? 0),
+          Number(row.cacheSavings ?? 0),
+          Number(row.input ?? 0),
+          Number(row.output ?? 0),
+          Number(row.cacheRead ?? 0),
+          Number(row.cacheWrite ?? 0),
+        ),
+      ),
+    )
+
+    return json({ rows: rows.length })
+  }
+
+  if (url.pathname === "/api/spend" && request.method === "GET") {
+    const since = url.searchParams.get("since") ?? "0000-00-00"
+    const rows = await env.DB.prepare(
+      `SELECT project, model, owner, SUM(cost) AS cost, SUM(cache_savings) AS cache_savings,
+              SUM(input_tokens) AS input, SUM(output_tokens) AS output,
+              SUM(cache_read) AS cache_read, SUM(cache_write) AS cache_write
+       FROM spend_daily WHERE day >= ? GROUP BY project, model, owner ORDER BY cost DESC`,
+    )
+      .bind(since)
+      .all()
+
+    return json({ rows: rows.results })
+  }
+
+  if (url.pathname === "/api/share" && request.method === "POST") {
+    const { title, project, url: link, owner } = body
+    if (!link) return json({ error: "url is required" }, 400)
+
+    const id = crypto.randomUUID()
+    await env.DB.prepare("INSERT INTO share_link (id, title, project, url, owner, shared_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(id, String(title ?? link), String(project ?? ""), String(link), String(owner ?? "unknown"), Date.now())
+      .run()
+
+    return json({ id })
+  }
+
+  if (url.pathname === "/api/share" && request.method === "GET") {
+    const rows = await env.DB.prepare(
+      "SELECT id, title, project, url, owner, shared_at FROM share_link WHERE revoked_at IS NULL ORDER BY shared_at DESC",
+    ).all()
+    return json({ sessions: rows.results })
+  }
+
+  if (url.pathname === "/api/share/revoke" && request.method === "POST") {
+    const result = await env.DB.prepare("UPDATE share_link SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL")
+      .bind(Date.now(), String(body.id ?? ""))
+      .run()
+
+    return json({ revoked: result.meta?.changes ?? 0 })
+  }
+
+  return json({ error: "not found" }, 404)
+}
