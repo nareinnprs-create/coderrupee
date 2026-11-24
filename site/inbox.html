@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CoderRupee — team inbox</title>
+    <link rel="icon" href="/emblem.svg" />
+    <style>
+      body { font: 14px/1.6 system-ui, sans-serif; margin: 0; padding: 48px 24px; background: #0e0f13; color: #e8e9ee; }
+      main { max-width: 760px; margin: 0 auto; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      p { color: #8b8f9a; margin: 0 0 24px; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 8px; border-bottom: 1px solid #23252c; }
+      th { color: #8b8f9a; font-weight: 500; }
+      a { color: #8ab4ff; }
+      .empty { color: #8b8f9a; padding: 24px 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Team inbox</h1>
+      <p>Read-only share links the founder has published. Nothing here is writable from the browser.</p>
+      <div id="inbox" class="empty">Loading…</div>
+    </main>
+    <script type="module">
+      const target = document.getElementById("inbox")
+
+      const cell = (tag, text) => {
+        const element = document.createElement(tag)
+        element.textContent = text ?? ""
+        return element
+      }
+
+      const render = (sessions) => {
+        target.className = ""
+        target.replaceChildren()
+
+        if (sessions.length === 0) {
+          target.className = "empty"
+          target.textContent = "No sessions shared yet."
+          return
+        }
+
+        const table = document.createElement("table")
+        const head = document.createElement("tr")
+        for (const label of ["Session", "Project", "Shared"]) head.append(cell("th", label))
+        table.append(head)
+
+        for (const session of sessions) {
+          const row = document.createElement("tr")
+          const name = document.createElement("td")
+          const link = document.createElement("a")
+          link.href = session.url
+          link.rel = "noreferrer"
+          link.textContent = session.title ?? session.url
+          name.append(link)
+          row.append(name, cell("td", session.project), cell("td", new Date(session.shared).toLocaleString()))
+          table.append(row)
+        }
+
+        target.append(table)
+      }
+
+      const response = await fetch("/team/inbox.json", { cache: "no-store" })
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+      const body = await response.json()
+      render(Array.isArray(body.sessions) ? body.sessions : [])
+    </script>
+  </body>
+</html>
