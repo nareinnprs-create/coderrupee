@@ -5,7 +5,7 @@ import { defaultConsoleUrl, formatAccountLabel, formatOrgLine } from "../../src/
 
 describe("console account display", () => {
   test("uses the hosted console as the default login URL", () => {
-    expect(defaultConsoleUrl).toBe("https://opencode.ai/console")
+    expect(defaultConsoleUrl).toBe("https://coderrupee.opraiz.com/account")
   })
 
   test("includes the account url in account labels", () => {
