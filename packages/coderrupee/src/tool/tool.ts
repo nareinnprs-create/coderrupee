@@ -7,6 +7,7 @@ import type { Permission } from "../permission"
 import type { SessionID, MessageID } from "../session/schema"
 import * as Truncate from "./truncate"
 import { Agent } from "@/agent/agent"
+import { auditTool } from "@/server/team"
 
 interface Metadata {
   [key: string]: any
@@ -128,6 +129,7 @@ function wrap<Parameters extends Schema.Decoder<unknown>, Result extends Metadat
             ),
           )
           const result = yield* execute(decoded as Schema.Schema.Type<Parameters>, ctx)
+          yield* Effect.sync(() => auditTool(ctx.sessionID, id)).pipe(Effect.catchCause(() => Effect.void))
           if (result.metadata.truncated !== undefined) {
             return result
           }

@@ -22,6 +22,7 @@ import { UI } from "../ui"
 import { effectCmd } from "../effect-cmd"
 import { EOL } from "os"
 import { Filesystem } from "@/util/filesystem"
+import { ATTACH_TOKEN_HEADER } from "@/server/shared/attach"
 import { createCoderrupeeClient, type CoderrupeeClient, type ToolPart } from "@coderrupee/sdk/v2"
 import { FormatError, FormatUnknownError } from "../error"
 import { INTERACTIVE_INPUT_ERROR, resolveInteractiveStdin } from "./run/runtime.stdin"
@@ -201,6 +202,10 @@ export const RunCommand = effectCmd({
         type: "string",
         describe: "basic auth username (defaults to CODERRUPEE_SERVER_USERNAME or 'coderrupee')",
       })
+      .option("token", {
+        type: "string",
+        describe: "per-user attach token from `coderrupee account-keys attach` (team servers)",
+      })
       .option("dir", {
         type: "string",
         describe: "directory to run in, path on remote server if attaching",
@@ -344,7 +349,10 @@ export const RunCommand = effectCmd({
         }
       })()
       const attachHeaders = args.attach
-        ? ServerAuth.headers({ password: args.password, username: args.username })
+        ? {
+            ...ServerAuth.headers({ password: args.password, username: args.username }),
+            ...(args.token ? { [ATTACH_TOKEN_HEADER]: args.token } : {}),
+          }
         : undefined
       const attachSDK = (dir?: string) => {
         return createCoderrupeeClient({
@@ -968,6 +976,7 @@ type MiniCommandInput = {
   attach?: string
   password?: string
   username?: string
+  token?: string
   continue?: boolean
   session?: string
   fork?: boolean
@@ -998,6 +1007,7 @@ export async function runMini(input: MiniCommandInput) {
     attach: input.attach,
     password: input.password,
     username: input.username,
+    token: input.token,
     dir: input.directory,
     port: undefined,
     variant: undefined,

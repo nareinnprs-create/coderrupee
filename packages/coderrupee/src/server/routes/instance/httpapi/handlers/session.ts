@@ -9,6 +9,7 @@ import { Session } from "@/session/session"
 import { SessionCompaction } from "@/session/compaction"
 import { MessageV2 } from "@/session/message-v2"
 import { SessionPrompt } from "@/session/prompt"
+import { Team } from "@/server/team"
 import { SessionRevert } from "@/session/revert"
 import { SessionRunState } from "@/session/run-state"
 import { SessionStatus } from "@/session/status"
@@ -63,7 +64,22 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
     const goalSvc = yield* Goal.Service
     const summary = yield* SessionSummary.Service
     const events = yield* EventV2Bridge.Service
+    const team = yield* Team.Service
     const scope = yield* Scope.Scope
+
+    const audit = Effect.fnUntraced(function* (sessionID: SessionID, kind: string, detail?: string) {
+      const identity = yield* Effect.serviceOption(Team.RequestOwner)
+      if (Option.isNone(identity)) return
+      yield* team.bind({ sessionID, owner: identity.value.owner })
+      const ctx = yield* InstanceState.context
+      yield* team.audit({
+        sessionID,
+        owner: identity.value.owner,
+        kind,
+        detail,
+        project: ctx.project.id,
+      })
+    })
 
     const list = Effect.fn("SessionHttpApi.list")(function* (ctx: { query: typeof ListQuery.Type }) {
       const directory = ctx.query.directory ? yield* InstanceState.directory : undefined
@@ -185,7 +201,12 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
     })
 
     const create = Effect.fn("SessionHttpApi.create")(function* (ctx: { payload?: Session.CreateInput }) {
-      return yield* shareSvc.create(ctx.payload)
+      const identity = yield* Effect.serviceOption(Team.RequestOwner)
+      if (Option.isNone(identity)) return yield* shareSvc.create(ctx.payload)
+      const metadata = { ...ctx.payload?.metadata, owner: identity.value.owner }
+      const result = yield* shareSvc.create({ ...ctx.payload, metadata })
+      yield* team.bind({ sessionID: result.id, owner: identity.value.owner })
+      return result
     })
 
     const createRaw = Effect.fn("SessionHttpApi.createRaw")(function* (ctx: {
@@ -329,6 +350,11 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
       payload: typeof PromptPayload.Type
     }) {
       yield* requireSession(ctx.params.sessionID)
+      yield* audit(
+        ctx.params.sessionID,
+        "prompt",
+        ctx.payload.parts.find((part) => part.type === "text")?.text,
+      )
       const message = yield* promptSvc
         .prompt({
           ...ctx.payload,
@@ -345,6 +371,11 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
       payload: typeof PromptPayload.Type
     }) {
       yield* requireSession(ctx.params.sessionID)
+      yield* audit(
+        ctx.params.sessionID,
+        "prompt",
+        ctx.payload.parts.find((part) => part.type === "text")?.text,
+      )
       yield* promptSvc.prompt({ ...ctx.payload, sessionID: ctx.params.sessionID }).pipe(
         Effect.catchCause((cause) =>
           Effect.gen(function* () {
@@ -365,6 +396,7 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
       payload: typeof CommandPayload.Type
     }) {
       yield* requireSession(ctx.params.sessionID)
+      yield* audit(ctx.params.sessionID, "command", ctx.payload.command)
       return yield* promptSvc
         .command({ ...ctx.payload, sessionID: ctx.params.sessionID })
         .pipe(Effect.mapError(() => new HttpApiError.BadRequest({})))
@@ -375,6 +407,7 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
       payload: typeof ShellPayload.Type
     }) {
       yield* requireSession(ctx.params.sessionID)
+      yield* audit(ctx.params.sessionID, "shell", ctx.payload.command)
       return yield* SessionError.mapBusy(promptSvc.shell({ ...ctx.payload, sessionID: ctx.params.sessionID }))
     })
 

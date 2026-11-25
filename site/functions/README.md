@@ -10,6 +10,8 @@ The D1 database `coderrupee` (uuid `97098b08-75e6-4eac-95ba-fc3d0dcfc867`) holds
 | `share_link` | read-only share links for the team inbox, revocable |
 | `flag` | remotely configured feature flags, `enabled` per `name` |
 | `crash` | opt-in desktop crash reports |
+| `attach_token` | short-lived per-user attach tokens: `hash`, `owner`, `label`, `created_at`, `expires_at`, `revoked_at` |
+| `audit` | who ran what on a team server: `session_id`, `owner`, `kind`, `detail`, `project`, `created_at` |
 
 `site/functions/schema.sql` creates every table; it is safe to re-run.
 
@@ -32,6 +34,10 @@ and `GET /a/:id`, which are public.
 | PUT | `/api/flags/:name` | `{ enabled: boolean }` |
 | POST | `/api/crash` | `{ kind, message, stack?, app_version?, platform?, owner? }` → `{ id }` |
 | GET | `/api/crashes` | → `{ crashes: [...] }`, newest 100, for `/crashes.html` |
+| POST | `/api/attach/token` | `{ owner, label?, ttlMs? }` → `{ token, owner, expiresAt }` (12h default, 24h max) |
+| POST | `/api/attach/revoke` | `{ owner }` or `{ hash }` |
+| GET | `/api/attach/verify` | attach token as `Authorization: Bearer cra_...` → `{ owner }`; no service token |
+| POST | `/api/audit` | `{ rows: [{ sessionID, owner, kind, detail?, project?, time? }] }` |
 
 ## Deploying
 

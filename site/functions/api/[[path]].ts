@@ -7,6 +7,9 @@
 
 type Env = { DB: D1Database; CODERRUPEE_SERVICE_TOKEN: string }
 
+const ATTACH_TTL_MS = 12 * 60 * 60 * 1000
+const ATTACH_MAX_TTL_MS = 24 * 60 * 60 * 1000
+
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } })
 
@@ -15,9 +18,14 @@ async function hash(key: string) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("")
 }
 
-function mint() {
+function mint(prefix = "crk_") {
   const bytes = crypto.getRandomValues(new Uint8Array(24))
-  return `crk_${[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`
+  return `${prefix}${[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`
+}
+
+function bearer(request: Request) {
+  const match = /^Bearer\s+(.+)$/i.exec(request.headers.get("authorization") ?? "")
+  return match?.[1] ?? ""
 }
 
 function authorized(request: Request, env: Env) {
@@ -65,6 +73,22 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       200,
       { "cache-control": "public, max-age=60" },
     )
+  }
+
+  // Attach clients present a short-lived per-user token; the server calls this to resolve the owner.
+  if (url.pathname === "/api/attach/verify" && request.method === "GET") {
+    const token = bearer(request)
+    if (!token) return json({ error: "unauthorized" }, 401)
+
+    const row = await env.DB.prepare(
+      "SELECT owner, expires_at, revoked_at FROM attach_token WHERE hash = ?",
+    )
+      .bind(await hash(token))
+      .first<{ owner: string; expires_at: number; revoked_at: number | null }>()
+
+    if (!row || row.revoked_at || row.expires_at <= Date.now()) return json({ error: "unauthorized" }, 401)
+
+    return json({ owner: row.owner })
   }
 
   if (!authorized(request, env)) return json({ error: "unauthorized" }, 401)
@@ -118,6 +142,61 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     ).all()
 
     return json({ crashes: rows.results })
+  }
+
+  if (url.pathname === "/api/attach/token" && request.method === "POST") {
+    const owner = String(body.owner ?? "").trim()
+    if (!owner) return json({ error: "owner is required" }, 400)
+
+    const requested = Number(body.ttlMs ?? ATTACH_TTL_MS)
+    const ttl = Number.isFinite(requested) && requested > 0 ? Math.min(requested, ATTACH_MAX_TTL_MS) : ATTACH_TTL_MS
+    const token = mint("cra_")
+    const expiresAt = Date.now() + ttl
+
+    await env.DB.prepare(
+      "INSERT INTO attach_token (hash, owner, label, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
+    )
+      .bind(await hash(token), owner, body.label ? String(body.label) : null, Date.now(), expiresAt)
+      .run()
+
+    return json({ token, owner, expiresAt })
+  }
+
+  if (url.pathname === "/api/attach/revoke" && request.method === "POST") {
+    const result = body.hash
+      ? await env.DB.prepare("UPDATE attach_token SET revoked_at = ? WHERE hash = ? AND revoked_at IS NULL")
+          .bind(Date.now(), String(body.hash))
+          .run()
+      : await env.DB.prepare("UPDATE attach_token SET revoked_at = ? WHERE owner = ? AND revoked_at IS NULL")
+          .bind(Date.now(), String(body.owner ?? ""))
+          .run()
+
+    return json({ revoked: result.meta?.changes ?? 0 })
+  }
+
+  if (url.pathname === "/api/audit" && request.method === "POST") {
+    const rows = Array.isArray(body.rows) ? body.rows : [body]
+    const statement = env.DB.prepare(
+      "INSERT INTO audit (id, session_id, owner, kind, detail, project, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    )
+
+    await env.DB.batch(
+      rows
+        .filter((row: Record<string, any>) => row.sessionID && row.owner && row.kind)
+        .map((row: Record<string, any>) =>
+          statement.bind(
+            crypto.randomUUID(),
+            String(row.sessionID),
+            String(row.owner),
+            String(row.kind),
+            row.detail === undefined || row.detail === null ? null : String(row.detail).slice(0, 500),
+            row.project === undefined || row.project === null ? null : String(row.project),
+            Number(row.time ?? Date.now()),
+          ),
+        ),
+    )
+
+    return json({ rows: rows.length })
   }
 
   if (url.pathname === "/api/keys" && request.method === "POST") {

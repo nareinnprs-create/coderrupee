@@ -9,12 +9,13 @@ import { call, owner } from "./control-api"
 
 export const AccountKeysCommand = effectCmd({
   command: "account-keys <action>",
-  describe: "mint, list or revoke team API keys (action: key | list | revoke)",
+  describe: "mint, list or revoke team API keys (action: key | attach | list | revoke)",
   builder: (yargs) =>
     yargs
-      .positional("action", { choices: ["key", "list", "revoke"] as const, demandOption: true })
+      .positional("action", { choices: ["key", "attach", "list", "revoke"] as const, demandOption: true })
       .option("owner", { describe: "who the key belongs to (default: CODERRUPEE_OWNER)", type: "string" })
-      .option("label", { describe: "a note, such as the machine name", type: "string" }),
+      .option("label", { describe: "a note, such as the machine name", type: "string" })
+      .option("ttl", { describe: "attach token lifetime in hours (default 12, max 24)", type: "number" }),
   handler: Effect.fn("Cli.accountKeys")(function* (args) {
     if (args.action === "key") {
       const body = yield* Effect.promise(() =>
@@ -24,6 +25,21 @@ export const AccountKeysCommand = effectCmd({
       console.log(`Key for ${body.owner}:`)
       console.log(body.key)
       console.log("Shown once. Store it in your keyring, not in a dotfile.")
+      return
+    }
+
+    if (args.action === "attach") {
+      const ttlMs = args.ttl === undefined ? undefined : Math.min(args.ttl, 24) * 60 * 60 * 1000
+      const body = yield* Effect.promise(() =>
+        call("/api/attach/token", {
+          method: "POST",
+          body: { owner: owner(args.owner), label: args.label, ttlMs },
+        }),
+      )
+
+      console.log(`Attach token for ${body.owner} (expires ${new Date(body.expiresAt).toISOString()}):`)
+      console.log(body.token)
+      console.log("Shown once. Pass it as `coderrupee attach <url> --token <t>`; do not write it to disk.")
       return
     }
 
