@@ -13,6 +13,7 @@ import PROMPT_ASK from "./template/ask.txt"
 import PROMPT_SCHEDULE from "./template/schedule.txt"
 import PROMPT_GRAPHIFY from "./template/graphify.txt"
 import PROMPT_TESTS from "./template/tests.txt"
+import PROMPT_VOICE from "./template/voice.txt"
 import { LegacyEvent } from "@coderrupee/schema/legacy-event"
 
 type State = {
@@ -55,6 +56,7 @@ export const Default = {
   TESTS: "tests",
   GOAL: "goal",
   GRAPHIFY: "graphify",
+  VOICE: "voice",
 } as const
 
 export interface Interface {
@@ -126,6 +128,14 @@ const layer = Layer.effect(
         template: PROMPT_TESTS,
         subtask: true,
         hints: hints(PROMPT_TESTS),
+      }
+      commands[Default.VOICE] = {
+        name: Default.VOICE,
+        description: "dictate into the prompt from an audio file [file]",
+        source: "command",
+        template: PROMPT_VOICE,
+        subtask: false,
+        hints: hints(PROMPT_VOICE),
       }
       // Handled as a special case in SessionPrompt.command; registered so clients can list and dispatch it.
       commands[Default.GOAL] = {
