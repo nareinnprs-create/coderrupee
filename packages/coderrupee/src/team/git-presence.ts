@@ -23,6 +23,11 @@ export function file(owner: string) {
   return `${owner.replace(/[^A-Za-z0-9._@-]+/g, "-")}.json`
 }
 
+/** Branch and directory name of an owner's linked worktree. */
+export function worktreeName(owner: string) {
+  return `cr-${owner.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}`
+}
+
 /** One heartbeat per owner, read back with a short TTL so a crashed machine does not block anyone forever. */
 export const beat = Effect.fn("GitPresence.beat")(function* (input: { git: Git.Interface; cwd: string; owner: string }) {
   const common = yield* commonDir(input.git, input.cwd)

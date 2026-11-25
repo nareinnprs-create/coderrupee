@@ -32,6 +32,7 @@ import { MessageV2 } from "./message-v2"
 import type { InstanceContext } from "../project/instance-context"
 import { InstanceState } from "@/effect/instance-state"
 import { Snapshot } from "@/snapshot"
+import { Project } from "@/project/project"
 import { ProjectV2 } from "@coderrupee/core/project"
 import { WorkspaceV2 } from "@coderrupee/core/workspace"
 import { SessionID, MessageID, PartID } from "./schema"
@@ -44,6 +45,9 @@ import { RuntimeFlags } from "@/effect/runtime-flags"
 import { ProviderV2 } from "@coderrupee/core/provider"
 import { ModelV2 } from "@coderrupee/core/model"
 import { SessionMessage } from "@coderrupee/schema/session-message"
+import { FSUtil } from "@coderrupee/core/fs-util"
+import { Git } from "@/git"
+import { TeamIsolation } from "@/team/isolation"
 
 const parentTitlePrefix = "New session - "
 const childTitlePrefix = "Child session - "
@@ -488,7 +492,13 @@ export type Patch = Omit<Partial<Info>, "time" | "share" | "summary" | "revert" 
 const layer: Layer.Layer<
   Service,
   never,
-  BackgroundJob.Service | RuntimeFlags.Service | Database.Service | EventV2Bridge.Service
+  | BackgroundJob.Service
+  | RuntimeFlags.Service
+  | Database.Service
+  | EventV2Bridge.Service
+  | FSUtil.Service
+  | Git.Service
+  | Project.Service
 > = Layer.effect(
   Service,
   Effect.gen(function* () {
@@ -497,6 +507,11 @@ const layer: Layer.Layer<
     const background = yield* BackgroundJob.Service
     const events = yield* EventV2Bridge.Service
     const flags = yield* RuntimeFlags.Service
+    // F6 isolation is resolved when a session is created; yield the deps here
+    // and hand them to the helper so `create` stays R = never.
+    const fs = yield* FSUtil.Service
+    const git = yield* Git.Service
+    const project = yield* Project.Service
 
     const createNext = Effect.fn("Session.createNext")(function* (input: {
       id?: SessionID
@@ -677,10 +692,28 @@ const layer: Layer.Layer<
     }) {
       const ctx = yield* InstanceState.context
       const workspace = yield* InstanceState.workspaceID
+      // F6: a fresh root session belongs to the opener's own worktree when a
+      // teammate is active in the main tree. Child sessions follow their parent,
+      // and existing sessions are never relocated.
+      const isolated = input?.parentID
+        ? undefined
+        : yield* TeamIsolation.ensureWorktree({
+            directory: ctx.directory,
+            worktree: ctx.project.worktree,
+            project: ctx.project,
+          }).pipe(
+            Effect.provideService(Git.Service, git),
+            Effect.provideService(FSUtil.Service, fs),
+            Effect.provideService(Project.Service, project),
+            Effect.catchCause((cause) =>
+              Effect.logWarning("team worktree failed", { cause }).pipe(Effect.as(undefined)),
+            ),
+          )
+      const directory = isolated ?? ctx.directory
       return yield* createNext({
         parentID: input?.parentID,
-        directory: ctx.directory,
-        path: sessionPath(ctx.worktree, ctx.directory),
+        directory,
+        path: sessionPath(isolated ?? ctx.worktree, directory),
         title: input?.title,
         agent: input?.agent,
         model: input?.model,
@@ -1012,7 +1045,7 @@ function listByProject(
 export const node = LayerNode.make({
   service: Service,
   layer: layer,
-  deps: [BackgroundJob.node, RuntimeFlags.node, Database.node, EventV2Bridge.node],
+  deps: [BackgroundJob.node, RuntimeFlags.node, Database.node, EventV2Bridge.node, FSUtil.node, Git.node, Project.node],
 })
 
 export * as Session from "./session"

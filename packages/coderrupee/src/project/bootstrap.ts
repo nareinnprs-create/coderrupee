@@ -8,14 +8,13 @@ import * as Project from "./project"
 import * as Vcs from "./vcs"
 import { InstanceState } from "@/effect/instance-state"
 import { ShareNext } from "@/share/share-next"
+import { FSUtil } from "@coderrupee/core/fs-util"
 import { Effect, Layer } from "effect"
 import { Config } from "@/config/config"
 import { Service } from "./bootstrap-service"
 import { Git } from "@/git"
 import { GitPresence } from "@/team/git-presence"
-import { Global } from "@coderrupee/core/global"
-import fs from "node:fs"
-import path from "node:path"
+import { TeamIsolation } from "@/team/isolation"
 
 export { Service } from "./bootstrap-service"
 export type { Interface } from "./bootstrap-service"
@@ -27,6 +26,7 @@ const layer = Layer.effect(
     // InstanceStore imports only the lightweight tag from bootstrap-service.ts,
     // so it can depend on bootstrap without importing this implementation graph.
     const config = yield* Config.Service
+    const fs = yield* FSUtil.Service
     const format = yield* Format.Service
     const lsp = yield* LSP.Service
     yield* FileMutationAdapter.registerFileMutationAdapter(format, lsp)
@@ -61,26 +61,18 @@ const layer = Layer.effect(
       yield* GitPresence.beat({ git, cwd: ctx.worktree, owner }).pipe(
         Effect.catchCause((cause) => Effect.logWarning("team heartbeat failed", { cause })),
       )
-      const others = yield* GitPresence.others({ git, cwd: ctx.worktree, owner }).pipe(
-        Effect.catchCause(() => Effect.succeed([])),
+      const isolated = yield* TeamIsolation.ensureWorktree({
+        directory: ctx.directory,
+        worktree: ctx.worktree,
+        project: ctx.project,
+        owner,
+      }).pipe(
+        Effect.provideService(Git.Service, git),
+        Effect.provideService(FSUtil.Service, fs),
+        Effect.provideService(Project.Service, project),
+        Effect.catchCause((cause) => Effect.logWarning("team worktree failed", { cause }).pipe(Effect.as(undefined))),
       )
-      if (
-        ctx.project.vcs === "git" &&
-        GitPresence.shouldIsolate({ others, directory: ctx.directory, worktree: ctx.worktree })
-      ) {
-        const name = `cr-${owner.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}`
-        const directory = path.join(Global.Path.data, "worktree", ctx.project.id, name)
-        if (!fs.existsSync(directory)) {
-          yield* Effect.sync(() => fs.mkdirSync(path.dirname(directory), { recursive: true }))
-          const created = yield* git.run(["worktree", "add", "-b", name, directory, "HEAD"], { cwd: ctx.worktree })
-          if (created.exitCode !== 0)
-            yield* Effect.logWarning("team worktree failed", { warning: created.stderr.toString("utf8").trim() })
-          else {
-            yield* project.addSandbox(ctx.project.id, directory).pipe(Effect.ignore)
-            yield* Effect.logInfo("team worktree ready", { directory })
-          }
-        }
-      }
+      if (isolated) yield* Effect.logInfo("team worktree ready", { directory: isolated })
     }).pipe(Effect.withSpan("InstanceBootstrap"))
 
     return Service.of({ run })
@@ -100,6 +92,7 @@ export const node = makeGlobalNode({
     Snapshot.node,
     Vcs.node,
     Git.node,
+    FSUtil.node,
   ],
 })
 
