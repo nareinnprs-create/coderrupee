@@ -347,12 +347,34 @@ Options:
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee pr --help 1`] = `
-"coderrupee pr <number>
+"coderrupee pr [number]
 
-fetch and checkout a GitHub PR branch, then run coderrupee
+open a PR from this session's work, or fetch and check out PR <number>
 
 Positionals:
-  number  PR number to checkout                                                  [number] [required]
+  number  PR number to fetch and check out instead of creating a PR                         [number]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+  -s, --session     session whose work to open a PR for (defaults to the latest session)    [string]
+      --title       PR and commit title (defaults to the session title)                     [string]
+      --base        base branch (defaults to the repository default branch)                 [string]
+      --draft       open the PR as a draft                                [boolean] [default: false]
+      --watch       watch PR checks after opening and report failures     [boolean] [default: false]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee start --help 1`] = `
+"coderrupee start <template> [message..]
+
+start a session from a named template
+
+Positionals:
+  template  template name from the \`templates\` config map                        [string] [required]
+  message   extra instructions appended to the template kickoff prompt         [array] [default: []]
 
 Options:
   -h, --help        show help                                                              [boolean]
@@ -360,6 +382,21 @@ Options:
       --print-logs  print logs to stderr                                                   [boolean]
       --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
       --pure        run without external plugins                                           [boolean]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee coverage --help 1`] = `
+"coderrupee coverage
+
+list files below a line-coverage threshold from lcov.info or coverage-summary.json
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --threshold   line-coverage percentage below which a file is listed     [number] [default: 80]
+      --uncovered   list uncovered line numbers (needs lcov.info)         [boolean] [default: false]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee session --help 1`] = `

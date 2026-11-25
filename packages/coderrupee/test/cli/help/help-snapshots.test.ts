@@ -60,6 +60,8 @@ const TOP_LEVEL = [
   "import",
   "github",
   "pr",
+  "start",
+  "coverage",
   "session",
   "plugin",
   "db",
