@@ -12,6 +12,7 @@ import PROMPT_REVIEW from "./template/review.txt"
 import PROMPT_ASK from "./template/ask.txt"
 import PROMPT_SCHEDULE from "./template/schedule.txt"
 import PROMPT_GRAPHIFY from "./template/graphify.txt"
+import PROMPT_TESTS from "./template/tests.txt"
 import { LegacyEvent } from "@coderrupee/schema/legacy-event"
 
 type State = {
@@ -51,6 +52,7 @@ export const Default = {
   REVIEW: "review",
   ASK: "ask",
   SCHEDULE: "schedule",
+  TESTS: "tests",
   GOAL: "goal",
   GRAPHIFY: "graphify",
 } as const
@@ -116,6 +118,14 @@ const layer = Layer.effect(
           return PROMPT_GRAPHIFY.replaceAll("${path}", ctx.worktree)
         },
         hints: hints(PROMPT_GRAPHIFY),
+      }
+      commands[Default.TESTS] = {
+        name: Default.TESTS,
+        description: "write tests for files below the coverage threshold [paths...]",
+        source: "command",
+        template: PROMPT_TESTS,
+        subtask: true,
+        hints: hints(PROMPT_TESTS),
       }
       // Handled as a special case in SessionPrompt.command; registered so clients can list and dispatch it.
       commands[Default.GOAL] = {

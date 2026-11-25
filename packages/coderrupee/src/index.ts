@@ -30,6 +30,7 @@ import { EOL } from "os"
 import { WebCommand } from "./cli/cmd/web"
 import { PrCommand } from "./cli/cmd/pr"
 import { StartCommand } from "./cli/cmd/start"
+import { CoverageCommand } from "./cli/cmd/coverage"
 import { SessionCommand } from "./cli/cmd/session"
 import { DbCommand } from "./cli/cmd/db"
 import { errorMessage } from "./util/error"
@@ -115,6 +116,7 @@ const cli = yargs(args)
   .command(GithubCommand)
   .command(PrCommand)
   .command(StartCommand)
+  .command(CoverageCommand)
   .command(SessionCommand)
   .command(PluginCommand)
   .command(DbCommand)
