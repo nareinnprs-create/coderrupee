@@ -25,7 +25,7 @@ export const RestoreCommand = effectCmd({
     if (!remote) return yield* new CliError({ message: "No git remote is configured; there is no shared copy to restore." })
 
     const ref = args.from.startsWith("refs/") ? args.from : `refs/${args.from}`
-    const fetched = yield* git.run(["fetch", remote, `${ref}:${ref}`], { cwd: ctx.directory })
+    const fetched = yield* git.run(["fetch", remote, `+${ref}:${ref}`], { cwd: ctx.directory })
     if (fetched.exitCode !== 0)
       return yield* new CliError({ message: `Could not fetch ${ref}: ${fetched.stderr.toString("utf8").trim()}` })
 

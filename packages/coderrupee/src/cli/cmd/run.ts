@@ -351,7 +351,9 @@ export const RunCommand = effectCmd({
       const attachHeaders = args.attach
         ? {
             ...ServerAuth.headers({ password: args.password, username: args.username }),
-            ...(args.token ? { [ATTACH_TOKEN_HEADER]: args.token } : {}),
+            ...((args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN)
+              ? { [ATTACH_TOKEN_HEADER]: args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN }
+              : {}),
           }
         : undefined
       const attachSDK = (dir?: string) => {

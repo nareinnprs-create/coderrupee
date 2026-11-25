@@ -90,7 +90,7 @@ export const AttachCommand = cmd({
         directory,
         password: args.password,
         username: args.username,
-        token: args.token,
+        token: args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN,
         continue: args.continue,
         session: args.session,
         fork: args.fork,
@@ -119,7 +119,9 @@ export const AttachCommand = cmd({
 
     const headers = {
       ...ServerAuth.headers({ password: args.password, username: args.username }),
-      ...(args.token ? { [ATTACH_TOKEN_HEADER]: args.token } : {}),
+      ...(args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN
+        ? { [ATTACH_TOKEN_HEADER]: args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN }
+        : {}),
     }
     const config = await TuiConfig.get()
 

@@ -18,7 +18,9 @@ export const WhoCommand = cmd({
   handler: async (args) => {
     const headers = {
       ...ServerAuth.headers({ password: args.password, username: args.username }),
-      ...(args.token ? { [ATTACH_TOKEN_HEADER]: args.token } : {}),
+      ...((args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN)
+        ? { [ATTACH_TOKEN_HEADER]: args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN }
+        : {}),
     }
 
     const response = await fetch(new URL("/team/presence", args.url), { headers })
