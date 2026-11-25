@@ -112,6 +112,14 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     return json({ id })
   }
 
+  if (url.pathname === "/api/crashes" && request.method === "GET") {
+    const rows = await env.DB.prepare(
+      "SELECT id, kind, message, platform, app_version, owner, created_at FROM crash ORDER BY created_at DESC LIMIT 100",
+    ).all()
+
+    return json({ crashes: rows.results })
+  }
+
   if (url.pathname === "/api/keys" && request.method === "POST") {
     const owner = String(body.owner ?? "").trim()
     if (!owner) return json({ error: "owner is required" }, 400)

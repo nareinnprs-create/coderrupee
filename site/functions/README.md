@@ -31,6 +31,7 @@ and `GET /a/:id`, which are public.
 | GET | `/api/flags` | → `{ flags: { name: boolean }, updated_at }`, cached 60s |
 | PUT | `/api/flags/:name` | `{ enabled: boolean }` |
 | POST | `/api/crash` | `{ kind, message, stack?, app_version?, platform?, owner? }` → `{ id }` |
+| GET | `/api/crashes` | → `{ crashes: [...] }`, newest 100, for `/crashes.html` |
 
 ## Deploying
 

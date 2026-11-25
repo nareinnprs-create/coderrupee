@@ -61,3 +61,6 @@ CREATE TABLE IF NOT EXISTS crash (
   report TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+-- Serves the newest-100 list on /api/crashes.
+CREATE INDEX IF NOT EXISTS crash_created_at ON crash (created_at DESC);

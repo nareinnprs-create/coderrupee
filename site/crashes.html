@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CoderRupee — crash reports</title>
+    <link rel="icon" href="/emblem.svg" />
+    <style>
+      body { font: 14px/1.6 system-ui, sans-serif; margin: 0; padding: 40px 24px; background: #0e0f13; color: #e8e9ee; }
+      main { max-width: 1040px; margin: 0 auto; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      p { color: #8b8f9a; margin: 0 0 16px; }
+      form { display: flex; gap: 8px; margin: 0 0 24px; }
+      input { flex: 1; padding: 8px 10px; border-radius: 6px; border: 1px solid #23252c; background: #16181f; color: inherit; }
+      button { padding: 8px 14px; border-radius: 6px; border: 1px solid #2f3440; background: #1d2029; color: inherit; cursor: pointer; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #23252c; vertical-align: top; }
+      th { color: #8b8f9a; font-weight: 500; }
+      td.message { max-width: 420px; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, monospace; }
+      .status { color: #8b8f9a; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Crash reports</h1>
+      <p>
+        Paste the team service token once; it stays in this browser and is sent only to this site's own API. Reports
+        arrive only from machines that opted in with <code>CODERRUPEE_CRASH_REPORTS=1</code> or
+        <code>experimental.crash_reports</code>.
+      </p>
+      <form id="token">
+        <input id="secret" type="password" placeholder="CODERRUPEE_SERVICE_TOKEN" autocomplete="off" />
+        <button type="submit">Load</button>
+      </form>
+      <div id="out" class="status">No data loaded.</div>
+    </main>
+    <script type="module">
+      const KEY = "coderrupee.crashes.token"
+      const out = document.getElementById("out")
+      const form = document.getElementById("token")
+      const secret = document.getElementById("secret")
+      secret.value = localStorage.getItem(KEY) ?? ""
+
+      const cell = (tag, text, className) => {
+        const element = document.createElement(tag)
+        element.textContent = text ?? ""
+        if (className) element.className = className
+        return element
+      }
+
+      const when = (value) => (value ? new Date(Number(value)).toLocaleString() : "")
+
+      const render = (rows) => {
+        out.className = ""
+        out.replaceChildren()
+        if (rows.length === 0) {
+          out.textContent = "No reports yet."
+          return
+        }
+
+        const table = document.createElement("table")
+        const head = document.createElement("tr")
+        for (const label of ["When", "Kind", "Message", "Platform", "Version", "Owner"]) {
+          head.append(cell("th", label))
+        }
+        table.append(head)
+
+        for (const row of rows) {
+          const tr = document.createElement("tr")
+          tr.append(
+            cell("td", when(row.created_at)),
+            cell("td", row.kind),
+            cell("td", row.message, "message"),
+            cell("td", row.platform),
+            cell("td", row.app_version),
+            cell("td", row.owner),
+          )
+          table.append(tr)
+        }
+
+        out.append(table)
+      }
+
+      const load = async () => {
+        const token = localStorage.getItem(KEY)
+        if (!token) return
+        out.textContent = "Loading…"
+        try {
+          const response = await fetch("/api/crashes", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" })
+          if (!response.ok) throw new Error(`${response.status}`)
+          const body = await response.json()
+          render(Array.isArray(body.crashes) ? body.crashes : [])
+        } catch (error) {
+          out.className = "status"
+          out.textContent = `Could not load: ${error.message}`
+        }
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault()
+        localStorage.setItem(KEY, secret.value.trim())
+        void load()
+      })
+
+      void load()
+    </script>
+  </body>
+</html>
