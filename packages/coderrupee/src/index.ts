@@ -21,6 +21,7 @@ import { ShareCommand } from "./cli/cmd/share"
 import { MemoryCommand } from "./cli/cmd/memory"
 import { VerifyCommand } from "./cli/cmd/verify"
 import { RestoreCommand } from "./cli/cmd/restore"
+import { MergeCoachCommand } from "./cli/cmd/merge-coach"
 import { McpCommand } from "./cli/cmd/mcp"
 import { GithubCommand } from "./cli/cmd/github"
 import { ExportCommand } from "./cli/cmd/export"
@@ -115,6 +116,7 @@ const cli = yargs(args)
   .command(MemoryCommand)
   .command(VerifyCommand)
   .command(RestoreCommand)
+  .command(MergeCoachCommand)
   .command(ExportCommand)
   .command(ImportCommand)
   .command(GithubCommand)
