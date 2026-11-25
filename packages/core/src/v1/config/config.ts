@@ -278,6 +278,9 @@ export const Info = Schema.Struct({
       flags: Schema.optional(Schema.Record(Schema.String, Schema.Boolean)).annotate({
         description: "Local overrides for remotely configured feature flags",
       }),
+      crash_reports: Schema.optional(Schema.Boolean).annotate({
+        description: "Upload crash and session error reports to the control plane (default: off)",
+      }),
     }),
   ),
 }).annotate({ identifier: "Config" })

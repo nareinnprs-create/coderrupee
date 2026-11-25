@@ -188,11 +188,12 @@ const main = Effect.gen(function* () {
   initializeOldLayoutEligibility(app.getPath("userData"))
   logger = initLogging()
   initCrashReporter()
+  const crashReportsEnabled = () =>
+    process.env.CODERRUPEE_CRASH_REPORTS === "1" || getStore().get(CRASH_REPORTS_ENABLED_KEY) === true
   installCrashHandlers({
     dir: join(app.getPath("userData"), "crashes"),
     version: app.getVersion(),
-    enabled: () =>
-      process.env.CODERRUPEE_CRASH_REPORTS === "1" || getStore().get(CRASH_REPORTS_ENABLED_KEY) === true,
+    enabled: crashReportsEnabled,
     write: (message, extra) => writeLog("crash", message, { extra }),
   })
 
@@ -507,6 +508,7 @@ const main = Effect.gen(function* () {
         let ready = false
         const spawned = await spawnLocalServer(hostname, port, password, {
           userDataPath: app.getPath("userData"),
+          crashReports: crashReportsEnabled(),
           onStdout: (message) => writeLog("server", "stdout", { message }),
           onStderr: (message) => writeLog("server", "stderr", { message }, "warn"),
           onExit: (code) => {

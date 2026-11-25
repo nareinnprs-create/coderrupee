@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { redact } from "./crash"
+import { Crash } from "@coderrupee/core/crash"
 
 const home = "C:\\Users\\manag"
 const env = { OPENAI_API_KEY: "sk-live-1234567890", PATH: "/usr/bin" }
@@ -11,24 +11,24 @@ describe("crash redaction", () => {
       "at /home/manag/project/file.ts:3:1",
       "at /Users/other/project/file.ts:3:1",
     ].join("\n")
-    const result = redact(text, { home, env })
+    const result = Crash.redact(text, { home, env })
     expect(result).not.toContain("manag")
     expect(result).not.toContain("other")
     expect(result).toContain("file.ts:3:1")
   })
 
   test("blanks env and .env assignments", () => {
-    const result = redact("OPENAI_API_KEY=sk-live-1234567890\nPATH=/usr/bin", { home, env })
+    const result = Crash.redact("OPENAI_API_KEY=sk-live-1234567890\nPATH=/usr/bin", { home, env })
     expect(result).toBe("OPENAI_API_KEY=<redacted>\nPATH=<redacted>")
   })
 
   test("replaces secret environment values by name", () => {
-    const result = redact("request failed with sk-live-1234567890", { home, env })
+    const result = Crash.redact("request failed with sk-live-1234567890", { home, env })
     expect(result).toBe("request failed with <redacted:OPENAI_API_KEY>")
   })
 
   test("keeps ordinary stack text", () => {
     const text = "TypeError: cannot read property\n    at run (src/main/index.ts:10:3)"
-    expect(redact(text, { home, env })).toBe(text)
+    expect(Crash.redact(text, { home, env })).toBe(text)
   })
 })

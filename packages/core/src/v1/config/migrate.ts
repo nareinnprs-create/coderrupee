@@ -67,9 +67,10 @@ export function migrate(info: typeof ConfigV1.Info.Type) {
       typeof plugin === "string" ? plugin : { package: plugin[0], options: plugin[1] },
     ),
     experimental:
-      (info.experimental?.policies || info.experimental?.flags) && {
+      (info.experimental?.policies || info.experimental?.flags || info.experimental?.crash_reports) && {
         policies: info.experimental.policies,
         flags: info.experimental.flags,
+        crash_reports: info.experimental.crash_reports,
       },
     providers: providers(info.provider),
   }

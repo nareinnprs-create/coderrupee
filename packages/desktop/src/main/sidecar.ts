@@ -18,6 +18,7 @@ type StartCommand = {
   port: number
   password: string
   userDataPath: string
+  crashReports?: boolean
 }
 
 type StopCommand = { type: "stop" }
@@ -52,7 +53,7 @@ parentPort.on("message", (event) => {
 
 async function start(command: StartCommand) {
   try {
-    prepareSidecarEnv(command.password, command.userDataPath)
+    prepareSidecarEnv(command.password, command.userDataPath, command.crashReports)
     ensureLoopbackNoProxy()
     useSystemCertificates()
     useEnvProxy()
@@ -82,13 +83,15 @@ async function stop() {
   }
 }
 
-function prepareSidecarEnv(password: string, userDataPath: string) {
+function prepareSidecarEnv(password: string, userDataPath: string, crashReports?: boolean) {
   const rtk = join(process.resourcesPath, process.platform === "win32" ? "rtk.exe" : "rtk")
   const skills = join(process.resourcesPath, "skills")
   Object.assign(process.env, {
     CODERRUPEE_SERVER_USERNAME: "coderrupee",
     CODERRUPEE_SERVER_PASSWORD: password,
     XDG_STATE_HOME: process.env.XDG_STATE_HOME ?? userDataPath,
+    // The desktop opt-in must cover sidecar crashes too; the sidecar reads this env var.
+    ...(crashReports ? { CODERRUPEE_CRASH_REPORTS: "1" } : {}),
     // Only when the bundled binary exists; the shell tool ignores the toggle otherwise.
     ...(existsSync(rtk) ? { CODERRUPEE_RTK_BINARY: rtk } : {}),
     // Bundled Graphify/Strix skills; absent in CLI installs, which use config skill paths instead.
@@ -144,12 +147,14 @@ function parseCommand(value: unknown): SidecarCommand | undefined {
   if (typeof command.port !== "number") return
   if (typeof command.password !== "string") return
   if (typeof command.userDataPath !== "string") return
+  if (command.crashReports !== undefined && typeof command.crashReports !== "boolean") return
   return {
     type: "start",
     hostname: command.hostname,
     port: command.port,
     password: command.password,
     userDataPath: command.userDataPath,
+    crashReports: command.crashReports,
   }
 }
 

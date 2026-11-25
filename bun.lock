@@ -564,6 +564,7 @@
       "devDependencies": {
         "@actions/artifact": "4.0.0",
         "@coderrupee/app": "workspace:*",
+        "@coderrupee/core": "workspace:*",
         "@coderrupee/ui": "workspace:*",
         "@lydell/node-pty": "catalog:",
         "@sentry/solid": "catalog:",

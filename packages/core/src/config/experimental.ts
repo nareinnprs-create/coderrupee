@@ -18,4 +18,7 @@ export class Experimental extends Schema.Class<Experimental>("ConfigV2.Experimen
   flags: Schema.Record(Schema.String, Schema.Boolean).pipe(Schema.optional).annotate({
     description: "Local overrides for remotely configured feature flags",
   }),
+  crash_reports: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Upload crash and session error reports to the control plane (default: off)",
+  }),
 }) {}
