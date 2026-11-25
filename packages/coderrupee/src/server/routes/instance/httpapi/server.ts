@@ -190,11 +190,6 @@ const instanceApiRoutes = HttpApiBuilder.layer(InstanceHttpApi).pipe(
 const instanceRoutes = instanceApiRoutes.pipe(
   Layer.provide([httpApiAuthLayer, workspaceRoutingLive, instanceContextLayer, schemaErrorLayer]),
 )
-const serverRoutes = HttpApiBuilder.layer(Api).pipe(
-  Layer.provide(handlers),
-  Layer.provide(PluginPtyEnvironment.layer),
-  Layer.provide([serverHttpApiAuthLayer, v2SchemaErrorLayer]),
-)
 
 // `OpenApi.fromApi` is non-trivial; defer until /doc is actually hit so
 // processes that never serve it (CLI, scripts) don't pay at module load.
@@ -293,6 +288,15 @@ export function createRoutes(
       )
     }),
   ).pipe(
+    Layer.provide(authorizationRouterMiddleware.layer.pipe(Layer.provide(ServerAuth.Config.layer))),
+    Layer.provide(teamPolicy),
+  )
+
+  // The v2 API gets the same per-user gate as the v1 routes; its own layer only knows the shared password.
+  const serverRoutes = HttpApiBuilder.layer(Api).pipe(
+    Layer.provide(handlers),
+    Layer.provide(PluginPtyEnvironment.layer),
+    Layer.provide([serverHttpApiAuthLayer, v2SchemaErrorLayer]),
     Layer.provide(authorizationRouterMiddleware.layer.pipe(Layer.provide(ServerAuth.Config.layer))),
     Layer.provide(teamPolicy),
   )

@@ -113,6 +113,17 @@ describe("team attach auth", () => {  it.live("rejects a team server request wit
     }),
   )
 
+  it.live("guards the v2 API with the same attach token", () =>
+    Effect.gen(function* () {
+      Team.reset()
+      const missing = yield* get("/api/health")
+      const good = yield* get("/api/health", "cra_ada")
+
+      expect(missing.status).toBe(401)
+      expect(good.status).toBe(200)
+    }),
+  )
+
   it.live("records the resolved owner on the session it creates", () =>
     Effect.gen(function* () {
       Team.reset()
