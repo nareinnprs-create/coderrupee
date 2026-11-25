@@ -50,6 +50,22 @@ export const Info = Schema.Struct({
   command: Schema.optional(Schema.Record(Schema.String, ConfigCommandV1.Info)).annotate({
     description: "Command configuration, see https://coderrupee.opraiz.com/docs/commands",
   }),
+  templates: Schema.optional(
+    Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        description: Schema.optional(Schema.String),
+        agent: Schema.optional(Schema.String),
+        model: Schema.optional(Schema.String),
+        stack: Schema.optional(Schema.String),
+        budget: Schema.optional(Schema.Finite),
+        verification: Schema.optional(Schema.String),
+      }),
+    ),
+  ).annotate({
+    description:
+      "Named session kickoff presets used by `coderrupee start <template>`: agent, model, stack notes, session budget in USD and the verification command the session must pass.",
+  }),
   skills: Schema.optional(ConfigSkillsV1.Info).annotate({ description: "Additional skill folder paths" }),
   references: Schema.optional(ConfigReference.Info).annotate({
     description: "Named git or local directory references",
