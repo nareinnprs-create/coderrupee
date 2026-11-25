@@ -36,6 +36,7 @@ import { SessionProcessor } from "./processor"
 import { Tool } from "@/tool/tool"
 import { Permission } from "@/permission"
 import { SessionStatus } from "./status"
+import { SessionCheckpoint } from "./checkpoint"
 import { LLM } from "./llm"
 import { Goal } from "./goal"
 import { Shell } from "@coderrupee/core/shell"
@@ -132,6 +133,7 @@ const layer = Layer.effect(
   Effect.gen(function* () {
     const status = yield* SessionStatus.Service
     const sessions = yield* Session.Service
+    const checkpoints = yield* SessionCheckpoint.Service
     const agents = yield* Agent.Service
     const provider = yield* Provider.Service
     const processor = yield* SessionProcessor.Service
@@ -1155,6 +1157,7 @@ const layer = Layer.effect(
       const session = yield* sessions.get(input.sessionID).pipe(Effect.orDie)
       yield* revert.cleanup(session)
       const message = yield* createUserMessage(input)
+      yield* checkpoints.create({ sessionID: input.sessionID, messageID: message.info.id }).pipe(Effect.ignore)
       yield* sessions.touch(input.sessionID)
 
       const permissions: PermissionV1.Rule[] = []
@@ -1962,6 +1965,7 @@ export const node = LayerNode.make({
   deps: [
     SessionStatus.node,
     Session.node,
+    SessionCheckpoint.node,
     Agent.node,
     Provider.node,
     SessionProcessor.node,
