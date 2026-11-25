@@ -16,6 +16,7 @@ import { ServeCommand } from "./cli/cmd/serve"
 import { DebugCommand } from "./cli/cmd/debug"
 import { StatsCommand } from "./cli/cmd/stats"
 import { AccountKeysCommand } from "./cli/cmd/account-keys"
+import { WhoCommand } from "./cli/cmd/who"
 import { ShareCommand } from "./cli/cmd/share"
 import { MemoryCommand } from "./cli/cmd/memory"
 import { VerifyCommand } from "./cli/cmd/verify"
@@ -108,6 +109,7 @@ const cli = yargs(args)
   .command(ModelsCommand)
   .command(StatsCommand)
   .command(AccountKeysCommand)
+  .command(WhoCommand)
   .command(ShareCommand)
   .command(MemoryCommand)
   .command(VerifyCommand)
