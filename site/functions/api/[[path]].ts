@@ -37,6 +37,18 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   const { request, env } = context
   const url = new URL(request.url)
 
+  // Published artifacts are read-only by id and need no token; everything else does.
+  const shared = url.pathname.match(/^\/a\/([A-Za-z0-9-]+)$/)
+  if (shared && request.method === "GET") {
+    const row = await env.DB.prepare("SELECT html FROM artifact WHERE id = ?").bind(shared[1]).first<{ html: string }>()
+
+    if (!row) return new Response("Not found", { status: 404 })
+
+    return new Response(row.html, {
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" },
+    })
+  }
+
   if (!authorized(request, env)) return json({ error: "unauthorized" }, 401)
 
   const body = request.method === "POST" ? ((await request.json().catch(() => ({}))) as Record<string, any>) : {}
@@ -140,6 +152,26 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       .run()
 
     return json({ revoked: result.meta?.changes ?? 0 })
+  }
+
+  if (url.pathname === "/api/artifacts" && request.method === "POST") {
+    const html = String(body.html ?? "")
+    if (!html.trim()) return json({ error: "html is required" }, 400)
+
+    const id = crypto.randomUUID()
+    await env.DB.prepare("INSERT INTO artifact (id, title, html, owner, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(id, String(body.title ?? "Artifact"), html, String(body.owner ?? "unknown"), Date.now())
+      .run()
+
+    return json({ id, url: `${url.origin}/a/${id}` })
+  }
+
+  if (url.pathname === "/api/artifacts" && request.method === "GET") {
+    const rows = await env.DB.prepare(
+      "SELECT id, title, owner, created_at, length(html) AS bytes FROM artifact ORDER BY created_at DESC LIMIT 100",
+    ).all()
+
+    return json({ artifacts: rows.results })
   }
 
   return json({ error: "not found" }, 404)
