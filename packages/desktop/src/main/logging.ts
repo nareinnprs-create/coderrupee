@@ -60,8 +60,9 @@ export async function exportDebugLogs() {
     await writeZip(output, [
       { name: "manifest.json", data: Buffer.from(JSON.stringify(manifest(), null, 2)) },
       ...collect(root, "desktop"),
-      ...serverLogRoots().flatMap((dir, i) => collect(dir, `server-${i + 1}`)),
       ...collect(app.getPath("crashDumps"), "crashpad"),
+      ...collect(join(app.getPath("userData"), "crashes"), "crashes"),
+      ...serverLogRoots().flatMap((dir, i) => collect(dir, `server-${i + 1}`)),
     ])
     shell.showItemInFolder(output)
     return output

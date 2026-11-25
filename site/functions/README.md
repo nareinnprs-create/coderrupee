@@ -30,6 +30,7 @@ and `GET /a/:id`, which are public.
 | POST | `/api/share/revoke` | `{ id }` |
 | GET | `/api/flags` | → `{ flags: { name: boolean }, updated_at }`, cached 60s |
 | PUT | `/api/flags/:name` | `{ enabled: boolean }` |
+| POST | `/api/crash` | `{ kind, message, stack?, app_version?, platform?, owner? }` → `{ id }` |
 
 ## Deploying
 

@@ -87,6 +87,31 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     return json({ name: flag[1], enabled: body.enabled })
   }
 
+  if (url.pathname === "/api/crash" && request.method === "POST") {
+    const kind = String(body.kind ?? "").trim()
+    const message = String(body.message ?? "").trim()
+    if (!kind || !message) return json({ error: "kind and message are required" }, 400)
+
+    const id = crypto.randomUUID()
+    await env.DB.prepare(
+      "INSERT INTO crash (id, kind, message, stack, app_version, platform, owner, report, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+      .bind(
+        id,
+        kind,
+        message.slice(0, 2000),
+        body.stack ? String(body.stack).slice(0, 20000) : null,
+        body.app_version ? String(body.app_version) : null,
+        body.platform ? String(body.platform) : null,
+        body.owner ? String(body.owner) : null,
+        JSON.stringify(body),
+        Date.now(),
+      )
+      .run()
+
+    return json({ id })
+  }
+
   if (url.pathname === "/api/keys" && request.method === "POST") {
     const owner = String(body.owner ?? "").trim()
     if (!owner) return json({ error: "owner is required" }, 400)

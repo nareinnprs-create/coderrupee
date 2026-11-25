@@ -54,6 +54,8 @@ import { startBackgroundCli } from "./background-cli"
 import { setNativeTranslations } from "./native-translations"
 import { createSidecarSupervisor } from "./sidecar-supervisor"
 import { getStore } from "./store"
+import { CRASH_REPORTS_ENABLED_KEY } from "./store-keys"
+import { installCrashHandlers } from "./crash"
 
 const APP_NAMES: Record<string, string> = {
   dev: "CoderRupee Dev",
@@ -186,6 +188,13 @@ const main = Effect.gen(function* () {
   initializeOldLayoutEligibility(app.getPath("userData"))
   logger = initLogging()
   initCrashReporter()
+  installCrashHandlers({
+    dir: join(app.getPath("userData"), "crashes"),
+    version: app.getVersion(),
+    enabled: () =>
+      process.env.CODERRUPEE_CRASH_REPORTS === "1" || getStore().get(CRASH_REPORTS_ENABLED_KEY) === true,
+    write: (message, extra) => writeLog("crash", message, { extra }),
+  })
 
   const wslServers = createWslServersController(
     app.getVersion(),
