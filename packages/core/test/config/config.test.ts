@@ -231,7 +231,10 @@ describe("Config", () => {
           const file = path.join(tmp.path, "coderrupee.json")
           const contents = JSON.stringify({
             shell: "/bin/zsh",
-            experimental: { policies: [{ effect: "deny", action: "provider.use", resource: "openai" }] },
+            experimental: {
+              policies: [{ effect: "deny", action: "provider.use", resource: "openai" }],
+              flags: { preview: true },
+            },
             providers: { local: provider },
           })
           yield* Effect.promise(() => fs.writeFile(file, contents))
@@ -247,6 +250,7 @@ describe("Config", () => {
               action: "provider.use",
               resource: "openai",
             })
+            expect(documents[0]?.info.experimental?.flags).toEqual({ preview: true })
             expect(yield* Effect.promise(() => fs.readFile(file, "utf8"))).toBe(contents)
           }).pipe(Effect.provide(testLayer(tmp.path)))
         }),
