@@ -316,6 +316,9 @@ export const storageCheck: Check = {
       ["config", ctx.paths.config],
       ["state", ctx.paths.state],
     ]
+    // One line always names the resolved roots, so a portable install is visible in doctor.
+    const mode = process.env.CODERRUPEE_HOME ? "portable" : "default"
+    const roots = `${mode} roots: data ${ctx.paths.data}, cache ${ctx.paths.cache}, config ${ctx.paths.config}, state ${ctx.paths.state}`
     const problems: string[] = []
     let failed = false
     for (const [name, dir] of entries) {
@@ -329,12 +332,12 @@ export const storageCheck: Check = {
       }
     }
     if (problems.length === 0)
-      return { id: this.id, label: this.label, status: "pass", detail: `${entries.length} directories writable` }
+      return { id: this.id, label: this.label, status: "pass", detail: `${entries.length} directories writable; ${roots}` }
     return {
       id: this.id,
       label: this.label,
       status: failed ? "fail" : "warn",
-      detail: problems.join("; "),
+      detail: `${problems.join("; ")}; ${roots}`,
       hint: failed ? "restore write permissions so coderrupee can persist state" : "recreate the missing directory or reinstall",
     }
   },

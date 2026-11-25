@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import path from "node:path"
 import { Doctor } from "../../src/doctor"
 import { command, mockContext, mockPaths } from "./mock"
 
@@ -228,6 +229,20 @@ describe("doctor storage check", () => {
     const result = await Doctor.storageCheck.run(mockContext({ exists: async () => true }))
     expect(result.status).toBe("pass")
     expect(result.detail).toContain("4 directories")
+    expect(result.detail).toContain(`data ${mockPaths.data}`)
+    expect(result.detail).toContain(`config ${mockPaths.config}`)
+  })
+
+  test("names the portable root when CODERRUPEE_HOME is set", async () => {
+    const saved = process.env.CODERRUPEE_HOME
+    process.env.CODERRUPEE_HOME = path.join("mock", "portable")
+    try {
+      const result = await Doctor.storageCheck.run(mockContext({ exists: async () => true }))
+      expect(result.detail).toContain("portable roots")
+    } finally {
+      if (saved === undefined) delete process.env.CODERRUPEE_HOME
+      else process.env.CODERRUPEE_HOME = saved
+    }
   })
 
   test("warns when a directory is missing", async () => {
