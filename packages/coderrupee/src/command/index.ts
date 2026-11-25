@@ -9,6 +9,7 @@ import { MCP } from "../mcp"
 import { Skill } from "../skill"
 import PROMPT_INITIALIZE from "./template/initialize.txt"
 import PROMPT_REVIEW from "./template/review.txt"
+import PROMPT_ASK from "./template/ask.txt"
 import PROMPT_SCHEDULE from "./template/schedule.txt"
 import PROMPT_GRAPHIFY from "./template/graphify.txt"
 import { LegacyEvent } from "@coderrupee/schema/legacy-event"
@@ -48,6 +49,7 @@ export function hints(template: string) {
 export const Default = {
   INIT: "init",
   REVIEW: "review",
+  ASK: "ask",
   SCHEDULE: "schedule",
   GOAL: "goal",
   GRAPHIFY: "graphify",
@@ -90,6 +92,14 @@ const layer = Layer.effect(
         },
         subtask: true,
         hints: hints(PROMPT_REVIEW),
+      }
+      commands[Default.ASK] = {
+        name: Default.ASK,
+        description: "answer a question about this repo with file:line citations",
+        source: "command",
+        template: PROMPT_ASK,
+        subtask: true,
+        hints: hints(PROMPT_ASK),
       }
       commands[Default.SCHEDULE] = {
         name: Default.SCHEDULE,
