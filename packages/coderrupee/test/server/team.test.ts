@@ -1,9 +1,10 @@
 import { NodeHttpServer, NodeServices } from "@effect/platform-node"
-import { afterAll, describe, expect } from "bun:test"
+import { afterAll, describe, expect, test } from "bun:test"
 import { Effect, Layer } from "effect"
 import { HttpClient, HttpClientRequest, HttpRouter } from "effect/http"
 import { layerWebSocketConstructorGlobal } from "effect/socket/Socket"
 import { Team } from "../../src/server/team"
+import { claimFor, releaseFor } from "../../src/server/team"
 import { SessionPaths } from "../../src/server/routes/instance/httpapi/groups/session"
 import { createRoutes } from "../../src/server/routes/instance/httpapi/server"
 import { resetDatabase } from "../fixture/db"
@@ -76,8 +77,7 @@ const post = (path: string, body: unknown, token?: string) =>
     HttpClient.execute,
   )
 
-describe("team attach auth", () => {
-  it.live("rejects a team server request with no token or a bad token", () =>
+describe("team attach auth", () => {  it.live("rejects a team server request with no token or a bad token", () =>
     Effect.gen(function* () {
       Team.reset()
       const missing = yield* get("/team/presence")
@@ -144,4 +144,17 @@ describe("team attach auth", () => {
       )
     }),
   )
+})
+
+test("claims are per owner and cover nested paths", () => {
+  Team.reset()
+  const first = claimFor({ path: "src/session", owner: "ada", eta: "10m" })
+  expect(first.conflict).toBeUndefined()
+
+  const second = claimFor({ path: "src/session/prompt.ts", owner: "grace" })
+  expect(second.conflict).toMatchObject({ owner: "ada", path: "src/session", eta: "10m" })
+
+  expect(releaseFor({ path: "src/session", owner: "grace" })).toBe(false)
+  expect(releaseFor({ path: "src/session", owner: "ada" })).toBe(true)
+  expect(claimFor({ path: "src/session/prompt.ts", owner: "grace" }).conflict).toBeUndefined()
 })

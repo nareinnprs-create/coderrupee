@@ -18,6 +18,7 @@ import { Snapshot } from "@/snapshot"
 import { assertExternalDirectoryEffect } from "./external-directory"
 import { FSUtil } from "@coderrupee/core/fs-util"
 import * as Bom from "@/util/bom"
+import { claimWarning, conflictFor } from "@/server/team"
 
 function normalizeLineEndings(text: string): string {
   return text.replaceAll("\r\n", "\n")
@@ -81,6 +82,7 @@ export const EditTool = Tool.define(
             ? params.filePath
             : path.join(instance.directory, params.filePath)
           yield* assertExternalDirectoryEffect(ctx, filePath)
+          const claim = conflictFor(ctx.sessionID, filePath)
 
           let diff = ""
           let contentOld = ""
@@ -194,6 +196,7 @@ export const EditTool = Tool.define(
           })
 
           let output = "Edit applied successfully."
+          if (claim) output += claimWarning(claim)
           yield* lsp.touchFile(filePath, "document")
           const diagnostics = yield* lsp.diagnostics()
           const normalizedFilePath = FSUtil.normalizePath(filePath)

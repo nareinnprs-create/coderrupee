@@ -14,6 +14,7 @@ import { InstanceState } from "@/effect/instance-state"
 import { trimDiff } from "./edit"
 import { assertExternalDirectoryEffect } from "./external-directory"
 import * as Bom from "@/util/bom"
+import { claimWarning, conflictFor } from "@/server/team"
 
 const MAX_PROJECT_DIAGNOSTICS_FILES = 5
 
@@ -42,6 +43,7 @@ export const WriteTool = Tool.define(
             ? params.filePath
             : path.join(instance.directory, params.filePath)
           yield* assertExternalDirectoryEffect(ctx, filepath)
+          const claim = conflictFor(ctx.sessionID, filepath)
 
           const exists = yield* fs.existsSafe(filepath)
           const source = exists ? yield* Bom.readFile(fs, filepath) : { bom: false, text: "" }
@@ -72,6 +74,7 @@ export const WriteTool = Tool.define(
           })
 
           let output = "Wrote file successfully."
+          if (claim) output += claimWarning(claim)
           yield* lsp.touchFile(filepath, "document")
           const diagnostics = yield* lsp.diagnostics()
           const normalizedFilepath = FSUtil.normalizePath(filepath)

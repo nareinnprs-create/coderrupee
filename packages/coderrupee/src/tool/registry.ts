@@ -13,6 +13,7 @@ import { ReadTool } from "./read"
 import { TaskTool } from "./task"
 import { Database } from "@coderrupee/core/database/database"
 import { TodoWriteTool } from "./todo"
+import { ClaimTool } from "./claim"
 import { WebFetchTool } from "./webfetch"
 import { WriteTool } from "./write"
 import { InvalidTool } from "./invalid"
@@ -109,6 +110,7 @@ const layer = Layer.effect(
     const read = yield* ReadTool
     const question = yield* QuestionTool
     const todo = yield* TodoWriteTool
+    const claim = yield* ClaimTool
     const lsptool = yield* LspTool
     const plan = yield* PlanExitTool
     const webfetch = yield* WebFetchTool
@@ -116,6 +118,7 @@ const layer = Layer.effect(
     const shell = yield* ShellTool
     const globtool = yield* GlobTool
     const models = yield* ModelsTool
+    const artifact = yield* ArtifactTool
     const writetool = yield* WriteTool
     const edit = yield* EditTool
     const greptool = yield* GrepTool
@@ -233,6 +236,7 @@ const layer = Layer.effect(
           models: Tool.init(models),
           artifact: Tool.init(artifact),
           todo: Tool.init(todo),
+          claim: Tool.init(claim),
           ...(scheduleCreate ? { schedule_create: Tool.init(scheduleCreate) } : {}),
           ...(scheduleList ? { schedule_list: Tool.init(scheduleList) } : {}),
           ...(schedulePause ? { schedule_pause: Tool.init(schedulePause) } : {}),
@@ -261,6 +265,7 @@ const layer = Layer.effect(
             tool.task,
             tool.fetch,
             tool.todo,
+            tool.claim,
             tool.artifact,
             tool.search,
             tool.skill,
@@ -271,6 +276,7 @@ const layer = Layer.effect(
           ],
           task: tool.task,
           read: tool.read,
+          artifact: tool.artifact,
         }
       }),
     )
