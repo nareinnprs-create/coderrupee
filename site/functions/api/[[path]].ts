@@ -7,8 +7,8 @@
 
 type Env = { DB: D1Database; CODERRUPEE_SERVICE_TOKEN: string }
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } })
 
 async function hash(key: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))
@@ -49,9 +49,43 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     })
   }
 
+  // Flags are readable without a token so every client can gate features; writes need the token.
+  if (url.pathname === "/api/flags" && request.method === "GET") {
+    const rows = await env.DB.prepare("SELECT name, enabled, updated_at FROM flag ORDER BY name").all<{
+      name: string
+      enabled: number
+      updated_at: number
+    }>()
+
+    return json(
+      {
+        flags: Object.fromEntries(rows.results.map((row) => [row.name, row.enabled === 1])),
+        updated_at: rows.results.reduce((latest, row) => Math.max(latest, row.updated_at), 0),
+      },
+      200,
+      { "cache-control": "public, max-age=60" },
+    )
+  }
+
   if (!authorized(request, env)) return json({ error: "unauthorized" }, 401)
 
-  const body = request.method === "POST" ? ((await request.json().catch(() => ({}))) as Record<string, any>) : {}
+  const body =
+    request.method === "POST" || request.method === "PUT"
+      ? ((await request.json().catch(() => ({}))) as Record<string, any>)
+      : {}
+
+  const flag = url.pathname.match(/^\/api\/flags\/([A-Za-z0-9._-]+)$/)
+  if (flag && request.method === "PUT") {
+    if (typeof body.enabled !== "boolean") return json({ error: "enabled must be a boolean" }, 400)
+
+    await env.DB.prepare(
+      "INSERT INTO flag (name, enabled, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at",
+    )
+      .bind(flag[1], body.enabled ? 1 : 0, Date.now())
+      .run()
+
+    return json({ name: flag[1], enabled: body.enabled })
+  }
 
   if (url.pathname === "/api/keys" && request.method === "POST") {
     const owner = String(body.owner ?? "").trim()

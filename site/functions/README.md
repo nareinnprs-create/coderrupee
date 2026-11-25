@@ -8,10 +8,15 @@ The D1 database `coderrupee` (uuid `97098b08-75e6-4eac-95ba-fc3d0dcfc867`) holds
 | `api_key` | `hash` (sha256, never the key), `owner`, `label`, `created_at`, `revoked_at` |
 | `spend_daily` | one row per day/project/model/owner with cost, cache savings and token counts |
 | `share_link` | read-only share links for the team inbox, revocable |
+| `flag` | remotely configured feature flags, `enabled` per `name` |
+| `crash` | opt-in desktop crash reports |
+
+`site/functions/schema.sql` creates every table; it is safe to re-run.
 
 ## Endpoints
 
-All requests need `Authorization: Bearer $CODERRUPEE_SERVICE_TOKEN`.
+All requests need `Authorization: Bearer $CODERRUPEE_SERVICE_TOKEN`, except `GET /api/flags`
+and `GET /a/:id`, which are public.
 
 | Method | Path | Body / query |
 |---|---|---|
@@ -23,6 +28,8 @@ All requests need `Authorization: Bearer $CODERRUPEE_SERVICE_TOKEN`.
 | POST | `/api/share` | `{ title, project, url, owner }` → `{ id }` |
 | GET | `/api/share` | → `{ sessions: [...] }`, the manifest `/inbox.html` reads |
 | POST | `/api/share/revoke` | `{ id }` |
+| GET | `/api/flags` | → `{ flags: { name: boolean }, updated_at }`, cached 60s |
+| PUT | `/api/flags/:name` | `{ enabled: boolean }` |
 
 ## Deploying
 

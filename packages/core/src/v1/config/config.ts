@@ -275,6 +275,9 @@ export const Info = Schema.Struct({
       policies: Schema.optional(Schema.mutable(Schema.Array(ConfigExperimental.Policy))).annotate({
         description: "Policy statements applied to supported resources, such as provider access",
       }),
+      flags: Schema.optional(Schema.Record(Schema.String, Schema.Boolean)).annotate({
+        description: "Local overrides for remotely configured feature flags",
+      }),
     }),
   ),
 }).annotate({ identifier: "Config" })
