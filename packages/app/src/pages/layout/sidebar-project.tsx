@@ -289,18 +289,19 @@ export const SortableProject = (props: {
   const serverSDK = useServerSDK()
   const language = useLanguage()
   const sortable = createSortable(props.project.worktree)
-  const [online, setOnline] = createSignal<string[]>([])
+  const [members, setMembers] = createSignal<Record<string, string[]>>({})
   const stopPresence = serverSDK().event.listen((event) => {
     const details = event.details as { type: string; properties: unknown }
-    if (details.type !== "team.presence" || event.name !== props.project.worktree) return
+    if (details.type !== "team.presence") return
     const users = (details.properties as { users?: { owner: string }[] }).users ?? []
-    setOnline(users.map((user) => user.owner))
+    setMembers((previous) => ({ ...previous, [event.name]: users.map((user) => user.owner) }))
   })
   onCleanup(stopPresence)
   const selected = createMemo(() => props.ctx.currentProject()?.worktree === props.project.worktree)
   const workspaces = createMemo(() => props.ctx.workspaceIds(props.project).slice(0, 2))
   const workspaceEnabled = createMemo(() => props.ctx.workspacesEnabled(props.project))
   const dirs = createMemo(() => props.ctx.workspaceIds(props.project))
+  const online = createMemo(() => [...new Set(dirs().flatMap((directory) => members()[directory] ?? []))])
   const [state, setState] = createStore({
     menu: false,
     suppressHover: false,
