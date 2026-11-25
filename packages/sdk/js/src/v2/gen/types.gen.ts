@@ -1942,6 +1942,16 @@ export type Config = {
       subtask?: boolean
     }
   }
+  templates?: {
+    [key: string]: {
+      description?: string
+      agent?: string
+      model?: string
+      stack?: string
+      budget?: number
+      verification?: string
+    }
+  }
   skills?: {
     paths?: Array<string>
     urls?: Array<string>
@@ -2674,6 +2684,26 @@ export type SubtaskPartInput = {
 export type SessionBusyError = {
   _tag: "SessionBusyError"
   sessionID: string
+  message: string
+}
+
+export type ScheduleWhenInput = {
+  in?: string
+  at?: string
+  every?: string
+  cron?: string
+  tz?: string
+}
+
+export type ScheduleEndsInput = {
+  after?: string
+  at?: string
+  times?: number
+}
+
+export type ScheduleNotFoundError = {
+  _tag: "ScheduleNotFoundError"
+  scheduleID: string
   message: string
 }
 
@@ -3975,6 +4005,85 @@ export type PermissionSavedAddInput = {
 export type PermissionSavedUpdateInput = {
   id: string
   resource: string
+}
+
+export type ScheduleId = string
+
+export type ScheduleDuration = string
+
+export type ScheduleWhenIn = {
+  type: "in"
+  in: ScheduleDuration
+  tz?: string
+}
+
+export type ScheduleWhenAt = {
+  type: "at"
+  at: string
+  tz?: string
+}
+
+export type ScheduleWhenEvery = {
+  type: "every"
+  every: ScheduleDuration
+  tz?: string
+}
+
+export type ScheduleWhenCron = {
+  type: "cron"
+  cron: string
+  tz?: string
+}
+
+export type ScheduleWhen = ScheduleWhenIn | ScheduleWhenAt | ScheduleWhenEvery | ScheduleWhenCron
+
+export type ScheduleConditionShell = {
+  type: "shell"
+  run: string
+  is?: string
+  matches?: string
+  changes?: boolean
+}
+
+export type ScheduleConditionCode = {
+  type: "code"
+  code: string
+}
+
+export type ScheduleCondition = ScheduleConditionShell | ScheduleConditionCode
+
+export type ScheduleActionPrompt = {
+  type: "prompt"
+  prompt: string
+}
+
+export type ScheduleAction = ScheduleActionPrompt
+
+export type ScheduleStatus = "active" | "paused" | "done"
+
+export type ScheduleOutcome = "fired" | "late" | "checked" | "expired" | "skipped" | "disabled" | "failed"
+
+export type ScheduleInfo = {
+  id: ScheduleId
+  sessionID?: string
+  name?: string
+  when: ScheduleWhen
+  tz: string
+  if?: ScheduleCondition
+  until?: ScheduleCondition
+  action: ScheduleActionPrompt
+  status: ScheduleStatus
+  nextDueAt?: number
+  endsAt?: number
+  remainingRuns?: number
+  runCount: number
+  lastFiredAt?: number
+  lastOutcome?: ScheduleOutcome
+  lastOutput?: string
+  time: {
+    created: number
+    updated: number
+  }
 }
 
 export type WorkspaceEventConnectionStatus = {
@@ -11066,6 +11175,174 @@ export type PartUpdateResponses = {
 }
 
 export type PartUpdateResponse = PartUpdateResponses[keyof PartUpdateResponses]
+
+export type ScheduleListData = {
+  body?: never
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+    sessionID?: string
+  }
+  url: "/schedule"
+}
+
+export type ScheduleListErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+}
+
+export type ScheduleListError = ScheduleListErrors[keyof ScheduleListErrors]
+
+export type ScheduleListResponses = {
+  /**
+   * Schedules, newest updates first
+   */
+  200: Array<ScheduleInfo>
+}
+
+export type ScheduleListResponse = ScheduleListResponses[keyof ScheduleListResponses]
+
+export type ScheduleCreateData = {
+  body?: {
+    sessionID: string
+    name?: string
+    when: ScheduleWhenInput
+    ends?: ScheduleEndsInput
+    /**
+     * The message the session receives when the schedule wakes.
+     */
+    prompt: string
+  }
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/schedule"
+}
+
+export type ScheduleCreateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+}
+
+export type ScheduleCreateError = ScheduleCreateErrors[keyof ScheduleCreateErrors]
+
+export type ScheduleCreateResponses = {
+  /**
+   * The created schedule
+   */
+  200: ScheduleInfo
+}
+
+export type ScheduleCreateResponse = ScheduleCreateResponses[keyof ScheduleCreateResponses]
+
+export type SchedulePauseData = {
+  body?: never
+  path: {
+    scheduleID: ScheduleId
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/schedule/{scheduleID}/pause"
+}
+
+export type SchedulePauseErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+  /**
+   * ScheduleNotFoundError
+   */
+  404: ScheduleNotFoundError
+}
+
+export type SchedulePauseError = SchedulePauseErrors[keyof SchedulePauseErrors]
+
+export type SchedulePauseResponses = {
+  /**
+   * The paused schedule
+   */
+  200: ScheduleInfo
+}
+
+export type SchedulePauseResponse = SchedulePauseResponses[keyof SchedulePauseResponses]
+
+export type ScheduleResumeData = {
+  body?: never
+  path: {
+    scheduleID: ScheduleId
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/schedule/{scheduleID}/resume"
+}
+
+export type ScheduleResumeErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+  /**
+   * ScheduleNotFoundError
+   */
+  404: ScheduleNotFoundError
+}
+
+export type ScheduleResumeError = ScheduleResumeErrors[keyof ScheduleResumeErrors]
+
+export type ScheduleResumeResponses = {
+  /**
+   * The resumed schedule
+   */
+  200: ScheduleInfo
+}
+
+export type ScheduleResumeResponse = ScheduleResumeResponses[keyof ScheduleResumeResponses]
+
+export type ScheduleRemoveData = {
+  body?: never
+  path: {
+    scheduleID: ScheduleId
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/schedule/{scheduleID}"
+}
+
+export type ScheduleRemoveErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+  /**
+   * ScheduleNotFoundError
+   */
+  404: ScheduleNotFoundError
+}
+
+export type ScheduleRemoveError = ScheduleRemoveErrors[keyof ScheduleRemoveErrors]
+
+export type ScheduleRemoveResponses = {
+  /**
+   * Whether the schedule was removed
+   */
+  200: boolean
+}
+
+export type ScheduleRemoveResponse = ScheduleRemoveResponses[keyof ScheduleRemoveResponses]
 
 export type SyncStartData = {
   body?: never

@@ -36,6 +36,7 @@ import { SessionPrompt } from "@/session/prompt"
 import { SessionRevert } from "@/session/revert"
 import { SessionRunState } from "@/session/run-state"
 import { Session } from "@/session/session"
+import { Schedule } from "@/session/schedule"
 import { SessionTransfer } from "@coderrupee/core/session/transfer"
 import { SessionStats } from "@coderrupee/core/session/stats"
 import { SessionStatus } from "@/session/status"
@@ -101,6 +102,7 @@ import { providerHandlers } from "./handlers/provider"
 import { ptyConnectHandlers, ptyHandlers } from "./handlers/pty"
 import { questionHandlers } from "./handlers/question"
 import { sessionHandlers } from "./handlers/session"
+import { scheduleHandlers } from "./handlers/schedule"
 import { syncHandlers } from "./handlers/sync"
 import { tuiHandlers } from "./handlers/tui"
 import { handlers } from "@coderrupee/server/handlers"
@@ -170,6 +172,7 @@ const instanceApiRoutes = HttpApiBuilder.layer(InstanceHttpApi).pipe(
     permissionHandlers,
     providerHandlers,
     sessionHandlers,
+    scheduleHandlers,
     syncHandlers,
     tuiHandlers,
     workspaceHandlers,
@@ -239,6 +242,7 @@ const app = LayerNode.group([
   Todo.node,
   Goal.node,
   Session.node,
+  Schedule.node,
   SessionProjector.node,
   SessionStatus.node,
   BackgroundJob.node,

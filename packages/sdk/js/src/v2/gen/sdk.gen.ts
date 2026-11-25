@@ -189,6 +189,19 @@ import type {
   QuestionReplyErrors,
   QuestionReplyResponses,
   QuestionV2Reply,
+  ScheduleCreateErrors,
+  ScheduleCreateResponses,
+  ScheduleEndsInput,
+  ScheduleId,
+  ScheduleListErrors,
+  ScheduleListResponses,
+  SchedulePauseErrors,
+  SchedulePauseResponses,
+  ScheduleRemoveErrors,
+  ScheduleRemoveResponses,
+  ScheduleResumeErrors,
+  ScheduleResumeResponses,
+  ScheduleWhenInput,
   SessionAbortErrors,
   SessionAbortResponses,
   SessionChildrenErrors,
@@ -4710,6 +4723,175 @@ export class Part extends HeyApiClient {
   }
 }
 
+export class Schedule extends HeyApiClient {
+  /**
+   * List scheduled prompts
+   *
+   * List schedules, optionally scoped to one session.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+      sessionID?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { in: "query", key: "sessionID" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<ScheduleListResponses, ScheduleListErrors, ThrowOnError>({
+      url: "/schedule",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Create a scheduled prompt
+   *
+   * Schedule a prompt that wakes a session later: after a duration, at a time, on an interval, or on a cron. Requires experimental.schedules.
+   */
+  public create<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+      sessionID?: string
+      name?: string
+      when?: ScheduleWhenInput
+      ends?: ScheduleEndsInput
+      prompt?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { in: "body", key: "sessionID" },
+            { in: "body", key: "name" },
+            { in: "body", key: "when" },
+            { in: "body", key: "ends" },
+            { in: "body", key: "prompt" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<ScheduleCreateResponses, ScheduleCreateErrors, ThrowOnError>({
+      url: "/schedule",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Pause a scheduled prompt
+   */
+  public pause<ThrowOnError extends boolean = false>(
+    parameters: {
+      scheduleID: ScheduleId
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "scheduleID" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<SchedulePauseResponses, SchedulePauseErrors, ThrowOnError>({
+      url: "/schedule/{scheduleID}/pause",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Resume a paused scheduled prompt
+   */
+  public resume<ThrowOnError extends boolean = false>(
+    parameters: {
+      scheduleID: ScheduleId
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "scheduleID" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<ScheduleResumeResponses, ScheduleResumeErrors, ThrowOnError>({
+      url: "/schedule/{scheduleID}/resume",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Delete a scheduled prompt
+   */
+  public remove<ThrowOnError extends boolean = false>(
+    parameters: {
+      scheduleID: ScheduleId
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "scheduleID" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<ScheduleRemoveResponses, ScheduleRemoveErrors, ThrowOnError>({
+      url: "/schedule/{scheduleID}",
+      ...options,
+      ...params,
+    })
+  }
+}
+
 export class History extends HeyApiClient {
   /**
    * List sync events
@@ -7669,6 +7851,11 @@ export class CoderrupeeClient extends HeyApiClient {
   private _part?: Part
   get part(): Part {
     return (this._part ??= new Part({ client: this.client }))
+  }
+
+  private _schedule?: Schedule
+  get schedule(): Schedule {
+    return (this._schedule ??= new Schedule({ client: this.client }))
   }
 
   private _sync?: Sync
