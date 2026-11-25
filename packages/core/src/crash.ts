@@ -56,11 +56,13 @@ export async function upload(report: Report) {
   const token = process.env.CODERRUPEE_SERVICE_TOKEN
   if (!token) return
 
+  // Same self-declared attribution as the rest of the control API: the token gates, the label attributes.
+  const owner = process.env.CODERRUPEE_OWNER ?? process.env.EMAIL
   const base = process.env.CODERRUPEE_API_URL ?? "https://coderrupee.opraiz.com"
   const response = await fetch(`${base}/api/crash`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: redact(JSON.stringify(report)),
+    body: redact(JSON.stringify(owner ? { ...report, owner } : report)),
     signal: AbortSignal.timeout(5000),
   })
   if (!response.ok) throw new Error(`crash upload failed: ${response.status}`)
