@@ -14,6 +14,7 @@ import { type Tool as AITool, tool, jsonSchema } from "ai"
 import type { JSONSchema7 } from "@ai-sdk/provider"
 import { SessionCompaction } from "./compaction"
 import { pickCheapest, routerNeed, routerUsesTools } from "./router"
+import { runGate, SessionVerify } from "./verify"
 import { SystemPrompt } from "./system"
 import { Instruction } from "./instruction"
 import { Plugin } from "../plugin"
@@ -1184,7 +1185,10 @@ const layer = Layer.effect(
         let step = 0
         const session = yield* sessions.get(sessionID).pipe(Effect.orDie)
 
-        while (true) {
+        // A gate that keeps failing must not loop forever.
+  let gateRetries = 0
+
+  while (true) {
           yield* status.set(sessionID, { type: "busy" })
           yield* Effect.logInfo("loop", { "session.id": sessionID, step })
 
@@ -1500,7 +1504,61 @@ const layer = Layer.effect(
               }
             }
 
-            if (result === "stop") return "break" as const
+            if (result === "stop") {
+          // The verification gate runs where the turn would end: a failure the project wants enforced goes back to
+          // the model as a user message and the loop continues instead of going idle.
+          const gate = SessionVerify.resolve((yield* config.get()).verification)
+
+          if (gate) {
+            const cwd = (yield* sessions.get(sessionID)).directory
+            const failures = yield* Effect.promise(() =>
+              runGate({ commands: gate.commands, cwd, timeoutMs: gate.timeoutMs }),
+            )
+
+            if (failures.length > 0) {
+              const report = failures
+                .map((failure) => `$ ${failure.command}\nexit ${failure.code}\n${failure.output}`)
+                .join("\n\n")
+
+              if (gate.action === "warn") {
+                yield* Effect.logWarning("verification failed (warn-only)", { "session.id": sessionID, report })
+              } else {
+                const messageID = MessageID.ascending()
+
+                yield* sessions.updateMessage({
+                  id: messageID,
+                  role: "user",
+                  sessionID,
+                  time: { created: Date.now() },
+                  agent: lastUser.agent,
+                  model: { providerID: lastUser.model.providerID, modelID: lastUser.model.modelID },
+                })
+                if (gateRetries >= 3) {
+                  yield* Effect.logWarning("verification gate kept failing; stopping the run", {
+                    "session.id": sessionID,
+                    report,
+                  })
+
+                  return "break" as const
+                }
+
+                gateRetries += 1
+
+                yield* sessions.updatePart({
+                  id: PartID.ascending(),
+                  messageID,
+                  sessionID,
+                  type: "text",
+                  text: `Verification failed. Fix these before the change counts as done:\n\n${report}`,
+                })
+
+                return "continue" as const
+              }
+            }
+          }
+
+          return "break" as const
+        }
             if (result === "compact") {
               yield* compaction.create({
                 sessionID,
