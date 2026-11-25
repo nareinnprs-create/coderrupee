@@ -62,6 +62,7 @@ const TOP_LEVEL = [
   "pr",
   "start",
   "coverage",
+  "voice",
   "session",
   "plugin",
   "db",
