@@ -28,6 +28,7 @@ import { Provider } from "@/provider/provider"
 
 import { WebSearchTool } from "./websearch"
 import { ModelsTool } from "./models"
+import { ArtifactTool } from "./artifact"
 import { ScheduleCreateTool, ScheduleDeleteTool, ScheduleListTool, SchedulePauseTool, ScheduleResumeTool } from "./schedule"
 import { LspTool } from "./lsp"
 import * as Truncate from "./truncate"
@@ -68,12 +69,14 @@ export function webSearchEnabled(providerID: ProviderV2.ID, flags = { exa: false
 }
 
 type TaskDef = Tool.InferDef<typeof TaskTool>
+type ArtifactDef = Tool.InferDef<typeof ArtifactTool>
 type ReadDef = Tool.InferDef<typeof ReadTool>
 
 type State = {
   custom: Tool.Def[]
   builtin: Tool.Def[]
   task: TaskDef
+  artifact: ArtifactDef
   read: ReadDef
 }
 
@@ -228,6 +231,7 @@ const layer = Layer.effect(
           task: Tool.init(task),
           fetch: Tool.init(webfetch),
           models: Tool.init(models),
+          artifact: Tool.init(artifact),
           todo: Tool.init(todo),
           ...(scheduleCreate ? { schedule_create: Tool.init(scheduleCreate) } : {}),
           ...(scheduleList ? { schedule_list: Tool.init(scheduleList) } : {}),
@@ -257,6 +261,7 @@ const layer = Layer.effect(
             tool.task,
             tool.fetch,
             tool.todo,
+            tool.artifact,
             tool.search,
             tool.skill,
             tool.patch,
