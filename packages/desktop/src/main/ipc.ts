@@ -15,6 +15,7 @@ import { isTrustedSender, UntrustedSenderError } from "./renderer-origin"
 import { write as writeLog } from "./logging"
 import { assertAttachmentBudget, createPickedFileAuthorizations } from "./attachment-picker"
 import { getStore, removeStoreFileIfEmpty } from "./store"
+import { createCrashReportsSetting } from "./crash-reports"
 import { parseNotificationRequest } from "./notifications"
 import {
   getPinchZoomEnabled,
@@ -384,6 +385,15 @@ export async function registerIpcHandlers(deps: Deps) {
   ipcMain.handle("set-close-to-tray-enabled", (event: IpcMainInvokeEvent, enabled: boolean) => {
     requireTrustedSender("set-close-to-tray-enabled", event)
     setCloseToTrayEnabled(enabled)
+  })
+  const crashReports = createCrashReportsSetting({
+    get: (key) => getStore().get(key),
+    set: (key, value) => getStore().set(key, value),
+  })
+  ipcMain.handle("get-crash-reports-enabled", () => crashReports.get())
+  ipcMain.handle("set-crash-reports-enabled", (event: IpcMainInvokeEvent, enabled: boolean) => {
+    requireTrustedSender("set-crash-reports-enabled", event)
+    crashReports.set(enabled)
   })
   ipcMain.handle("set-titlebar", (event: IpcMainInvokeEvent, theme: TitlebarTheme) => {
     const win = BrowserWindow.fromWebContents(event.sender)

@@ -113,6 +113,8 @@ export type ElectronAPI = {
   getCloseToTrayEnabled: () => Promise<boolean>
   setCloseToTrayEnabled: (enabled: boolean) => Promise<void>
   onCloseToTrayEnabledChanged: (cb: (enabled: boolean) => void) => () => void
+  getCrashReportsEnabled: () => Promise<boolean>
+  setCrashReportsEnabled: (enabled: boolean) => Promise<void>
   onZoomFactorChanged: (cb: (factor: number) => void) => () => void
   setTitlebar: (theme: TitlebarTheme) => Promise<void>
   runDesktopMenuAction: (action: DesktopMenuAction) => Promise<void>

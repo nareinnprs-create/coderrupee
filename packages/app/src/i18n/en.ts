@@ -932,6 +932,10 @@ export const dict = {
   "settings.section.server": "Server",
   "settings.tab.general": "General",
   "settings.tab.shortcuts": "Shortcuts",
+  "settings.tab.privacy": "Privacy",
+  "settings.privacy.row.crashReports.title": "Send crash reports",
+  "settings.privacy.row.crashReports.description":
+    "Only sent when enabled; paths and secrets are stripped before upload.",
   "settings.desktop.section.wsl": "WSL",
   "settings.desktop.wsl.title": "WSL integration",
   "settings.desktop.wsl.description": "Run the CoderRupee server inside WSL on Windows.",

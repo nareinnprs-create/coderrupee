@@ -1,6 +1,7 @@
-import { Component } from "solid-js"
+import { Component, createResource } from "solid-js"
 import { Switch } from "@coderrupee/ui/switch"
 import { Select } from "@coderrupee/ui/select"
+import { usePlatform } from "@/runtime/platform/platform"
 import { useLanguage } from "@/runtime/i18n/language"
 import { SettingsList } from "@/settings/list"
 import { useSettings } from "@/settings/model"
@@ -12,6 +13,20 @@ export const experimentalSettingsAvailable = true
 export const SettingsExperimental: Component = () => {
   const language = useLanguage()
   const settings = useSettings()
+  const platform = usePlatform()
+
+  const [crashReports, { mutate: setCrashReports }] = createResource(
+    () => (platform.getCrashReportsEnabled ? true : false),
+    () => Promise.resolve(platform.getCrashReportsEnabled?.() ?? false).catch(() => false),
+    { initialValue: false },
+  )
+
+  const onCrashReportsChange = (checked: boolean) => {
+    setCrashReports(checked)
+    const update = platform.setCrashReportsEnabled?.(checked)
+    if (!update) return
+    void Promise.resolve(update).catch(() => setCrashReports(!checked))
+  }
 
   return (
     <>
@@ -62,6 +77,18 @@ export const SettingsExperimental: Component = () => {
                 <Switch
                   checked={settings.general.foldUserMessages()}
                   onChange={(checked) => settings.general.setFoldUserMessages(checked)}
+                />
+              </div>
+            </SettingsRow>
+            <SettingsRow
+              title={language.t("settings.privacy.row.crashReports.title")}
+              description={language.t("settings.privacy.row.crashReports.description")}
+            >
+              <div data-action="settings-crash-reports">
+                <Switch
+                  checked={crashReports.latest}
+                  disabled={!platform.setCrashReportsEnabled}
+                  onChange={onCrashReportsChange}
                 />
               </div>
             </SettingsRow>

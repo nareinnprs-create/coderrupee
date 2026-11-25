@@ -259,6 +259,10 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
 
     setPinchZoomEnabled,
 
+    getCrashReportsEnabled: () => window.api.getCrashReportsEnabled(),
+
+    setCrashReportsEnabled: (enabled: boolean) => window.api.setCrashReportsEnabled(enabled),
+
     runDesktopMenuAction,
 
     checkAppExists: async (appName: string) => {

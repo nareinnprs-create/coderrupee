@@ -796,7 +796,7 @@ interface SettingsRowProps {
   children: JSX.Element
 }
 
-const SettingsRow: Component<SettingsRowProps> = (props) => {
+export const SettingsRow: Component<SettingsRowProps> = (props) => {
   return (
     <div class="flex flex-wrap items-center gap-4 py-3 border-b border-border-weak-base last:border-none sm:flex-nowrap">
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">

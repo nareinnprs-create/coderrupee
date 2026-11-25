@@ -116,6 +116,12 @@ type PlatformBase = {
   /** Hide to the system tray when the window is closed (desktop only) */
   setCloseToTrayEnabled?(enabled: boolean): Promise<void> | void
 
+  /** Get whether opt-in crash reports are enabled (desktop only) */
+  getCrashReportsEnabled?(): Promise<boolean> | boolean
+
+  /** Opt in to crash reports (desktop only) */
+  setCrashReportsEnabled?(enabled: boolean): Promise<void> | void
+
   /** Run a desktop-only menu action from the app chrome */
   runDesktopMenuAction?(action: DesktopMenuAction): Promise<void> | void
 

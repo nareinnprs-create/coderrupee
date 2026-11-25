@@ -121,6 +121,8 @@ const api: ElectronAPI = {
     ipcRenderer.on("pinch-zoom-enabled-changed", handler)
     return () => ipcRenderer.removeListener("pinch-zoom-enabled-changed", handler)
   },
+  getCrashReportsEnabled: () => ipcRenderer.invoke("get-crash-reports-enabled"),
+  setCrashReportsEnabled: (enabled: boolean) => ipcRenderer.invoke("set-crash-reports-enabled", enabled),
   getCloseToTrayEnabled: () => ipcRenderer.invoke("get-close-to-tray-enabled"),
   setCloseToTrayEnabled: (enabled: boolean) => ipcRenderer.invoke("set-close-to-tray-enabled", enabled),
   onCloseToTrayEnabledChanged: (cb) => {
