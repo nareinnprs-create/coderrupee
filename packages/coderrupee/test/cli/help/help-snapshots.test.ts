@@ -65,6 +65,7 @@ const TOP_LEVEL = [
   "restore",
   "merge-coach",
   "export",
+  "crawl",
   "import",
   "github",
   "pr",
