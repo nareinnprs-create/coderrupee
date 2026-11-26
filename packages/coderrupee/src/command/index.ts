@@ -15,6 +15,7 @@ import PROMPT_GRAPHIFY from "./template/graphify.txt"
 import PROMPT_TESTS from "./template/tests.txt"
 import PROMPT_VOICE from "./template/voice.txt"
 import PROMPT_SECOND_OPINION from "./template/second-opinion.txt"
+import PROMPT_UPDATE_DOCS from "./template/update-docs.txt"
 import { LegacyEvent } from "@coderrupee/schema/legacy-event"
 
 type State = {
@@ -59,6 +60,7 @@ export const Default = {
   GRAPHIFY: "graphify",
   VOICE: "voice",
   SECOND_OPINION: "second-opinion",
+  UPDATE_DOCS: "update-docs",
 } as const
 
 export interface Interface {
@@ -149,6 +151,16 @@ const layer = Layer.effect(
         template: PROMPT_SECOND_OPINION,
         subtask: true,
         hints: hints(PROMPT_SECOND_OPINION),
+      }
+      // Runs on the built-in documenter agent, which can edit only docs files.
+      commands[Default.UPDATE_DOCS] = {
+        name: Default.UPDATE_DOCS,
+        description: "update README/docs to match the code since the last release, then open a PR",
+        source: "command",
+        agent: "documenter",
+        template: PROMPT_UPDATE_DOCS,
+        subtask: true,
+        hints: hints(PROMPT_UPDATE_DOCS),
       }
       // Handled as a special case in SessionPrompt.command; registered so clients can list and dispatch it.
       commands[Default.GOAL] = {
