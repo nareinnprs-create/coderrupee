@@ -291,6 +291,27 @@ export const Info = Schema.Struct({
   ).annotate({
     description: "Verification gate: commands the agent must pass before it can call a change done.",
   }),
+  workspaces: Schema.optional(Schema.mutable(Schema.Array(Schema.String))).annotate({
+    description: "Additional repositories this project spans. The agent can read and search across all of them.",
+  }),
+  freeModel: Schema.optional(
+    Schema.Union([
+      Schema.Struct({ provider: Schema.String, model: Schema.String }),
+      Schema.Literals(["auto"]),
+    ]),
+  ).annotate({
+    description:
+      "Free-model preset: AI works before any API key. 'auto' picks a free hosted model, or specify provider/model. Keyed providers always win.",
+  }),
+  telegram: Schema.optional(
+    Schema.Struct({
+      token: Schema.String,
+      chatId: Schema.optional(Schema.String),
+    }),
+  ).annotate({ description: "Telegram bot for driving sessions from a phone." }),
+  slack: Schema.optional(Schema.Struct({ webhookUrl: Schema.String })).annotate({
+    description: "Slack webhook URL for mirroring session replies.",
+  }),
   router: Schema.optional(Schema.Literals(["rupee-auto"])).annotate({
     description:
       "Model routing. 'rupee-auto' picks the cheapest connected model that supports the turn's tools, modalities and request size, unless the request or its agent names a model. Omit to use the configured default model.",
