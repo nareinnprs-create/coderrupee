@@ -57,6 +57,7 @@ const TOP_LEVEL = [
   "models",
   "stats",
   "export",
+  "crawl",
   "import",
   "github",
   "pr",

@@ -14,6 +14,7 @@ import { TaskTool } from "./task"
 import { Database } from "@coderrupee/core/database/database"
 import { TodoWriteTool } from "./todo"
 import { WebFetchTool } from "./webfetch"
+import { CrawlTool } from "./crawl"
 import { WriteTool } from "./write"
 import { InvalidTool } from "./invalid"
 import { SkillTool } from "./skill"
@@ -109,6 +110,7 @@ const layer = Layer.effect(
     const lsptool = yield* LspTool
     const plan = yield* PlanExitTool
     const webfetch = yield* WebFetchTool
+    const crawl = yield* CrawlTool
     const websearch = yield* WebSearchTool
     const shell = yield* ShellTool
     const globtool = yield* GlobTool
@@ -226,6 +228,7 @@ const layer = Layer.effect(
           write: Tool.init(writetool),
           task: Tool.init(task),
           fetch: Tool.init(webfetch),
+          crawl: Tool.init(crawl),
           models: Tool.init(models),
           todo: Tool.init(todo),
           ...(scheduleCreate ? { schedule_create: Tool.init(scheduleCreate) } : {}),
@@ -255,6 +258,7 @@ const layer = Layer.effect(
             tool.write,
             tool.task,
             tool.fetch,
+            tool.crawl,
             tool.todo,
             tool.search,
             tool.skill,
