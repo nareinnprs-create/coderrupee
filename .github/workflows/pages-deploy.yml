@@ -33,6 +33,9 @@ jobs:
           cp site/index.html site/out/index.html
           cp site/zen.html site/out/zen.html
           cp site/go.html site/out/go.html
+          cp site/remote.html site/out/remote.html
+          cp site/remote.webmanifest site/out/remote.webmanifest
+          cp site/sw.js site/out/sw.js
           cp site/emblem.svg site/out/emblem.svg
           bun site/generate-changelog.ts site/out/changelog.json
         env:
