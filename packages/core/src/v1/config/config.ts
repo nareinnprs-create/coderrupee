@@ -91,6 +91,18 @@ export const Info = Schema.Struct({
   small_model: Schema.optional(Schema.String).annotate({
     description: "Small model to use for tasks like title generation in the format of provider/model",
   }),
+  freeModel: Schema.optional(
+    Schema.Union([
+      Schema.Literals(["auto"]),
+      Schema.Struct({
+        provider: Schema.String,
+        model: Schema.String,
+      }),
+    ]),
+  ).annotate({
+    description:
+      'Model preset used when no API key is configured, so AI works before any key is set. "auto" picks a free hosted model; or set {"provider": "...", "model": "..."}. Ignored once a provider key is configured.',
+  }),
   default_agent: Schema.optional(Schema.String).annotate({
     description:
       "Default agent to use when none is specified. Must be a primary agent. Falls back to 'build' if not set or if the specified agent is invalid.",
