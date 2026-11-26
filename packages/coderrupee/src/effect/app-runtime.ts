@@ -30,6 +30,7 @@ import { SessionRevert } from "@/session/revert"
 import { SessionCheckpoint } from "@/session/checkpoint"
 import { SessionSummary } from "@/session/summary"
 import { SessionPrompt } from "@/session/prompt"
+import { SystemPrompt } from "@/session/system"
 import { Warming } from "@/session/warming"
 import { Schedule } from "@/session/schedule"
 import { Instruction } from "@/session/instruction"
@@ -96,6 +97,7 @@ export const AppLayer = AppNodeBuilderV1.build(
     SessionCheckpoint.node,
     SessionSummary.node,
     SessionPrompt.node,
+    SystemPrompt.node,
     Warming.node,
     Schedule.node,
     Instruction.node,
