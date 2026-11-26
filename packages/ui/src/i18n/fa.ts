@@ -245,5 +245,7 @@ export const dict = {
 
   "ui.messagePart.context.updates": "به‌روزرسانی‌ها",
   "ui.promptInput.cancelUpload": "لغو بارگذاری",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "\u2068{{percent}}\u2069٪",
 }

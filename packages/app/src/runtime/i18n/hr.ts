@@ -842,5 +842,6 @@ export const dict = {
   "provider.connect.title.anthropicProMax": "Prijava putem Anthropic-a",
   "prompt.toast.uploading.cancelFile": "Otka??i prijenos datoteke {{filename}}",
   "prompt.toast.uploadFailed.title": "Prijenos nije uspio",
+  "prompt.toast.voiceFailed.title": "Voice recording failed",
   "prompt.toast.uploading.percent": "{{percent}}%",
 }

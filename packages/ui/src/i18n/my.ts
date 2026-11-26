@@ -114,6 +114,8 @@ export const dict = {
   "ui.promptInput.dropFiles": "ပူးတွဲရန် ဖိုင်များကို ချလိုက်ပါ။",
   "ui.promptInput.removeAttachment": "ပူးတွဲပါဖိုင်ကို ဖယ်ရှားပါ။",
   "ui.promptInput.cancelUpload": "အပ်လုဒ်ကို ပယ်ဖျက်ပါ",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
   "ui.promptInput.label": "Prompt",
   "ui.promptInput.placeholder.shell": "shell command ကိုရိုက်ထည့်ပါ…",

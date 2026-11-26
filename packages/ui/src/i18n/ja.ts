@@ -117,6 +117,8 @@ export const dict = {
   "ui.promptInput.dropFiles": "ファイルをドロップして添付",
   "ui.promptInput.removeAttachment": "添付ファイルを削除",
   "ui.promptInput.cancelUpload": "アップロードをキャンセル",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
   "ui.promptInput.label": "プロンプト",
   "ui.promptInput.placeholder.shell": "シェルコマンドを入力…",

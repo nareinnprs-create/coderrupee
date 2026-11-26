@@ -258,5 +258,7 @@ export const dict = {
 
   "ui.messagePart.context.updates": "עדכונים",
   "ui.promptInput.cancelUpload": "ביטול ההעלאה",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "\u2068{{percent}}\u2069%",
 }

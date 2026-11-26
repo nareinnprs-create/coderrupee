@@ -269,5 +269,7 @@ export const dict: Record<Keys, string> = {
   "ui.sessionTimeline.notice.restart": "Fortsetter etter omstart",
   "ui.messagePart.context.updates": "Oppdateringer",
   "ui.promptInput.cancelUpload": "Avbryt opplasting",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}} %",
 }

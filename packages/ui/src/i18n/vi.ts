@@ -113,6 +113,8 @@ export const dict = {
   "ui.promptInput.dropFiles": "Thả tệp để đính kèm",
   "ui.promptInput.removeAttachment": "Xóa tệp đính kèm",
   "ui.promptInput.cancelUpload": "Hủy tải lên",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
   "ui.promptInput.label": "Lời nhắc",
   "ui.promptInput.placeholder.shell": "Nhập lệnh shell…",

@@ -244,5 +244,7 @@ export const dict = {
   "ui.sessionTimeline.notice.restart": "Doorgaan na opnieuw opstarten",
   "ui.messagePart.context.updates": "Updates",
   "ui.promptInput.cancelUpload": "Upload annuleren",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }

@@ -258,5 +258,7 @@ export const dict = {
   "ui.common.fileCount.few": "Fișierele {{count}}",
   "ui.messagePart.context.updates": "Actualizări",
   "ui.promptInput.cancelUpload": "Anulează încărcarea",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }

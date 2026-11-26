@@ -124,6 +124,8 @@ export const dict = {
   "ui.promptInput.dropFiles": "Letakkan berkas untuk dilampirkan",
   "ui.promptInput.removeAttachment": "Hapus lampiran",
   "ui.promptInput.cancelUpload": "Batalkan pengunggahan",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
   "ui.promptInput.label": "Prompt",
   "ui.promptInput.placeholder.shell": "Masukkan perintah shell…",

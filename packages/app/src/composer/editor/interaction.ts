@@ -5,6 +5,7 @@ import { useFilteredList } from "@coderrupee/ui/hooks"
 import { abort } from "@coderrupee/util/abort"
 import { createComposerAttachments, type ComposerAttachmentConfig } from "../attachments/attachments"
 import type { Upload } from "../attachments/uploads"
+import type { VoiceRecorder } from "../attachments/voice-recorder"
 import { resolveBlobUrl } from "@/runtime/persistence/drafts"
 import { createComposerEditorActions, type ComposerStateStoreInput } from "./actions"
 import type {
@@ -111,6 +112,7 @@ export function createComposerEditor(input: {
   onSuggestionSelect?: (item: ComposerSuggestion) => (() => void) | void
   view: ComposerEditorView
   attachments?: ComposerAttachmentConfig
+  voice?: VoiceRecorder
 }) {
   let editor: HTMLElement | undefined
   let fileInput: HTMLInputElement | undefined
@@ -829,6 +831,13 @@ export function createComposerEditor(input: {
       }
     },
     attach,
+    voice: input.voice,
+    // The dictation recording finished uploading; its `/voice` command lands at the cursor.
+    addVoiceText(text: string) {
+      draft.addText(text)
+      dispatch(DRAFT_EDITED)
+      restoreFocus()
+    },
     setFileInput(element: HTMLInputElement) {
       fileInput = element
     },

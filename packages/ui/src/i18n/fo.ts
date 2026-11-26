@@ -243,5 +243,7 @@ export const dict = {
   "ui.common.fileCount.other": "{{count}} fílur",
   "ui.messagePart.context.updates": "Dagføringar",
   "ui.promptInput.cancelUpload": "Ógilda uppsending",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}} %",
 }

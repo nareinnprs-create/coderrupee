@@ -257,5 +257,7 @@ export const dict = {
   "ui.common.fileCount.many": "Fitxers {{count}}",
   "ui.messagePart.context.updates": "Actualitzacions",
   "ui.promptInput.cancelUpload": "Cancel·la la pujada",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }

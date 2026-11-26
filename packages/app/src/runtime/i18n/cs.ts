@@ -848,5 +848,6 @@ export const dict = {
   "provider.connect.title.anthropicProMax": "P??ihl??sit se p??es Anthropic",
   "prompt.toast.uploading.cancelFile": "Zru??it nahr??v??n?? souboru {{filename}}",
   "prompt.toast.uploadFailed.title": "Nahr??v??n?? se nezda??ilo",
+  "prompt.toast.voiceFailed.title": "Voice recording failed",
   "prompt.toast.uploading.percent": "{{percent}}%",
 }

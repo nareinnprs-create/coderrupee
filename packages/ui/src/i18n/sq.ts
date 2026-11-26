@@ -243,5 +243,7 @@ export const dict = {
   "ui.common.fileCount.other": "Skedarët {{count}}",
   "ui.messagePart.context.updates": "Përditësime",
   "ui.promptInput.cancelUpload": "Anulo ngarkimin",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }

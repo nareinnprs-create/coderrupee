@@ -280,5 +280,7 @@ export const dict = {
   "ui.sessionTimeline.notice.restart": "Reprise après le redémarrage",
   "ui.messagePart.context.updates": "Mises à jour",
   "ui.promptInput.cancelUpload": "Annuler le téléversement",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}} %",
 }
