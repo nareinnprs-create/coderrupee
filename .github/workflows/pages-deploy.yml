@@ -26,27 +26,11 @@ jobs:
 
       - uses: ./.github/actions/setup-bun
 
+      # One script assembles site/out so CI and a manual deploy cannot drift apart.
       - name: Build site
-        run: |
-          mkdir -p site/out
-          cp install site/out/install
-          cp site/index.html site/out/index.html
-          cp site/zen.html site/out/zen.html
-          cp site/inbox.html site/out/inbox.html
-          cp site/account.html site/out/account.html
-          cp site/spend.html site/out/spend.html
-          cp site/crashes.html site/out/crashes.html
-          mkdir -p site/out/team
-          cp site/inbox.json site/out/team/inbox.json
-          cp site/go.html site/out/go.html
-          cp site/emblem.svg site/out/emblem.svg
-          bun site/generate-changelog.ts site/out/changelog.json
+        run: bun site/build.ts
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-
-      - name: Generate JSON schemas
-        run: bun ./script/schema.ts "$GITHUB_WORKSPACE/site/out/config.json" "$GITHUB_WORKSPACE/site/out/tui.json"
-        working-directory: packages/coderrupee
 
       - name: Build docs
         run: |
