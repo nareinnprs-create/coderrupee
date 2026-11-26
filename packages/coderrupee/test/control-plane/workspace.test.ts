@@ -32,6 +32,7 @@ import { RuntimeFlags } from "@/effect/runtime-flags"
 import { Ripgrep } from "@coderrupee/core/ripgrep"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { locationBinding } from "../fixture/location"
 
 const originalEnv = {
   CODERRUPEE_AUTH_CONTENT: process.env.CODERRUPEE_AUTH_CONTENT,
@@ -57,6 +58,7 @@ const workspaceLayer = (experimentalWorkspaces: boolean) =>
         InstanceStore.bootstrapNode,
         Layer.succeed(InstanceBootstrap.Service, InstanceBootstrap.Service.of({ run: Effect.void })),
       ],
+      locationBinding,
     ],
   )
 

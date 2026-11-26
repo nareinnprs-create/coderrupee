@@ -4,6 +4,8 @@ import { NodeHttpServer } from "@effect/platform-node"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { ConfigProvider, Context, Effect, Exit, Layer, Scope } from "effect"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { Location } from "@coderrupee/core/location"
+import { AbsolutePath } from "@coderrupee/core/schema"
 import { Schedule } from "@/session/schedule"
 import { SessionPrompt } from "@/session/prompt"
 import { HttpRouter, HttpServer } from "effect/http"
@@ -105,7 +107,12 @@ function listenerLayer(opts: ListenOptions, port: number) {
     disableLogger: true,
     disableListenLog: true,
   }).pipe(
-    Layer.provideMerge(AppNodeBuilder.build(LayerNode.group([WebSocketTracker.node, Schedule.node, SessionPrompt.node]))),
+    Layer.provideMerge(
+      AppNodeBuilder.build(
+        LayerNode.group([WebSocketTracker.node, Schedule.node, SessionPrompt.node]),
+        [[Location.node, Location.boundNode(Location.Ref.make({ directory: AbsolutePath.make(process.cwd()) }))]],
+      ),
+    ),
     Layer.provideMerge(serverLayer({ port, hostname: opts.hostname })),
     // Install a fresh `ConfigProvider` per listener so `Config.String(...)`
     // reads reflect the current `process.env`. Effect's default
