@@ -30,6 +30,7 @@ import { DbCommand } from "./cli/cmd/db"
 import { SearchSessionsCommand } from "./cli/cmd/search-sessions"
 import { MarketCommand } from "./cli/cmd/market"
 import { DeployCommand } from "./cli/cmd/deploy"
+import { VoiceCommand } from "./cli/cmd/voice"
 import { StartCommand } from "./cli/cmd/start"
 import { errorMessage } from "./util/error"
 import { PluginCommand } from "./cli/cmd/plug"
@@ -110,6 +111,7 @@ const cli = yargs(args)
   .command(SearchSessionsCommand)
   .command(MarketCommand)
   .command(DeployCommand)
+  .command(VoiceCommand)
   .command(StartCommand)
   .fail((msg, err) => {
     if (
