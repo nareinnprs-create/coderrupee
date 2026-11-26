@@ -1,7 +1,7 @@
 import { NodeHttpServer, NodeServices } from "@effect/platform-node"
 import { afterAll, describe, expect, test } from "bun:test"
-import { Effect, Layer } from "effect"
-import { HttpClient, HttpClientRequest, HttpRouter } from "effect/http"
+import { Config, Effect, Layer } from "effect"
+import { HttpClient, HttpClientRequest, HttpRouter, HttpServer } from "effect/http"
 import { layerWebSocketConstructorGlobal } from "effect/socket/Socket"
 import { Team } from "../../src/server/team"
 import { claimFor, releaseFor } from "../../src/server/team"
@@ -44,10 +44,13 @@ afterAll(() => {
   delete process.env.CODERRUPEE_SERVICE_TOKEN
 })
 
-const served = HttpRouter.serve(createRoutes({ hostname: "0.0.0.0" }), {
-  disableListenLog: true,
-  disableLogger: true,
-})
+const served: Layer.Layer<never, Config.ConfigError, HttpServer.HttpServer> = HttpRouter.serve(
+  createRoutes({ hostname: "0.0.0.0" }),
+  {
+    disableListenLog: true,
+    disableLogger: true,
+  },
+)
 
 const layer = served.pipe(
   Layer.provide(layerWebSocketConstructorGlobal),
