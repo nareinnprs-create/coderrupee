@@ -14,6 +14,7 @@ import PROMPT_SCHEDULE from "./template/schedule.txt"
 import PROMPT_GRAPHIFY from "./template/graphify.txt"
 import PROMPT_TESTS from "./template/tests.txt"
 import PROMPT_VOICE from "./template/voice.txt"
+import PROMPT_SECOND_OPINION from "./template/second-opinion.txt"
 import { LegacyEvent } from "@coderrupee/schema/legacy-event"
 
 type State = {
@@ -57,6 +58,7 @@ export const Default = {
   GOAL: "goal",
   GRAPHIFY: "graphify",
   VOICE: "voice",
+  SECOND_OPINION: "second-opinion",
 } as const
 
 export interface Interface {
@@ -136,6 +138,17 @@ const layer = Layer.effect(
         template: PROMPT_VOICE,
         subtask: false,
         hints: hints(PROMPT_VOICE),
+      }
+      // Second opinion answers on the configured small model when set, so it comes from a different
+      // model than the default; without small_model it is the same model with the critical prompt.
+      commands[Default.SECOND_OPINION] = {
+        name: Default.SECOND_OPINION,
+        description: "answer a question with a second, critical opinion from another model",
+        source: "command",
+        model: cfg.small_model,
+        template: PROMPT_SECOND_OPINION,
+        subtask: true,
+        hints: hints(PROMPT_SECOND_OPINION),
       }
       // Handled as a special case in SessionPrompt.command; registered so clients can list and dispatch it.
       commands[Default.GOAL] = {
