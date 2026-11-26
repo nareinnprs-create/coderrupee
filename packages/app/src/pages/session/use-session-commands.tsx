@@ -653,6 +653,19 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       onSelect: () => platform.openExternal("https://coderrupee.opraiz.com/docs"),
     }),
     sessionCommand({
+      id: "session.checkpoints",
+      title: language.t("command.checkpoints"),
+      description: language.t("command.checkpoints.description"),
+      slash: "checkpoints",
+      disabled: !params.id,
+      onSelect: () => {
+        void openDialog(
+          () => import("@/components/dialog-checkpoints"),
+          (x) => dialog.show(() => <x.DialogCheckpoints />),
+        )
+      },
+    }),
+    sessionCommand({
       id: "session.teamCommands",
       title: language.t("command.teamCommands"),
       description: language.t("command.teamCommands.description"),

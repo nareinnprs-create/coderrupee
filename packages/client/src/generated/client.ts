@@ -30,6 +30,10 @@ import type {
   SessionsClearOutput,
   SessionsCommitInput,
   SessionsCommitOutput,
+  SessionsCheckpointListInput,
+  SessionsCheckpointListOutput,
+  SessionsCheckpointRestoreInput,
+  SessionsCheckpointRestoreOutput,
   SessionsContextInput,
   SessionsContextOutput,
   SessionsHistoryInput,
@@ -46,8 +50,6 @@ import type {
   SessionsImportOutput,
   SessionsExportInput,
   SessionsExportOutput,
-  SessionsStatsInput,
-  SessionsStatsOutput,
   MessagesListInput,
   MessagesListOutput,
   ModelsListInput,
@@ -123,6 +125,8 @@ import type {
   ProjectCopiesRemoveOutput,
   ProjectCopiesRefreshInput,
   ProjectCopiesRefreshOutput,
+  ServerStatsStatsInput,
+  ServerStatsStatsOutput,
 } from "./types"
 import { ClientError } from "./client-error"
 
@@ -471,6 +475,29 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+      checkpointList: (input: SessionsCheckpointListInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsCheckpointListOutput }>(
+          {
+            method: "GET",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/checkpoint`,
+            successStatus: 200,
+            declaredStatuses: [404, 500, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      checkpointRestore: (input: SessionsCheckpointRestoreInput, requestOptions?: RequestOptions) =>
+        request<SessionsCheckpointRestoreOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/checkpoint/${encodeURIComponent(input.markerID)}/restore`,
+            body: { confirmed: input["confirmed"] },
+            successStatus: 204,
+            declaredStatuses: [404, 500, 400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
       context: (input: SessionsContextInput, requestOptions?: RequestOptions) =>
         request<{ readonly data: SessionsContextOutput }>(
           {
@@ -559,24 +586,6 @@ export function make(options: ClientOptions) {
             query: { sanitize: input["sanitize"] },
             successStatus: 200,
             declaredStatuses: [404, 500, 400, 401],
-            empty: false,
-          },
-          requestOptions,
-        ).then((value) => value.data),
-      stats: (input?: SessionsStatsInput, requestOptions?: RequestOptions) =>
-        request<{ readonly data: SessionsStatsOutput }>(
-          {
-            method: "GET",
-            path: `/api/stats`,
-            query: {
-              from: input?.["from"],
-              to: input?.["to"],
-              project: input?.["project"],
-              timezone: input?.["timezone"],
-              tools: input?.["tools"],
-            },
-            successStatus: 200,
-            declaredStatuses: [400, 401],
             empty: false,
           },
           requestOptions,
@@ -1075,6 +1084,26 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+    },
+    "server.stats": {
+      stats: (input?: ServerStatsStatsInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ServerStatsStatsOutput }>(
+          {
+            method: "GET",
+            path: `/api/stats`,
+            query: {
+              from: input?.["from"],
+              to: input?.["to"],
+              project: input?.["project"],
+              timezone: input?.["timezone"],
+              tools: input?.["tools"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
     },
   }
 }

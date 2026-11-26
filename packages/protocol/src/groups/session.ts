@@ -297,6 +297,46 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S>(sessionLo
         ),
     )
     .add(
+      HttpApiEndpoint.get("session.checkpointList", "/api/session/:sessionID/checkpoint", {
+        params: { sessionID: Session.ID },
+        success: Schema.Struct({
+          data: Schema.Array(
+            Schema.Struct({
+              id: Schema.String,
+              messageID: SessionMessage.ID,
+              created: Schema.Number,
+            }).annotate({ identifier: "CheckpointMarker" }),
+          ),
+        }),
+        error: [SessionNotFoundError, UnknownError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.checkpointList",
+            summary: "List session checkpoints",
+            description: "List the checkpoint markers recorded for a session, oldest first.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("session.checkpointRestore", "/api/session/:sessionID/checkpoint/:markerID/restore", {
+        params: { sessionID: Session.ID, markerID: Schema.String },
+        payload: Schema.Struct({ confirmed: Schema.Boolean.pipe(Schema.optional) }),
+        success: HttpApiSchema.NoContent,
+        error: [SessionNotFoundError, UnknownError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.checkpointRestore",
+            summary: "Restore a session checkpoint",
+            description:
+              "Restore the session to a recorded checkpoint marker, truncating messages and file changes after it. Requires confirmed: true.",
+          }),
+        ),
+    )
+    .add(
       HttpApiEndpoint.get("session.context", "/api/session/:sessionID/context", {
         params: { sessionID: Session.ID },
         success: Schema.Struct({ data: Schema.Array(SessionMessage.Message) }),

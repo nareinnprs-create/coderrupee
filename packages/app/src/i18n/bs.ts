@@ -1331,4 +1331,11 @@ export const dict = {
   "dialog.teamCommands.title": "Team commands",
   "dialog.teamCommands.description": "{{count}} commands shared via config",
   "dialog.teamCommands.empty": "No team commands are configured.",
+  "command.checkpoints": "Checkpoint timeline",
+  "command.checkpoints.description": "Browse checkpoint history and restore any point",
+  "dialog.checkpoints.title": "Checkpoint timeline",
+  "dialog.checkpoints.description": "{{count}} checkpoints saved for this session",
+  "dialog.checkpoints.empty": "No checkpoints recorded yet.",
+  "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
+  "dialog.checkpoints.restore": "Restore",
 }
