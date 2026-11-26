@@ -1294,4 +1294,11 @@ export const dict = {
   "settings.general.row.diagnostics.summary": "Version {version}; keyring: {backend}",
   "settings.general.row.diagnostics.checks": "{count} diagnostic checks",
   "settings.general.row.rollback.action": "Rollback to {version}",
+  "command.docs": "Open documentation",
+  "command.docs.description": "Open the CoderRupee docs in your browser",
+  "command.teamCommands": "Team commands",
+  "command.teamCommands.description": "Slash commands shared by your team via config",
+  "dialog.teamCommands.title": "Team commands",
+  "dialog.teamCommands.description": "{{count}} commands shared via config",
+  "dialog.teamCommands.empty": "No team commands are configured.",
 } satisfies Partial<Record<Keys, string>>

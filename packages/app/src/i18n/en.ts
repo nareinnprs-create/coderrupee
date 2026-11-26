@@ -1201,4 +1201,11 @@ export const dict = {
   "workspace.reset.archived.one": "1 session will be archived.",
   "workspace.reset.archived.many": "{{count}} sessions will be archived.",
   "workspace.reset.note": "This will reset the workspace to match the default branch.",
+  "command.docs": "Open documentation",
+  "command.docs.description": "Open the CoderRupee docs in your browser",
+  "command.teamCommands": "Team commands",
+  "command.teamCommands.description": "Slash commands shared by your team via config",
+  "dialog.teamCommands.title": "Team commands",
+  "dialog.teamCommands.description": "{{count}} commands shared via config",
+  "dialog.teamCommands.empty": "No team commands are configured.",
 }
