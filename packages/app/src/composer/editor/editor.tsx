@@ -442,6 +442,30 @@ export function ComposerEditor(props: ComposerEditorProps) {
                 onContext={props.controller.openContext}
                 onShell={props.controller.openShell}
               />
+              <Show when={props.controller.voice} keyed>
+                {(voice) => (
+                  <Tooltip
+                    placement="top"
+                    value={voice.state() === "recording" ? i18n.t("ui.promptInput.voiceStop") : i18n.t("ui.promptInput.voiceRecord")}
+                  >
+                    <IconButton
+                      data-action="composer-voice"
+                      type="button"
+                      variant="ghost"
+                      class="size-7 rounded-md p-[6px]"
+                      disabled={view.draftOnly || mode() === "shell"}
+                      aria-label={voice.state() === "recording" ? i18n.t("ui.promptInput.voiceStop") : i18n.t("ui.promptInput.voiceRecord")}
+                      aria-pressed={voice.state() === "recording"}
+                      icon={<Icon name={voice.state() === "recording" ? "stop" : "mic"} class={voice.state() === "recording" ? "text-red-500" : undefined} />}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        voice.toggle()
+                      }}
+                    />
+                  </Tooltip>
+                )}
+              </Show>
             </div>
           </Show>
           <div

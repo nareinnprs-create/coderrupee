@@ -257,5 +257,7 @@ export const dict = {
   "ui.common.fileCount.zero": "{{count}} faili",
   "ui.messagePart.context.updates": "Atjauninājumi",
   "ui.promptInput.cancelUpload": "Atcelt augšupielādi",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }

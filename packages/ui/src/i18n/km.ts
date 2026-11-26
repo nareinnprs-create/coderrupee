@@ -114,6 +114,8 @@ export const dict = {
   "ui.promptInput.dropFiles": "ទម្លាក់ឯកសារដើម្បីភ្ជាប់",
   "ui.promptInput.removeAttachment": "លុបឯកសារភ្ជាប់ចេញ",
   "ui.promptInput.cancelUpload": "បោះបង់ការផ្ទុកឡើង",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
   "ui.promptInput.label": "ប្រអប់បញ្ចូល",
   "ui.promptInput.placeholder.shell": "បញ្ចូលពាក្យបញ្ជាសែល…",

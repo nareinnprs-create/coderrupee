@@ -851,4 +851,5 @@ export const dict = {
   "prompt.toast.uploading.percent": "{{percent}}%",
   "prompt.toast.uploading.cancelFile": "Upload von {{filename}} abbrechen",
   "prompt.toast.uploadFailed.title": "Upload fehlgeschlagen",
+  "prompt.toast.voiceFailed.title": "Voice recording failed",
 } satisfies Partial<Record<Keys, string>>

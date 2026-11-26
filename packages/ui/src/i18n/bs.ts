@@ -281,5 +281,7 @@ export const dict = {
   "ui.common.fileCount.other": "{{count}} datoteka",
   "ui.messagePart.context.updates": "Ažuriranja",
   "ui.promptInput.cancelUpload": "Otkaži otpremanje",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 } satisfies Partial<Record<Keys, string>>

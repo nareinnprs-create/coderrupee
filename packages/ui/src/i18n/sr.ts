@@ -258,5 +258,7 @@ export const dict = {
   "ui.common.fileCount.other": "{{count}} фајлова",
   "ui.messagePart.context.updates": "Ажурирања",
   "ui.promptInput.cancelUpload": "Откажи отпремање",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }

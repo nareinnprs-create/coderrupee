@@ -217,6 +217,7 @@ export const dict = {
   "prompt.toast.uploading.percent": "{{percent}}%",
   "prompt.toast.uploading.cancelFile": "Batalkan muat naik {{filename}}",
   "prompt.toast.uploadFailed.title": "Muat naik gagal",
+  "prompt.toast.voiceFailed.title": "Voice recording failed",
   "prompt.toast.modelAgentRequired.title": "Pilih ejen dan model",
   "prompt.toast.modelAgentRequired.description": "Pilih ejen dan model sebelum menghantar prompt.",
   "prompt.toast.worktreeCreateFailed.title": "Gagal mencipta worktree",

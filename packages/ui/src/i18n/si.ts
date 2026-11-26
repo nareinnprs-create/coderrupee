@@ -247,5 +247,7 @@ export const dict = {
 
   "ui.messagePart.context.updates": "යාවත්කාලීන",
   "ui.promptInput.cancelUpload": "උඩුගත කිරීම අවලංගු කරන්න",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }

@@ -819,5 +819,6 @@ export const dict = {
   "provider.connect.title.anthropicProMax": "Anthropic arkaly giri??",
   "prompt.toast.uploading.cancelFile": "{{filename}} fa??lyny?? ????klenmegini ??atyr",
   "prompt.toast.uploadFailed.title": "????kleme ??owsuz boldy",
+  "prompt.toast.voiceFailed.title": "Voice recording failed",
   "prompt.toast.uploading.percent": "{{percent}}%",
 }

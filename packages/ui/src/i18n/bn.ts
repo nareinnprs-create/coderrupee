@@ -249,5 +249,7 @@ export const dict = {
 
   "ui.messagePart.context.updates": "আপডেট",
   "ui.promptInput.cancelUpload": "আপলোড বাতিল করুন",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }

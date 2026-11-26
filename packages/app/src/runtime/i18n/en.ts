@@ -364,6 +364,7 @@ export const dict = {
   "prompt.toast.uploading.percent": "{{percent}}%",
   "prompt.toast.uploading.cancelFile": "Cancel upload of {{filename}}",
   "prompt.toast.uploadFailed.title": "Upload failed",
+  "prompt.toast.voiceFailed.title": "Voice recording failed",
   "prompt.toast.modelAgentRequired.title": "Select an agent and model",
   "prompt.toast.modelAgentRequired.description": "Choose an agent and model before sending a prompt.",
   "prompt.toast.unqueueable.title": "This prompt cannot be queued",

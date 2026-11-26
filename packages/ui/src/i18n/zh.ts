@@ -119,6 +119,8 @@ export const dict = {
   "ui.promptInput.dropFiles": "拖放文件以添加附件",
   "ui.promptInput.removeAttachment": "移除附件",
   "ui.promptInput.cancelUpload": "取消上传",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
   "ui.promptInput.label": "提示词",
   "ui.promptInput.placeholder.shell": "输入 shell 命令…",

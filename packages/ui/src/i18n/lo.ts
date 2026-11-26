@@ -113,6 +113,8 @@ export const dict = {
   "ui.promptInput.dropFiles": "ວາງໄຟລ໌ເພື່ອແນບ",
   "ui.promptInput.removeAttachment": "ເອົາໄຟລ໌ແນບອອກ",
   "ui.promptInput.cancelUpload": "ຍົກເລີກການອັບໂຫຼດ",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
   "ui.promptInput.label": "Prompt",
   "ui.promptInput.placeholder.shell": "ໃສ່ຄຳສັ່ງ shell…",

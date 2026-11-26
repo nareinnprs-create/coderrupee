@@ -251,5 +251,7 @@ export const dict = {
 
   "ui.messagePart.context.updates": "އަޕްޑޭޓްތައް",
   "ui.promptInput.cancelUpload": "އަޕްލޯޑް ކެންސަލް ކުރަން",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "\u2068{{percent}}\u2069%",
 }

@@ -118,6 +118,8 @@ export const dict = {
   "ui.promptInput.dropFiles": "วางไฟล์เพื่อแนบ",
   "ui.promptInput.removeAttachment": "เอาไฟล์แนบออก",
   "ui.promptInput.cancelUpload": "ยกเลิกการอัปโหลด",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
   "ui.promptInput.label": "พรอมต์",
   "ui.promptInput.placeholder.shell": "ป้อนคำสั่งเชลล์…",

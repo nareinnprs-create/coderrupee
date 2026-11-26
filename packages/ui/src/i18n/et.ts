@@ -243,5 +243,7 @@ export const dict = {
   "ui.common.fileCount.other": "{{count}} failid",
   "ui.messagePart.context.updates": "Uuendused",
   "ui.promptInput.cancelUpload": "Tühista üleslaadimine",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }

@@ -34,6 +34,7 @@ import { createComposerHistory } from "./history/store"
 import { createComposerSubmit } from "./submit"
 import { composerSubmitView } from "./machine"
 import { useAttachmentDestination } from "./attachments/destination"
+import { createVoiceRecorder } from "./attachments/voice-recorder"
 import { parseClientSlashCommand } from "./client-slash-command"
 
 export type ComposerModel = ComposerEditorModel & {
@@ -344,7 +345,22 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
 
   const submitView = createMemo(() => composerSubmitView(submission.state()))
 
+  const attachmentDestination = useAttachmentDestination(adapter.controls)
+  const voice = createVoiceRecorder({
+    // The recording rides the same server upload as file attachments; the button's saving state is the progress.
+    save: (blob, filename) =>
+      attachmentDestination().upload(new File([blob], filename, { type: blob.type }), () => {}, new AbortController().signal),
+    onReady: (text) => controller.addVoiceText(text),
+    onError: (error) =>
+      showToast({
+        variant: "error",
+        title: language.t("prompt.toast.voiceFailed.title"),
+        description: composerErrorMessage(language, error),
+      }),
+  })
+
   const controller = createComposerEditor({
+    voice,
     store: prompt.store,
     history: {
       entries: (mode) => history.entries(mode).map((entry) => ({ prompt: entry.prompt, metadata: entry.comments })),
@@ -471,7 +487,7 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
     attachments: {
       picker: platform.openAttachmentPickerDialog,
       directory: () => sdk().directory,
-      destination: useAttachmentDestination(adapter.controls),
+      destination: attachmentDestination,
       isDialogActive: () => !!dialog.active,
       duplicate: () => showToast({ title: language.t("prompt.toast.attachmentDuplicate.title") }),
       onUploadError: (error) =>

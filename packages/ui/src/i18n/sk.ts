@@ -271,5 +271,7 @@ export const dict = {
   "ui.common.fileCount.other": "{{count}} súborov",
   "ui.messagePart.context.updates": "Aktualizácie",
   "ui.promptInput.cancelUpload": "Zrušiť nahrávanie",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }

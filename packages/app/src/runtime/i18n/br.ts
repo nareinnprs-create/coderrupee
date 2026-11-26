@@ -856,4 +856,5 @@ export const dict = {
   "prompt.toast.uploading.percent": "{{percent}}%",
   "prompt.toast.uploading.cancelFile": "Cancelar envio de {{filename}}",
   "prompt.toast.uploadFailed.title": "Falha no envio",
+  "prompt.toast.voiceFailed.title": "Voice recording failed",
 }

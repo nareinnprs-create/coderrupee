@@ -247,5 +247,7 @@ export const dict = {
   "ui.common.fileCount.other": "{{count}} ཡིག་སྣོད་ཚུ།",
   "ui.messagePart.context.updates": "དུས་མཐུན་ཚུ།",
   "ui.promptInput.cancelUpload": "སྐྱེལ་བཙུགས་ཆ་མེད་བཏང་།",
+  "ui.promptInput.voiceRecord": "Record voice",
+  "ui.promptInput.voiceStop": "Stop recording",
   "ui.promptInput.uploading": "{{percent}}%",
 }
