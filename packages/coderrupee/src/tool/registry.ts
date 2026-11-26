@@ -12,6 +12,7 @@ import { GrepTool } from "./grep"
 import { ReadTool } from "./read"
 import { TaskTool } from "./task"
 import { Database } from "@coderrupee/core/database/database"
+import { Git } from "@/git"
 import { TodoWriteTool } from "./todo"
 import { ClaimTool } from "./claim"
 import { WebFetchTool } from "./webfetch"
@@ -32,6 +33,7 @@ import { ModelsTool } from "./models"
 import { ArtifactTool } from "./artifact"
 import { ScheduleCreateTool, ScheduleDeleteTool, ScheduleListTool, SchedulePauseTool, ScheduleResumeTool } from "./schedule"
 import { LspTool } from "./lsp"
+import { RepoMapTool } from "./repomap"
 import * as Truncate from "./truncate"
 import { ApplyPatchTool } from "./apply_patch"
 import { Glob } from "@coderrupee/core/util/glob"
@@ -123,6 +125,7 @@ const layer = Layer.effect(
     const edit = yield* EditTool
     const greptool = yield* GrepTool
     const patchtool = yield* ApplyPatchTool
+    const repomap = yield* RepoMapTool
     const skilltool = yield* SkillTool
     const agent = yield* Agent.Service
     const codeMode = flags.experimentalCodeMode ? yield* Effect.promise(() => import("./code-mode")) : undefined
@@ -247,6 +250,7 @@ const layer = Layer.effect(
           patch: Tool.init(patchtool),
           question: Tool.init(question),
           lsp: Tool.init(lsptool),
+          repomap: Tool.init(repomap),
           plan: Tool.init(plan),
           ...(codeModeTool ? { execute: Tool.init(codeModeTool) } : {}),
         })
@@ -272,6 +276,7 @@ const layer = Layer.effect(
             tool.patch,
             ...(tool.execute ? [tool.execute] : []),
             ...(flags.experimentalLspTool ? [tool.lsp] : []),
+            tool.repomap,
             ...(flags.experimentalPlanMode && flags.client === "cli" ? [tool.plan] : []),
           ],
           task: tool.task,
@@ -469,6 +474,7 @@ export const node = LayerNode.make({
     LSP.node,
     Instruction.node,
     FSUtil.node,
+    Git.node,
     EventV2Bridge.node,
     httpClient,
     CrossSpawnSpawner.node,

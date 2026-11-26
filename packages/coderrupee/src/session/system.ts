@@ -1,7 +1,10 @@
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { FSUtil } from "@coderrupee/core/fs-util"
 import { Context, Effect, Layer } from "effect"
 
 import { InstanceState } from "@/effect/instance-state"
+import { Git } from "@/git"
+import { RepoMap } from "./repo-map"
 
 import PROMPT_ANTHROPIC from "./prompt/anthropic.txt"
 import PROMPT_DEFAULT from "./prompt/default.txt"
@@ -73,6 +76,8 @@ export interface Interface {
   readonly environment: (model: Provider.Model) => Effect.Effect<string[]>
   readonly skills: (agent: Agent.Info) => Effect.Effect<string | undefined>
   readonly mcp: (agent: Agent.Info, permission?: PermissionV1.Ruleset) => Effect.Effect<string | undefined>
+  /** Compact repo structure map, only when `experimental.repo_map` is enabled. */
+  readonly repoMap: () => Effect.Effect<string | undefined>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/SystemPrompt") {}
@@ -84,6 +89,25 @@ const layer = Layer.effect(
     const skill = yield* Skill.Service
     const mcp = yield* MCP.Service
     const locations = yield* LocationServiceMap.Service
+    const git = yield* Git.Service
+    const fs = yield* FSUtil.Service
+
+    // The repo map costs a full `git ls-files` + read pass, so it is built once per instance and reused.
+    const cachedMap = yield* Effect.cached(
+      Effect.gen(function* () {
+        const ctx = yield* InstanceState.context
+        const listing = yield* git.run(["ls-files"], { cwd: ctx.worktree }).pipe(Effect.orDie)
+        const entries: RepoMap.MapEntry[] = []
+        for (const file of listing.text().split("\n")) {
+          const trimmed = file.trim()
+          if (!trimmed || !/\.(ts|tsx|js|jsx|mjs|cjs)$/.test(trimmed)) continue
+          const content = yield* fs.readFileStringSafe(path.join(ctx.worktree, trimmed)).pipe(Effect.orDie)
+          if (!content || content.length > 200_000) continue
+          entries.push(RepoMap.extractSymbols(trimmed, content))
+        }
+        return RepoMap.render(entries, ctx.worktree)
+      }).pipe(Effect.orDie),
+    )
 
     return Service.of({
       environment: Effect.fn("SystemPrompt.environment")(function* (model: Provider.Model) {
@@ -171,6 +195,19 @@ const layer = Layer.effect(
           "</mcp_instructions>",
         ].join("\n")
       }),
+
+      repoMap: Effect.fn("SystemPrompt.repoMap")(function* () {
+        const cfg = yield* config.get()
+        if (!cfg.experimental?.repo_map) return undefined
+        const map = yield* cachedMap
+        if (!map) return undefined
+        return [
+          "Repository structure: exported functions, classes and methods per file. Use it to pick files to read, not as a substitute for reading them.",
+          "<repo_map>",
+          map,
+          "</repo_map>",
+        ].join("\n")
+      }),
     })
   }),
 )
@@ -184,7 +221,7 @@ const locationServiceMapNode = LayerNode.make({
 export const node = LayerNode.make({
   service: Service,
   layer: layer,
-  deps: [Config.node, Skill.node, MCP.node, locationServiceMapNode],
+  deps: [Config.node, Skill.node, MCP.node, FSUtil.node, Git.node, locationServiceMapNode],
 })
 
 export * as SystemPrompt from "./system"

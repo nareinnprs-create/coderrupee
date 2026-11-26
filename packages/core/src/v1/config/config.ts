@@ -301,6 +301,9 @@ export const Info = Schema.Struct({
       schedules: Schema.optional(Schema.Boolean).annotate({
         description: "Enable scheduled prompts (the schedule tool and /schedule command)",
       }),
+      repo_map: Schema.optional(Schema.Boolean).annotate({
+        description: "Inject a compact repository structure map into the system prompt (default: off)",
+      }),
       policies: Schema.optional(Schema.mutable(Schema.Array(ConfigExperimental.Policy))).annotate({
         description: "Policy statements applied to supported resources, such as provider access",
       }),
