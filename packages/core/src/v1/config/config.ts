@@ -101,6 +101,10 @@ export const Info = Schema.Struct({
   enabled_providers: Schema.optional(Schema.mutable(Schema.Array(Schema.String))).annotate({
     description: "When set, ONLY these providers will be enabled. All other providers will be ignored",
   }),
+  workspaces: Schema.optional(Schema.mutable(Schema.Array(Schema.String))).annotate({
+    description:
+      "Additional repository roots that belong to this project, so one session can span several repos (frontend + backend + shared lib). Paths are absolute or relative to the project worktree.",
+  }),
   model: Schema.optional(Schema.String).annotate({
     description: "Model to use in the format of provider/model, eg anthropic/claude-2",
   }),
