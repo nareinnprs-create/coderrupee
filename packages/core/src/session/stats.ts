@@ -38,6 +38,29 @@ type MessageRow = {
   cacheRead: number | null
   cacheWrite: number | null
   cost: number | null
+  hasError: number | null
+}
+
+/**
+ * Session outcomes over root sessions: one with assistant steps and no recorded error is completed,
+ * one where any assistant message carries an error is failed. Subagents are excluded.
+ */
+export function countOutcomes(rows: readonly OutcomeRow[]) {
+  const seen = new Set<string>()
+  const failed = new Set<string>()
+  for (const row of rows) {
+    if (row.type !== "assistant" || row.parentID !== null) continue
+    seen.add(row.sessionID)
+    if (row.hasError) failed.add(row.sessionID)
+  }
+  return { completed: seen.size - failed.size, failed: failed.size }
+}
+
+type OutcomeRow = {
+  sessionID: string
+  parentID: string | null
+  type: string
+  hasError: number | null
 }
 
 type ToolRow = {
@@ -110,6 +133,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
     cost: 0,
   }
   const toolTotals = { calls: 0, succeeded: 0, failed: 0, unfinished: 0 }
+  const outcomeRows: OutcomeRow[] = []
   const dateKey = makeDateKey(input.timezone)
 
   yield* Effect.forEach(
@@ -131,7 +155,9 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
             json_extract(message.data, '$.tokens.reasoning') AS reasoning,
             json_extract(message.data, '$.tokens.cache.read') AS cacheRead,
             json_extract(message.data, '$.tokens.cache.write') AS cacheWrite,
-            json_extract(message.data, '$.cost') AS cost
+            json_extract(message.data, '$.tokens.cache.write') AS cacheWrite,
+            json_extract(message.data, '$.cost') AS cost,
+            json_extract(message.data, '$.error') AS hasError
           FROM session_message AS message
           JOIN session AS session ON session.id = message.session_id
           WHERE message.type IN ('user', 'assistant')
@@ -144,6 +170,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
           Effect.orDie,
           Effect.tap((rows) =>
             Effect.sync(() => {
+              outcomeRows.push(...rows)
               rows.forEach((row) => {
                 if (row.parentID === null) sessions.add(row.sessionID)
                 else subagents.add(row.sessionID)
@@ -299,6 +326,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
                   durationP50: median(tool.durations),
                 })),
             },
+    outcomes: countOutcomes(outcomeRows),
     activeDays: days.length,
     streak: longestStreak(days.map(([date]) => date)),
     activity: days.map(([date, steps]) => ({ date, steps })),

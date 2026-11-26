@@ -143,6 +143,42 @@ export const Info = Schema.Struct({
   provider: Schema.optional(Schema.Record(Schema.String, ConfigProviderV1.Info)).annotate({
     description: "Custom provider configurations and model overrides",
   }),
+  localModels: Schema.optional(
+    Schema.Struct({
+      ollama: Schema.optional(Schema.Struct({ url: Schema.String })).annotate({
+        description: "Register a local Ollama server as a provider, e.g. { url: 'http://localhost:11434' }",
+      }),
+      lmstudio: Schema.optional(Schema.Struct({ url: Schema.String })).annotate({
+        description: "Register a local LM Studio server as a provider, e.g. { url: 'http://localhost:1234' }",
+      }),
+    }),
+  ).annotate({
+    description:
+      "Local model server presets. Each configured server is registered as an OpenAI-compatible provider; models are discovered from the server at startup. Explicit provider config for the same id wins.",
+  }),
+  telegram: Schema.optional(
+    Schema.Struct({
+      token: Schema.String.annotate({ description: "Bot token from @BotFather" }),
+      chatId: Schema.optional(Schema.String).annotate({
+        description: "Restrict the bot to this chat id; unset accepts every chat that writes to it",
+      }),
+    }),
+  ).annotate({ description: "Telegram control bot; used by the coderrupee bot command" }),
+  sandbox: Schema.optional(
+    Schema.Struct({
+      docker: Schema.optional(Schema.Boolean).annotate({
+        description: "Run shell commands inside a Docker container with the project mounted at /work (default: off); degrades to unsandboxed execution with a warning when Docker is not running",
+      }),
+      image: Schema.optional(Schema.String).annotate({
+        description: "Container image for the sandbox; must contain bash (default: node:22-bookworm)",
+      }),
+    }),
+  ).annotate({ description: "Sandboxed shell execution settings" }),
+  slack: Schema.optional(
+    Schema.Struct({
+      webhookUrl: Schema.String.annotate({ description: "Incoming webhook URL used to post session replies" }),
+    }),
+  ).annotate({ description: "Slack notification webhook; used by the coderrupee bot command" }),
   mcp: Schema.optional(
     Schema.Record(Schema.String, Schema.Union([ConfigMCPV1.Info, Schema.Struct({ enabled: Schema.Boolean })])),
   ).annotate({ description: "MCP (Model Context Protocol) server configurations" }),
@@ -300,6 +336,9 @@ export const Info = Schema.Struct({
       }),
       schedules: Schema.optional(Schema.Boolean).annotate({
         description: "Enable scheduled prompts (the schedule tool and /schedule command)",
+      }),
+      repo_map: Schema.optional(Schema.Boolean).annotate({
+        description: "Inject a compact repository structure map into the system prompt (default: off)",
       }),
       policies: Schema.optional(Schema.mutable(Schema.Array(ConfigExperimental.Policy))).annotate({
         description: "Policy statements applied to supported resources, such as provider access",

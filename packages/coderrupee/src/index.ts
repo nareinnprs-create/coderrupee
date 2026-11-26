@@ -38,6 +38,9 @@ import { CoverageCommand } from "./cli/cmd/coverage"
 import { VoiceCommand } from "./cli/cmd/voice"
 import { SessionCommand } from "./cli/cmd/session"
 import { DbCommand } from "./cli/cmd/db"
+import { ContextCommand } from "./cli/cmd/context"
+import { BotCommand } from "./cli/cmd/bot"
+import { WatchCommand } from "./cli/cmd/watch"
 import { errorMessage } from "./util/error"
 import { PluginCommand } from "./cli/cmd/plug"
 import { Heap } from "./cli/heap"
@@ -130,6 +133,9 @@ const cli = yargs(args)
   .command(SessionCommand)
   .command(PluginCommand)
   .command(DbCommand)
+  .command(ContextCommand)
+  .command(BotCommand)
+  .command(WatchCommand)
   .fail((msg, err) => {
     if (
       msg?.startsWith("Unknown argument") ||

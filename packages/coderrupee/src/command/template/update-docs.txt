@@ -1,0 +1,27 @@
+You are updating this repository's documentation to match the code. Work from the actual changes since the last release, not from assumptions.
+
+---
+
+Commit log since the last release tag (the tag line may be empty if the repo has no tags):
+!`git describe --tags --abbrev=0`
+!`git log --oneline --no-decorate -50`
+
+Unreleased working tree changes:
+!`git status --short`
+
+---
+
+## What to do
+
+1. Read the log and status above. Identify what a docs reader needs to know about: new features, changed behavior, removals, new commands or config keys. Run `git diff <tag>..HEAD --stat` (or read the changed files) for anything the log leaves unclear.
+2. Read the README and the docs under docs/ (or wherever this repo keeps its docs). Find every statement that is now wrong, stale, or missing coverage.
+3. Update ONLY what the changes justify:
+   - Correct statements the code no longer backs.
+   - Document genuinely new user-facing behavior; do not narrate internal refactorings.
+   - Keep the existing docs voice, structure and formatting. Do not reorganize sections.
+   - Do not touch code, tests, or tool-generated changelogs.
+4. Verify every claim you write against the actual files: commands, flags, config keys and paths must exist as written.
+
+## Finish
+
+Stage the documentation changes (`git add` on the files you edited), then run `coderrupee pr` to open the PR. If the `coderrupee` CLI or `gh` is unavailable, skip the PR step and say so. Report exactly: files changed, one line per change on what now matches the code, the PR URL if opened, and anything you deliberately left undocumented (with the reason). If the docs already match, change nothing, open no PR, and say so.

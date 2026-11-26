@@ -11,6 +11,8 @@ import { SettingsKeybinds } from "./settings-keybinds"
 import { SettingsProviders } from "./settings-providers"
 import { SettingsModels } from "./settings-models"
 import { SettingsSchedules } from "./settings-schedules"
+import { SettingsOnboarding } from "./settings-onboarding"
+import { SettingsUsage } from "./settings-usage"
 import { SettingsServers } from "./settings-servers"
 
 export const DialogSettings: Component<{ defaultValue?: string }> = (props) => {
@@ -39,6 +41,10 @@ export const DialogSettings: Component<{ defaultValue?: string }> = (props) => {
                 <div class="flex flex-col gap-1.5">
                   <Tabs.SectionTitle>{language.t("settings.section.desktop")}</Tabs.SectionTitle>
                   <div class="flex flex-col gap-1.5 w-full">
+                    <Tabs.Trigger value="onboarding">
+                      <Icon name="graduation-cap" />
+                      Onboarding
+                    </Tabs.Trigger>
                     <Tabs.Trigger value="general">
                       <Icon name="sliders" />
                       {language.t("settings.tab.general")}
@@ -73,6 +79,10 @@ export const DialogSettings: Component<{ defaultValue?: string }> = (props) => {
                       <Icon name="task" />
                       Scheduled runs
                     </Tabs.Trigger>
+                    <Tabs.Trigger value="usage">
+                      <Icon name="window-analytics" />
+                      Usage
+                    </Tabs.Trigger>
                   </div>
                 </div>
               </div>
@@ -83,6 +93,9 @@ export const DialogSettings: Component<{ defaultValue?: string }> = (props) => {
             </div>
           </div>
         </Tabs.List>
+        <Tabs.Content value="onboarding" class="no-scrollbar">
+          <SettingsOnboarding />
+        </Tabs.Content>
         <Tabs.Content value="general" class="no-scrollbar">
           <SettingsGeneral />
         </Tabs.Content>
@@ -103,6 +116,9 @@ export const DialogSettings: Component<{ defaultValue?: string }> = (props) => {
         </Tabs.Content>
         <Tabs.Content value="schedules" class="no-scrollbar">
           <SettingsSchedules />
+        </Tabs.Content>
+        <Tabs.Content value="usage" class="no-scrollbar">
+          <SettingsUsage />
         </Tabs.Content>
       </Tabs>
     </Dialog>

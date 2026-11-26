@@ -30,6 +30,7 @@ import { SessionRevert } from "@/session/revert"
 import { SessionCheckpoint } from "@/session/checkpoint"
 import { SessionSummary } from "@/session/summary"
 import { SessionPrompt } from "@/session/prompt"
+import { SystemPrompt } from "@/session/system"
 import { Warming } from "@/session/warming"
 import { Schedule } from "@/session/schedule"
 import { Instruction } from "@/session/instruction"
@@ -60,6 +61,7 @@ import { SessionProjector } from "@coderrupee/core/session/projector"
 import { Location } from "@coderrupee/core/location"
 import { AbsolutePath } from "@coderrupee/core/schema"
 import { Team } from "@/server/team"
+import { Bot } from "@/bot/bot"
 
 export const AppLayer = AppNodeBuilderV1.build(
   LayerNode.group([
@@ -96,6 +98,7 @@ export const AppLayer = AppNodeBuilderV1.build(
     SessionCheckpoint.node,
     SessionSummary.node,
     SessionPrompt.node,
+    SystemPrompt.node,
     Warming.node,
     Schedule.node,
     Instruction.node,
@@ -115,6 +118,7 @@ export const AppLayer = AppNodeBuilderV1.build(
     Installation.node,
     ShareNext.node,
     SessionShare.node,
+    Bot.node,
   ]),
   [[Location.node, Location.boundNode(Location.Ref.make({ directory: AbsolutePath.make(process.cwd()) }))]],
 ).pipe(Layer.provideMerge(AppNodeBuilderV1.build(Ripgrep.node)), Layer.provideMerge(Observability.layer))
