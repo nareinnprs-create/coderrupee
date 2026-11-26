@@ -17,7 +17,9 @@ import {
   createPromptHistory,
   displayCharAt,
   displaySlice,
+  isDocsCommand,
   isExitCommand,
+  isTeamCommandsCommand,
   mentionTriggerIndex,
   isForkCommand,
   isNewCommand,
@@ -77,6 +79,7 @@ type PromptInput = {
   onExitRequest?: () => boolean
   onExit: () => void
   onFork?: () => void
+  onLocalCommand?: (text: string) => void
   onSkillMenu: () => void
   onRows: (rows: number) => void
   onStatus: (text: string) => void
@@ -422,6 +425,13 @@ export function createPromptState(input: PromptInput): PromptState {
       { kind: "slash", name: "new", display: "/new", description: "start a new session" } satisfies SlashOption,
       { kind: "slash", name: "fork", display: "/fork", description: "fork from the last message" } satisfies SlashOption,
       { kind: "slash", name: "exit", display: "/exit", description: "close CoderRupee" } satisfies SlashOption,
+      { kind: "slash", name: "docs", display: "/docs", description: "open the documentation" } satisfies SlashOption,
+      {
+        kind: "slash",
+        name: "team-commands",
+        display: "/team-commands",
+        description: "list commands shared by your team",
+      } satisfies SlashOption,
     ]
     const hidden = new Set(builtins.map((item) => item.name))
     const showSkillMenu = !shell() && skillCommands().length > 0 && !hasSkillsCommand()
@@ -1201,6 +1211,10 @@ export function createPromptState(input: PromptInput): PromptState {
     }
 
     const command = next.mode === "shell" ? undefined : selectedCommand(next.text, next.command)
+    if (!command && next.mode !== "shell" && (isDocsCommand(next.text) || isTeamCommandsCommand(next.text))) {
+      input.onLocalCommand?.(next.text)
+      return
+    }
     if (
       delivery === "queue" &&
       (next.mode === "shell" || command || isNewCommand(next.text) || isExitCommand(next.text) || isForkCommand(next.text))

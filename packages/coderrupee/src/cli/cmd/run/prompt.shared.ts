@@ -90,6 +90,27 @@ export function btwQuestion(input: string): string {
   return input.trim().replace(/^\/btw\b\s*/i, "")
 }
 
+const DOCS_URL = "https://coderrupee.opraiz.com/docs"
+
+export function isDocsCommand(input: string): boolean {
+  return input.trim().toLowerCase() === "/docs"
+}
+
+export function isTeamCommandsCommand(input: string): boolean {
+  return input.trim().toLowerCase() === "/team-commands"
+}
+
+// Status text printed for the local-only help commands; the docs command points at the
+// site, the team command tells the user where the shared list lives.
+export function localCommandStatus(input: string, commands: string[]): string | undefined {
+  if (isDocsCommand(input)) return `Docs: ${DOCS_URL}`
+  if (isTeamCommandsCommand(input)) {
+    if (commands.length === 0) return "No team commands are configured. Add them under `command` in your config."
+    return `Team commands: ${commands.map((name) => `/${name}`).join(", ")}`
+  }
+  return undefined
+}
+
 export function createPromptHistory(items?: RunPrompt[]): PromptHistoryState {
   const list = (items ?? []).filter((item) => item.text.trim().length > 0).map(promptCopy)
   const next: RunPrompt[] = []

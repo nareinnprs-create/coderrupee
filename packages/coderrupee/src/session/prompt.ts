@@ -6,6 +6,7 @@ import os from "os"
 import { SessionID, MessageID, PartID } from "./schema"
 import { MessageV2 } from "./message-v2"
 import { SessionRevert } from "./revert"
+import { SessionSecrets } from "./secrets"
 import { Session } from "./session"
 import { Agent } from "../agent/agent"
 import { Provider } from "@/provider/provider"
@@ -1098,6 +1099,18 @@ const layer = Layer.effect(
         Effect.map((x) => x.flat().map(assign)),
       )
 
+      // Secrets Shield: redact token-shaped secrets from every text part before the
+      // message is stored or sent. Originals land in the local secret store and each
+      // block is audit-logged; best-effort, redaction itself never fails the prompt.
+      const shielded = resolvedParts.map((part) => {
+        if (part.type !== "text") return part
+        const { text, findings } = SessionSecrets.redact(part.text)
+        if (findings.length === 0) return part
+        SessionSecrets.store(findings, input.sessionID).catch(() => {})
+        SessionSecrets.audit(findings, input.sessionID).catch(() => {})
+        return { ...part, text }
+      })
+
       yield* plugin.trigger(
         "chat.message",
         {
@@ -1107,10 +1120,10 @@ const layer = Layer.effect(
           messageID: input.messageID,
           variant: input.variant,
         },
-        { message: info, parts: resolvedParts },
+        { message: info, parts: shielded },
       )
 
-      const parts = yield* Effect.forEach(resolvedParts, (part) =>
+      const parts = yield* Effect.forEach(shielded, (part) =>
         part.type === "file" && part.mime.startsWith("image/")
           ? image.normalize(part).pipe(
               Effect.catchIf(

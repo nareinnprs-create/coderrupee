@@ -1,0 +1,17 @@
+{
+  "name": "CoderRupee Remote",
+  "short_name": "Remote",
+  "description": "Drive CoderRupee sessions from your phone.",
+  "start_url": "/remote.html",
+  "display": "standalone",
+  "background_color": "#141713",
+  "theme_color": "#141713",
+  "icons": [
+    {
+      "src": "/emblem.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

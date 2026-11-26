@@ -2071,6 +2071,8 @@ const layer = Layer.effect(
       if (cfg.model) return parseModel(cfg.model)
 
       const s = yield* InstanceState.get(state)
+      const free = resolveFreeModel(cfg.freeModel, s.providers)
+      if (free) return free
       const recent = yield* fs.readJson(path.join(Global.Path.state, "model.json")).pipe(
         Effect.map((x): { providerID: ProviderV2.ID; modelID: ModelV2.ID }[] => {
           if (!isRecord(x) || !Array.isArray(x.recent)) return []
@@ -2122,6 +2124,31 @@ export function parseModel(model: string) {
     providerID: ProviderV2.ID.make(providerID),
     modelID: ModelV2.ID.make(rest.join("/")),
   }
+}
+
+type FreeModelConfig = ConfigV1.Info["freeModel"]
+// Structural input: only what free-model resolution reads, so tests can pass minimal mocks.
+type ProviderLike = {
+  id: string
+  key?: string
+  source?: Info["source"]
+  models: Record<string, { id: string; cost: { input: number } }>
+}
+
+// The free hosted provider keeps its zero-cost catalog when no key exists; every other
+// provider only appears with credentials (env/api source or a stored key).
+export function hasConfiguredKey(providers: Record<string, ProviderLike>) {
+  return Object.values(providers).some((provider) => provider.source === "env" || provider.source === "api" || !!provider.key)
+}
+
+export function resolveFreeModel(freeModel: FreeModelConfig, providers: Record<string, ProviderLike>) {
+  if (!freeModel) return undefined
+  if (hasConfiguredKey(providers)) return undefined
+  if (freeModel !== "auto") return { providerID: ProviderV2.ID.make(freeModel.provider), modelID: ModelV2.ID.make(freeModel.model) }
+  const hosted = providers[ProviderV2.ID.coderrupee]
+  if (!hosted) return undefined
+  const model = sort(Object.values(hosted.models).filter((item) => item.cost.input === 0))[0]
+  return model ? { providerID: ProviderV2.ID.make(hosted.id), modelID: ModelV2.ID.make(model.id) } : undefined
 }
 
 export const node = LayerNode.make({

@@ -1,91 +1,85 @@
-import os from "os"
-import path from "path"
-import { Effect, Schema } from "effect"
-import { which } from "@coderrupee/core/util/which"
-import { errorMessage } from "@/util/error"
-
-/** The local whisper.cpp invocation: the binary plus any arguments it needs before the whisper flags. */
-export type Engine = {
-  command: string
-  args: string[]
-}
-
-export class VoiceError extends Schema.TaggedError<VoiceError>()("VoiceError", {
-  message: Schema.String,
-}) {}
-
-export const missingEngineMessage = [
-  "No local Whisper engine found.",
-  "Install whisper.cpp so `whisper-cli` is on PATH, or set CODERRUPEE_WHISPER_BIN to the binary,",
-  "and set CODERRUPEE_WHISPER_MODEL to a ggml model file. Nothing is downloaded automatically.",
-].join(" ")
-
-/**
- * Resolves the whisper.cpp CLI. Precedence: the explicit option, then CODERRUPEE_WHISPER_BIN,
- * then `whisper-cli` on PATH. The explicit option and the env var are trusted as given, so a
- * path can point outside PATH.
- */
-export function resolve(input: { bin?: string; env?: NodeJS.ProcessEnv } = {}): Engine | undefined {
-  const env = input.env ?? process.env
-  const command = input.bin ?? env.CODERRUPEE_WHISPER_BIN ?? which("whisper-cli", env) ?? undefined
-  if (!command) return undefined
-  return { command, args: [] }
-}
-
-/**
- * Runs whisper.cpp on one file and returns the trimmed transcript. `-otxt` writes `<of>.txt`
- * next to the temp prefix, which we read and remove; the audio file itself is only read.
- */
-export function transcribe(input: {
-  file: string
-  language?: string
-  model?: string
-  command: Engine
-}): Effect.Effect<string, VoiceError> {
-  return Effect.gen(function* () {
-    if (!(yield* Effect.promise(() => Bun.file(input.file).exists())))
-      return yield* new VoiceError({ message: `Audio file not found: ${input.file}` })
-
-    const out = path.join(os.tmpdir(), `coderrupee-voice-${crypto.randomUUID()}`)
-    const result = yield* Effect.tryPromise({
-      try: async () => {
-        const proc = Bun.spawn(
-          [
-            input.command.command,
-            ...input.command.args,
-            ...(input.model ? ["-m", input.model] : []),
-            "-f",
-            input.file,
-            "-nt",
-            "-otxt",
-            "-of",
-            out,
-            ...(input.language ? ["-l", input.language] : []),
-          ],
-          { stdin: "ignore", stdout: "pipe", stderr: "pipe" },
-        )
-        const [stderr] = await Promise.all([new Response(proc.stderr).text(), new Response(proc.stdout).text()])
-        return { code: await proc.exited, stderr }
-      },
-      catch: (error) => new VoiceError({ message: `Could not run ${input.command.command}: ${errorMessage(error)}` }),
-    })
-
-    const transcript = yield* Effect.promise(() => readAndRemove(`${out}.txt`))
-    if (result.code !== 0)
-      return yield* new VoiceError({
-        message: `whisper failed (exit ${result.code}): ${result.stderr.trim() || "no output"}`,
-      })
-    if (!transcript.trim())
-      return yield* new VoiceError({ message: `whisper produced an empty transcript for ${input.file}` })
-    return transcript.trim()
-  })
-}
-
-async function readAndRemove(file: string) {
-  if (!(await Bun.file(file).exists())) return ""
-  const text = await Bun.file(file).text()
-  await Bun.file(file).delete()
-  return text
-}
-
 export * as Voice from "./voice"
+
+import path from "path"
+
+export type TranscribeInput = {
+  file: string
+  model: string
+  /** BCP-47/ISO code, or "auto" to let Whisper detect the language. */
+  language?: string
+}
+
+export type Transcript = {
+  text: string
+  language?: string
+}
+
+// whisper.cpp writes `<file>.txt` next to the input when run with -otxt.
+export function transcribeCommand(input: TranscribeInput) {
+  return [
+    "whisper-cli",
+    "-m",
+    input.model,
+    "-f",
+    path.resolve(input.file),
+    "-otxt",
+    "-l",
+    input.language && input.language !== "auto" ? input.language : "auto",
+  ]
+}
+
+export type TtsProvider = {
+  name: string
+  voices: string[]
+  speak(input: { text: string; language?: string; voice?: string; out?: string }): Promise<void>
+}
+
+// Local, offline defaults per platform; cloud providers can be registered by plugins.
+const macosSay: TtsProvider = {
+  name: "say",
+  voices: [],
+  async speak(input) {
+    await Bun.spawn([
+      "say",
+      ...(input.voice ? ["-v", input.voice] : []),
+      ...(input.out ? ["-o", input.out] : []),
+      input.text,
+    ]).exited
+  },
+}
+
+const windowsSapi: TtsProvider = {
+  name: "sapi",
+  voices: [],
+  async speak(input) {
+    const ps = `Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; ${
+      input.out ? `$s.SetOutputToWaveFile('${input.out}'); ` : ""
+    }$s.Speak('${input.text.replaceAll("'", "''")}'); $s.Dispose()`
+    await Bun.spawn(["powershell", "-NoProfile", "-Command", ps]).exited
+  },
+}
+
+const espeakNg: TtsProvider = {
+  name: "espeak",
+  voices: [],
+  async speak(input) {
+    await Bun.spawn([
+      "espeak-ng",
+      ...(input.language ? ["-v", input.language] : []),
+      ...(input.out ? ["-w", input.out] : []),
+      input.text,
+    ]).exited
+  },
+}
+
+export const providers: Record<string, TtsProvider> = {
+  say: macosSay,
+  sapi: windowsSapi,
+  espeak: espeakNg,
+}
+
+export function defaultProvider(): TtsProvider | undefined {
+  if (process.platform === "darwin") return macosSay
+  if (process.platform === "win32") return windowsSapi
+  return espeakNg
+}

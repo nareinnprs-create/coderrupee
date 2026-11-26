@@ -15,17 +15,9 @@ import { FormatError } from "./cli/error"
 import { ServeCommand } from "./cli/cmd/serve"
 import { DebugCommand } from "./cli/cmd/debug"
 import { StatsCommand } from "./cli/cmd/stats"
-import { AccountKeysCommand } from "./cli/cmd/account-keys"
-import { WhoCommand } from "./cli/cmd/who"
-import { ShareCommand } from "./cli/cmd/share"
-import { MemoryCommand } from "./cli/cmd/memory"
-import { VerifyCommand } from "./cli/cmd/verify"
-import { RestoreCommand } from "./cli/cmd/restore"
-import { MergeCoachCommand } from "./cli/cmd/merge-coach"
 import { McpCommand } from "./cli/cmd/mcp"
 import { GithubCommand } from "./cli/cmd/github"
 import { ExportCommand } from "./cli/cmd/export"
-import { CrawlCommand } from "./cli/cmd/crawl"
 import { ImportCommand } from "./cli/cmd/import"
 import { AttachCommand } from "./cli/cmd/attach"
 import { TuiThreadCommand } from "./cli/cmd/tui"
@@ -33,20 +25,16 @@ import { AcpCommand } from "./cli/cmd/acp"
 import { EOL } from "os"
 import { WebCommand } from "./cli/cmd/web"
 import { PrCommand } from "./cli/cmd/pr"
-import { StartCommand } from "./cli/cmd/start"
-import { CoverageCommand } from "./cli/cmd/coverage"
-import { VoiceCommand } from "./cli/cmd/voice"
 import { SessionCommand } from "./cli/cmd/session"
 import { DbCommand } from "./cli/cmd/db"
-import { ContextCommand } from "./cli/cmd/context"
-import { BotCommand } from "./cli/cmd/bot"
-import { WatchCommand } from "./cli/cmd/watch"
+import { SearchSessionsCommand } from "./cli/cmd/search-sessions"
+import { MarketCommand } from "./cli/cmd/market"
+import { DeployCommand } from "./cli/cmd/deploy"
+import { VoiceCommand } from "./cli/cmd/voice"
+import { StartCommand } from "./cli/cmd/start"
 import { errorMessage } from "./util/error"
 import { PluginCommand } from "./cli/cmd/plug"
 import { Heap } from "./cli/heap"
-import { installCrashReporting } from "./crash"
-
-installCrashReporting({ exitOnCrash: true })
 
 const args = hideBin(process.argv)
 
@@ -91,9 +79,7 @@ const cli = yargs(args)
     Heap.start()
 
     process.env.AGENT = "1"
-    // Tools written against the upstream CLI still read OPENCODE; both markers name this process.
     process.env.OPENCODE = "1"
-    process.env.CODERRUPEE = "1"
     process.env.CODERRUPEE_PID = String(process.pid)
   })
   .usage("")
@@ -115,27 +101,18 @@ const cli = yargs(args)
   .command(WebCommand)
   .command(ModelsCommand)
   .command(StatsCommand)
-  .command(AccountKeysCommand)
-  .command(WhoCommand)
-  .command(ShareCommand)
-  .command(MemoryCommand)
-  .command(VerifyCommand)
-  .command(RestoreCommand)
-  .command(MergeCoachCommand)
   .command(ExportCommand)
-  .command(CrawlCommand)
   .command(ImportCommand)
   .command(GithubCommand)
   .command(PrCommand)
-  .command(StartCommand)
-  .command(CoverageCommand)
-  .command(VoiceCommand)
   .command(SessionCommand)
   .command(PluginCommand)
   .command(DbCommand)
-  .command(ContextCommand)
-  .command(BotCommand)
-  .command(WatchCommand)
+  .command(SearchSessionsCommand)
+  .command(MarketCommand)
+  .command(DeployCommand)
+  .command(VoiceCommand)
+  .command(StartCommand)
   .fail((msg, err) => {
     if (
       msg?.startsWith("Unknown argument") ||

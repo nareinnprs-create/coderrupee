@@ -11,6 +11,7 @@ import { useSDK } from "@/context/sdk"
 import { useSettings } from "@/context/settings"
 import { useSync } from "@/context/sync"
 import { useTerminal } from "@/context/terminal"
+import { usePlatform } from "@/context/platform"
 import { showToast } from "@/utils/toast"
 import { findLast } from "@coderrupee/core/util/array"
 import { createSessionTabs } from "@/pages/session/helpers"
@@ -49,6 +50,7 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
   const terminal = useTerminal()
   const layout = useLayout()
   const local = useLocal()
+  const platform = usePlatform()
   const navigate = useNavigate()
   const { params, sessionKey, tabs, view } = useSessionLayout()
   const sessionOwnership = createSessionOwnership(sessionKey)
@@ -642,6 +644,41 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     }),
   ]
 
+  const helpCmds = () => [
+    sessionCommand({
+      id: "session.docs",
+      title: language.t("command.docs"),
+      description: language.t("command.docs.description"),
+      slash: "docs",
+      onSelect: () => platform.openExternal("https://coderrupee.opraiz.com/docs"),
+    }),
+    sessionCommand({
+      id: "session.checkpoints",
+      title: language.t("command.checkpoints"),
+      description: language.t("command.checkpoints.description"),
+      slash: "checkpoints",
+      disabled: !params.id,
+      onSelect: () => {
+        void openDialog(
+          () => import("@/components/dialog-checkpoints"),
+          (x) => dialog.show(() => <x.DialogCheckpoints />),
+        )
+      },
+    }),
+    sessionCommand({
+      id: "session.teamCommands",
+      title: language.t("command.teamCommands"),
+      description: language.t("command.teamCommands.description"),
+      slash: "team-commands",
+      onSelect: () => {
+        void openDialog(
+          () => import("@/components/dialog-team-commands"),
+          (x) => dialog.show(() => <x.DialogTeamCommands />),
+        )
+      },
+    }),
+  ]
+
   const permissionsCmds = () => [
     permissionsCommand({
       id: "permissions.autoaccept",
@@ -663,6 +700,7 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     ...terminalCmds(),
     ...messageCmds(),
     ...mcpCmds(),
+    ...helpCmds(),
     ...permissionsCmds(),
   ])
 }

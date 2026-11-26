@@ -1,31 +1,63 @@
+import type { Argv } from "yargs"
 import { Effect } from "effect"
+import fs from "fs/promises"
+import path from "path"
+import { Process } from "@/util/process"
+import { UI } from "../ui"
+import { cmd } from "./cmd"
 import { effectCmd, fail } from "../effect-cmd"
 import { Voice } from "@/voice/voice"
 
-export const VoiceCommand = effectCmd({
-  command: "voice <file>",
-  describe: "transcribe an audio file with a local whisper.cpp CLI",
+export const TranscribeCommand = effectCmd({
+  command: "transcribe <file>",
+  describe: "transcribe an audio file with a local whisper.cpp CLI (~99 languages)",
   instance: false,
-  builder: (yargs) =>
+  builder: (yargs: Argv) =>
     yargs
-      .positional("file", { type: "string", describe: "audio file to transcribe" })
-      .option("language", { type: "string", describe: "spoken language code (whisper.cpp -l), e.g. en or hi" })
-      .option("model", {
-        type: "string",
-        describe: "ggml model file (whisper.cpp -m); defaults to CODERRUPEE_WHISPER_MODEL",
-      }),
-  handler: Effect.fn("Cli.voice")(function* (args) {
-    const engine = Voice.resolve()
-    if (!engine) return yield* fail(Voice.missingEngineMessage)
-
-    const text = yield* Voice.transcribe({
-      file: args.file,
-      language: args.language,
-      model: args.model ?? process.env.CODERRUPEE_WHISPER_MODEL,
-      command: engine,
-    }).pipe(Effect.catchTag("VoiceError", (error) => fail(error.message)))
-
-    // stdout, not stderr: the /voice command template substitutes this output into the prompt.
-    process.stdout.write(text + "\n")
+      .positional("file", { type: "string", demandOption: true, describe: "wav/opus/mp3 input file" })
+      .option("model", { type: "string", default: "models/ggml-base.bin", describe: "whisper.cpp ggml model path" })
+      .option("language", { type: "string", default: "auto", describe: "ISO language code, or auto to detect" }),
+  handler: Effect.fn("Cli.transcribe")(function* (args: { file: string; model: string; language: string }) {
+    if (!(yield* Effect.promise(() => fs.access(args.file).then(() => true, () => false)))) {
+      return yield* fail(`file not found: ${args.file}`)
+    }
+    const command = Voice.transcribeCommand(args)
+    const code = yield* Effect.promise(() => Process.spawn(command, { stdout: "inherit", stderr: "inherit" }).exited)
+    if (code !== 0) return yield* fail(`whisper-cli exited with code ${code}`)
+    const output = yield* Effect.promise(() =>
+      fs.readFile(`${path.resolve(args.file)}.txt`, "utf8").catch(() => ""),
+    )
+    UI.println(output.trim() || "transcription written next to the input file")
   }),
+})
+
+export const SayCommand = effectCmd({
+  command: "say <text..>",
+  describe: "speak text aloud with a TTS provider (say/sapi/espeak, cloud via plugins)",
+  instance: false,
+  builder: (yargs: Argv) =>
+    yargs
+      .positional("text", { type: "string", array: true, demandOption: true })
+      .option("language", { type: "string", describe: "BCP-47 language hint, e.g. hi-IN" })
+      .option("provider", { type: "string", describe: "override the platform default provider" })
+      .option("voice", { type: "string", describe: "provider-specific voice name" })
+      .option("out", { type: "string", describe: "write audio to this file instead of speaking" }),
+  handler: Effect.fn("Cli.say")(function* (args: {
+    text: string[]
+    language?: string
+    provider?: string
+    voice?: string
+    out?: string
+  }) {
+    const provider = args.provider ? Voice.providers[args.provider] : Voice.defaultProvider()
+    if (!provider) return yield* fail(`unknown provider "${args.provider}". Available: ${Object.keys(Voice.providers).join(", ")}`)
+    yield* Effect.promise(() => provider.speak({ text: args.text.join(" "), language: args.language, voice: args.voice, out: args.out }))
+  }),
+})
+
+export const VoiceCommand = cmd({
+  command: "voice",
+  describe: "multilingual voice input and output",
+  builder: (yargs: Argv) => yargs.command(TranscribeCommand).command(SayCommand).demandCommand(),
+  async handler() {},
 })
