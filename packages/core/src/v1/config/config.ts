@@ -144,6 +144,19 @@ export const Info = Schema.Struct({
   layout: Schema.optional(ConfigLayoutV1.Layout).annotate({ description: "@deprecated Always uses stretch layout." }),
   permission: Schema.optional(ConfigPermissionV1.Info),
   tools: Schema.optional(Schema.Record(Schema.String, Schema.Boolean)),
+  webPolicy: Schema.optional(
+    Schema.Struct({
+      allow: Schema.optional(Schema.mutable(Schema.Array(Schema.String))).annotate({
+        description: "URL patterns (with * wildcards) the crawl and webbrowser tools may access. Empty or absent means everything not denied is allowed",
+      }),
+      deny: Schema.optional(Schema.mutable(Schema.Array(Schema.String))).annotate({
+        description: "URL patterns (with * wildcards) the crawl and webbrowser tools must not access. Deny always wins over allow",
+      }),
+    }),
+  ).annotate({
+    description:
+      "Domain policy for web access. Rules match the full URL without its fragment. A URL is allowed unless it matches a deny rule, or a non-empty allow list matches no rule",
+  }),
   attachment: Schema.optional(ConfigAttachmentV1.Info).annotate({
     description: "Attachment processing configuration, including image size limits and resizing behavior",
   }),
