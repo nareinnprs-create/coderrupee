@@ -143,6 +143,19 @@ export const Info = Schema.Struct({
   provider: Schema.optional(Schema.Record(Schema.String, ConfigProviderV1.Info)).annotate({
     description: "Custom provider configurations and model overrides",
   }),
+  localModels: Schema.optional(
+    Schema.Struct({
+      ollama: Schema.optional(Schema.Struct({ url: Schema.String })).annotate({
+        description: "Register a local Ollama server as a provider, e.g. { url: 'http://localhost:11434' }",
+      }),
+      lmstudio: Schema.optional(Schema.Struct({ url: Schema.String })).annotate({
+        description: "Register a local LM Studio server as a provider, e.g. { url: 'http://localhost:1234' }",
+      }),
+    }),
+  ).annotate({
+    description:
+      "Local model server presets. Each configured server is registered as an OpenAI-compatible provider; models are discovered from the server at startup. Explicit provider config for the same id wins.",
+  }),
   mcp: Schema.optional(
     Schema.Record(Schema.String, Schema.Union([ConfigMCPV1.Info, Schema.Struct({ enabled: Schema.Boolean })])),
   ).annotate({ description: "MCP (Model Context Protocol) server configurations" }),

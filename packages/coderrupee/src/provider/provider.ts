@@ -1,6 +1,7 @@
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import os from "os"
 import { ConfigV1 } from "@coderrupee/core/v1/config/config"
+import type { ConfigProviderV1 } from "@coderrupee/core/v1/config/provider"
 import fuzzysort from "fuzzysort"
 import { Config } from "@/config/config"
 import { mapValues, mergeDeep, omit, pickBy, sortBy } from "remeda"
@@ -26,6 +27,7 @@ import { FSUtil } from "@coderrupee/core/fs-util"
 import { isRecord } from "@/util/record"
 import { optional } from "@coderrupee/core/schema"
 import { ProviderTransform } from "./transform"
+import { LocalModels } from "./local-models"
 import { ProviderV2 } from "@coderrupee/core/provider"
 import { ModelV2 } from "@coderrupee/core/model"
 import { ModelStatus } from "./model-status"
@@ -1515,7 +1517,15 @@ const layer = Layer.effect(
         const plugins = yield* plugin.list()
 
         // now read config providers - includes any modifications from plugin config() hook
-        const configProviders = Object.entries(cfg.provider ?? {})
+        // local model presets come first so explicit `provider` config with the same id wins
+        const presets: Record<string, ConfigProviderV1.Info> = {}
+        for (const [id, entry] of Object.entries(LocalModels.localModelProviders(cfg))) {
+          const baseURL = entry.options?.baseURL
+          if (!baseURL) continue
+          const discovered = yield* Effect.promise(() => LocalModels.discoverLocalModels(baseURL))
+          presets[id] = Object.keys(discovered).length > 0 ? { ...entry, models: discovered } : entry
+        }
+        const configProviders = Object.entries({ ...presets, ...(cfg.provider ?? {}) })
         const disabled = new Set(cfg.disabled_providers ?? [])
         const enabled = cfg.enabled_providers ? new Set(cfg.enabled_providers) : null
 
