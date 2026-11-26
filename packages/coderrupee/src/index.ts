@@ -28,6 +28,7 @@ import { PrCommand } from "./cli/cmd/pr"
 import { SessionCommand } from "./cli/cmd/session"
 import { DbCommand } from "./cli/cmd/db"
 import { SearchSessionsCommand } from "./cli/cmd/search-sessions"
+import { MarketCommand } from "./cli/cmd/market"
 import { StartCommand } from "./cli/cmd/start"
 import { errorMessage } from "./util/error"
 import { PluginCommand } from "./cli/cmd/plug"
@@ -106,6 +107,7 @@ const cli = yargs(args)
   .command(PluginCommand)
   .command(DbCommand)
   .command(SearchSessionsCommand)
+  .command(MarketCommand)
   .command(StartCommand)
   .fail((msg, err) => {
     if (
