@@ -164,6 +164,16 @@ export const Info = Schema.Struct({
       }),
     }),
   ).annotate({ description: "Telegram control bot; used by the coderrupee bot command" }),
+  sandbox: Schema.optional(
+    Schema.Struct({
+      docker: Schema.optional(Schema.Boolean).annotate({
+        description: "Run shell commands inside a Docker container with the project mounted at /work (default: off); degrades to unsandboxed execution with a warning when Docker is not running",
+      }),
+      image: Schema.optional(Schema.String).annotate({
+        description: "Container image for the sandbox; must contain bash (default: node:22-bookworm)",
+      }),
+    }),
+  ).annotate({ description: "Sandboxed shell execution settings" }),
   slack: Schema.optional(
     Schema.Struct({
       webhookUrl: Schema.String.annotate({ description: "Incoming webhook URL used to post session replies" }),

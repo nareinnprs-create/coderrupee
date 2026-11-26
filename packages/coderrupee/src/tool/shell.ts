@@ -21,6 +21,7 @@ import { Plugin } from "@/plugin"
 import { ChildProcess } from "effect/process"
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner"
 import { ShellPrompt, type Parameters } from "./shell/prompt"
+import { Sandbox } from "./shell/sandbox"
 import { BashArity } from "@/permission/arity"
 
 export { Parameters } from "./shell/prompt"
@@ -291,7 +292,18 @@ const ask = Effect.fn("ShellTool.ask")(function* (ctx: Tool.Context, scan: Scan,
   })
 })
 
-function cmd(shell: string, command: string, cwd: string, env: NodeJS.ProcessEnv) {
+function cmd(shell: string, command: string, cwd: string, env: NodeJS.ProcessEnv, sandbox?: Sandbox.DockerArgs) {
+  if (sandbox) {
+    // The container gets the project at /work and bash; commands written for the host shell may
+    // need POSIX equivalents when the host is Windows.
+    return ChildProcess.make("docker", Sandbox.dockerArgs(sandbox), {
+      cwd,
+      env,
+      stdin: "ignore",
+      detached: false,
+    })
+  }
+
   if (process.platform === "win32" && Shell.ps(shell)) {
     return ChildProcess.make(shell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command], {
       cwd,
@@ -346,6 +358,20 @@ export const ShellTool = Tool.define(
     const plugin = yield* Plugin.Service
     const flags = yield* RuntimeFlags.Service
     const defaultTimeoutMs = flags.bashDefaultTimeoutMs ?? 2 * 60 * 1000
+
+    // Sandbox is opt-in; when Docker is not running we warn once and execute unsandboxed.
+    const sandboxConfig = (yield* config.get()).sandbox
+    let sandbox: { image: string } | undefined
+    if (sandboxConfig?.docker) {
+      const probe = yield* spawner
+        .lines(ChildProcess.make("docker", ["info", "--format", "ok"]))
+        .pipe(Effect.timeout("5 seconds"), Effect.catch(() => Effect.succeed([] as string[])))
+      if (probe.includes("ok")) sandbox = { image: sandboxConfig.image ?? Sandbox.defaultImage() }
+      else
+        yield* Effect.logWarning(
+          "sandbox.docker is enabled but Docker is not running; shell commands will execute unsandboxed",
+        )
+    }
 
     const cygpath = Effect.fn("ShellTool.cygpath")(function* (shell: string, text: string) {
       const lines = yield* spawner
@@ -483,7 +509,18 @@ export const ShellTool = Tool.define(
         Effect.gen(function* () {
           yield* Effect.addFinalizer(closeSink)
           const rtk = rtkBinary({ enabled: (yield* config.get()).stack?.rtk === true })
-          const handle = yield* spawner.spawn(cmd(input.shell, wrapCommand(input.command, rtk), input.cwd, input.env))
+          const wrapped = wrapCommand(input.command, rtk)
+          const instance = sandbox ? yield* InstanceState.context : undefined
+          const docker =
+            sandbox && instance
+              ? {
+                  image: sandbox.image,
+                  mount: Sandbox.mountPath(instance.worktree),
+                  containerWorkdir: Sandbox.containerWorkdir(instance.worktree, input.cwd),
+                  command: wrapped,
+                }
+              : undefined
+          const handle = yield* spawner.spawn(cmd(input.shell, wrapped, input.cwd, input.env, docker))
 
           yield* Effect.forkScoped(
             Stream.runForEach(Stream.decodeText(handle.all), (chunk) => {
