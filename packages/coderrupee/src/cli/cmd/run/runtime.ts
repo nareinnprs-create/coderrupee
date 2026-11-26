@@ -40,7 +40,11 @@ type CreateSessionInput = {
   variant: string | undefined
 }
 
-type CreateSession = (sdk: RunInput["sdk"], input: CreateSessionInput) => Promise<{ id: string; title?: string }>
+type CreateSession = (sdk: RunInput["sdk"], input: CreateSessionInput) => Promise<{
+  id: string
+  title?: string
+  directory?: string
+}>
 
 type RunRuntimeInput = {
   boot: () => Promise<BootContext>
@@ -62,7 +66,7 @@ type RunLocalInput = {
   directory: string
   fetch: typeof globalThis.fetch
   resolveAgent: () => Promise<string | undefined>
-  session: (sdk: RunInput["sdk"]) => Promise<{ id: string; title?: string } | undefined>
+  session: (sdk: RunInput["sdk"]) => Promise<{ id: string; title?: string; directory?: string } | undefined>
   share: (sdk: RunInput["sdk"], sessionID: string) => Promise<void>
   createSession?: CreateSession
   agent: RunInput["agent"]
@@ -98,7 +102,7 @@ type ResolvedSession = {
   agent?: string | undefined
 }
 
-function createSessionResolver(fn?: CreateSession) {
+function createSessionResolver(fn?: CreateSession, rebind?: (ctx: BootContext, directory?: string) => void) {
   if (!fn) {
     return undefined
   }
@@ -109,6 +113,7 @@ function createSessionResolver(fn?: CreateSession) {
       throw new Error("Failed to create session")
     }
 
+    rebind?.(ctx, created.directory)
     return {
       sessionID: created.id,
       sessionTitle: created.title,
@@ -860,12 +865,24 @@ async function runInteractiveRuntime(input: RunRuntimeInput, deps: RunRuntimeDep
 
 // Local in-process mode. Creates an SDK client backed by a direct fetch to
 // the in-process server, so no external HTTP server is needed.
-export async function runInteractiveLocalMode(input: RunLocalInput): Promise<void> {
+export async function runInteractiveLocalMode(input: RunLocalInput, deps: RunRuntimeDeps = {}): Promise<void> {
   const sdk = createCoderrupeeClient({
     baseUrl: "http://coderrupee.internal",
     fetch: input.fetch,
     directory: input.directory,
   })
+  // F6 team isolation can land the session in a per-user worktree; once the
+  // session is known, rebind the boot context so prompts and file ops run
+  // against the session's directory instead of the launch directory.
+  const rebind = (ctx: BootContext, directory?: string) => {
+    if (!directory || directory === ctx.directory) return
+    ctx.directory = directory
+    ctx.sdk = createCoderrupeeClient({
+      baseUrl: "http://coderrupee.internal",
+      fetch: input.fetch,
+      directory,
+    })
+  }
   let session: Promise<ResolvedSession> | undefined
 
   return runInteractiveRuntime({
@@ -876,7 +893,7 @@ export async function runInteractiveLocalMode(input: RunLocalInput): Promise<voi
     replay: input.replay,
     replayLimit: input.replayLimit,
     demo: input.demo,
-    resolveSession: () => {
+    resolveSession: (ctx) => {
       if (session) {
         return session
       }
@@ -887,6 +904,7 @@ export async function runInteractiveLocalMode(input: RunLocalInput): Promise<voi
         }
 
         void input.share(sdk, next.id).catch(() => {})
+        rebind(ctx, next.directory)
         return {
           sessionID: next.id,
           sessionTitle: next.title,
@@ -895,7 +913,7 @@ export async function runInteractiveLocalMode(input: RunLocalInput): Promise<voi
       })
       return session
     },
-    createSession: createSessionResolver(input.createSession),
+    createSession: createSessionResolver(input.createSession, rebind),
     boot: async () => {
       return {
         sdk,
@@ -908,7 +926,7 @@ export async function runInteractiveLocalMode(input: RunLocalInput): Promise<voi
         variant: input.variant,
       }
     },
-  })
+  }, deps)
 }
 
 // Attach mode. Uses the caller-provided SDK client directly.

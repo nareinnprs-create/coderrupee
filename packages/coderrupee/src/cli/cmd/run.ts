@@ -363,6 +363,21 @@ export const RunCommand = effectCmd({
           headers: attachHeaders,
         })
       }
+      const localFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const { Server } = await import("@/server/server")
+        const request = new Request(input, init)
+        const headers = new Headers(request.headers)
+        const auth = ServerAuth.header()
+        if (auth) headers.set("Authorization", auth)
+        return Server.Default().app.fetch(new Request(request, { headers }))
+      }) as typeof globalThis.fetch
+      const localSDK = (dir?: string) => {
+        return createCoderrupeeClient({
+          baseUrl: "http://coderrupee.internal",
+          fetch: localFetch,
+          directory: dir,
+        })
+      }
 
       const files: FilePart[] = []
       if (args.file) {
@@ -582,6 +597,7 @@ export const RunCommand = effectCmd({
         return {
           id,
           title: result.data?.title,
+          directory: result.data?.directory,
         }
       }
 
@@ -832,8 +848,12 @@ export const RunCommand = effectCmd({
           }
           return error
         }
-        const cwd = args.attach ? (directory ?? sess.directory ?? (await current(sdk))) : (directory ?? root)
-        const client = args.attach ? attachSDK(cwd) : sdk
+        // Team auto-worktree lands fresh sessions outside the launch tree; the
+        // session's directory wins (mirroring the desktop's session tabs), and
+        // the client rebinds so prompts and file ops target that filesystem.
+        const launch = directory ?? root
+        const cwd = args.attach ? (directory ?? sess.directory ?? (await current(sdk))) : (sess.directory ?? launch)
+        const client = args.attach ? attachSDK(cwd) : cwd === launch ? sdk : localSDK(cwd)
 
         // Validate agent if specified
         const agent = await pickAgent(client)
@@ -917,19 +937,11 @@ export const RunCommand = effectCmd({
       if (interactive && !args.attach && !args.session && !args.continue) {
         const model = pick(args.model)
         const { runInteractiveLocalMode } = await import("./run/runtime")
-        const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
-          const { Server } = await import("@/server/server")
-          const request = new Request(input, init)
-          const headers = new Headers(request.headers)
-          const auth = ServerAuth.header()
-          if (auth) headers.set("Authorization", auth)
-          return Server.Default().app.fetch(new Request(request, { headers }))
-        }) as typeof globalThis.fetch
 
         try {
           return await runInteractiveLocalMode({
             directory: directory ?? root,
-            fetch: fetchFn,
+            fetch: localFetch,
             resolveAgent: localAgent,
             session,
             share,
@@ -955,19 +967,7 @@ export const RunCommand = effectCmd({
         return await execute(sdk)
       }
 
-      const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
-        const { Server } = await import("@/server/server")
-        const request = new Request(input, init)
-        const headers = new Headers(request.headers)
-        const auth = ServerAuth.header()
-        if (auth) headers.set("Authorization", auth)
-        return Server.Default().app.fetch(new Request(request, { headers }))
-      }) as typeof globalThis.fetch
-      const sdk = createCoderrupeeClient({
-        baseUrl: "http://coderrupee.internal",
-        fetch: fetchFn,
-        directory,
-      })
+      const sdk = localSDK(directory)
       await execute(sdk)
     })
   }),

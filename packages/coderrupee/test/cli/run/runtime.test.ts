@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test"
 import { CoderrupeeClient } from "@coderrupee/sdk/v2"
-import { runInteractiveMode } from "@/cli/cmd/run/runtime"
+import { runInteractiveLocalMode, runInteractiveMode } from "@/cli/cmd/run/runtime"
 import type { LifecycleInput } from "@/cli/cmd/run/runtime.lifecycle"
 import type { FooterApi, FooterEvent, RunProvider } from "@/cli/cmd/run/types"
 
@@ -439,5 +439,69 @@ describe("run interactive runtime", () => {
 
     footerApi.close()
     await task
+  })
+
+  test("rebinds local mode to the session's worktree directory once known", async () => {
+    const worktree = "/repo/.coderrupee/worktree/cr-grace-team"
+    const transportDirectories: string[] = []
+    const queriedDirectories: string[] = []
+    let reboundSdk: CoderrupeeClient | undefined
+
+    const fetch = (async (input: RequestInfo | URL) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url)
+      const directory = url.searchParams.get("directory")
+      if (directory) queriedDirectories.push(directory)
+      const data = url.pathname === "/config/providers" ? { providers: [provider], default: {} } : {}
+      return Response.json(data)
+    }) as typeof globalThis.fetch
+
+    const footerApi = footer()
+    const task = runInteractiveLocalMode(
+      {
+        directory: "/repo",
+        fetch,
+        resolveAgent: async () => "build",
+        session: async () => ({ id: "ses-1", title: "Team", directory: worktree }),
+        share: async () => {},
+        agent: "build",
+        model: undefined,
+        variant: undefined,
+        files: [],
+        thinking: true,
+        backgroundSubagents: false,
+      },
+      {
+        createRuntimeLifecycle: async () => ({
+          footer: footerApi,
+          onResize: () => () => {},
+          refreshTheme: () => {},
+          resetForReplay: () => Promise.resolve(),
+          close: () => Promise.resolve(),
+        }),
+        streamTransport: Promise.resolve({
+          createSessionTransport: async (transportInput: { sdk: CoderrupeeClient; directory?: string }) => {
+            reboundSdk = transportInput.sdk
+            transportDirectories.push(transportInput.directory ?? "")
+            setTimeout(() => {
+              footerApi.close()
+            }, 0)
+            return {
+              runPromptTurn: async () => {},
+              selectSubagent: () => {},
+              replayOnResize: async () => false,
+              close: async () => {},
+            }
+          },
+          formatUnknownError: (error: unknown) => (error instanceof Error ? error.message : String(error)),
+        }),
+      },
+    )
+
+    await task
+
+    expect(transportDirectories).toEqual([worktree])
+    // Requests issued through the rebound client carry the session directory.
+    await reboundSdk?.config.providers({})
+    expect(queriedDirectories.at(-1)).toBe(worktree)
   })
 })
