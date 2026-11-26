@@ -47,6 +47,12 @@ export const Tools = Schema.Union([
 ]).annotate({ identifier: "SessionStats.Tools" })
 export type Tools = typeof Tools.Type
 
+export const Outcomes = Schema.Struct({
+  completed: NonNegativeInt.annotate({ description: "Sessions with assistant steps and no recorded error" }),
+  failed: NonNegativeInt.annotate({ description: "Sessions with at least one assistant error" }),
+}).annotate({ identifier: "SessionStats.Outcomes" })
+export type Outcomes = typeof Outcomes.Type
+
 export const Info = Schema.Struct({
   range: Schema.Struct({
     from: DateTimeUtcFromMillis,
@@ -59,6 +65,7 @@ export const Info = Schema.Struct({
   tokens: TokenUsage.Info,
   cost: Schema.Finite,
   tools: Tools,
+  outcomes: Outcomes,
   activeDays: NonNegativeInt,
   streak: NonNegativeInt,
   activity: Schema.Array(Activity),

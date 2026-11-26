@@ -6483,6 +6483,11 @@ export type SessionStatsModelUsage = {
   cost: number
 }
 
+export type SessionStatsOutcomes = {
+  completed: number
+  failed: number
+}
+
 export type SessionStatsInfo = {
   range: {
     from: number
@@ -6495,6 +6500,7 @@ export type SessionStatsInfo = {
   tokens: TokenUsageInfo
   cost: number
   tools: SessionStatsTools
+  outcomes: SessionStatsOutcomes
   activeDays: number
   streak: number
   activity: Array<SessionStatsActivity>
