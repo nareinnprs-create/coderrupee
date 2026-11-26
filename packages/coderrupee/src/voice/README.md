@@ -31,7 +31,8 @@ instructions above.
 
 In the composer, `/voice <file>` runs the same command and inserts the transcript into the prompt.
 
-## Gap: recording
+## Recording
 
-There is no audio capture in the composer. Record with another tool and pass the file path; the app only
-transcribes files that already exist.
+The composer has a mic button: click to record from the microphone, click again to stop. The
+recording uploads to the server's temp directory through the same channel as file attachments
+and lands in the prompt as `/voice <path>`. Chromium records webm, Safari records m4a.
