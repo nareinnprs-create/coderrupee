@@ -156,6 +156,19 @@ export const Info = Schema.Struct({
     description:
       "Local model server presets. Each configured server is registered as an OpenAI-compatible provider; models are discovered from the server at startup. Explicit provider config for the same id wins.",
   }),
+  telegram: Schema.optional(
+    Schema.Struct({
+      token: Schema.String.annotate({ description: "Bot token from @BotFather" }),
+      chatId: Schema.optional(Schema.String).annotate({
+        description: "Restrict the bot to this chat id; unset accepts every chat that writes to it",
+      }),
+    }),
+  ).annotate({ description: "Telegram control bot; used by the coderrupee bot command" }),
+  slack: Schema.optional(
+    Schema.Struct({
+      webhookUrl: Schema.String.annotate({ description: "Incoming webhook URL used to post session replies" }),
+    }),
+  ).annotate({ description: "Slack notification webhook; used by the coderrupee bot command" }),
   mcp: Schema.optional(
     Schema.Record(Schema.String, Schema.Union([ConfigMCPV1.Info, Schema.Struct({ enabled: Schema.Boolean })])),
   ).annotate({ description: "MCP (Model Context Protocol) server configurations" }),

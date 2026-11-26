@@ -61,6 +61,7 @@ import { SessionProjector } from "@coderrupee/core/session/projector"
 import { Location } from "@coderrupee/core/location"
 import { AbsolutePath } from "@coderrupee/core/schema"
 import { Team } from "@/server/team"
+import { Bot } from "@/bot/bot"
 
 export const AppLayer = AppNodeBuilderV1.build(
   LayerNode.group([
@@ -117,6 +118,7 @@ export const AppLayer = AppNodeBuilderV1.build(
     Installation.node,
     ShareNext.node,
     SessionShare.node,
+    Bot.node,
   ]),
   [[Location.node, Location.boundNode(Location.Ref.make({ directory: AbsolutePath.make(process.cwd()) }))]],
 ).pipe(Layer.provideMerge(AppNodeBuilderV1.build(Ripgrep.node)), Layer.provideMerge(Observability.layer))
