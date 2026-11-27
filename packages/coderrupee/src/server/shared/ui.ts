@@ -88,7 +88,12 @@ export function serveUIEffect(
     if (embeddedWebUI) return yield* serveEmbeddedUIEffect(path, services.fs, embeddedWebUI)
 
     const response = yield* services.client.execute(
-      HttpClientRequest.make(request.method)(upstreamURL(path), {
+      HttpClientRequest.make(
+        // Proxy only the verbs HttpClientRequest accepts; exotic methods fall back to GET.
+        (
+          ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "TRACE", "QUERY"] as const
+        ).find((m) => m === request.method) ?? "GET",
+      )(upstreamURL(path), {
         headers: ProxyUtil.headers(request.headers, { host: UI_UPSTREAM.host }),
         body: requestBody(request),
       }),

@@ -1,11 +1,12 @@
 import { CoderRupee } from "@coderrupee/client/effect"
+import { NodeFileSystem, NodeHttpPlatform, NodePath } from "@effect/platform-node"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { ApplicationTools } from "@coderrupee/core/tool/application-tools"
 import { createEmbeddedRoutes } from "@coderrupee/server/routes"
 import { Context, Effect, Layer, Scope } from "effect"
-import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http"
+import { Etag, FetchHttpClient, HttpRouter, HttpServer } from "effect/http"
 
 export const create = Effect.fn("CoderRupee.create")(function* () {
   const scope = yield* Scope.Scope
@@ -23,6 +24,13 @@ export const create = Effect.fn("CoderRupee.create")(function* () {
         createEmbeddedRoutes().pipe(
           HttpRouter.provideRequest(Layer.succeed(PermissionSaved.Service, permissions)),
           Layer.provide(HttpServer.layerServices),
+          Layer.provide([
+            NodeFileSystem.layer,
+            NodePath.layer,
+            NodeHttpPlatform.layer,
+            HttpRouter.layer,
+            Etag.layer,
+          ]),
         ),
         { disableLogger: true, memoMap },
       ),

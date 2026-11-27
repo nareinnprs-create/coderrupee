@@ -1,11 +1,15 @@
 export * as RpcRuntime from "./rpc-runtime.js"
 
 import type { Rpc } from "@coderrupee/schema/rpc"
-import type { OpenCodeEvent } from "@coderrupee/protocol/groups/event"
-import { RpcError, RpcInternalError } from "@coderrupee/protocol/errors"
+import type { CoderRupeeEvent } from "@coderrupee/protocol/groups/event"
+import { isRpcError, isRpcInternalError } from "./promise/generated/types.js"
 import { Effect, Schema } from "effect"
 
-type RpcEvent = Extract<OpenCodeEvent, { type: `rpc.${string}` }>
+type RpcEventManifest = Extract<CoderRupeeEvent, { type: `rpc.${string}` }>
+// The event manifest may not carry rpc.* entries yet; keep the wire shape for RPC transports that emit them.
+export type RpcEvent = RpcEventManifest extends never
+  ? { readonly type: `rpc.${string}`; readonly data: unknown }
+  : RpcEventManifest
 
 export function read(schema: Rpc.Method["output"], value: unknown) {
   // Standard Schema results have already been parsed by the server.
@@ -13,15 +17,16 @@ export function read(schema: Rpc.Method["output"], value: unknown) {
 }
 
 export function readError(method: Rpc.Method, error: unknown): Effect.Effect<never, unknown> {
-  if (!(error instanceof RpcError) && !(error instanceof RpcInternalError)) return Effect.fail(error)
-  if (!method.errors || !Object.hasOwn(method.errors, error.type)) {
+  if (!isRpcError(error) && !isRpcInternalError(error)) return Effect.fail(error)
+  const schema = method.errors?.[error.type]
+  if (!method.errors || !Object.hasOwn(method.errors, error.type) || schema === undefined) {
     return Effect.fail(
       error.data === undefined
         ? { type: error.type, message: error.message }
         : { type: error.type, message: error.message, data: error.data },
     )
   }
-  return read(method.errors[error.type], error.data).pipe(
+  return read(schema, error.data).pipe(
     Effect.catch((cause) => Effect.die(cause)),
     Effect.flatMap((data) =>
       Effect.fail(

@@ -50,5 +50,5 @@ export { SessionMessage } from "@coderrupee/schema/session-message"
 export { Skill } from "@coderrupee/schema/skill"
 export { Prompt } from "@coderrupee/schema/prompt"
 export { PromptInput } from "@coderrupee/schema/prompt-input"
-export type { OpenCodeEvent } from "@coderrupee/protocol/groups/event"
+export type { CoderRupeeEvent as OpenCodeEvent } from "@coderrupee/protocol/groups/event"
 export type OpenCodeClient = Effect.Success<ReturnType<typeof OpenCode.make>>

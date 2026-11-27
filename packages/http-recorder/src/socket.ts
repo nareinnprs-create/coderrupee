@@ -1,4 +1,5 @@
 import { NodeFileSystem } from "@effect/platform-node"
+import type { NonEmptyReadonlyArray } from "effect/Array"
 import { Deferred, Effect, Exit, FiberSet, Layer, Ref, Scope, Semaphore } from "effect"
 import { Socket } from "effect/socket"
 import * as CassetteService from "./cassette.js"
@@ -130,20 +131,24 @@ const makeRecordingSocket = (
         }
       }),
       writer: upstream.writer.pipe(
-        Effect.map(
-          (write) => (message) =>
+        Effect.map((writer) => {
+          const write = (message: Uint8Array | string | Socket.CloseEvent) =>
             writeLock.withPermit(
               Effect.gen(function* () {
-                if (Socket.isCloseEvent(message)) return yield* write(message)
+                if (Socket.isCloseEvent(message)) return yield* writer.write(message)
                 const state = yield* Ref.get(active)
                 if (!state || !(yield* Ref.get(state.accepting)))
                   return yield* Effect.die("WebSocket writer used without an active socket run")
                 const event = redactEvent(encodeEvent("client", message), redactor)
                 yield* state.eventLock.withPermit(Effect.sync(() => state.events.push(event)))
-                return yield* write(message).pipe(Effect.onError(() => Effect.sync(() => (state.valid = false))))
+                return yield* writer.write(message).pipe(Effect.onError(() => Effect.sync(() => (state.valid = false))))
               }),
-            ),
-        ),
+            )
+          return {
+            write,
+            writeAll: (chunks: NonEmptyReadonlyArray<Uint8Array | string>) => Effect.forEach(write, { discard: true })(chunks),
+          }
+        }),
       ),
     })
   })
@@ -193,7 +198,7 @@ const makeReplaySocket = (
               const current = yield* Ref.get(state.progress)
               const event = state.interaction.events[current.position]
               // Cassette exhausted: closing the synthesized connection ends the run.
-              if (!event) return yield* Effect.fail(new Socket.SocketCloseError({ code: 1000 }))
+              if (!event) return yield* Effect.fail(new Socket.SocketError({ reason: new Socket.SocketCloseError({ code: 1000 }) }))
               if (yield* Ref.get(state.closed))
                 return yield* Effect.die(
                   new Error(
@@ -213,40 +218,45 @@ const makeReplaySocket = (
           upgrade: () => Effect.die(new Error("WebSocket replay does not support TLS upgrade")),
         }
       }),
-      writer: Effect.succeed((message) => {
-        return Ref.get(active).pipe(
-          Effect.flatMap((state) =>
-            state
-              ? state.writeLock.withPermit(
-                  Effect.gen(function* () {
-                    const current = yield* Ref.get(state.progress)
-                    if (Socket.isCloseEvent(message)) {
-                      yield* Ref.set(state.closed, true)
-                      yield* Deferred.succeed(current.changed, undefined)
-                      if (current.position === state.interaction.events.length) return
-                      return yield* Effect.die(
-                        new Error(
-                          `WebSocket closed with unconsumed events: used ${current.position} of ${state.interaction.events.length}`,
-                        ),
+      writer: Effect.sync(() => {
+        const write = (message: Uint8Array | string | Socket.CloseEvent) =>
+          Ref.get(active).pipe(
+            Effect.flatMap((state) =>
+              state
+                ? state.writeLock.withPermit(
+                    Effect.gen(function* () {
+                      const current = yield* Ref.get(state.progress)
+                      if (Socket.isCloseEvent(message)) {
+                        yield* Ref.set(state.closed, true)
+                        yield* Deferred.succeed(current.changed, undefined)
+                        if (current.position === state.interaction.events.length) return
+                        return yield* Effect.die(
+                          new Error(
+                            `WebSocket closed with unconsumed events: used ${current.position} of ${state.interaction.events.length}`,
+                          ),
+                        )
+                      }
+                      const actual = redactEvent(encodeEvent("client", message), redactor)
+                      yield* assertEvent(
+                        actual,
+                        state.interaction.events[current.position],
+                        current.position,
+                        options.compareClientMessagesAsJson === true,
                       )
-                    }
-                    const actual = redactEvent(encodeEvent("client", message), redactor)
-                    yield* assertEvent(
-                      actual,
-                      state.interaction.events[current.position],
-                      current.position,
-                      options.compareClientMessagesAsJson === true,
-                    )
-                    yield* Ref.set(state.progress, {
-                      position: current.position + 1,
-                      changed: yield* Deferred.make<void>(),
-                    })
-                    yield* Deferred.succeed(current.changed, undefined)
-                  }),
-                )
-              : Effect.die("WebSocket writer used without an active socket run"),
-          ),
-        )
+                      yield* Ref.set(state.progress, {
+                        position: current.position + 1,
+                        changed: yield* Deferred.make<void>(),
+                      })
+                      yield* Deferred.succeed(current.changed, undefined)
+                    }),
+                  )
+                : Effect.die("WebSocket writer used without an active socket run"),
+            ),
+          )
+        return {
+          write,
+          writeAll: (chunks: NonEmptyReadonlyArray<Uint8Array | string>) => Effect.forEach(write, { discard: true })(chunks),
+        }
       }),
     })
   })

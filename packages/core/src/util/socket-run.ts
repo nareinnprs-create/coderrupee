@@ -1,5 +1,6 @@
+import type { NonEmptyReadonlyArray } from "effect/Array"
 import { Effect, FiberSet } from "effect"
-import type { Socket, SocketError } from "effect/socket"
+import type { Socket } from "effect/socket"
 
 type RawHandler<E, R> = (message: string | Uint8Array) => Effect.Effect<unknown, E, R> | void
 
@@ -15,9 +16,9 @@ export const runRawFrames = <E, R>(
   handler: RawHandler<E, R>,
   options?: {
     readonly onOpen?: Effect.Effect<void> | undefined
-    readonly onClose?: ((error: SocketError) => Effect.Effect<unknown, E, R> | void) | undefined
+    readonly onClose?: ((error: Socket.SocketError) => Effect.Effect<unknown, E, R> | void) | undefined
   },
-): Effect.Effect<void, E, R> =>
+): Effect.Effect<void, E | Socket.SocketError, R> =>
   Effect.scoped(
     Effect.gen(function* () {
       const reader = yield* socket.reader
@@ -39,7 +40,7 @@ export const runRawFrames = <E, R>(
 
       yield* pump
         .pipe(
-          Effect.catch((close: SocketError) => {
+          Effect.catch((close: Socket.SocketError): Effect.Effect<void, E | Socket.SocketError, R> => {
             const handled = options?.onClose?.(close)
             return Effect.isEffect(handled) ? Effect.asVoid(handled) : Effect.fail(close)
           }),

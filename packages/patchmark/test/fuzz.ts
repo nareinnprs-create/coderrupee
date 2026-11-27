@@ -147,7 +147,7 @@ export function generate(r: () => number, gfmMode: boolean): string {
 }
 
 const SPECIALS = "*_`[]()!<>&\\~|#-+=:.> \n\t1"
-const specExamples: string[] = specTests.map((e) => e.markdown.replace(/???/g, "\t"))
+const specExamples: string[] = specTests.map((e) => e.markdown.replace(/→/g, "\t"))
 
 export function mutate(r: () => number): string {
   let s = specExamples[Math.floor(r() * specExamples.length)]!

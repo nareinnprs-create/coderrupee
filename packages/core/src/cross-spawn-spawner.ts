@@ -2,7 +2,7 @@ import type * as Arr from "effect/Array"
 import { NodeFileSystem, NodeSink, NodeStream } from "@effect/platform-node"
 import * as NodePath from "@effect/platform-node/NodePath"
 import * as Deferred from "effect/Deferred"
-import * as Effect from "effect/Effect"
+import { Effect, Redacted } from "effect"
 import * as Exit from "effect/Exit"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
@@ -115,8 +115,17 @@ export const make = Effect.gen(function* () {
     return path.resolve(opts.cwd)
   })
 
-  const env = (opts: ChildProcess.CommandOptions) =>
-    opts.extendEnv ? { ...globalThis.process.env, ...opts.env } : opts.env
+  const env = (opts: ChildProcess.CommandOptions) => {
+    const merged = opts.extendEnv ? { ...globalThis.process.env, ...opts.env } : opts.env
+    if (merged === undefined) return undefined
+    // Node spawn needs plain strings; unwrap redacted values.
+    return Object.fromEntries(
+      Object.entries(merged).map(([key, value]) => [
+        key,
+        typeof value === "string" ? value : value === undefined ? undefined : Redacted.value(value),
+      ]),
+    )
+  }
 
   const input = (x: ChildProcess.CommandInput | undefined): NodeChildProcess.IOType | undefined =>
     Stream.isStream(x) ? "pipe" : x
@@ -280,7 +289,11 @@ export const make = Effect.gen(function* () {
   const spawn = (command: ChildProcess.StandardCommand, opts: NodeChildProcess.SpawnOptions) =>
     Effect.callback<readonly [NodeChildProcess.ChildProcess, ExitSignal], PlatformError.PlatformError>((resume) => {
       const signal = Deferred.makeUnsafe<readonly [code: number | null, signal: NodeJS.Signals | null]>()
-      const proc = launch(command.command, command.args, opts)
+      const proc = launch(
+        command.command,
+        command.args.map((arg) => (typeof arg === "string" ? arg : Redacted.value(arg))),
+        opts,
+      )
       let end = false
       let exit: readonly [code: number | null, signal: NodeJS.Signals | null] | undefined
       proc.on("error", (err) => {

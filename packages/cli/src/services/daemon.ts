@@ -4,6 +4,7 @@ import { createCoderrupeeClient } from "@coderrupee/sdk/v2/client"
 import { ServerAuth } from "@coderrupee/server/auth"
 import { Context, Effect, FileSystem, Layer, Option, Schedule, Schema, Scope } from "effect"
 import { HttpServer } from "effect/http"
+import type { SocketAddress } from "effect/net/NetAddress"
 import { randomBytes, randomUUID } from "crypto"
 import { spawn } from "node:child_process"
 import path from "path"
@@ -15,7 +16,7 @@ export interface Interface {
   readonly status: () => Effect.Effect<string | undefined>
   readonly stop: () => Effect.Effect<void, unknown>
   readonly password: (value?: string) => Effect.Effect<string, unknown>
-  readonly register: (address: HttpServer.Address) => Effect.Effect<void, unknown, Scope.Scope>
+  readonly register: (address: SocketAddress) => Effect.Effect<void, unknown, Scope.Scope>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/cli/Daemon") {}
@@ -161,7 +162,7 @@ export const layer = Layer.effect(
       yield* fs.remove(file).pipe(Effect.ignore)
     })
 
-    const register = Effect.fn("cli.daemon.register")(function* (address: HttpServer.Address) {
+    const register = Effect.fn("cli.daemon.register")(function* (address: SocketAddress) {
       const id = randomUUID()
       const temp = file + "." + id + ".tmp"
       yield* fs.makeDirectory(directory, { recursive: true })

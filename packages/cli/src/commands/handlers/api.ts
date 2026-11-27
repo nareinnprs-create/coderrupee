@@ -19,9 +19,9 @@ export default Runtime.handler(
   Effect.fn("cli.api")(function* (input) {
     const daemon = yield* Daemon.Service
     const transport = yield* daemon.transport()
-    const params = Option.getOrElse(input.param, () => ({}))
+    const params = Option.getOrElse(input.param, (): Record<string, string> => ({}))
     const request = yield* resolveRequest(transport, input.request, params)
-    const headers = new Headers(transport.headers)
+    const headers = new Headers(transport.headers ?? {})
     for (const header of input.header) {
       const index = header.indexOf(":")
       if (index < 1) return yield* Effect.fail(new Error(`Invalid header, expected name:value: ${header}`))

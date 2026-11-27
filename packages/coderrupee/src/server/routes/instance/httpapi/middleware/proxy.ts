@@ -22,15 +22,14 @@ export function websocket(
       const outbound = yield* Socket.makeWebSocket(ProxyUtil.websocketTargetURL(target), {
         protocols: ProxyUtil.websocketProtocols(request.headers),
       })
-      const writeInbound = yield* inbound.writer
-      const writeOutbound = yield* outbound.writer
+      const writeInbound = (yield* inbound.writer).write
+      const writeOutbound = (yield* outbound.writer).write
       const closeSocket = (socket: Socket.Socket, write: (event: Socket.CloseEvent) => Effect.Effect<void, unknown>) =>
         runRawFrames(socket, () => Effect.void, {
           onOpen: write(WebSocketTracker.SERVER_CLOSING_EVENT()).pipe(Effect.catch(() => Effect.void)),
           onClose: () => Effect.void,
         }).pipe(
           Effect.timeout("1 second"),
-          Effect.catchReason("SocketError", "SocketCloseError", () => Effect.void),
           Effect.catch(() => Effect.void),
         )
       const closeAccepted = Effect.all([closeSocket(inbound, writeInbound), closeSocket(outbound, writeOutbound)], {
@@ -52,8 +51,12 @@ export function websocket(
       }
 
       yield* runRawFrames(outbound, (message) => writeInbound(message), {
-        onClose: (reason) =>
-          writeInbound(new Socket.CloseEvent(reason.code, reason.closeReason)).pipe(Effect.catch(() => Effect.void)),
+        onClose: (error) =>
+          writeInbound(
+            error.reason instanceof Socket.SocketCloseError
+              ? new Socket.CloseEvent(error.reason.code, error.reason.closeReason)
+              : new Socket.CloseEvent(1011, "proxy error"),
+          ).pipe(Effect.catch(() => Effect.void)),
       }).pipe(
         Effect.catch(() =>
           writeInbound(new Socket.CloseEvent(1011, "proxy error")).pipe(Effect.catch(() => Effect.void)),

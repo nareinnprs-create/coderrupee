@@ -205,11 +205,10 @@ export const ptyConnectHandlers = HttpApiBuilder.group(PtyConnectApi, "pty-conne
             ? parsedCursor
             : undefined
         const socket = yield* Effect.orDie(ctx.request.upgrade)
-        const write = yield* socket.writer
+        const write = (yield* socket.writer).write
         const closeAccepted = (event: Socket.CloseEvent) =>
           runRawFrames(socket, () => Effect.void, { onOpen: write(event).pipe(Effect.catch(() => Effect.void)) }).pipe(
             Effect.timeout("1 second"),
-            Effect.catchReason("SocketError", "SocketCloseError", () => Effect.void),
             Effect.catch(() => Effect.void),
           )
         const registered = yield* WebSocketTracker.register(write(WebSocketTracker.SERVER_CLOSING_EVENT()))
@@ -260,7 +259,7 @@ export const ptyConnectHandlers = HttpApiBuilder.group(PtyConnectApi, "pty-conne
             if (decoded !== undefined) attachment.write(decoded)
           }),
         ).pipe(
-          Effect.catchReason("SocketError", "SocketCloseError", () => Effect.void),
+          Effect.catch(() => Effect.void),
           Effect.ensuring(Effect.sync(() => attachment.detach())),
           Effect.orDie,
         )

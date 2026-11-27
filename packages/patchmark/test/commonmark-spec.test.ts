@@ -94,8 +94,8 @@ describe("CommonMark 0.31.2 + GFM spec compliance", () => {
     const failures: Array<{ example: number; section: string; markdown: string; got: string; want: string }> = []
 
     for (const ex of examples) {
-      const md = ex.markdown.replace(/???/g, "\t")
-      const want = ex.html.replace(/???/g, "\t")
+      const md = ex.markdown.replace(/→/g, "\t")
+      const want = ex.html.replace(/→/g, "\t")
       const stream = createMarkdownStream({ gfm: false, math: false, heal: false, holdPendingMarkers: false, renderHtml: true })
       const frame = stream.update(md, { streaming: false })
       const got = renderBlocksToHtml(frame.blocks, { gfm: false, math: false })
@@ -129,8 +129,8 @@ describe("CommonMark 0.31.2 + GFM spec compliance", () => {
     const allSpec = [
       ...examples.map((ex) => ({
         ...ex,
-        markdown: ex.markdown.replace(/???/g, "\t"),
-        html: ex.html.replace(/???/g, "\t"),
+        markdown: ex.markdown.replace(/→/g, "\t"),
+        html: ex.html.replace(/→/g, "\t"),
         gfm: false,
       })),
       ...gfmExamples.map((ex) => ({ ...ex, gfm: true })),
