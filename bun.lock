@@ -1031,6 +1031,7 @@
         "@coderrupee/core": "workspace:*",
         "@coderrupee/plugin": "workspace:*",
         "@coderrupee/protocol": "workspace:*",
+        "@coderrupee/schema": "workspace:*",
         "@coderrupee/util": "workspace:*",
         "@opentui/core": "catalog:",
         "effect": "catalog:",
