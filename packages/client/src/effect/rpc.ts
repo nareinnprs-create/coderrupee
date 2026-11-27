@@ -1,14 +1,14 @@
 export * as RpcClientRuntime from "./rpc.js"
 
 import type { Rpc } from "@coderrupee/schema/rpc"
-import type { RpcError, RpcInternalError } from "@coderrupee/protocol/errors"
-import type { OpenCodeEvent } from "@coderrupee/protocol/groups/event"
+import type { CoderRupeeEvent } from "@coderrupee/protocol/groups/event"
+import type { RpcError, RpcInternalError } from "../promise/generated/types.js"
 import { Effect, Schema, Stream } from "effect"
 import type { RpcArguments, RpcCallOptions } from "../promise/rpc.js"
 import { RpcRuntime } from "../rpc-runtime.js"
 import type { RpcCallInput, RpcCallOutput } from "./api/api.js"
 
-type RpcEvent = Extract<OpenCodeEvent, { type: `rpc.${string}` }>
+type SubscribedEvent = CoderRupeeEvent | RpcRuntime.RpcEvent
 type DecodeError<S> = S extends Schema.Top ? Schema.SchemaError : never
 
 export type RpcClient<
@@ -37,7 +37,7 @@ export interface RpcApi<E = never, Options = RpcCallOptions, EventError = E> {
 
 export function make<CallError, EventError>(
   call: (input: RpcCallInput, options?: RpcCallOptions) => Effect.Effect<RpcCallOutput, CallError>,
-  subscribe: () => Stream.Stream<OpenCodeEvent, EventError>,
+  subscribe: () => Stream.Stream<SubscribedEvent, EventError>,
 ): RpcApi<Exclude<CallError, RpcError | RpcInternalError> | Rpc.SystemError, RpcCallOptions, EventError> {
   return <D extends Rpc.Definition>(definition: D) => {
     const methods = Object.fromEntries(
@@ -75,7 +75,7 @@ export function make<CallError, EventError>(
             if (!Object.hasOwn(definition.events, name)) return Stream.fail(new Error(`Unknown RPC event: ${type}`))
             const schema = definition.events[name]
             return subscribe().pipe(
-              Stream.filter((event): event is RpcEvent => event.type === type),
+              Stream.filter((event): event is RpcRuntime.RpcEvent => event.type === type),
               Stream.mapEffect((event) => RpcRuntime.event(definition, name, schema, event)),
             )
           },

@@ -35,7 +35,7 @@ import type { Credential } from "@coderrupee/schema/credential"
 import type { PermissionSaved } from "@coderrupee/schema/permission-saved"
 import type { FileSystem } from "@coderrupee/schema/filesystem"
 import type { Command } from "@coderrupee/schema/command"
-import type { OpenCodeEvent } from "@coderrupee/protocol/groups/event"
+import type { CoderRupeeEvent } from "@coderrupee/protocol/groups/event"
 import type { Pty } from "@coderrupee/schema/pty"
 import type { Schedule } from "@coderrupee/schema/schedule"
 import type { Artifact } from "@coderrupee/schema/artifact"
@@ -2157,7 +2157,7 @@ export type EventSubscribeInput = {
       >
     | undefined
 }
-export type EventSubscribeOutput = OpenCodeEvent
+export type EventSubscribeOutput = CoderRupeeEvent
 export type EventSubscribeOperation<E = never> = (input?: EventSubscribeInput) => Stream.Stream<EventSubscribeOutput, E>
 
 export interface EventApi<E = never> {
