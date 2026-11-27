@@ -22,7 +22,6 @@ afterEach(async () => {
   await Promise.all(
     renderers.splice(0).map(async (output) => {
       output.renderer.destroy()
-      await output.renderer.closed
       output.syntaxStyle.destroy()
     }),
   )
@@ -34,7 +33,7 @@ async function setup(content: string, width = 80) {
     height: 24,
     remote: true,
   })
-  const syntaxStyle = SyntaxStyle.fromStyles({ default: { fg: "#ffffff" } }, output.renderer.nativeScene)
+  const syntaxStyle = SyntaxStyle.fromStyles({ default: { fg: "#ffffff" } })
   renderers.push({ renderer: output.renderer, syntaxStyle })
   const palette = { text: "#abcdef", subdued: "#667788" }
   const render = createLatexCodeBlockRenderer(output.renderer, () => palette)
