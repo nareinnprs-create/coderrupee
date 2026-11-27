@@ -152,6 +152,8 @@
     "electron"
   ],
   "overrides": {
+    "@ff-labs/fff-bun": "0.9.3",
+    "@standard-community/standard-openapi": "0.2.9",
     "@ai-sdk/anthropic": "3.0.111",
     "@opentui/core": "catalog:",
     "@opentui/keymap": "catalog:",
