@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { NonNegativeInt } from "@coderrupee/schema"
+import { NonNegativeInt } from "@coderrupee/schema/schema"
 import { Tool } from "@coderrupee/schema/tool"
 import { ProviderID, RouteID } from "./ids.js"
 import type { LLMResponse } from "./events.js"
