@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { HttpClient, HttpClientRequest } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest } from "effect/http"
 import * as Tool from "./tool"
 import DESCRIPTION from "./crawl.txt"
 import { isAllowed } from "./web-policy"

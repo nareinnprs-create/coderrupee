@@ -462,7 +462,6 @@ async function schemaIssues(value: unknown): Promise<string[]> {
   const decoded = Schema.decodeUnknownExit(ConfigV1.Info)(value, {
     errors: "all",
     onExcessProperty: "ignore",
-    propertyOrder: "original",
   })
   if (Exit.isSuccess(decoded)) return []
   const error = Cause.squash(decoded.cause)

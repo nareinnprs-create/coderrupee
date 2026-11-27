@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { makeGlobalNode } from "@coderrupee/core/effect/app-node"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { httpClient } from "@coderrupee/core/effect/app-node-platform"
+import type { Redacted } from "effect/Redacted"
 import { Effect, Exit, Fiber, Layer, Stream } from "effect"
 import * as TestClock from "effect/testing/TestClock"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
@@ -23,7 +24,7 @@ function mockHttpClient(handler: (request: HttpClientRequest.HttpClientRequest) 
 }
 
 function mockSpawner(
-  handler: (cmd: string, args: readonly string[]) => string | { code: number; stdout?: string; stderr?: string } = () =>
+  handler: (cmd: string, args: readonly (string | Redacted<string>)[]) => string | { code: number; stdout?: string; stderr?: string } = () =>
     "",
 ) {
   const spawner = ChildProcessSpawner.make((command) => {
@@ -58,7 +59,7 @@ function jsonResponse(body: unknown) {
 
 function testLayer(
   httpHandler: (request: HttpClientRequest.HttpClientRequest) => Response | undefined,
-  spawnHandler?: (cmd: string, args: readonly string[]) => string | { code: number; stdout?: string; stderr?: string },
+  spawnHandler?: (cmd: string, args: readonly (string | Redacted<string>)[]) => string | { code: number; stdout?: string; stderr?: string },
 ) {
   const spawnerNode = makeGlobalNode({
     service: ChildProcessSpawner.ChildProcessSpawner,
@@ -97,10 +98,12 @@ describe("installation", () => {
   describe("latest", () => {
     const npm = "https://registry.npmjs.org/coderrupee-ai/latest"
     const choco = "https://community.chocolatey.org/api/v2/Packages"
-    const tap = (cmd: string, args: readonly string[]) =>
-      cmd === "brew" && args.join(" ") === "list --formula nareinnprs-create/tap/coderrupee" ? "coderrupee" : ""
-    const core = (cmd: string, args: readonly string[]) =>
-      cmd === "brew" && args.join(" ") === "list --formula coderrupee" ? "coderrupee" : ""
+    const tap = (cmd: string, args: readonly (string | Redacted<string>)[]) =>
+      cmd === "brew" && args.map((arg) => String(arg)).join(" ") === "list --formula nareinnprs-create/tap/coderrupee"
+        ? "coderrupee"
+        : ""
+    const core = (cmd: string, args: readonly (string | Redacted<string>)[]) =>
+      cmd === "brew" && args.map((arg) => String(arg)).join(" ") === "list --formula coderrupee" ? "coderrupee" : ""
     const registry = (version: string, calls: string[], feed: string[] = [version]) =>
       testLayer((request) => {
         calls.push(request.url)

@@ -132,6 +132,11 @@ const layer = Layer.effect(
     const repomap = yield* RepoMapTool
     const skilltool = yield* SkillTool
     const agent = yield* Agent.Service
+    const scheduleCreate = yield* ScheduleCreateTool
+    const scheduleList = yield* ScheduleListTool
+    const schedulePause = yield* SchedulePauseTool
+    const scheduleResume = yield* ScheduleResumeTool
+    const scheduleDelete = yield* ScheduleDeleteTool
     const codeMode = flags.experimentalCodeMode ? yield* Effect.promise(() => import("./code-mode")) : undefined
     const codeModeTool = codeMode ? yield* codeMode.CodeModeTool : undefined
 
@@ -223,11 +228,6 @@ const layer = Layer.effect(
         yield* config.get()
         // Instance-scoped: the schedule tools only exist for a directory whose config enables them.
         const schedulesEnabled = (yield* config.get()).experimental?.schedules === true
-        const scheduleCreate = schedulesEnabled ? yield* ScheduleCreateTool : undefined
-        const scheduleList = schedulesEnabled ? yield* ScheduleListTool : undefined
-        const schedulePause = schedulesEnabled ? yield* SchedulePauseTool : undefined
-        const scheduleResume = schedulesEnabled ? yield* ScheduleResumeTool : undefined
-        const scheduleDelete = schedulesEnabled ? yield* ScheduleDeleteTool : undefined
         const questionEnabled = ["app", "cli", "desktop"].includes(flags.client) || flags.enableQuestionTool
 
         const tool = yield* Effect.all({

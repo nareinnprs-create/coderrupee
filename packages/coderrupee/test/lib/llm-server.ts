@@ -432,7 +432,12 @@ function send(item: Sse) {
 
 const reset = Effect.fn("TestLLMServer.reset")(function* (item: Sse) {
   const req = yield* HttpServerRequest.HttpServerRequest
-  const res = NodeHttpServerRequest.toServerResponse(req)
+  // toServerResponse returns an http/https union TS cannot call; narrow to the surface the handler needs.
+  const res: {
+    writeHead: (status: number, headers: Record<string, string>) => unknown
+    write: (chunk: string) => unknown
+    destroy: (error?: Error) => unknown
+  } = NodeHttpServerRequest.toServerResponse(req)
   yield* Effect.sync(() => {
     res.writeHead(200, { "content-type": "text/event-stream" })
     for (const part of item.head) res.write(line(part))

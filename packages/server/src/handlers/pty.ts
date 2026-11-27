@@ -2,6 +2,7 @@ import { Pty } from "@coderrupee/core/pty"
 import { PtyProtocol } from "@coderrupee/core/pty/protocol"
 import { PtyTicket } from "@coderrupee/core/pty/ticket"
 import { Location } from "@coderrupee/core/location"
+import { runRawFrames } from "@coderrupee/core/util/socket-run"
 import { Effect, Queue } from "effect"
 import { HttpServerRequest, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
@@ -163,15 +164,14 @@ export const PtyHandler = HttpApiBuilder.group(Api, "server.pty", (handlers) =>
               : undefined
 
           const socket = yield* Effect.orDie(ctx.request.upgrade)
-          const write = yield* socket.writer
+          const write = (yield* socket.writer).write
           const closeAccepted = (event: Socket.CloseEvent) =>
-            socket
-              .runRaw(() => Effect.void, { onOpen: write(event).pipe(Effect.catch(() => Effect.void)) })
-              .pipe(
-                Effect.timeout("1 second"),
-                Effect.catchReason("SocketError", "SocketCloseError", () => Effect.void),
-                Effect.catch(() => Effect.void),
-              )
+            runRawFrames(socket, () => Effect.void, {
+              onOpen: write(event).pipe(Effect.catch(() => Effect.void)),
+            }).pipe(
+              Effect.timeout("1 second"),
+              Effect.catch(() => Effect.void),
+            )
 
           // Outbound frames flow through one queue drained by a single writer so replay, live
           // output, and the close frame keep their order.
@@ -207,12 +207,12 @@ export const PtyHandler = HttpApiBuilder.group(Api, "server.pty", (handlers) =>
 
           yield* Effect.race(
             drain,
-            socket.runRaw((message) => {
+            runRawFrames(socket, (message) => {
               const decoded = PtyProtocol.decodeInput(message)
               if (decoded !== undefined) attachment.write(decoded)
             }),
           ).pipe(
-            Effect.catchReason("SocketError", "SocketCloseError", () => Effect.void),
+            Effect.catch(() => Effect.void),
             Effect.ensuring(Effect.sync(() => attachment.detach())),
             Effect.orDie,
           )
