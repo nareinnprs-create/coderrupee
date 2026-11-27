@@ -467,7 +467,7 @@ export function SessionTurn(
                       multiple
                       style={{ "--sticky-accordion-offset": "44px" }}
                       value={expanded()}
-                      onChange={(value) => setState("expanded", Array.isArray(value) ? value : value ? [value] : [])}
+                      onChange={(value: string[]) => setState("expanded", value)}
                     >
                       <For each={visible()}>
                         {(diff) => {

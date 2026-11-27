@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test"
-import type { PromptAttachment } from "@coderrupee/client/promise"
 import {
   ATTACHMENT_MEDIA_TIMEOUT_MS,
   DISPOSED_ATTACHMENT_MEDIA_EVENT,
@@ -7,6 +6,7 @@ import {
   resolveAttachmentMediaTarget,
   transitionAttachmentMedia,
   viewAttachmentMedia,
+  type AttachmentFile,
   type AttachmentMediaEvent,
   type AttachmentMediaState,
 } from "./attachment-media-machine"
@@ -15,8 +15,8 @@ const hashA = `media:${"a".repeat(64)}`
 
 const hashB = `media:${"b".repeat(64)}`
 
-function media(uri: string, mime = "image/png"): PromptAttachment {
-  return { mime, source: { type: "inline" }, name: "screenshot.png", uri }
+function media(uri: string, mime = "image/png"): AttachmentFile {
+  return { mime, source: { type: "inline" }, data: "", name: "screenshot.png", uri }
 }
 
 const reader = { hasReader: true }
@@ -150,8 +150,8 @@ describe("transitionAttachmentMedia", () => {
   })
 
   test("inline, URI, peeked and non-image attachments read nothing", () => {
-    const inline: PromptAttachment = { mime: "image/png", source: { type: "inline" }, data: "AAAA" }
-    const blob: PromptAttachment = { mime: "image/png", source: { type: "uri", uri: "blob:x" }, data: "AAAA" }
+    const inline: AttachmentFile = { mime: "image/png", source: { type: "inline" }, data: "AAAA" }
+    const blob: AttachmentFile = { mime: "image/png", source: { type: "uri", uri: "blob:x" }, data: "AAAA" }
     const pdf = media(hashA, "application/pdf")
     const peeked = resolveAttachmentMediaTarget(media(hashA), { hasReader: true, peekMedia: () => "blob:cached" })
 

@@ -1,7 +1,7 @@
 import { Component, createMemo, For, Show } from "solid-js"
 import { useSync } from "@/context/sync"
 import { useLanguage } from "@/context/language"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog, DialogHeader, DialogTitleGroup } from "@coderrupee/ui/dialog"
 
 // Lists the slash commands delivered through shared/team config: the names defined in
 // the config `command` map, described from the loaded command catalog when available.
@@ -18,10 +18,13 @@ export const DialogTeamCommands: Component = () => {
   })
 
   return (
-    <Dialog
-      title={language.t("dialog.teamCommands.title")}
-      description={language.t("dialog.teamCommands.description", { count: items().length })}
-    >
+    <Dialog>
+      <DialogHeader hideClose>
+        <DialogTitleGroup
+          title={language.t("dialog.teamCommands.title")}
+          description={language.t("dialog.teamCommands.description", { count: items().length })}
+        />
+      </DialogHeader>
       <Show
         when={items().length > 0}
         fallback={<div class="px-6 py-8 text-14-regular text-text-weaker">{language.t("dialog.teamCommands.empty")}</div>}
