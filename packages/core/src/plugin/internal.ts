@@ -81,6 +81,8 @@ const layer = Layer.effectDiscard(
     const add = <R>(input: Plugin<R>) => {
       const loaded = {
         id: input.id,
+        // SAFETY: the provides below cover every `Requirements` service, so any plugin's residual requirement is Scope.
+        // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
         effect: (context: PluginContext) =>
           input
             .effect(context)
@@ -100,7 +102,7 @@ const layer = Layer.effectDiscard(
               Effect.provideService(HttpClient.HttpClient, http),
               Effect.provideService(SkillV2.Service, skill),
               Effect.provideService(Reference.Service, reference),
-            ),
+            ) as Effect.Effect<void, never, Scope.Scope>,
       }
       return plugin.add(PluginV2.ID.make(loaded.id), loaded.effect)
     }
