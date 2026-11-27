@@ -9,6 +9,22 @@ export const Source = Schema.Struct({
   text: Schema.String,
 }).annotate({ identifier: "Prompt.Source" })
 
+export interface PromptMention extends Schema.Schema.Type<typeof PromptMention> {}
+export const PromptMention = Schema.Struct({
+  start: Schema.Finite,
+  end: Schema.Finite,
+  text: Schema.String,
+}).annotate({ identifier: "Prompt.Mention" })
+
+// The canonical pattern backtracks on large inputs, so it only supplies metadata (OpenAPI, errors) while an equivalent linear check runs.
+export const Base64 = Schema.String.check(
+  Schema.makeFilter(
+    (value: string) => value.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/u.test(value),
+    Schema.isPattern(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u).annotations,
+  ),
+).annotate({ identifier: "Prompt.Base64" })
+export type Base64 = typeof Base64.Type
+
 export interface FileAttachment extends Schema.Schema.Type<typeof FileAttachment> {}
 export const FileAttachment = Schema.Struct({
   uri: Schema.String,
