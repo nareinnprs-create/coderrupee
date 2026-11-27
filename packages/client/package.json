@@ -14,7 +14,6 @@
     "./promise/legacy": "./src/promise/legacy.ts",
     "./service": "./src/promise/service.ts",
     "./solid": "./src/solid/index.ts",
-    "./effect/api": "./src/effect/api.ts",
     "./effect/service": "./src/effect/service.ts",
     "./mcp": "./src/mcp.ts"
   },
