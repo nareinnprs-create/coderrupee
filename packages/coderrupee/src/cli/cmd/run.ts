@@ -124,6 +124,38 @@ async function toolError(part: ToolPart) {
   }
 }
 
+type ContinueBase = { session: SessionInfo; sdk: CoderrupeeClient }
+
+/**
+ * @internal Exported for testing
+ *
+ * `--continue` resolves the newest root session in the launch directory, but F6
+ * auto-worktree sessions live under project sandboxes outside that tree. Fall
+ * back to probing each registered worktree with a rebound client and adopt its
+ * directory on a hit, so the caller rebinds to the worktree filesystem.
+ */
+export async function continueBase(input: {
+  sdk: CoderrupeeClient
+  rebind?: (directory: string) => CoderrupeeClient
+  launch: string
+}): Promise<ContinueBase | undefined> {
+  const base = (await input.sdk.session.list()).data?.find((item) => !item.parentID)
+  if (base) {
+    return { session: { id: base.id, title: base.title, directory: base.directory }, sdk: input.sdk }
+  }
+  if (!input.rebind) return
+
+  for (const worktree of (await input.sdk.worktree.list().catch(() => undefined))?.data ?? []) {
+    if (worktree === input.launch) continue
+    const client = input.rebind(worktree)
+    const found = (await client.session.list().catch(() => undefined))?.data?.find((item) => !item.parentID)
+    if (found) {
+      return { session: { id: found.id, title: found.title, directory: found.directory ?? worktree }, sdk: client }
+    }
+  }
+  return
+}
+
 export const RunCommand = effectCmd({
   command: "run [message..]",
   describe: "run coderrupee with a message",
@@ -514,10 +546,14 @@ export const RunCommand = effectCmd({
           }
         }
 
-        const base = args.continue ? (await sdk.session.list()).data?.find((item) => !item.parentID) : undefined
+        const hit =
+          args.continue
+            ? await continueBase({ sdk, rebind: args.attach ? undefined : localSDK, launch: directory ?? root })
+            : undefined
+        const base = hit?.session
 
         if (base && args.fork) {
-          const forked = await sdk.session.fork({
+          const forked = await (hit?.sdk ?? sdk).session.fork({
             sessionID: base.id,
           })
           const id = forked.data?.id

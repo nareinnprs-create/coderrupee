@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test"
 import { CoderrupeeClient } from "@coderrupee/sdk/v2"
+import { continueBase } from "@/cli/cmd/run"
 import { runInteractiveLocalMode, runInteractiveMode } from "@/cli/cmd/run/runtime"
 import type { LifecycleInput } from "@/cli/cmd/run/runtime.lifecycle"
 import type { FooterApi, FooterEvent, RunProvider } from "@/cli/cmd/run/types"
@@ -503,5 +504,42 @@ describe("run interactive runtime", () => {
     // Requests issued through the rebound client carry the session directory.
     await reboundSdk?.config.providers({})
     expect(queriedDirectories.at(-1)).toBe(worktree)
+  })
+
+  test("--continue falls back to a worktree sandbox when the launch directory has no session", async () => {
+    const worktree = "/repo/.coderrupee/worktree/cr-grace-team"
+
+    const launch = new CoderrupeeClient()
+    spyOn(launch.session, "list").mockImplementation(() => ok([]))
+    spyOn(launch.worktree, "list").mockImplementation(() => ok([worktree]))
+
+    const probes: string[] = []
+    const rebound = new CoderrupeeClient()
+    spyOn(rebound.session, "list").mockImplementation(() =>
+      ok([
+        {
+          id: "ses-wt-1",
+          slug: "wt",
+          projectID: "p-1",
+          directory: worktree,
+          title: "Worktree session",
+          version: "test",
+          time: { created: 1, updated: 1 },
+        },
+      ]),
+    )
+
+    const hit = await continueBase({
+      sdk: launch,
+      rebind: (directory) => {
+        probes.push(directory)
+        return rebound
+      },
+      launch: "/repo",
+    })
+
+    expect(hit?.session).toEqual({ id: "ses-wt-1", title: "Worktree session", directory: worktree })
+    expect(hit?.sdk).toBe(rebound)
+    expect(probes).toEqual([worktree])
   })
 })
