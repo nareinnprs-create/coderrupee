@@ -1,17 +1,17 @@
-export * as Session from "./session"
+export * as Session from "./session.js"
 
 import { Effect, Result, Schema, SchemaGetter, SchemaParser } from "effect"
 import { Base64Url } from "effect/encoding"
-import { Agent } from "./agent"
-import { Location } from "./location"
-import { Model } from "./model"
-import { Project } from "./project"
-import { AbsolutePath, DateTimeUtcFromMillis, optional, RelativePath, statics } from "./schema"
-import { SessionEvent } from "./session-event"
-import { SessionID } from "./session-id"
-import { State } from "./revert"
-import { SessionMetadata } from "./session-metadata"
-import { SessionFork } from "./session-fork"
+import { Agent } from "./agent.js"
+import { Location } from "./location.js"
+import { Model } from "./model.js"
+import { Project } from "./project.js"
+import { AbsolutePath, DateTimeUtcFromMillis, optional, RelativePath, statics } from "./schema.js"
+import { SessionEvent } from "./session-event.js"
+import { SessionID } from "./session-id.js"
+import { State } from "./revert.js"
+import { SessionMetadata } from "./session-metadata.js"
+import { SessionFork } from "./session-fork.js"
 
 export const ID = SessionID
 export type ID = SessionID

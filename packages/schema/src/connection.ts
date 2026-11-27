@@ -1,8 +1,8 @@
-export * as Connection from "./connection"
+export * as Connection from "./connection.js"
 
 import { Schema } from "effect"
-import { Credential } from "./credential"
-import { optional } from "./schema"
+import { Credential } from "./credential.js"
+import { optional } from "./schema.js"
 
 /**
  * Runtime problem an integration reported for a connection. `needs_auth` asks the user to sign in again:

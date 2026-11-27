@@ -1,9 +1,9 @@
-export * as SessionStats from "./session-stats"
+export * as SessionStats from "./session-stats.js"
 
 import { Schema } from "effect"
-import { Model } from "./model"
-import { DateTimeUtcFromMillis, NonNegativeInt } from "./schema"
-import { TokenUsage } from "./token-usage"
+import { Model } from "./model.js"
+import { DateTimeUtcFromMillis, NonNegativeInt } from "./schema.js"
+import { TokenUsage } from "./token-usage.js"
 
 export const Activity = Schema.Struct({
   date: Schema.String,

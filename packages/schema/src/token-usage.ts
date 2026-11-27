@@ -1,4 +1,4 @@
-export * as TokenUsage from "./token-usage"
+export * as TokenUsage from "./token-usage.js"
 
 import { Schema } from "effect"
 

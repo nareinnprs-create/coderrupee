@@ -1,9 +1,9 @@
-export * as Schedule from "./schedule"
+export * as Schedule from "./schedule.js"
 
 import { Duration, Option, Schema } from "effect"
-import { ascending } from "./identifier"
-import { DateTimeUtcFromMillis, NonNegativeInt, PositiveInt, optional, statics } from "./schema"
-import { SessionID } from "./session-id"
+import { ascending } from "./identifier.js"
+import { DateTimeUtcFromMillis, NonNegativeInt, PositiveInt, optional, statics } from "./schema.js"
+import { SessionID } from "./session-id.js"
 
 export const ID = Schema.String.check(Schema.isStartingWith("sch_")).pipe(
   Schema.brand("Schedule.ID"),

@@ -1,9 +1,9 @@
-export * as PromptInput from "./prompt-input"
+export * as PromptInput from "./prompt-input.js"
 
 import { Schema } from "effect"
-import { AgentAttachment, PromptMention, Source } from "./prompt"
-import { Skill } from "./skill"
-import { optional, statics } from "./schema"
+import { AgentAttachment, PromptMention, Source } from "./prompt.js"
+import { Skill } from "./skill.js"
+import { optional, statics } from "./schema.js"
 
 export interface FileAttachment extends Schema.Schema.Type<typeof FileAttachment> {}
 export const FileAttachment = Schema.Struct({

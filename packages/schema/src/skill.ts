@@ -1,8 +1,8 @@
-export * as Skill from "./skill"
+export * as Skill from "./skill.js"
 
 import { Schema } from "effect"
-import { optional } from "./schema"
-import { AbsolutePath } from "./schema"
+import { optional } from "./schema.js"
+import { AbsolutePath } from "./schema.js"
 
 // Upstream 2.2.7 skill identity schemas — additive so the re-based app compiles against the fork module.
 export const ID = Schema.String.pipe(Schema.brand("Skill.ID")).annotate({ identifier: "Skill.ID" })
