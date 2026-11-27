@@ -4,7 +4,7 @@ import { useParams } from "@solidjs/router"
 import { useSDK } from "@/context/sdk"
 import { useServer } from "@/context/server"
 import { useLanguage } from "@/context/language"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog, DialogHeader, DialogTitleGroup } from "@coderrupee/ui/dialog"
 import { List } from "@coderrupee/ui/list"
 import { authTokenFromCredentials } from "@/utils/server"
 
@@ -58,10 +58,13 @@ export const DialogCheckpoints: Component = () => {
   }
 
   return (
-    <Dialog
-      title={language.t("dialog.checkpoints.title")}
-      description={language.t("dialog.checkpoints.description", { count: items().length })}
-    >
+    <Dialog>
+      <DialogHeader hideClose>
+        <DialogTitleGroup
+          title={language.t("dialog.checkpoints.title")}
+          description={language.t("dialog.checkpoints.description", { count: items().length })}
+        />
+      </DialogHeader>
       <Show
         when={!checkpoints.error}
         fallback={<div class="px-6 py-8 text-14-regular text-text-weaker">{language.t("dialog.checkpoints.disabled")}</div>}
