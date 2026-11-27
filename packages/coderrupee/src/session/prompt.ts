@@ -1523,60 +1523,60 @@ const layer = Layer.effect(
             }
 
             if (result === "stop") {
-          // The verification gate runs where the turn would end: a failure the project wants enforced goes back to
-          // the model as a user message and the loop continues instead of going idle.
-          const gate = SessionVerify.resolve((yield* config.get()).verification)
+              // The verification gate runs where the turn would end: a failure the project wants enforced goes back to
+              // the model as a user message and the loop continues instead of going idle.
+              const gate = SessionVerify.resolve((yield* config.get()).verification)
 
-          if (gate) {
-            const cwd = (yield* sessions.get(sessionID)).directory
-            const failures = yield* Effect.promise(() =>
-              runGate({ commands: gate.commands, cwd, timeoutMs: gate.timeoutMs }),
-            )
+              if (gate) {
+                const cwd = (yield* sessions.get(sessionID)).directory
+                const failures = yield* Effect.promise(() =>
+                  runGate({ commands: gate.commands, cwd, timeoutMs: gate.timeoutMs }),
+                )
 
-            if (failures.length > 0) {
-              const report = failures
-                .map((failure) => `$ ${failure.command}\nexit ${failure.code}\n${failure.output}`)
-                .join("\n\n")
+                if (failures.length > 0) {
+                  const report = failures
+                    .map((failure) => `$ ${failure.command}\nexit ${failure.code}\n${failure.output}`)
+                    .join("\n\n")
 
-              if (gate.action === "warn") {
-                yield* Effect.logWarning("verification failed (warn-only)", { "session.id": sessionID, report })
-              } else {
-                const messageID = MessageID.ascending()
+                  if (gate.action === "warn") {
+                    yield* Effect.logWarning("verification failed (warn-only)", { "session.id": sessionID, report })
+                  } else {
+                    const messageID = MessageID.ascending()
 
-                yield* sessions.updateMessage({
-                  id: messageID,
-                  role: "user",
-                  sessionID,
-                  time: { created: Date.now() },
-                  agent: lastUser.agent,
-                  model: { providerID: lastUser.model.providerID, modelID: lastUser.model.modelID },
-                })
-                if (gateRetries >= 3) {
-                  yield* Effect.logWarning("verification gate kept failing; stopping the run", {
-                    "session.id": sessionID,
-                    report,
-                  })
+                    yield* sessions.updateMessage({
+                      id: messageID,
+                      role: "user",
+                      sessionID,
+                      time: { created: Date.now() },
+                      agent: lastUser.agent,
+                      model: { providerID: lastUser.model.providerID, modelID: lastUser.model.modelID },
+                    })
+                    if (gateRetries >= 3) {
+                      yield* Effect.logWarning("verification gate kept failing; stopping the run", {
+                        "session.id": sessionID,
+                        report,
+                      })
 
-                  return "break" as const
+                      return "break" as const
+                    }
+
+                    gateRetries += 1
+
+                    yield* sessions.updatePart({
+                      id: PartID.ascending(),
+                      messageID,
+                      sessionID,
+                      type: "text",
+                      text: `Verification failed. Fix these before the change counts as done:\n\n${report}`,
+                    })
+
+                    return "continue" as const
+                  }
                 }
-
-                gateRetries += 1
-
-                yield* sessions.updatePart({
-                  id: PartID.ascending(),
-                  messageID,
-                  sessionID,
-                  type: "text",
-                  text: `Verification failed. Fix these before the change counts as done:\n\n${report}`,
-                })
-
-                return "continue" as const
               }
-            }
-          }
 
-          return "break" as const
-        }
+              return "break" as const
+            }
             if (result === "compact") {
               yield* compaction.create({
                 sessionID,
