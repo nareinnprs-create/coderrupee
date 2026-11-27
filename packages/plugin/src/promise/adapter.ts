@@ -4,7 +4,7 @@ import type { OpenCodeEvent } from "@coderrupee/client"
 import type { RpcCallOptions, RpcEventPayload, SelectedEvent, SubscribeOptions } from "@coderrupee/client/promise/api"
 import { Effect, Schema, SchemaAST, Stream } from "effect"
 import type { Scope } from "effect"
-import { HttpApiEndpoint, HttpApiSchema } from "effect/http-api"
+import { HttpApiEndpoint, HttpApiMiddleware, HttpApiSchema } from "effect/http-api"
 import { define } from "../effect/plugin.js"
 import type { ToolFailures, ToolHooks } from "../effect/tool.js"
 import { AssertInput } from "../permission.js"
@@ -43,6 +43,14 @@ class ReturnedRpcError extends Error {
     super(message)
   }
 }
+
+class BridgeLocationMiddleware extends HttpApiMiddleware.Service<BridgeLocationMiddleware>()(
+  "@coderrupee/plugin/promise/BridgeLocationMiddleware",
+) {}
+
+class BridgeSessionLocationMiddleware extends HttpApiMiddleware.Service<BridgeSessionLocationMiddleware>()(
+  "@coderrupee/plugin/promise/BridgeSessionLocationMiddleware",
+) {}
 
 const makeStreams = Effect.fn("Plugin.Event.makeStreams")(function* () {
   const context = yield* Effect.context<Scope.Scope>()
@@ -85,7 +93,11 @@ const rpcFromEffect = Effect.fn("Plugin.Rpc.fromEffect")(function* (host: HostRp
     const subscribe = (
       name: string,
       options?: Pick<RpcCallOptions, "signal">,
-    ): AsyncIterable<RpcEventPayload<Rpc.PortableDefinition>> => streams(local.events.subscribe(name), options)
+    ): AsyncIterable<RpcEventPayload<Rpc.PortableDefinition>> =>
+      // SAFETY: Both sides decode the same wire payloads; the fork's event schema omits `created`, which the
+      // promise wire type still declares. shortcut: promise plugins reading `event.created` get undefined until the
+      // schema and generated wire types agree.
+      streams(local.events.subscribe(name), options) as AsyncIterable<RpcEventPayload<Rpc.PortableDefinition>>
     return Object.assign(
       Object.fromEntries(
         Object.keys(definition.methods).map((name) => [
@@ -220,10 +232,16 @@ export function fromPromise(plugin: Plugin) {
     id: plugin.id,
     effect: (host) =>
       Effect.gen(function* () {
-        const [{ ClientApi }, { OpenCodeEvent }] = yield* Effect.promise(() =>
-          Promise.all([import("@coderrupee/protocol/client"), import("@coderrupee/protocol/groups/event")]),
+        const [{ makeDefaultApi }, { CoderRupeeEvent }] = yield* Effect.promise(() =>
+          Promise.all([import("@coderrupee/protocol/api"), import("@coderrupee/protocol/groups/event")]),
         )
-        const encodeOpenCodeEvent = Schema.encodeUnknownEffect(OpenCodeEvent)
+        // The bridge compiles endpoint request/response schemas only, so bridge-local middleware keys stand in for the
+        // server-injected ones without affecting what `compileEndpoint` reads.
+        const ClientApi = makeDefaultApi({
+          locationMiddleware: BridgeLocationMiddleware,
+          sessionLocationMiddleware: BridgeSessionLocationMiddleware,
+        })
+        const encodeEvent = Schema.encodeUnknownEffect(CoderRupeeEvent)
         const AgentEndpoints = ClientApi.groups["server.agent"].endpoints
         const CommandEndpoints = ClientApi.groups["server.command"].endpoints
         const CredentialEndpoints = ClientApi.groups["server.credential"].endpoints
@@ -334,7 +352,7 @@ export function fromPromise(plugin: Plugin) {
             ) =>
               streams(
                 host.event.subscribe({ types: options?.types }).pipe(
-                  Stream.mapEffect((event) => encodeOpenCodeEvent(event)),
+                  Stream.mapEffect((event) => encodeEvent(event)),
                   Stream.map((event) => event as SelectedEvent<OpenCodeEvent, Type>),
                 ),
                 options,

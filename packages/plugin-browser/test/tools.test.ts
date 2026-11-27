@@ -11,7 +11,7 @@ const tabID = Browser.TabID.make(`tab_${crypto.randomUUID()}`)
 const navigate = (url: string) => BrowserTools.normalizeAction({ type: "navigate", tabID, url })
 
 test("built-in browser skill uses a virtual skill:// URI", () => {
-  expect(String(BrowserSkill.info.path)).toBe("skill://browser/SKILL.md")
+  expect(String(BrowserSkill.info.location)).toBe("skill://browser/SKILL.md")
 })
 
 test("URL normalization rejects filesystem paths instead of treating them as hostnames", () => {

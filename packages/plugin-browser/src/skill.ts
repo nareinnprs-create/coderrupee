@@ -8,11 +8,10 @@ export const id = Skill.ID.make("browser")
 
 /** How to use the browser tools well. Listed only while a desktop browser is attached, like the tools themselves. */
 export const info = Skill.Info.make({
-  id,
   name: Skill.Name.make("Browser"),
   description:
     "Use the in-app browser: open and read pages, click and fill forms, take screenshots, check console and network logs, and profile performance and memory. Load it before your first browser tool call.",
-  path: AbsolutePath.make("skill://browser/SKILL.md"),
+  location: AbsolutePath.make("skill://browser/SKILL.md"),
   content: [
     "# In-app browser",
     "",
