@@ -1,4 +1,4 @@
-import type { TuiPlugin, TuiPluginApi, TuiPluginStatus } from "@coderrupee/plugin/tui"
+import type { TuiPlugin, TuiPluginApi, TuiPluginStatus } from "@coderrupee/plugin/tui/legacy"
 import type { BuiltinTuiPlugin } from "../builtins"
 import { useTerminalDimensions } from "@opentui/solid"
 import { fileURLToPath } from "url"

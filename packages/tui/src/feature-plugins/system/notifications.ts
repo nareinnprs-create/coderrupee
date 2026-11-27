@@ -1,5 +1,5 @@
 import type { Event } from "@coderrupee/sdk/v2"
-import type { TuiAttentionSoundName, TuiPlugin, TuiPluginApi } from "@coderrupee/plugin/tui"
+import type { TuiAttentionSoundName, TuiPlugin, TuiPluginApi } from "@coderrupee/plugin/tui/legacy"
 import type { BuiltinTuiPlugin } from "../builtins"
 
 const id = "internal:notifications"

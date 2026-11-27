@@ -1,5 +1,5 @@
 // Legacy `api.command` bridge for v1 plugins; remove in v2.
-import type { TuiCommand, TuiPluginApi } from "@coderrupee/plugin/tui"
+import type { TuiCommand, TuiPluginApi } from "@coderrupee/plugin/tui/legacy"
 import { TuiKeybind } from "../config/keybind"
 import type { DialogContext } from "../ui/dialog"
 

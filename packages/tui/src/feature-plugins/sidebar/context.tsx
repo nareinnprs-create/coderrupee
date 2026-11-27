@@ -1,5 +1,5 @@
 import type { AssistantMessage } from "@coderrupee/sdk/v2"
-import type { TuiPlugin, TuiPluginApi } from "@coderrupee/plugin/tui"
+import type { TuiPlugin, TuiPluginApi } from "@coderrupee/plugin/tui/legacy"
 import type { BuiltinTuiPlugin } from "../builtins"
 import { createMemo } from "solid-js"
 import { costBudget, costWarned } from "../../util/status-bar"

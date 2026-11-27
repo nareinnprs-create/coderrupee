@@ -4,7 +4,7 @@ import type {
   TuiPluginInstallOptions,
   TuiPluginInstallResult,
   TuiPluginStatus,
-} from "@coderrupee/plugin/tui"
+} from "@coderrupee/plugin/tui/legacy"
 import type { TuiConfig } from "../config"
 import { createMarkdownCodeBlockRenderer, infoStringToFiletype, type MarkdownOptions } from "@opentui/core"
 import { createContext, createSignal, useContext, type JSX, type ParentProps } from "solid-js"

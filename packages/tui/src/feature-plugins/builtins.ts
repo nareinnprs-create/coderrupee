@@ -1,4 +1,4 @@
-import type { TuiPlugin, TuiPluginModule } from "@coderrupee/plugin/tui"
+import type { TuiPlugin, TuiPluginModule } from "@coderrupee/plugin/tui/legacy"
 import Merman from "@coderrupee/merman/plugin"
 import HomeFooter from "./home/footer"
 import HomeTips from "./home/tips"

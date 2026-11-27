@@ -1,4 +1,4 @@
-import type { TuiPlugin, TuiPluginModule } from "@coderrupee/plugin/tui"
+import type { TuiPlugin, TuiPluginModule } from "@coderrupee/plugin/tui/legacy"
 import { createMermaidCodeBlockRenderer } from "./markdown.js"
 
 const tui: TuiPlugin = async (api) => {

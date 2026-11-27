@@ -1,5 +1,5 @@
 /** @jsxImportSource @opentui/solid */
-import type { TuiPlugin, TuiPluginApi, TuiRouteCurrent } from "@coderrupee/plugin/tui"
+import type { TuiPlugin, TuiPluginApi, TuiRouteCurrent } from "@coderrupee/plugin/tui/legacy"
 import type { SnapshotFileDiff, VcsFileDiff } from "@coderrupee/sdk/v2"
 import {
   TextAttributes,
