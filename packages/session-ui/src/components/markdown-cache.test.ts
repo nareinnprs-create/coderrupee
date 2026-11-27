@@ -1,58 +1,55 @@
-import { expect, mock, test } from "bun:test"
+import { expect, test } from "bun:test"
 
-// markdown-cache pulls the worker module, which carries a Vite-only
-// `?worker&url` import; stub the one function the cache uses from it.
-mock.module("./markdown-worker", () => ({ parseMarkdown: async (text: string) => `<p>${text}</p>` }))
+import { getCachedMarkdown, getReadyMarkdown, touchCachedMarkdown, type MarkdownCacheEntry } from "./markdown-cache"
 
-const { lookupMarkdownBlock, MARKDOWN_CACHE_MAX, touchCachedMarkdown } = await import("./markdown-cache")
-
-type MarkdownCacheEntry = import("./markdown-cache").MarkdownCacheEntry
+// The cache cap is the module's private `max`.
+const CACHE_MAX = 200
 
 const entry = (raw: string): MarkdownCacheEntry => ({ raw, hash: String(raw.length), html: `<p>${raw}</p>` })
 
-test("cache evicts oldest beyond the configured cap", () => {
+test("cache evicts oldest beyond the cap", () => {
   // The module cache is process-global; run against fresh keys.
   const prefix = `cap-test-${Date.now()}-`
-  const total = MARKDOWN_CACHE_MAX + 25
+  const total = CACHE_MAX + 25
   for (let index = 0; index < total; index++) touchCachedMarkdown(`${prefix}${index}`, entry(`raw-${index}`))
 
   // Every key just written is subject to the cap: the newest survive, the
   // oldest of this batch are gone.
-  expect(lookupMarkdownBlock(`${prefix}${total - 1}`, `raw-${total - 1}`)).toBeDefined()
-  expect(
-    lookupMarkdownBlock(`${prefix}${total - MARKDOWN_CACHE_MAX}`, `raw-${total - MARKDOWN_CACHE_MAX}`),
-  ).toBeDefined()
-  expect(lookupMarkdownBlock(`${prefix}0`, "raw-0")).toBeUndefined()
+  expect(getCachedMarkdown(`${prefix}${total - 1}`)).toBeDefined()
+  expect(getCachedMarkdown(`${prefix}${total - CACHE_MAX}`)).toBeDefined()
+  expect(getCachedMarkdown(`${prefix}0`)).toBeUndefined()
 })
 
 test("touching refreshes recency so touched keys survive eviction", () => {
   const prefix = `lru-test-${Date.now()}-`
-  for (let index = 0; index < MARKDOWN_CACHE_MAX; index++)
-    touchCachedMarkdown(`${prefix}${index}`, entry(`raw-${index}`))
+  for (let index = 0; index < CACHE_MAX; index++) touchCachedMarkdown(`${prefix}${index}`, entry(`raw-${index}`))
 
   // Refresh the oldest quarter, then push the cache past its cap by more than
   // the untouched remainder so untouched keys evict first.
-  for (let index = 0; index < MARKDOWN_CACHE_MAX / 4; index++) {
+  for (let index = 0; index < CACHE_MAX / 4; index++) {
     const key = `${prefix}${index}`
-    const cached = lookupMarkdownBlock(key, `raw-${index}`)
+    const cached = getCachedMarkdown(key)
     expect(cached).toBeDefined()
     touchCachedMarkdown(key, cached!)
   }
-  const fresh = MARKDOWN_CACHE_MAX / 2 + 10
+  const fresh = CACHE_MAX / 2 + 10
   for (let index = 0; index < fresh; index++) touchCachedMarkdown(`${prefix}new-${index}`, entry(`new-${index}`))
 
   // Refreshed keys were treated as most-recent and survived.
-  expect(lookupMarkdownBlock(`${prefix}0`, "raw-0")).toBeDefined()
-  expect(
-    lookupMarkdownBlock(`${prefix}${MARKDOWN_CACHE_MAX / 4 - 1}`, `raw-${MARKDOWN_CACHE_MAX / 4 - 1}`),
-  ).toBeDefined()
+  expect(getCachedMarkdown(`${prefix}0`)).toBeDefined()
+  expect(getCachedMarkdown(`${prefix}${CACHE_MAX / 4 - 1}`)).toBeDefined()
   // Untouched oldest keys were evicted first.
-  expect(lookupMarkdownBlock(`${prefix}${MARKDOWN_CACHE_MAX / 2}`, `raw-${MARKDOWN_CACHE_MAX / 2}`)).toBeUndefined()
+  expect(getCachedMarkdown(`${prefix}${CACHE_MAX / 2}`)).toBeUndefined()
 })
 
-test("lookup misses on raw mismatch even when the key exists", () => {
+test("ready lookup hits only on a matching source", () => {
   const key = `mismatch-test-${Date.now()}`
   touchCachedMarkdown(key, entry("original"))
-  expect(lookupMarkdownBlock(key, "original")).toBeDefined()
-  expect(lookupMarkdownBlock(key, "changed")).toBeUndefined()
+
+  const hit = getReadyMarkdown({ raw: "original", src: "original" }, key)
+  expect(hit).toBeDefined()
+  // A hit returns the cached entry itself.
+  expect(hit).toBe(getCachedMarkdown(key))
+  // A source mismatch never serves the stale cached entry.
+  expect(getReadyMarkdown({ raw: "changed", src: "changed" }, key)).not.toBe(hit)
 })
