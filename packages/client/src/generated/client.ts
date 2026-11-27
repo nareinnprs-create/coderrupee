@@ -30,6 +30,10 @@ import type {
   SessionsClearOutput,
   SessionsCommitInput,
   SessionsCommitOutput,
+  SessionsCheckpointListInput,
+  SessionsCheckpointListOutput,
+  SessionsCheckpointRestoreInput,
+  SessionsCheckpointRestoreOutput,
   SessionsContextInput,
   SessionsContextOutput,
   SessionsHistoryInput,
@@ -467,6 +471,29 @@ export function make(options: ClientOptions) {
             path: `/api/session/${encodeURIComponent(input.sessionID)}/revert/commit`,
             successStatus: 204,
             declaredStatuses: [404, 400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      checkpointList: (input: SessionsCheckpointListInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsCheckpointListOutput }>(
+          {
+            method: "GET",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/checkpoint`,
+            successStatus: 200,
+            declaredStatuses: [404, 500, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      checkpointRestore: (input: SessionsCheckpointRestoreInput, requestOptions?: RequestOptions) =>
+        request<SessionsCheckpointRestoreOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/checkpoint/${encodeURIComponent(input.markerID)}/restore`,
+            body: { confirmed: input["confirmed"] },
+            successStatus: 204,
+            declaredStatuses: [404, 500, 400, 401],
             empty: true,
           },
           requestOptions,

@@ -407,6 +407,10 @@ export type SessionsPromptInput = {
         readonly name: string
         readonly source?: { readonly start: number; readonly end: number; readonly text: string }
       }>
+      readonly skills?: ReadonlyArray<{
+        readonly id: string
+        readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+      }>
     }
     readonly delivery?: "steer" | "queue" | null
     readonly resume?: boolean | null
@@ -424,6 +428,10 @@ export type SessionsPromptInput = {
       readonly agents?: ReadonlyArray<{
         readonly name: string
         readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+      }>
+      readonly skills?: ReadonlyArray<{
+        readonly id: string
+        readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
       }>
     }
     readonly delivery?: "steer" | "queue" | null
@@ -443,6 +451,10 @@ export type SessionsPromptInput = {
         readonly name: string
         readonly source?: { readonly start: number; readonly end: number; readonly text: string }
       }>
+      readonly skills?: ReadonlyArray<{
+        readonly id: string
+        readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+      }>
     }
     readonly delivery?: "steer" | "queue" | null
     readonly resume?: boolean | null
@@ -460,6 +472,10 @@ export type SessionsPromptInput = {
       readonly agents?: ReadonlyArray<{
         readonly name: string
         readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+      }>
+      readonly skills?: ReadonlyArray<{
+        readonly id: string
+        readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
       }>
     }
     readonly delivery?: "steer" | "queue" | null
@@ -529,6 +545,20 @@ export type SessionsClearOutput = void
 export type SessionsCommitInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 
 export type SessionsCommitOutput = void
+
+export type SessionsCheckpointListInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+
+export type SessionsCheckpointListOutput = {
+  readonly data: ReadonlyArray<{ readonly id: string; readonly messageID: string; readonly created: number }>
+}["data"]
+
+export type SessionsCheckpointRestoreInput = {
+  readonly sessionID: { readonly sessionID: string; readonly markerID: string }["sessionID"]
+  readonly markerID: { readonly sessionID: string; readonly markerID: string }["markerID"]
+  readonly confirmed?: { readonly confirmed?: boolean | undefined }["confirmed"]
+}
+
+export type SessionsCheckpointRestoreOutput = void
 
 export type SessionsContextInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 
@@ -1925,7 +1955,7 @@ export type SessionsImportInput = {
                       >
                       readonly outputPaths?: ReadonlyArray<string>
                       readonly structured: { readonly [x: string]: JsonValue }
-                      readonly result?: JsonValue
+                      readonly result: JsonValue
                     }
                   | {
                       readonly status: "error"
@@ -1936,7 +1966,7 @@ export type SessionsImportInput = {
                       >
                       readonly structured: { readonly [x: string]: JsonValue }
                       readonly error: { readonly type: "unknown"; readonly message: string }
-                      readonly result?: JsonValue
+                      readonly result: JsonValue
                     }
                 readonly time: {
                   readonly created: number
@@ -2110,7 +2140,7 @@ export type SessionsImportInput = {
                       >
                       readonly outputPaths?: ReadonlyArray<string>
                       readonly structured: { readonly [x: string]: JsonValue }
-                      readonly result?: JsonValue
+                      readonly result: JsonValue
                     }
                   | {
                       readonly status: "error"
@@ -2121,7 +2151,7 @@ export type SessionsImportInput = {
                       >
                       readonly structured: { readonly [x: string]: JsonValue }
                       readonly error: { readonly type: "unknown"; readonly message: string }
-                      readonly result?: JsonValue
+                      readonly result: JsonValue
                     }
                 readonly time: {
                   readonly created: number
@@ -2295,7 +2325,7 @@ export type SessionsImportInput = {
                       >
                       readonly outputPaths?: ReadonlyArray<string>
                       readonly structured: { readonly [x: string]: JsonValue }
-                      readonly result?: JsonValue
+                      readonly result: JsonValue
                     }
                   | {
                       readonly status: "error"
@@ -2306,7 +2336,7 @@ export type SessionsImportInput = {
                       >
                       readonly structured: { readonly [x: string]: JsonValue }
                       readonly error: { readonly type: "unknown"; readonly message: string }
-                      readonly result?: JsonValue
+                      readonly result: JsonValue
                     }
                 readonly time: {
                   readonly created: number
@@ -2522,7 +2552,7 @@ export type SessionsExportOutput = {
                       >
                       readonly outputPaths?: ReadonlyArray<string>
                       readonly structured: { readonly [x: string]: JsonValue }
-                      readonly result?: JsonValue
+                      readonly result: JsonValue
                     }
                   | {
                       readonly status: "error"
@@ -2533,7 +2563,7 @@ export type SessionsExportOutput = {
                       >
                       readonly structured: { readonly [x: string]: JsonValue }
                       readonly error: { readonly type: "unknown"; readonly message: string }
-                      readonly result?: JsonValue
+                      readonly result: JsonValue
                     }
                 readonly time: {
                   readonly created: number
@@ -2774,8 +2804,10 @@ export type ModelsListOutput = {
         }
     readonly capabilities: {
       readonly tools: boolean
+      readonly freeform?: ReadonlyArray<"text" | "regex" | "lark">
       readonly input: ReadonlyArray<string>
       readonly output: ReadonlyArray<string>
+      readonly temperature?: boolean
     }
     readonly request: {
       readonly headers: { readonly [x: string]: string }
@@ -3700,6 +3732,7 @@ export type StatsStatsOutput = {
             readonly durationP50?: number | null
           }>
         }
+    readonly outcomes: { readonly completed: number; readonly failed: number }
     readonly activeDays: number
     readonly streak: number
     readonly activity: ReadonlyArray<{ readonly date: string; readonly steps: number }>
