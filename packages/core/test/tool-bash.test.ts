@@ -3,7 +3,7 @@ import { realpathSync } from "node:fs"
 import path from "path"
 import { describe, expect, test } from "bun:test"
 import { Effect, Layer, Stream } from "effect"
-import { ChildProcess } from "effect/process"
+import { ChildProcess, CommandLine } from "effect/process"
 import { FSUtil } from "@coderrupee/core/fs-util"
 import { Config } from "@coderrupee/core/config"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
@@ -26,7 +26,7 @@ const sessionID = SessionV2.ID.make("ses_bash_tool_test")
 const assertions: PermissionV2.AssertInput[] = []
 const runs: Array<{
   readonly command: string
-  readonly args?: ReadonlyArray<string>
+  readonly args?: ReadonlyArray<CommandLine.Word>
   readonly cwd?: string
   readonly shell?: string | boolean
   readonly options?: AppProcess.RunOptions

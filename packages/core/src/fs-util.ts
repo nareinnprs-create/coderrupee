@@ -28,7 +28,9 @@ export namespace FSUtil {
     readonly type: "file" | "directory" | "symlink" | "other"
   }
 
-  export interface Interface extends FileSystem.FileSystem {
+  // `glob` and `readDirectoryEntries` intentionally re-implement the FileSystem
+  // members with a custom matcher / DirEntry shape and FileSystemError channel.
+  export interface Interface extends Omit<FileSystem.FileSystem, "glob" | "readDirectoryEntries"> {
     readonly isDir: (path: string) => Effect.Effect<boolean>
     readonly isFile: (path: string) => Effect.Effect<boolean>
     readonly existsSafe: (path: string) => Effect.Effect<boolean>

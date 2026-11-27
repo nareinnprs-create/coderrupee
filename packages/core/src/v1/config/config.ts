@@ -303,15 +303,6 @@ export const Info = Schema.Struct({
     description:
       "Free-model preset: AI works before any API key. 'auto' picks a free hosted model, or specify provider/model. Keyed providers always win.",
   }),
-  telegram: Schema.optional(
-    Schema.Struct({
-      token: Schema.String,
-      chatId: Schema.optional(Schema.String),
-    }),
-  ).annotate({ description: "Telegram bot for driving sessions from a phone." }),
-  slack: Schema.optional(Schema.Struct({ webhookUrl: Schema.String })).annotate({
-    description: "Slack webhook URL for mirroring session replies.",
-  }),
   router: Schema.optional(Schema.Literals(["rupee-auto"])).annotate({
     description:
       "Model routing. 'rupee-auto' picks the cheapest connected model that supports the turn's tools, modalities and request size, unless the request or its agent names a model. Omit to use the configured default model.",
