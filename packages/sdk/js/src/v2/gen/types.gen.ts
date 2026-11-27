@@ -2102,6 +2102,10 @@ export type Config = {
     mcp_timeout?: number
     schedules?: boolean
     policies?: Array<ConfigV2ExperimentalPolicy>
+    /**
+     * Upload crash and session error reports to the control plane (default: off)
+     */
+    crash_reports?: boolean
   }
 }
 

@@ -2,24 +2,33 @@ import { Component, createResource } from "solid-js"
 import { Switch } from "@coderrupee/ui/switch"
 import { useLanguage } from "@/context/language"
 import { usePlatform } from "@/context/platform"
+import { useServerSync } from "@/context/server-sync"
 import { SettingsList } from "./settings-list"
 import { SettingsRow } from "./settings-general"
 
 export const SettingsPrivacy: Component = () => {
   const language = useLanguage()
   const platform = usePlatform()
+  const serverSync = useServerSync()
 
   const [crashReports, { mutate: setCrashReports }] = createResource(
-    () => (platform.getCrashReportsEnabled ? true : false),
-    () => Promise.resolve(platform.getCrashReportsEnabled?.() ?? false).catch(() => false),
+    () => true,
+    async () => {
+      const server = serverSync().data.config.experimental?.crash_reports
+      if (server !== undefined) return server
+      return Promise.resolve(platform.getCrashReportsEnabled?.() ?? false).catch(() => false)
+    },
     { initialValue: false },
   )
 
   const onCrashReportsChange = (checked: boolean) => {
     setCrashReports(checked)
-    const update = platform.setCrashReportsEnabled?.(checked)
-    if (!update) return
-    void Promise.resolve(update).catch(() => setCrashReports(!checked))
+    const rollback = () => setCrashReports(!checked)
+    const update = Promise.resolve(platform.setCrashReportsEnabled?.(checked)).then(() =>
+      // Persists experimental.crash_reports so the setting survives a sidecar restart.
+      serverSync().updateConfig({ experimental: { crash_reports: checked } }),
+    )
+    void update.catch(rollback)
   }
 
   return (
