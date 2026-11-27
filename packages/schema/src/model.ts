@@ -1,12 +1,34 @@
 export * as Model from "./model"
 
-import { Schema } from "effect"
+import { Schema, Struct } from "effect"
 import { optional } from "./schema"
 import { Provider } from "./provider"
 import { statics } from "./schema"
+import { Compatibility, MaxTokensField, MediaInput, ReasoningField } from "./model-compatibility"
+import { FreeformFormat } from "./tool"
+
+export { Compatibility, MaxTokensField, MediaInput, ReasoningField }
 
 export const ID = Schema.String.pipe(Schema.brand("ModelV2.ID"))
 export type ID = typeof ID.Type
+
+/**
+ * What a model produces, from models.dev. Open-ended: new types keep being added. Only chat models are offered for
+ * sessions; an unset type means chat. Realtime models that answer in speech are offered as voice models.
+ */
+export type Type = "chat" | "decision" | "image" | "video" | "realtime" | "embedding" | "transcription" | (string & {})
+export const Type: Schema.Codec<Type> = Schema.Union([
+  Schema.Literals(["chat", "decision", "image", "video", "realtime", "embedding", "transcription"]),
+  Schema.String,
+]).annotate({ identifier: "Model.Type" })
+
+// The named fields are the settings the host reads itself; every other key is a provider option for the provider package.
+export const Settings = Schema.StructWithRest(
+  Schema.Struct(Struct.pick(Provider.Settings.schema.fields, ["compaction", "cache", "encoding"])),
+  // Provider packages may define arbitrary model-level options beyond the host's shared compaction policy.
+  [Schema.Record(Schema.String, Schema.Any)],
+).annotate({ identifier: "Model.Settings" })
+export type Settings = typeof Settings.Type
 
 export const VariantID = Schema.String.pipe(Schema.brand("VariantID"))
 export type VariantID = typeof VariantID.Type
@@ -15,7 +37,27 @@ export const Ref = Schema.Struct({
   id: ID,
   providerID: Provider.ID,
   variant: VariantID.pipe(optional),
-}).annotate({ identifier: "Model.Ref" })
+})
+  .annotate({ identifier: "Model.Ref" })
+  .pipe(
+    statics((schema) => ({
+      parse: (input: string) => {
+        const providerEnd = input.indexOf("/")
+        if (providerEnd <= 0) throw new Error(`Invalid model reference: ${input}`)
+        const providerID = input.slice(0, providerEnd)
+        const variantStart = input.indexOf("#", providerEnd + 1)
+        const id = input.slice(providerEnd + 1, variantStart === -1 ? undefined : variantStart)
+        const variant = variantStart === -1 ? undefined : input.slice(variantStart + 1)
+        if (!id || providerID.includes("#") || (variant !== undefined && (!variant || variant.includes("#"))))
+          throw new Error(`Invalid model reference: ${input}`)
+        return schema.make({
+          providerID: Provider.ID.make(providerID),
+          id: ID.make(id),
+          ...(variant ? { variant: VariantID.make(variant) } : {}),
+        })
+      },
+    })),
+  )
 export interface Ref extends Schema.Schema.Type<typeof Ref> {}
 
 export const Family = Schema.String.pipe(Schema.brand("Family"))
@@ -24,8 +66,12 @@ export type Family = typeof Family.Type
 export interface Capabilities extends Schema.Schema.Type<typeof Capabilities> {}
 export const Capabilities = Schema.Struct({
   tools: Schema.Boolean,
+  /** Freeform tool input formats advertised by the selected API. Absent or empty means JSON tools only. */
+  freeform: Schema.Array(FreeformFormat).pipe(optional),
   input: Schema.Array(Schema.String),
   output: Schema.Array(Schema.String),
+  /** Whether the model accepts a sampling temperature. Unknown when unset. */
+  temperature: Schema.Boolean.pipe(optional),
 }).annotate({ identifier: "Model.Capabilities" })
 
 export interface Cost extends Schema.Schema.Type<typeof Cost> {}

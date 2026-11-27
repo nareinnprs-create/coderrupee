@@ -18,6 +18,14 @@ export const ID = Schema.String.check(Schema.isStartingWith("msg_")).pipe(
 )
 export type ID = typeof ID.Type
 
+/** Provider-owned replay data, keyed by the producing provider's metadata fields and echoed back verbatim. A tool's
+ * result data is merged into its call data, so adapters must not reuse a key with a different value across the two.
+ */
+export const Native = Schema.Record(Schema.String, Schema.Unknown).annotate({
+  identifier: "Session.Message.Native",
+})
+export type Native = typeof Native.Type
+
 export interface UnknownError extends Schema.Schema.Type<typeof UnknownError> {}
 export const UnknownError = Schema.Struct({
   type: Schema.Literal("unknown"),
@@ -164,6 +172,11 @@ export const AssistantContent = Schema.Union([AssistantText, AssistantReasoning,
 )
 export type AssistantContent = AssistantText | AssistantReasoning | AssistantTool
 
+export const AssistantContentEncoded = Schema.toEncoded(AssistantContent).annotate({
+  identifier: "Session.Message.AssistantContent.Encoded",
+})
+export type AssistantContentEncoded = typeof AssistantContentEncoded.Type
+
 export interface Assistant extends Schema.Schema.Type<typeof Assistant> {}
 export const Assistant = Schema.Struct({
   ...Base,
@@ -216,3 +229,7 @@ export const Message = Schema.Union([
   .annotate({ identifier: "Session.Message" })
 export type Message = AgentSwitched | ModelSwitched | User | Synthetic | System | Shell | Assistant | Compaction
 export type Type = Message["type"]
+
+// The generated client API addresses the message union by this name; `Message` stays the canonical value.
+export const Info = Message
+export type Info = Message
