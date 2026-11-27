@@ -3,6 +3,7 @@
   "name": "@coderrupee/script",
   "description": "CoderRupee build, release, and maintenance scripts",
   "license": "MIT",
+  "type": "module",
   "dependencies": {
     "semver": "^7.6.3"
   },
@@ -11,6 +12,7 @@
     "@types/semver": "^7.5.8"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./pack": "./src/pack.ts"
   }
 }

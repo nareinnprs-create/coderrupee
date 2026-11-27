@@ -59,7 +59,6 @@ export const create = Effect.fn("SimulationRenderer.create")(function* (
     (setup) =>
       Effect.promise(async () => {
         if (!setup.renderer.isDestroyed) setup.renderer.destroy()
-        await setup.renderer.closed
       }),
   )
   yield* Effect.tryPromise(() => setup.renderer.setupTerminal())
@@ -83,10 +82,7 @@ export function setupFor(renderer: CliRenderer): TestRendererSetup | undefined {
 export function finish(renderer: CliRenderer) {
   const recording = recordings.get(renderer)
   if (!recording) return Effect.fail(new Error("UI recording is not available"))
-  return Effect.tryPromise(async () => {
-    if (renderer.isDestroyed) await renderer.closed
-    return recording.finish()
-  })
+  return Effect.tryPromise(async () => recording.finish())
 }
 
 export * as SimulationRenderer from "./renderer"

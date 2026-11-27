@@ -1,10 +1,10 @@
-export * as Goal from "./goal"
+export * as Goal from "./goal.js"
 
 import { Schema } from "effect"
-import { define, inventory } from "./event"
-import { Rpc } from "./rpc"
-import { optional } from "./schema"
-import { SessionID } from "./session-id"
+import { define, inventory } from "./event.js"
+import { Rpc } from "./rpc.js"
+import { optional } from "./schema.js"
+import { SessionID } from "./session-id.js"
 
 export const Status = Schema.Literals(["active", "paused", "complete"])
 export type Status = typeof Status.Type

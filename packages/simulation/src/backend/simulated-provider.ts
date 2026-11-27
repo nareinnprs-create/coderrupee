@@ -1,5 +1,5 @@
-import { SdkPlugins } from "@coderrupee/core/plugin/sdk"
-import { Tool } from "@coderrupee/core/tool"
+import { SdkPlugins } from "./sdk-plugins"
+import { Tool } from "@coderrupee/schema/tool"
 import { Plugin } from "@coderrupee/plugin/effect"
 import { createHash } from "node:crypto"
 import {

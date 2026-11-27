@@ -1,11 +1,11 @@
-export * as Model from "./model"
+export * as Model from "./model.js"
 
 import { Schema, Struct } from "effect"
-import { optional } from "./schema"
-import { Provider } from "./provider"
-import { statics } from "./schema"
-import { Compatibility, MaxTokensField, MediaInput, ReasoningField } from "./model-compatibility"
-import { FreeformFormat } from "./tool"
+import { optional } from "./schema.js"
+import { Provider } from "./provider.js"
+import { statics } from "./schema.js"
+import { Compatibility, MaxTokensField, MediaInput, ReasoningField } from "./model-compatibility.js"
+import { FreeformFormat } from "./tool.js"
 
 export { Compatibility, MaxTokensField, MediaInput, ReasoningField }
 

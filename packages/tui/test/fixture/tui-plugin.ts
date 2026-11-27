@@ -1,4 +1,4 @@
-import type { TuiPluginApi } from "@coderrupee/plugin/tui"
+import type { TuiPluginApi } from "@coderrupee/plugin/tui/legacy"
 import { RGBA } from "@opentui/core"
 import { createTuiResolvedConfig } from "./tui-runtime"
 

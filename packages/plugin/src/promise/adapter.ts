@@ -244,21 +244,13 @@ export function fromPromise(plugin: Plugin) {
         const encodeEvent = Schema.encodeUnknownEffect(CoderRupeeEvent)
         const AgentEndpoints = ClientApi.groups["server.agent"].endpoints
         const CommandEndpoints = ClientApi.groups["server.command"].endpoints
-        const CredentialEndpoints = ClientApi.groups["server.credential"].endpoints
-        const ExperimentalEndpoints = ClientApi.groups["server.experimental"].endpoints
-        const GenerateEndpoints = ClientApi.groups["server.generate"].endpoints
         const IntegrationEndpoints = ClientApi.groups["server.integration"].endpoints
-        const McpEndpoints = ClientApi.groups["server.mcp"].endpoints
         const ModelEndpoints = ClientApi.groups["server.model"].endpoints
-        const PluginEndpoints = ClientApi.groups["server.plugin"].endpoints
         const PermissionEndpoints = ClientApi.groups["server.permission"].endpoints
         const ProviderEndpoints = ClientApi.groups["server.provider"].endpoints
         const ReferenceEndpoints = ClientApi.groups["server.reference"].endpoints
         const SessionEndpoints = ClientApi.groups["server.session"].endpoints
         const SkillEndpoints = ClientApi.groups["server.skill"].endpoints
-        const VcsEndpoints = ClientApi.groups["server.vcs"].endpoints
-        const WebSearchEndpoints = ClientApi.groups["server.websearch"].endpoints
-        const WorktreeEndpoints = ClientApi.groups["server.worktree"].endpoints
         const runtime = yield* Effect.context<Scope.Scope>()
         const streams = yield* makeStreams()
 
@@ -269,6 +261,14 @@ export function fromPromise(plugin: Plugin) {
           }))
 
         const run = <A, E>(effect: Effect.Effect<A, E>) => Effect.runPromiseWith(runtime)(effect)
+
+        // The thin protocol no longer ships endpoints for every host capability; bridge those
+        // methods straight to the host Effect domain, which the plugin runtime already scopes.
+        // SAFETY: the promise context and host domain describe the same wire shapes; the erasure
+        // only drops the transport option and JSON-normalized brands that this bridge never crosses.
+        // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+        const direct = <PromiseMethod>(method: (input: never) => Effect.Effect<unknown, unknown>): PromiseMethod =>
+          ((input?: unknown) => run(method(input as never))) as PromiseMethod
 
         const promiseExecutor =
           (execute: Tool.Info["execute"]): Info["execute"] =>
@@ -315,7 +315,7 @@ export function fromPromise(plugin: Plugin) {
           location: host.location,
           options: host.options,
           agent: {
-            get: adaptApiMethod(AgentEndpoints["agent.get"], host.agent.get),
+            get: direct(host.agent.get),
             list: adaptApiMethod(AgentEndpoints["agent.list"], host.agent.list),
             transform: transform(host.agent),
             reload: () => run(host.agent.reload()),
@@ -344,28 +344,32 @@ export function fromPromise(plugin: Plugin) {
             reload: () => run(host.command.reload()),
           },
           credential: {
-            activate: adaptApiMethod(CredentialEndpoints["credential.activate"], host.credential.activate),
+            activate: direct(host.credential.activate),
           },
           event: {
             subscribe: <Type extends Exclude<OpenCodeEvent["type"], "server.connected">>(
               options?: SubscribeOptions<Type>,
-            ) =>
-              streams(
-                host.event.subscribe({ types: options?.types }).pipe(
+            ) => {
+              // SAFETY: the promise plugin selects wire event names; the host filters them against its own manifest.
+              // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+              const input = options?.types as unknown as Parameters<typeof host.event.subscribe>[0]
+              return streams(
+                host.event.subscribe(input).pipe(
                   Stream.mapEffect((event) => encodeEvent(event)),
                   Stream.map((event) => event as SelectedEvent<OpenCodeEvent, Type>),
                 ),
                 options,
-              ),
+              )
+            },
           },
           experimental: {
             terminal: {
-              read: adaptApiMethod(ExperimentalEndpoints["persistentPty.read"], host.experimental.terminal.read),
+              read: direct(host.experimental.terminal.read),
             },
             generate: {
-              text: adaptApiMethod(GenerateEndpoints["generate.text"], host.experimental.generate.text),
-              image: adaptApiMethod(GenerateEndpoints["generate.image"], host.experimental.generate.image),
-              decisions: adaptApiMethod(GenerateEndpoints["generate.decisions"], host.experimental.generate.decisions),
+              text: direct(host.experimental.generate.text),
+              image: direct(host.experimental.generate.image),
+              decisions: direct(host.experimental.generate.decisions),
             },
             artifact: {
               reload: () => run(host.experimental.artifact.reload()),
@@ -392,11 +396,11 @@ export function fromPromise(plugin: Plugin) {
             },
           },
           generate: {
-            text: adaptApiMethod(GenerateEndpoints["generate.text"], host.generate.text),
+            text: direct(host.generate.text),
           },
           model: {
             list: adaptApiMethod(ModelEndpoints["model.list"], host.model.list),
-            default: adaptApiMethod(ModelEndpoints["model.default"], host.model.default),
+            default: direct(host.model.default),
             transform: transform(host.model),
             reload: () => run(host.model.reload()),
           },
@@ -411,36 +415,18 @@ export function fromPromise(plugin: Plugin) {
             get: adaptApiMethod(IntegrationEndpoints["integration.get"], host.integration.get),
             connect: {
               key: adaptApiMethod(IntegrationEndpoints["integration.connect.key"], host.integration.connect.key),
-              external: adaptApiMethod(
-                IntegrationEndpoints["integration.connect.external"],
-                host.integration.connect.external,
-              ),
+              external: direct(host.integration.connect.external),
             },
             oauth: {
-              connect: adaptApiMethod(
-                IntegrationEndpoints["integration.oauth.connect"],
-                host.integration.oauth.connect,
-              ),
-              status: adaptApiMethod(IntegrationEndpoints["integration.oauth.status"], host.integration.oauth.status),
-              complete: adaptApiMethod(
-                IntegrationEndpoints["integration.oauth.complete"],
-                host.integration.oauth.complete,
-              ),
-              cancel: adaptApiMethod(IntegrationEndpoints["integration.oauth.cancel"], host.integration.oauth.cancel),
+              connect: direct(host.integration.oauth.connect),
+              status: direct(host.integration.oauth.status),
+              complete: direct(host.integration.oauth.complete),
+              cancel: direct(host.integration.oauth.cancel),
             },
             command: {
-              connect: adaptApiMethod(
-                IntegrationEndpoints["integration.command.connect"],
-                host.integration.command.connect,
-              ),
-              status: adaptApiMethod(
-                IntegrationEndpoints["integration.command.status"],
-                host.integration.command.status,
-              ),
-              cancel: adaptApiMethod(
-                IntegrationEndpoints["integration.command.cancel"],
-                host.integration.command.cancel,
-              ),
+              connect: direct(host.integration.command.connect),
+              status: direct(host.integration.command.status),
+              cancel: direct(host.integration.command.cancel),
             },
             transform: (callback) =>
               register(
@@ -490,7 +476,7 @@ export function fromPromise(plugin: Plugin) {
             },
           },
           mcp: {
-            list: adaptApiMethod(McpEndpoints["mcp.list"], host.mcp.list),
+            list: direct(host.mcp.list),
             transform: transform(host.mcp),
             reload: () => run(host.mcp.reload()),
           },
@@ -504,7 +490,7 @@ export function fromPromise(plugin: Plugin) {
               run(Schema.decodeUnknownEffect(AssertInput)(input).pipe(Effect.flatMap(host.permission.assert))),
           },
           plugin: {
-            list: adaptApiMethod(PluginEndpoints["plugin.list"], host.plugin.list),
+            list: direct(host.plugin.list),
           },
           reference: {
             list: adaptApiMethod(ReferenceEndpoints["reference.list"], host.reference.list),
@@ -566,13 +552,13 @@ export function fromPromise(plugin: Plugin) {
               register(host.tool.hook(name, (event) => toolHook[name](() => Promise.resolve(callback(event))))),
           },
           vcs: {
-            get: adaptApiMethod(VcsEndpoints["vcs.get"], host.vcs.get),
-            base: adaptApiMethod(VcsEndpoints["vcs.base"], host.vcs.base),
+            get: direct(host.vcs.get),
+            base: direct(host.vcs.base),
             branch: {
-              list: adaptApiMethod(VcsEndpoints["vcs.branch.list"], host.vcs.branch.list),
+              list: direct(host.vcs.branch.list),
             },
-            status: adaptApiMethod(VcsEndpoints["vcs.status"], host.vcs.status),
-            diff: adaptApiMethod(VcsEndpoints["vcs.diff"], host.vcs.diff),
+            status: direct(host.vcs.status),
+            diff: direct(host.vcs.diff),
             reload: () => run(host.vcs.reload()),
             transform: (callback) =>
               register(
@@ -598,8 +584,8 @@ export function fromPromise(plugin: Plugin) {
               ),
           },
           websearch: {
-            providers: adaptApiMethod(WebSearchEndpoints["websearch.providers"], host.websearch.providers),
-            query: adaptApiMethod(WebSearchEndpoints["websearch.query"], host.websearch.query),
+            providers: direct(host.websearch.providers),
+            query: direct(host.websearch.query),
             reload: () => run(host.websearch.reload()),
             transform: (callback) =>
               register(
@@ -617,10 +603,10 @@ export function fromPromise(plugin: Plugin) {
               ),
           },
           worktree: {
-            list: adaptApiMethod(WorktreeEndpoints["worktree.list"], host.worktree.list),
-            create: adaptApiMethod(WorktreeEndpoints["worktree.create"], host.worktree.create),
-            remove: adaptApiMethod(WorktreeEndpoints["worktree.remove"], host.worktree.remove),
-            refresh: adaptApiMethod(WorktreeEndpoints["worktree.refresh"], host.worktree.refresh),
+            list: direct(host.worktree.list),
+            create: direct(host.worktree.create),
+            remove: direct(host.worktree.remove),
+            refresh: direct(host.worktree.refresh),
             reload: () => run(host.worktree.reload()),
             transform: (callback) =>
               register(
@@ -649,29 +635,20 @@ export function fromPromise(plugin: Plugin) {
             switchAgent: adaptApiMethod(SessionEndpoints["session.switchAgent"], host.session.switchAgent),
             switchModel: adaptApiMethod(SessionEndpoints["session.switchModel"], host.session.switchModel),
             prompt: adaptApiMethod(SessionEndpoints["session.prompt"], host.session.prompt),
-            generate: adaptApiMethod(SessionEndpoints["session.generate"], host.session.generate),
-            command: adaptApiMethod(SessionEndpoints["session.command"], host.session.command),
+            generate: direct(host.session.generate),
+            command: direct(host.session.command),
             compact: adaptApiMethod(SessionEndpoints["session.compact"], host.session.compact),
-            synthetic: adaptApiMethod(SessionEndpoints["session.synthetic"], host.session.synthetic),
+            synthetic: direct(host.session.synthetic),
             interrupt: adaptApiMethod(SessionEndpoints["session.interrupt"], host.session.interrupt),
-            update: adaptApiMethod(SessionEndpoints["session.update"], host.session.update),
-            move: adaptApiMethod(SessionEndpoints["session.move"], host.session.move),
+            update: direct(host.session.update),
+            move: direct(host.session.move),
             wait: adaptApiMethod(SessionEndpoints["session.wait"], host.session.wait),
             context: adaptApiMethod(SessionEndpoints["session.context"], host.session.context),
             instructions: {
               entry: {
-                list: adaptApiMethod(
-                  SessionEndpoints["session.instructions.entry.list"],
-                  host.session.instructions.entry.list,
-                ),
-                put: adaptApiMethod(
-                  SessionEndpoints["session.instructions.entry.put"],
-                  host.session.instructions.entry.put,
-                ),
-                remove: adaptApiMethod(
-                  SessionEndpoints["session.instructions.entry.remove"],
-                  host.session.instructions.entry.remove,
-                ),
+                list: direct(host.session.instructions.entry.list),
+                put: direct(host.session.instructions.entry.put),
+                remove: direct(host.session.instructions.entry.remove),
               },
             },
           },

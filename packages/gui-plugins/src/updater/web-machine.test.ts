@@ -88,15 +88,17 @@ describe("web update machine", () => {
     ])
   })
 
-  test.each(reports)("the user's check reports $name; an automatic one stays quiet", (row) => {
-    const asked = replay([{ type: "registered", worker: "none" }, manual(0), row.settle])
-    const quiet = replay([{ type: "registered", worker: "none" }, auto(0), row.settle])
+  for (const row of reports) {
+    test(`the user's check reports ${row.name}; an automatic one stays quiet`, () => {
+      const asked = replay([{ type: "registered", worker: "none" }, manual(0), row.settle])
+      const quiet = replay([{ type: "registered", worker: "none" }, auto(0), row.settle])
 
-    expect(asked.state.status).toBe(row.status)
-    expect(asked.effects.slice(1)).toEqual(row.effects)
-    expect(quiet.state.status).toBe("idle")
-    expect(quiet.effects.slice(1)).toEqual([])
-  })
+      expect(asked.state.status).toBe(row.status)
+      expect(asked.effects.slice(1)).toEqual(row.effects)
+      expect(quiet.state.status).toBe("idle")
+      expect(quiet.effects.slice(1)).toEqual([])
+    })
+  }
 
   test("a result for an older check is ignored", () => {
     const result = replay([

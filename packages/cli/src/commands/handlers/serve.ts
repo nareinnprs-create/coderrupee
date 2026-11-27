@@ -37,7 +37,7 @@ function listen(hostname: string, port: Option.Option<number>, password: string)
 }
 
 function bind(hostname: string, port: number, password: string) {
-  return Layer.build(
+  const built = Layer.build(
     HttpRouter.serve(createRoutes(password), { disableListenLog: true, disableLogger: true }).pipe(
       Layer.provideMerge(NodeHttpServer.layer(() => createServer(), { port, host: hostname })),
       Layer.provide([
@@ -50,4 +50,7 @@ function bind(hostname: string, port: number, password: string) {
       Layer.provide(AppNodeBuilder.build(LayerNode.group([Credential.node, PermissionSaved.node]))),
     ),
   ).pipe(Effect.map((context) => Context.get(context, HttpServer.HttpServer).address))
+  // SAFETY: the app node builder resolves its own dependency graph; no services remain for the caller.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+  return built as Effect.Effect<Context.Service.Shape<typeof HttpServer.HttpServer>["address"], unknown, never>
 }

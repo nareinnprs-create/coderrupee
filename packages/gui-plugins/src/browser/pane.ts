@@ -1,10 +1,8 @@
 import { NodeHttpClient } from "@effect/platform-node"
 import { Browser } from "@coderrupee/plugin-browser/rpc"
-import { OpenCode } from "@coderrupee/client/effect"
 import { SessionID } from "@coderrupee/schema/session-id"
 import electron, { type BrowserWindow } from "electron"
 import { Cause, Deferred, Effect, ManagedRuntime, Option, Queue, Schedule, Schema, Stream } from "effect"
-import { HttpClient, HttpClientRequest } from "effect/http"
 import type { BuiltinMainStorage } from "@coderrupee/plugin/gui/builtin"
 import type { Embeds, Persisted, ServerEndpoints, Windows } from "@coderrupee/plugin/gui/main"
 import { createBrowserPage, type BrowserPage, type Shared } from "./chromium"
@@ -36,6 +34,7 @@ import {
   type PaneState,
 } from "./pane-machine"
 import { createBrowserRestoreStore } from "./restore"
+import { makeBrowserPaneClient } from "./client"
 
 type Target = { readonly server: string; readonly session: string; readonly restore?: Browser.State }
 
@@ -142,18 +141,7 @@ export function createBrowserPane(input: {
       void runtime
         .runPromise(
           Effect.gen(function* () {
-            const http = yield* HttpClient.HttpClient
-
-            // The renderer never holds the managed sidecar's password; Node requests bypass
-            // the webRequest header injection, so the host resolves the credential here in main.
-            const client = yield* OpenCode.make({ baseUrl: server.url }).pipe(
-              Effect.provideService(
-                HttpClient.HttpClient,
-                Object.keys(server.headers).length
-                  ? HttpClient.mapRequest(http, HttpClientRequest.setHeaders(server.headers))
-                  : http,
-              ),
-            )
+            const client = makeBrowserPaneClient({ baseUrl: server.url, headers: server.headers })
 
             const session = yield* client.session.get({ sessionID })
 
@@ -162,11 +150,11 @@ export function createBrowserPane(input: {
             const fileRoots = server.sameMachine ? [session.location.directory] : []
 
             const options = {
-              location: { directory: session.location.directory, workspace: session.location.workspaceID },
+              location: { directory: session.location.directory },
             }
 
             const attachment = { sessionID, connectionID: crypto.randomUUID() }
-            const rpc = client.rpc(Browser.Definition)
+            const rpc = client.rpc
             handle.network = yield* createBrowserNetwork({ rpc, attachment, location: options.location, partition })
             const connected = yield* Deferred.make<void>()
             const outbound = yield* Queue.unbounded<Effect.Effect<void>>()
@@ -193,7 +181,8 @@ export function createBrowserPane(input: {
               send(
                 rpc.state({ ...attachment, state }, options).pipe(
                   Effect.retry({
-                    while: (error) => !("type" in error && error.type === "unavailable"),
+                    while: (error) =>
+                      !(typeof error === "object" && error !== null && "type" in error && error.type === "unavailable"),
                     schedule: Schedule.min([Schedule.exponential("250 millis"), Schedule.spaced("10 seconds")]),
                   }),
                 ),
@@ -243,8 +232,7 @@ export function createBrowserPane(input: {
 
             const receive = client.event.subscribe().pipe(
               Stream.runForEach((event) =>
-                Effect.gen(function* () {
-                  if (event.type === "server.connected") {
+                Effect.gen(function* () {                  if (event.type === "server.connected") {
                     yield* Deferred.succeed(connected, undefined)
 
                     return
@@ -276,13 +264,19 @@ export function createBrowserPane(input: {
                   yield* run(frame.requestID, abort)
                 }),
               ),
+              // The per-command forks live in this scope, so losing the race tears them down with it.
+              Effect.scoped,
             )
 
-            return yield* Effect.raceAllFirst([
+            const attach: Effect.Effect<"closed" | "replaced", unknown> = Deferred.await(connected).pipe(
+              Effect.andThen(rpc.attach({ ...attachment, version: 4 }, options)),
+            )
+            const racers: Array<Effect.Effect<void | "closed" | "replaced", unknown>> = [
               receive,
               Stream.fromQueue(outbound).pipe(Stream.runForEach((send) => send)),
-              Deferred.await(connected).pipe(Effect.andThen(rpc.attach({ ...attachment, version: 4 }, options))),
-            ])
+              attach,
+            ]
+            return yield* Effect.raceAllFirst(racers)
           }).pipe(
             Effect.matchCause({
               onSuccess: (result): AttachmentOutcome => (result === "replaced" ? "replaced" : "closed"),

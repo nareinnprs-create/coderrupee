@@ -10,7 +10,7 @@ import {
   type TuiPluginStatus,
   type TuiSlotPlugin,
   type TuiTheme,
-} from "@coderrupee/plugin/tui"
+} from "@coderrupee/plugin/tui/legacy"
 import path from "path"
 import { fileURLToPath } from "url"
 import { stat } from "fs/promises"

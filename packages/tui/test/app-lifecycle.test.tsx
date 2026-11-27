@@ -1,5 +1,5 @@
 import { expect, mock, test } from "bun:test"
-import type { TuiPluginApi } from "@coderrupee/plugin/tui"
+import type { TuiPluginApi } from "@coderrupee/plugin/tui/legacy"
 import { createTestRenderer } from "@opentui/core/testing"
 import { Effect } from "effect"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"

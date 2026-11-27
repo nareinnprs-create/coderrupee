@@ -37,7 +37,11 @@ export const create = Effect.fn("CoderRupee.create")(function* () {
     ),
     (web) => Effect.promise(web.dispose),
   )
-  const fetch = Object.assign((input: RequestInfo | URL, init?: RequestInit) => web.handler(new Request(input, init)), {
+  // SAFETY: the app node builder resolves its own dependency graph, so the embedded router keeps no
+  // external service requirements even though the erased layer type cannot prove it.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+  const handler = web.handler as (request: Request) => Promise<Response>
+  const fetch = Object.assign((input: RequestInfo | URL, init?: RequestInit) => handler(new Request(input, init)), {
     preconnect: () => undefined,
   }) satisfies typeof globalThis.fetch
   const client = yield* CoderRupee.make({ baseUrl: "http://coderrupee.local" }).pipe(

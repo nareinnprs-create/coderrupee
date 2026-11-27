@@ -11,6 +11,7 @@ const stats: SessionStatsInfo = {
   tokens: { input: 1_500_000, output: 20_000, reasoning: 5_000, cache: { read: 800_000, write: 100 } },
   cost: 12.5,
   tools: { mode: "none" },
+  outcomes: { completed: 10, failed: 2 },
   activeDays: 5,
   streak: 3,
   activity: [],

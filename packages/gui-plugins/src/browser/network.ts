@@ -1,15 +1,16 @@
 import { net, session, type WebContents } from "electron"
-import type { RpcClient } from "@coderrupee/client/effect/api"
 import type { Session } from "@coderrupee/schema/session"
-import { Browser } from "@coderrupee/plugin-browser/rpc"
 import { BrowserProxy } from "@coderrupee/plugin-browser/proxy"
 import { Effect } from "effect"
 import { Base64 } from "effect/encoding"
+import type { makeBrowserPaneClient } from "./client"
+
+type PaneRpc = ReturnType<typeof makeBrowserPaneClient>["rpc"]
 
 export type BrowserNetwork = Effect.Success<ReturnType<typeof createBrowserNetwork>>
 
 export const createBrowserNetwork = Effect.fn("BrowserNetwork.create")(function* (input: {
-  rpc: RpcClient<typeof Browser.Definition, unknown>
+  rpc: PaneRpc
   attachment: { sessionID: Session.ID; connectionID: string }
   location: { directory: string; workspace?: string }
   partition: string
