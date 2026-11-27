@@ -290,7 +290,7 @@ export const dict = {
   "ui.common.fileCount.many": "{{count}} файлов",
   "ui.messagePart.context.updates": "Обновления",
   "ui.promptInput.cancelUpload": "Отменить загрузку",
-  "ui.promptInput.voiceRecord": "Record voice",
-  "ui.promptInput.voiceStop": "Stop recording",
+  "ui.promptInput.voiceRecord": "Записать голос",
+  "ui.promptInput.voiceStop": "Остановить запись",
   "ui.promptInput.uploading": "{{percent}}%",
 }

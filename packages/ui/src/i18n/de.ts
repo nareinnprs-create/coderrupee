@@ -268,7 +268,7 @@ export const dict = {
   "ui.sessionTimeline.notice.restart": "Fortsetzung nach Neustart",
   "ui.messagePart.context.updates": "Aktualisierungen",
   "ui.promptInput.cancelUpload": "Upload abbrechen",
-  "ui.promptInput.voiceRecord": "Record voice",
-  "ui.promptInput.voiceStop": "Stop recording",
+  "ui.promptInput.voiceRecord": "Sprache aufnehmen",
+  "ui.promptInput.voiceStop": "Aufnahme beenden",
   "ui.promptInput.uploading": "{{percent}}%",
 } satisfies Partial<Record<Keys, string>>
