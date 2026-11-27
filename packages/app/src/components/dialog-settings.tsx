@@ -77,7 +77,7 @@ export const DialogSettings: Component<{ defaultValue?: string }> = (props) => {
                     </Tabs.Trigger>
                     <Tabs.Trigger value="schedules">
                       <Icon name="task" />
-                      Scheduled runs
+                      {language.t("settings.tab.schedules")}
                     </Tabs.Trigger>
                     <Tabs.Trigger value="usage">
                       <Icon name="window-analytics" />

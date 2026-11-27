@@ -7,6 +7,7 @@ import { Select } from "@coderrupee/ui/select-compat"
 import { TextField } from "@coderrupee/ui/text-field"
 import { Tag } from "@coderrupee/ui/v2/badge-v2"
 import { useServerSDK } from "@/context/server-sdk"
+import { useLanguage } from "@/context/language"
 import { decode64 } from "@/utils/base64"
 import { SettingsList } from "./settings-list"
 import {
@@ -27,6 +28,7 @@ const PLACEHOLDERS: Record<WhenKind, string> = {
 }
 
 export const SettingsSchedules: Component = () => {
+  const language = useLanguage()
   const sdk = useServerSDK()
   const directory = createMemo(() => decode64(useParams().dir))
   const [version, setVersion] = createSignal(0)
@@ -82,7 +84,7 @@ export const SettingsSchedules: Component = () => {
     <div class="flex flex-col h-full overflow-y-auto no-scrollbar px-4 pb-10 sm:px-10 sm:pb-10">
       <div class="sticky top-0 z-10 bg-[linear-gradient(to_bottom,var(--surface-stronger-non-alpha)_calc(100%_-_24px),transparent)]">
         <div class="flex items-center justify-between gap-4 pt-6 pb-8">
-          <h2 class="text-16-medium text-text-strong">Scheduled runs</h2>
+          <h2 class="text-16-medium text-text-strong">{language.t("settings.tab.schedules")}</h2>
           <Button size="small" variant="secondary" onClick={reload}>
             Refresh
           </Button>

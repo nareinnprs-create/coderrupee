@@ -836,6 +836,7 @@ export const dict = {
   "settings.search.refine": "Narrow your search to see more specific results.",
   "settings.tab.preferences": "Preferences",
   "settings.tab.shortcuts": "Shortcuts",
+  "settings.tab.schedules": "Scheduled runs",
   "settings.tab.notifications": "Notifications",
   "settings.tab.projects": "Projects",
   "settings.tab.extensions": "Extensions",
