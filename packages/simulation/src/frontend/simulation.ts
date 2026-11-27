@@ -16,7 +16,6 @@ export const create = Effect.fn("Drive.create")(function* (options: CliRendererC
         (renderer) =>
           Effect.promise(async () => {
             if (!renderer.isDestroyed) renderer.destroy()
-            await renderer.closed
           }),
       )
   if (!headless && manifest.viewport) renderer.resize(manifest.viewport.cols, manifest.viewport.rows)

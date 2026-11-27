@@ -1,8 +1,8 @@
-export * as SdkPlugins from "./sdk.js"
+export * as SdkPlugins from "./sdk-plugins.js"
 
-import type { Plugin } from "@coderrupee/plugin/v2/effect"
 import { Context, Effect, Layer, Ref } from "effect"
-import { makeGlobalNode } from "../effect/app-node"
+import { makeGlobalNode } from "@coderrupee/util/effect/app-node"
+import type { Plugin } from "@coderrupee/plugin/effect/plugin"
 
 export interface Interface {
   /** Holds the plugins an embedder contributes, until a Location loader applies them. */
