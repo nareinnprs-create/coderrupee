@@ -201,12 +201,8 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
         ),
     })
     .pipe(Effect.orDie)
-  yield* ctx.event.subscribe({ types: ["session.permissions"] }).pipe(
-    Stream.runForEach((event) =>
-      Effect.sync(() => permissionRules.set(event.data.sessionID, event.data.permissions)),
-    ),
-    Effect.forkScoped({ startImmediately: true }),
-  )
+  // shortcut: no current event publishes a session's permission ruleset, so saved session permissions
+  // do not auto-resolve browser permission requests, until the ruleset surface reaches plugins again.
   yield* ctx.event.subscribe({ types: ["session.deleted", "session.moved"] }).pipe(
     Stream.runForEach((event) =>
       dispatch({
