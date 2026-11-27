@@ -2,6 +2,7 @@ export * as BrowserConnection from "./connection.js"
 
 import type { Context } from "@coderrupee/plugin/effect/plugin"
 import type { RpcRegistration } from "@coderrupee/plugin/effect/rpc"
+import type { Permission } from "@coderrupee/schema/permission"
 import type { Session } from "@coderrupee/schema/session"
 import { Tool } from "@coderrupee/schema/tool"
 import { Cause, Deferred, Duration, Effect, Exit, Option, Schema, Scope, Semaphore, Stream } from "effect"
@@ -32,6 +33,8 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
   yield* Effect.addFinalizer((exit) => Scope.close(work, exit))
   const machine = { state: BrowserMachine.createConnectionState() }
   const attachments = new Map<number, Attachment>()
+  // The fork carries session rulesets on `session.permissions` events, not on `session.get`, so keep the latest one.
+  const permissionRules = new Map<Session.ID, Permission.Ruleset>()
   const requests = new Map<string, Deferred.Deferred<Browser.Result, Tool.Error>>()
   const drained = Deferred.makeUnsafe<void>()
   // One event at a time, effects included, so controls reach the bus in transition order: `attached` before any
@@ -84,11 +87,10 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
     return Deferred.done(drained, Exit.void).pipe(Effect.asVoid)
   }
   const syncPermissions = (effect: Extract<BrowserMachine.ConnectionEffect, { readonly type: "sync-permissions" }>) =>
-    ctx.session.get({ sessionID: effect.sessionID }).pipe(
-      Effect.flatMap((session) => {
-        const permissions = BrowserMachine.reconcileBrowserPermissions(session.permissions, effect.allow)
-        return permissions ? ctx.session.update({ sessionID: effect.sessionID, permissions }) : Effect.void
-      }),
+    Effect.suspend(() => {
+      const permissions = BrowserMachine.reconcileBrowserPermissions(permissionRules.get(effect.sessionID), effect.allow)
+      return permissions ? ctx.session.update({ sessionID: effect.sessionID, permissions }) : Effect.void
+    }).pipe(
       Effect.timeoutOption(Duration.millis(BrowserMachine.PERMISSION_SYNC_TIMEOUT_MS)),
       Effect.matchCauseEffect({
         onSuccess: (done) =>
@@ -199,6 +201,12 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
         ),
     })
     .pipe(Effect.orDie)
+  yield* ctx.event.subscribe({ types: ["session.permissions"] }).pipe(
+    Stream.runForEach((event) =>
+      Effect.sync(() => permissionRules.set(event.data.sessionID, event.data.permissions)),
+    ),
+    Effect.forkScoped({ startImmediately: true }),
+  )
   yield* ctx.event.subscribe({ types: ["session.deleted", "session.moved"] }).pipe(
     Stream.runForEach((event) =>
       dispatch({
