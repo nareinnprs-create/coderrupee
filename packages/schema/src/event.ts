@@ -12,6 +12,24 @@ export const ID = Schema.String.check(Schema.isStartingWith("evt_")).pipe(
 )
 export type ID = typeof ID.Type
 
+/**
+ * Position in one aggregate's durable log. Values originate from the durable
+ * event envelope and synced markers;
+ * `after` cursors accept only values that came from those sources.
+ */
+export const Seq = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(
+  Schema.brand("Event.Seq"),
+  Schema.annotate({ identifier: "Event.Seq" }),
+)
+export type Seq = typeof Seq.Type
+
+/** Durable schema version of one event type, from the event definition that committed it. */
+export const Version = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).pipe(
+  Schema.brand("Event.Version"),
+  Schema.annotate({ identifier: "Event.Version" }),
+)
+export type Version = typeof Version.Type
+
 export type Definition<
   Type extends string = string,
   DataSchema extends Schema.Codec<unknown, unknown> = Schema.Codec<unknown, unknown>,
