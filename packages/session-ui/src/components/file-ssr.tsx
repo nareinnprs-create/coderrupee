@@ -16,7 +16,7 @@ import {
 import { acquireVirtualizer, virtualMetrics } from "../pierre/virtualizer"
 import { File, type DiffFileProps, type FileProps } from "./file"
 
-type DiffPreload<T> = PreloadMultiFileDiffResult<T> | PreloadFileDiffResult<T>
+type DiffPreload<T> = PreloadMultiFileDiffResult<T, undefined> | PreloadFileDiffResult<T, undefined>
 
 type SSRDiffFileProps<T> = DiffFileProps<T> & {
   preloadedDiff: DiffPreload<T>
@@ -118,29 +118,26 @@ function DiffSSRViewer<T>(props: SSRDiffFileProps<T>) {
 
     // @ts-expect-error private field required for hydration
     fileDiffInstance.fileContainer = fileDiffRef
-    fileDiffInstance.hydrate(
-      local.fileDiff
-        ? {
-            fileDiff: local.fileDiff,
-            lineAnnotations: annotations,
-            fileContainer: fileDiffRef,
-            containerWrapper: container,
-            prerenderedHTML: local.preloadedDiff.prerenderedHTML,
-          }
-        : {
-            oldFile: local.before
-              ? { ...local.before, contents: typeof local.before.contents === "string" ? local.before.contents : "" }
-              : local.before,
-            newFile: local.after
-              ? { ...local.after, contents: typeof local.after.contents === "string" ? local.after.contents : "" }
-              : local.after,
-            lineAnnotations: annotations,
-            fileContainer: fileDiffRef,
-            containerWrapper: container,
-            prerenderedHTML: local.preloadedDiff.prerenderedHTML,
-          },
-    )
-
+    if (local.fileDiff) {
+      fileDiffInstance.hydrate({
+        fileDiff: local.fileDiff,
+        lineAnnotations: annotations,
+        fileContainer: fileDiffRef,
+        containerWrapper: container,
+        prerenderedHTML: local.preloadedDiff.prerenderedHTML,
+      })
+      notifyRendered()
+      return
+    }
+    if (!local.before || !local.after) return
+    fileDiffInstance.hydrate({
+      oldFile: local.before,
+      newFile: local.after,
+      lineAnnotations: annotations,
+      fileContainer: fileDiffRef,
+      containerWrapper: container,
+      prerenderedHTML: local.preloadedDiff.prerenderedHTML,
+    })
     notifyRendered()
   })
 
