@@ -55,6 +55,11 @@ const require = __cjs_mod__.createRequire(import.meta.url);
         },
       },
       externalizeDeps: { include: [nodePtyPkg] },
+      rollupOptions: {
+        // Optional Negotiate proxy-auth import inside the bundled server dist;
+        // absent at runtime the dynamic import throws into the existing fallback.
+        external: ["kerberos"],
+      },
     },
     plugins: [
       {
@@ -76,6 +81,7 @@ const require = __cjs_mod__.createRequire(import.meta.url);
         async writeBundle() {
           for (const l of await fs.readdir(CODERRUPEE_SERVER_DIST)) {
             if (!l.endsWith(".wasm")) continue
+            await fs.mkdir("./out/main/chunks", { recursive: true })
             await fs.writeFile(`./out/main/chunks/${l}`, await fs.readFile(`${CODERRUPEE_SERVER_DIST}/${l}`))
           }
         },
