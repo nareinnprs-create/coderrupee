@@ -327,8 +327,9 @@ const useServerConfig = Effect.fn("test.useServerConfig")(function* (config: (ur
 
 // Wait for a session's runner to enter a busy state. SessionStatus is flipped
 // inside Runner.startShell's serialized transition, so cancel can't no-op once
-// we observe it.
-const waitForBusy = (sessionID: SessionID, duration: Duration.Input = "2 seconds") =>
+// we observe it. The bound must tolerate Windows process-spawn latency; the
+// suite ceiling (--timeout 30000) is what bounds a genuinely hung runner.
+const waitForBusy = (sessionID: SessionID, duration: Duration.Input = "10 seconds") =>
   pollWithTimeout(
     Effect.gen(function* () {
       const status = yield* SessionStatus.Service
@@ -1078,7 +1079,6 @@ it.instance(
       yield* prompt.cancel(chat.id)
       yield* Fiber.await(fiber)
     }),
-  5_000,
 )
 
 it.instance(
@@ -1146,7 +1146,6 @@ it.instance(
       yield* Fiber.await(fiber)
       expect((yield* status.get(chat.id)).type).toBe("idle")
     }),
-  3_000,
 )
 
 // Cancel semantics
@@ -1285,7 +1284,6 @@ raceNoLLMServer.instance(
       }
     }),
   { config: cfg },
-  3_000,
 )
 
 noLLMServer.instance(
