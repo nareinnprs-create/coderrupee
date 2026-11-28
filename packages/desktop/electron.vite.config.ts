@@ -42,6 +42,9 @@ export default defineConfig({
     build: {
       rollupOptions: {
         input: { index: "src/main/index.ts", sidecar: "src/main/sidecar.ts" },
+        // Optional Negotiate proxy-auth import inside the bundled server dist;
+        // absent at runtime the dynamic import throws into the existing fallback.
+        external: ["kerberos"],
         // Keep this identical to electron-vite's Node 20.11+ shim. Its regex insertion can
         // corrupt bundled TypeScript, while a Rollup banner places the shim safely.
         output: {
@@ -55,11 +58,6 @@ const require = __cjs_mod__.createRequire(import.meta.url);
         },
       },
       externalizeDeps: { include: [nodePtyPkg] },
-      rollupOptions: {
-        // Optional Negotiate proxy-auth import inside the bundled server dist;
-        // absent at runtime the dynamic import throws into the existing fallback.
-        external: ["kerberos"],
-      },
     },
     plugins: [
       {
