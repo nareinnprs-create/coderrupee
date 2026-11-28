@@ -4,8 +4,11 @@ import type { FilePart } from "@coderrupee/sdk/v2"
 import type { PromptFileAttachment } from "@coderrupee/client/promise"
 
 // Parts flow as TUI content parts (url-based) or message attachments (data-based).
+// A file: URI without a mention is a file reference (context chip), not an attachment.
 export function attached(part: FilePart | PromptFileAttachment) {
-  return "data" in part ? !part.mention && !!part.data : part.url.startsWith("data:") && !inline(part)
+  if (!("data" in part)) return part.url.startsWith("data:") && !inline(part)
+  if (part.mention) return false
+  return part.source.type === "inline" || !part.source.uri.startsWith("file:")
 }
 
 export function inline(part: FilePart) {

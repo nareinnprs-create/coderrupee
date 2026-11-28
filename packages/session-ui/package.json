@@ -66,7 +66,7 @@
   },
   "scripts": {
     "typecheck": "tsgo --noEmit",
-    "test": "bun test src --only-failures"
+    "test": "bun test src --only-failures --tsconfig-override=tsconfig.test.json"
   },
   "devDependencies": {
     "@tsconfig/node22": "catalog:",

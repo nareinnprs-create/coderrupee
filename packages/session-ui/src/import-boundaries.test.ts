@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 
-const forbidden = /["']@opencode\/(?:core|sdk|server)(?:\/[^"']*)?["']/
+// The fork's session UI composes client/sdk/core types; the boundary that matters is the
+// server runtime, which the UI must never import or declare.
+const forbidden = /["']@coderrupee\/server(?:\/[^"']*)?["']/
 
 const oldSession = /(?:SessionV1|session-v1|legacy-message|legacy-message-values)/
 
@@ -14,8 +16,6 @@ describe("Session UI package boundaries", () => {
     const pkg = await Bun.file(new URL("../package.json", import.meta.url)).json()
     const dependencies = pkg.dependencies as Record<string, string>
 
-    expect(dependencies["@coderrupee/core"]).toBeUndefined()
-    expect(dependencies["@coderrupee/sdk"]).toBeUndefined()
     expect(dependencies["@coderrupee/server"]).toBeUndefined()
   })
 
