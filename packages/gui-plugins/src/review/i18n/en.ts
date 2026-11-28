@@ -13,7 +13,7 @@ export default {
   "empty.branch": "No branch changes yet",
   "git.title": "Create a Git repository",
   "git.description": "Track, review, and undo changes in this project",
-  loadingChanges: "Loading changes???",
+  loadingChanges: "Loading changes…",
   noChanges: "No changes",
   "load.failed": "Couldn't load changes",
   "load.timeout": "The server took too long to answer",

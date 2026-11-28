@@ -17,7 +17,7 @@ export default {
   update: "Update and reconnect",
   project: "Open project on {{host}}",
   "stage.incompatible": "Server update required",
-  "error.input": "Enter a host or SSH connection command. Remote commands and unsupported SSH options aren???t allowed.",
+  "error.input": "Enter a host or SSH connection command. Remote commands and unsupported SSH options aren’t allowed.",
   "error.connection": "Could not establish the SSH connection. Check your network and SSH configuration.",
   "error.platform":
     "This remote platform is not supported. Automatic setup currently requires Linux or macOS on x64 or arm64.",
@@ -27,11 +27,11 @@ export default {
     "This Desktop version has no published remote server. For development builds, install and start V2 on the host, then retry.",
   "error.service": "SSH connected, but the CoderRupee server did not become ready.",
   "error.host-key":
-    "The host???s identity could not be verified. Verify its fingerprint before updating your SSH known hosts.",
+    "The host’s identity could not be verified. Verify its fingerprint before updating your SSH known hosts.",
   "error.ssh-missing": "OpenSSH was not found. Install an OpenSSH client and ensure ssh is available on PATH.",
   "error.unavailable": "SSH is unavailable",
   "action.authenticate": "Authenticate",
-  "stage.connecting": "Connecting over SSH???",
+  "stage.connecting": "Connecting over SSH…",
   "stage.authentication": "Authentication required",
   "form.name": "Server name (optional)",
   "form.namePlaceholder": "Localhost",

@@ -4,7 +4,7 @@ export default {
   "command.new": "New terminal",
   "command.new.description": "Create a new terminal tab",
   "location.open": "Open in terminal",
-  loading: "Loading terminal???",
+  loading: "Loading terminal…",
   "list.failed": "Couldn't load terminals",
   unavailable: "Terminals aren't available on this server",
   "title.numbered": "Terminal {{number}}",

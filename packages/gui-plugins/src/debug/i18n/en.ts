@@ -4,7 +4,7 @@ export default {
   "close.tip": "Hide debug bar. Bring it back from the command palette: Toggle debug bar.",
   "command.heap": "Capture heap snapshots",
   "command.heap.description": "Saves the memory of the app and its server to a folder",
-  "heap.loading": "Capturing heap snapshots???",
+  "heap.loading": "Capturing heap snapshots…",
   "heap.done": "Heap snapshots saved",
   "heap.partial": "Some heap snapshots failed. See manifest.json.",
   "heap.failed": "Could not capture heap snapshots",
