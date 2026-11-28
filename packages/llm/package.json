@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "version": "1.3.17",
+  "version": "2.0.0",
   "name": "@coderrupee/llm",
   "description": "CoderRupee LLM orchestration - providers, tool runtime, and caching",
   "type": "module",
