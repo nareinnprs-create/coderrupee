@@ -1,12 +1,11 @@
 export default {
-  "command.toggle": "Uklju??i/isklju??i traku za otklanjanje pogre??aka",
-  providerAriaLabel: "Dijagnostika performansi pru??atelja usluge",
-  na: "n/a",
+  "command.toggle": "Uključi/isključi traku za otklanjanje pogrešaka",
+  "providerAriaLabel": "Dijagnostika performansi pružatelja usluge",
+  "na": "n/a",
   "duration.label": "TIME",
-  "duration.tip": "Vrijeme od upita koji je zapo??eo posljednji potez do zavr??etka odgovora.",
+  "duration.tip": "Vrijeme od upita koji je započeo posljednji potez do završetka odgovora.",
   "tps.label": "TPS",
-  "tps.tip":
-    "Izlazni tokeni i tokeni rasu??ivanja u sekundi kroz zahtjeve modelu u posljednjem potezu, bez vremena alata.",
+  "tps.tip": "Izlazni tokeni i tokeni rasuđivanja u sekundi kroz zahtjeve modelu u posljednjem potezu, bez vremena alata.",
   "focus.label": "FOCUS",
   "focus.tip": "Prisilno fokusiranje stilova na sve interaktivne elemente",
   "focus.on": "ON",

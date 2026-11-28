@@ -26,6 +26,6 @@ export default {
   "stats.lastActivity": "Oxirgi faoliyat",
   "export.success.title": "Seans eksport qilindi",
   "export.success.description": "Seans {{filename}}ga saqlandi",
-  "export.failed.title": "Seansni eksport qilib bo??lmadi",
+  "export.failed.title": "Seansni eksport qilib boʻlmadi",
   "export.failed.description": "Seansni eksport qilishda xatolik yuz berdi",
 }

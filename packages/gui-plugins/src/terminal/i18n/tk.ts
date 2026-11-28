@@ -1,10 +1,10 @@
 export default {
   "command.category": "Terminal",
-  "command.toggle": "Terminaly a??y??",
-  "command.new": "T??ze terminal",
-  "command.new.description": "T??ze terminal go??masyny d??redi??",
-  loading: "Terminal ????klen????r ???",
+  "command.toggle": "Terminaly açyň",
+  "command.new": "Täze terminal",
+  "command.new.description": "Täze terminal goýmasyny dörediň",
+  "loading": "Terminal ýüklenýär …",
   "title.numbered": "{{number}} terminaly",
-  close: "Terminaly ??apy??",
+  "close": "Terminaly ýapyň",
   "tab.title": "Terminal",
 }

@@ -1,10 +1,10 @@
 export default {
   "command.category": "Terminal",
-  "command.toggle": "Prze????cz terminal",
+  "command.toggle": "Przełącz terminal",
   "command.new": "Nowy terminal",
-  "command.new.description": "Utw??rz now?? kart?? terminala",
-  loading: "??adowanie terminala???",
+  "command.new.description": "Utwórz nową kartę terminala",
+  "loading": "Ładowanie terminala…",
   "title.numbered": "Terminal {{number}}",
-  close: "Zamknij terminal",
+  "close": "Zamknij terminal",
   "tab.title": "Terminal",
 }

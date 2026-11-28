@@ -1,10 +1,10 @@
 export default {
   "command.category": "Terminaali",
-  "command.toggle": "N??yt?? tai piilota terminaali",
+  "command.toggle": "Näytä tai piilota terminaali",
   "command.new": "Uusi terminaali",
-  "command.new.description": "Luo uusi terminaaliv??lilehti",
-  loading: "Ladataan terminaalia???",
+  "command.new.description": "Luo uusi terminaalivälilehti",
+  "loading": "Ladataan terminaalia…",
   "title.numbered": "Terminaali {{number}}",
-  close: "Sulje terminaali",
+  "close": "Sulje terminaali",
   "tab.title": "Terminaali",
 }

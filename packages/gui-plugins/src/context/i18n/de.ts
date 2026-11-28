@@ -23,7 +23,7 @@ export default {
   "stats.assistantMessages": "Assistentennachrichten",
   "stats.totalCost": "Gesamtkosten",
   "stats.sessionCreated": "Sitzung erstellt",
-  "stats.lastActivity": "Letzte Aktivit??t",
+  "stats.lastActivity": "Letzte Aktivität",
   "export.success.title": "Sitzung exportiert",
   "export.success.description": "Sitzung unter {{filename}} gespeichert",
   "export.failed.title": "Sitzung konnte nicht exportiert werden",

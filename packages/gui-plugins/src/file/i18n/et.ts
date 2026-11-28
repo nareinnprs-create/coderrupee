@@ -1,5 +1,5 @@
 export default {
-  "tree.all": "K??ik failid",
+  "tree.all": "Kõik failid",
   "tab.notFound": "Faili ei leitud: {{name}}",
   "mobile.title": "Failid",
   "mobile.openTabs": "Ava failid",
@@ -20,7 +20,7 @@ export default {
   "open.app.androidStudio": "Android Studio",
   "open.app.powershell": "PowerShell",
   "open.app.sublimeText": "Sublime Text",
-  selectToOpen: "Valige avamiseks fail",
+  "selectToOpen": "Valige avamiseks fail",
   "open.finder": "Finder",
   "open.fileExplorer": "File Explorer",
   "open.fileManager": "Failihaldur",

@@ -1,7 +1,7 @@
 export default {
   "command.toggle": "Nosozliklarni tuzatish panelini almashtirish",
-  providerAriaLabel: "Provayder unumdorligi diagnostikasi",
-  na: "yo'q",
+  "providerAriaLabel": "Provayder unumdorligi diagnostikasi",
+  "na": "yo'q",
   "duration.label": "TIME",
   "duration.tip": "Oxirgi navbatni boshlagan so'rovdan javob tugaguncha o'tgan vaqt.",
   "tps.label": "TPS",
@@ -11,7 +11,7 @@ export default {
   "focus.on": "ON",
   "focus.off": "OFF",
   "direction.label": "DIR",
-  "direction.tip": "Tanlangan tilni o??zgartirmasdan ilovaning to??liq joylashuvi yo??nalishini majburlang",
+  "direction.tip": "Tanlangan tilni oʻzgartirmasdan ilovaning toʻliq joylashuvi yoʻnalishini majburlang",
   "direction.ltr": "LTR",
   "direction.rtl": "RTL",
 }

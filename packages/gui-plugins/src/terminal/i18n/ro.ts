@@ -1,10 +1,10 @@
 export default {
   "command.category": "Terminal",
-  "command.toggle": "Comut?? terminalul",
+  "command.toggle": "Comută terminalul",
   "command.new": "Terminal nou",
-  "command.new.description": "Creeaz?? o fil?? de terminal nou??",
-  loading: "Se ??ncarc?? terminalul???",
+  "command.new.description": "Creează o filă de terminal nouă",
+  "loading": "Se încarcă terminalul…",
   "title.numbered": "Terminal {{number}}",
-  close: "??nchide terminalul",
+  "close": "Închide terminalul",
   "tab.title": "Terminal",
 }

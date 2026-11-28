@@ -1,5 +1,5 @@
 export default {
-  "tab.title": "??levaade",
+  "tab.title": "Ülevaade",
   "tab.count.one": "{{count}} faili muudetud",
   "tab.count.other": "{{count}} faili muudetud",
   "mobile.title.one": "Muuda",
@@ -7,9 +7,9 @@ export default {
   "empty.git": "Tehmata muudatusi pole veel tehtud",
   "empty.branch": "Filiaali muudatusi veel pole",
   "git.title": "Loo Git hoidla",
-  "git.description": "Selle projekti muudatuste j??lgimine, ??levaatamine ja tagasiv??tmine",
-  loadingChanges: "Muudatuste laadimine???",
-  noChanges: "Muudatusi pole",
+  "git.description": "Selle projekti muudatuste jälgimine, ülevaatamine ja tagasivõtmine",
+  "loadingChanges": "Muudatuste laadimine…",
+  "noChanges": "Muudatusi pole",
   "settings.wrapLines.title": "Ridade murdmine",
-  "settings.wrapLines.description": "Horisontaalselt kerimise asemel m??hkige pikad jooned mobiilidiffidesse",
+  "settings.wrapLines.description": "Horisontaalselt kerimise asemel mähkige pikad jooned mobiilidiffidesse",
 }

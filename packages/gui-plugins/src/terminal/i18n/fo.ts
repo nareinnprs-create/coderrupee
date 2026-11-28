@@ -1,10 +1,10 @@
 export default {
-  "command.category": "Farst????",
+  "command.category": "Farstøð",
   "command.toggle": "Skift terminal",
-  "command.new": "N??ggj farst????",
-  "command.new.description": "Stovna ein n??ggjan terminalflipa",
-  loading: "Innlesingarterminal???",
+  "command.new": "Nýggj farstøð",
+  "command.new.description": "Stovna ein nýggjan terminalflipa",
+  "loading": "Innlesingarterminal…",
   "title.numbered": "Terminur {{number}}",
-  close: "Lat terminalin aftur",
-  "tab.title": "Farst????",
+  "close": "Lat terminalin aftur",
+  "tab.title": "Farstøð",
 }

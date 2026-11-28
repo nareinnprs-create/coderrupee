@@ -1,6 +1,6 @@
 export default {
   "tree.all": "Sve datoteke",
-  "tab.notFound": "Datoteka nije prona??ena: {{name}}",
+  "tab.notFound": "Datoteka nije pronađena: {{name}}",
   "mobile.title": "Datoteke",
   "mobile.openTabs": "Otvorene datoteke",
   "open.in": "Otvori u",
@@ -20,7 +20,7 @@ export default {
   "open.app.androidStudio": "Android Studio",
   "open.app.powershell": "PowerShell",
   "open.app.sublimeText": "Sublime Text",
-  selectToOpen: "Odaberi datoteku za otvaranje",
+  "selectToOpen": "Odaberi datoteku za otvaranje",
   "open.finder": "Finder",
   "open.fileExplorer": "File Explorer",
   "open.fileManager": "File Manager",

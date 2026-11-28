@@ -1,6 +1,6 @@
 export default {
   "tree.all": "Tous les fichiers",
-  "tab.notFound": "Fichier introuvable??: {{name}}",
+  "tab.notFound": "Fichier introuvable : {{name}}",
   "mobile.title": "Fichiers",
   "mobile.openTabs": "Fichiers ouverts",
   "open.in": "Ouvrir dans",
@@ -20,7 +20,7 @@ export default {
   "open.app.androidStudio": "Android Studio",
   "open.app.powershell": "PowerShell",
   "open.app.sublimeText": "Sublime Text",
-  selectToOpen: "S??lectionnez un fichier ?? ouvrir",
+  "selectToOpen": "Sélectionnez un fichier à ouvrir",
   "open.finder": "Finder",
   "open.fileExplorer": "Explorateur de fichiers",
   "open.fileManager": "Gestionnaire de fichiers",

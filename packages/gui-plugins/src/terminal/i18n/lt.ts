@@ -1,10 +1,10 @@
 export default {
   "command.category": "Terminalas",
-  "command.toggle": "Perjungti terminal??",
+  "command.toggle": "Perjungti terminalą",
   "command.new": "Naujas terminalas",
-  "command.new.description": "Sukurkite nauj?? terminalo skirtuk??",
-  loading: "??keliamas terminalas???",
+  "command.new.description": "Sukurkite naują terminalo skirtuką",
+  "loading": "Įkeliamas terminalas…",
   "title.numbered": "Terminalas {{number}}",
-  close: "U??darykite terminal??",
+  "close": "Uždarykite terminalą",
   "tab.title": "Terminalas",
 }

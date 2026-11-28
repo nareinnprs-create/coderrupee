@@ -3,8 +3,8 @@ export default {
   "command.toggle": "Terminal umschalten",
   "command.new": "Neues Terminal",
   "command.new.description": "Neuen Terminal-Tab erstellen",
-  loading: "Terminal wird geladen???",
+  "loading": "Terminal wird geladen…",
   "title.numbered": "Terminal {{number}}",
-  close: "Terminal schlie??en",
+  "close": "Terminal schließen",
   "tab.title": "Terminal",
 }

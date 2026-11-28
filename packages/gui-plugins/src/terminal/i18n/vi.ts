@@ -1,10 +1,10 @@
 export default {
   "command.category": "Terminal",
-  "command.toggle": "B???t/t???t terminal",
-  "command.new": "Terminal m???i",
-  "command.new.description": "T???o m???t tab terminal m???i",
-  loading: "??ang t???i terminal???",
+  "command.toggle": "Bật/tắt terminal",
+  "command.new": "Terminal mới",
+  "command.new.description": "Tạo một tab terminal mới",
+  "loading": "Đang tải terminal…",
   "title.numbered": "Terminal {{number}}",
-  close: "????ng terminal",
+  "close": "Đóng terminal",
   "tab.title": "Terminal",
 }

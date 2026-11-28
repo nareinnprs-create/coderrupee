@@ -1,10 +1,10 @@
 export default {
-  "command.category": "Termin??l",
-  "command.toggle": "P??ep??nac?? termin??l",
-  "command.new": "Nov?? termin??l",
-  "command.new.description": "Vytvo??te novou kartu termin??lu",
-  loading: "Na????t??n?? termin??lu???",
-  "title.numbered": "Termin??l {{number}}",
-  close: "Zav??ete termin??l",
-  "tab.title": "Termin??l",
+  "command.category": "Terminál",
+  "command.toggle": "Přepínací terminál",
+  "command.new": "Nový terminál",
+  "command.new.description": "Vytvořte novou kartu terminálu",
+  "loading": "Načítání terminálu…",
+  "title.numbered": "Terminál {{number}}",
+  "close": "Zavřete terminál",
+  "tab.title": "Terminál",
 }

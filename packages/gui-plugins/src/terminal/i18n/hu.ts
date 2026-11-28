@@ -1,10 +1,10 @@
 export default {
-  "command.category": "Termin??l",
-  "command.toggle": "Kapcsolja be a termin??lt",
-  "command.new": "??j termin??l",
-  "command.new.description": "Hozzon l??tre egy ??j termin??llapot",
-  loading: "Termin??l bet??lt??se???",
+  "command.category": "Terminál",
+  "command.toggle": "Kapcsolja be a terminált",
+  "command.new": "Új terminál",
+  "command.new.description": "Hozzon létre egy új terminállapot",
+  "loading": "Terminál betöltése…",
   "title.numbered": "Terminal {{number}}",
-  close: "Z??rja be a termin??lt",
-  "tab.title": "Termin??l",
+  "close": "Zárja be a terminált",
+  "tab.title": "Terminál",
 }

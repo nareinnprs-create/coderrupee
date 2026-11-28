@@ -10,9 +10,8 @@ export default {
   "empty.branch": "Ancora nessuna modifica del branch",
   "git.title": "Crea un repository Git",
   "git.description": "Tieni traccia, rivedi e annulla le modifiche in questo progetto",
-  loadingChanges: "Caricamento modifiche???",
-  noChanges: "Nessuna modifica",
+  "loadingChanges": "Caricamento modifiche…",
+  "noChanges": "Nessuna modifica",
   "settings.wrapLines.title": "A capo automatico",
-  "settings.wrapLines.description":
-    "Manda a capo le righe lunghe nei diff per dispositivi mobili invece di scorrere orizzontalmente",
+  "settings.wrapLines.description": "Manda a capo le righe lunghe nei diff per dispositivi mobili invece di scorrere orizzontalmente",
 }

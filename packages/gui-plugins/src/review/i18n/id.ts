@@ -8,9 +8,8 @@ export default {
   "empty.branch": "Belum ada perubahan cabang",
   "git.title": "Buat repositori Git",
   "git.description": "Lacak, tinjau, dan urungkan perubahan di proyek ini",
-  loadingChanges: "Memuat perubahan???",
-  noChanges: "Tidak ada perubahan",
+  "loadingChanges": "Memuat perubahan…",
+  "noChanges": "Tidak ada perubahan",
   "settings.wrapLines.title": "Bungkus garis",
-  "settings.wrapLines.description":
-    "Bungkus garis panjang dalam perbedaan seluler alih-alih menggulir secara horizontal",
+  "settings.wrapLines.description": "Bungkus garis panjang dalam perbedaan seluler alih-alih menggulir secara horizontal",
 }

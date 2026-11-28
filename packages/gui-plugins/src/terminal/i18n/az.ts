@@ -1,10 +1,10 @@
 export default {
   "command.category": "Terminal",
-  "command.toggle": "Terminal?? a??/ba??la",
+  "command.toggle": "Terminalı aç/bağla",
   "command.new": "Yeni terminal",
-  "command.new.description": "Yeni terminal tab?? yarat",
-  loading: "Terminal y??kl??nir???",
+  "command.new.description": "Yeni terminal tabı yarat",
+  "loading": "Terminal yüklənir…",
   "title.numbered": "Terminal {{number}}",
-  close: "Terminal?? ba??la",
+  "close": "Terminalı bağla",
   "tab.title": "Terminal",
 }

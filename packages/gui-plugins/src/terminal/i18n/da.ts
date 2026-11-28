@@ -3,8 +3,8 @@ export default {
   "command.toggle": "Skift terminal",
   "command.new": "Ny terminal",
   "command.new.description": "Opret en ny terminalfane",
-  loading: "Indl??ser terminal???",
+  "loading": "Indlæser terminal…",
   "title.numbered": "Terminal {{number}}",
-  close: "Luk terminal",
+  "close": "Luk terminal",
   "tab.title": "Terminal",
 }
