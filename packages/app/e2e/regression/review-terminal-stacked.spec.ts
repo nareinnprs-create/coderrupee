@@ -11,7 +11,7 @@ const ptyID = "pty_review_terminal"
 const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
 
 const diffs = Array.from({ length: 2_740 }, (_, index) =>
-  fileDiff(`src/branch/d${String(Math.floor(index / 100)).padStart(5, "0")}/generated-${String(index).padStart(4, "0")}.ts`),
+  fileDiff(`src/generated-${String(index).padStart(4, "0")}.ts`),
 )
 
 test.use({ viewport: { width: 1400, height: 900 } })
