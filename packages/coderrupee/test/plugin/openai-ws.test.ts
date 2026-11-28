@@ -53,7 +53,8 @@ describe("plugin.openai.ws", () => {
         url: server.wsUrl,
         headers: {},
       }),
-    ).rejects.toThrow("Expected 101 status code")
+      // Bun's native WebSocket and the ws package word the same 101 rejection differently.
+    ).rejects.toThrow(/Expected 101 status code|Unexpected server response|401/)
   })
 
   test("enforces websocket send idle timeout", async () => {
