@@ -82,6 +82,9 @@ interface ProcessorContext extends Input {
   baseCost: number
   currentText: SessionV1.TextPart | undefined
   reasoningMap: Record<string, SessionV1.ReasoningPart>
+  // A step-start part is open until its step-finish lands; a failed attempt never
+  // receives one, so closeStep settles it before the retry starts a new step.
+  stepOpen: boolean
 }
 
 type StreamEvent = LLMEvent
@@ -125,6 +128,7 @@ const layer = Layer.effect(
         baseCost: base?.cost ?? 0,
         currentText: undefined,
         reasoningMap: {},
+        stepOpen: false,
       }
       let aborted = false
 
@@ -138,6 +142,25 @@ const layer = Layer.effect(
         const done = ctx.toolcalls[toolCallID]?.done
         delete ctx.toolcalls[toolCallID]
         if (done) yield* Deferred.succeed(done, undefined).pipe(Effect.ignore)
+      })
+
+      // A provider failure aborts the step before the LLM can emit step-finish.
+      // Close it so `--format json` consumers and the timeline never see an
+      // unterminated step; the failure itself still surfaces as session.error.
+      const closeStep = Effect.fn("SessionProcessor.closeStep")(function* () {
+        if (!ctx.stepOpen) return
+        ctx.stepOpen = false
+        yield* session
+          .updatePart({
+            id: PartID.ascending(),
+            reason: "unknown",
+            messageID: ctx.assistantMessage.id,
+            sessionID: ctx.assistantMessage.sessionID,
+            type: "step-finish",
+            tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+            cost: 0,
+          })
+          .pipe(Effect.ignore)
       })
 
       const readToolCall = Effect.fn("SessionProcessor.readToolCall")(function* (toolCallID: string) {
@@ -553,6 +576,7 @@ const layer = Layer.effect(
 
           case "step-start":
             if (!ctx.snapshot) ctx.snapshot = yield* snapshot.track()
+            ctx.stepOpen = true
             yield* session.updatePart({
               id: PartID.ascending(),
               messageID: ctx.assistantMessage.id,
@@ -563,6 +587,7 @@ const layer = Layer.effect(
             return
 
           case "step-finish": {
+            ctx.stepOpen = false
             const completedSnapshot = yield* snapshot.track()
             yield* Effect.forEach(Object.keys(ctx.reasoningMap), finishReasoning)
             // Anthropic reports thinking blocks it removed before the model saw the
@@ -814,6 +839,9 @@ const layer = Layer.effect(
                     ctx.assistantMessage.time.streamed = Date.now()
                   }),
                 ),
+                // Runs before the retry starts the next attempt, so each failed
+                // step is settled once instead of being retried open.
+                Effect.onError(() => closeStep()),
               )
           }).pipe(
             Effect.onInterrupt(() =>

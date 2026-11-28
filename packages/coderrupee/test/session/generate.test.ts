@@ -1,4 +1,5 @@
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { Location } from "@coderrupee/core/location"
 import { SessionProjector } from "@coderrupee/core/session/projector"
 import { CrossSpawnSpawner } from "@coderrupee/core/cross-spawn-spawner"
 import { Provider } from "@/provider/provider"
@@ -13,7 +14,7 @@ import { Schedule } from "../../src/session/schedule"
 import { LLM, type StreamInput } from "../../src/session/llm"
 import { MessageID, PartID, SessionID } from "../../src/session/schema"
 import { SessionSummary } from "../../src/session/summary"
-import { withTmpdirInstance } from "../fixture/fixture"
+import { locationFromInstance, withTmpdirInstance } from "../fixture/fixture"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 
 const ref = {
@@ -101,6 +102,7 @@ const replacements = [
   [SessionSummary.node, summary],
   [Schedule.node, scheduleStub],
   [RuntimeFlags.node, RuntimeFlags.layer({ experimentalEventSystem: true })],
+  [Location.node, locationFromInstance],
 ] as const
 
 const rootLayer = LayerNode.compile(root, [...replacements, [LLM.node, generateLLM]])

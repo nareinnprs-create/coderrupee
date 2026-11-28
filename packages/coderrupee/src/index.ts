@@ -32,6 +32,15 @@ import { MarketCommand } from "./cli/cmd/market"
 import { DeployCommand } from "./cli/cmd/deploy"
 import { VoiceCommand } from "./cli/cmd/voice"
 import { StartCommand } from "./cli/cmd/start"
+import { AccountKeysCommand } from "./cli/cmd/account-keys"
+import { WhoCommand } from "./cli/cmd/who"
+import { ShareCommand } from "./cli/cmd/share"
+import { MemoryCommand } from "./cli/cmd/memory"
+import { VerifyCommand } from "./cli/cmd/verify"
+import { RestoreCommand } from "./cli/cmd/restore"
+import { MergeCoachCommand } from "./cli/cmd/merge-coach"
+import { CrawlCommand } from "./cli/cmd/crawl"
+import { CoverageCommand } from "./cli/cmd/coverage"
 import { errorMessage } from "./util/error"
 import { PluginCommand } from "./cli/cmd/plug"
 import { Heap } from "./cli/heap"
@@ -113,6 +122,15 @@ const cli = yargs(args)
   .command(DeployCommand)
   .command(VoiceCommand)
   .command(StartCommand)
+  .command(AccountKeysCommand)
+  .command(WhoCommand)
+  .command(ShareCommand)
+  .command(MemoryCommand)
+  .command(VerifyCommand)
+  .command(RestoreCommand)
+  .command(MergeCoachCommand)
+  .command(CrawlCommand)
+  .command(CoverageCommand)
   .fail((msg, err) => {
     if (
       msg?.startsWith("Unknown argument") ||

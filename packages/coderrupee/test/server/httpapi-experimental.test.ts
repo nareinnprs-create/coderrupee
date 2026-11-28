@@ -293,6 +293,9 @@ describe("experimental HttpApi", () => {
         expect(afterRemove.status).toBe(200)
         expect(yield* json(afterRemove)).toEqual([])
       }),
+    // Boots Server.Default and creates real git worktrees; the 30s default is
+    // not enough on a loaded CI runner.
     { git: true, config: { formatter: false, lsp: false } },
+    120_000,
   )
 })

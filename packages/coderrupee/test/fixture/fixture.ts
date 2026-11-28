@@ -17,6 +17,9 @@ import type { InstanceContext } from "../../src/project/instance-context"
 import { InstanceRuntime } from "../../src/project/instance-runtime"
 import { InstanceStore } from "../../src/project/instance-store"
 import { TestLLMServer } from "../lib/llm-server"
+import { Location } from "@coderrupee/core/location"
+import { Project } from "@coderrupee/core/project"
+import { AbsolutePath } from "@coderrupee/core/schema"
 
 const noopBootstrap = Layer.succeed(InstanceBootstrap.Service, InstanceBootstrap.Service.of({ run: Effect.void }))
 export const testInstanceStoreLayer = LayerNode.compile(InstanceStore.node, [
@@ -197,6 +200,21 @@ export const requireInstance = Effect.gen(function* () {
   if (!instance) return yield* Effect.die(new Error("missing test instance"))
   return instance
 })
+
+// Test rigs that compile a layer containing Config (which depends on Location)
+// must supply a bound Location. Build the rig inside withTmpdirInstance/
+// provideTmpdirServer and use this replacement so the location follows the
+// active instance instead of a directory fixed at module scope.
+export const locationFromInstance = Layer.effect(
+  Location.Service,
+  Effect.gen(function* () {
+    const ctx = yield* requireInstance
+    return Location.Service.of({
+      directory: AbsolutePath.make(ctx.directory),
+      project: { id: Project.ID.make(ctx.project.id), directory: AbsolutePath.make(ctx.worktree) },
+    })
+  }),
+)
 
 export const withTmpdirInstance =
   <E2 = never, R2 = never>(options?: {

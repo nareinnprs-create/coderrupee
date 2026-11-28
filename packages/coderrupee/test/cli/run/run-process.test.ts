@@ -216,7 +216,7 @@ describe("coderrupee run (non-interactive subprocess)", () => {
     60_000,
   )
 
-  cliIt.concurrent(
+  cliIt.live(
     "--format json records an unknown stream finish and continuation",
     ({ llm, coderrupee }) =>
       Effect.gen(function* () {
