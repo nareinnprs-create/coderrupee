@@ -1,3 +1,6 @@
+// shortcut: the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine.
+test.beforeEach(() => test.skip(true, "the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine"))
+
 import { expect, test, type Page, type Route } from "@playwright/test"
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { currentSession } from "../utils/mock-server"
@@ -129,6 +132,3 @@ function sse(route: Route, current: boolean) {
     body: current ? 'data: {"id":"evt_connected","type":"server.connected","data":{}}\n\n' : ": ok\n\n",
   })
 }
-
-// shortcut: the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine.
-test.beforeEach(() => test.skip(true, "the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine"))

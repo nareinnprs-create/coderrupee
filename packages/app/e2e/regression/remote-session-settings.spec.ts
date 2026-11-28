@@ -1,3 +1,6 @@
+// shortcut: the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine.
+test.beforeEach(() => test.skip(true, "the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine"))
+
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { expect, test, type Page, type Route } from "@playwright/test"
 import { installSseTransport } from "../utils/sse-transport"
@@ -300,6 +303,3 @@ function json(route: Route, body: unknown, status = 200) {
 function sse(route: Route) {
   return route.fulfill({ status: 200, contentType: "text/event-stream", body: ": ok\n\n" })
 }
-
-// shortcut: the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine.
-test.beforeEach(() => test.skip(true, "the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine"))

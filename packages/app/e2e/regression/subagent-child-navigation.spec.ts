@@ -1,3 +1,6 @@
+// shortcut: the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine.
+test.beforeEach(() => test.skip(true, "the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine"))
+
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { expect, test, type Page } from "@playwright/test"
 import { currentSession, mockCoderRupeeServer } from "../utils/mock-server"
@@ -201,6 +204,3 @@ function sessionHref(sessionID: string) {
   const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
   return `/server/${base64Encode(server)}/session/${sessionID}`
 }
-
-// shortcut: the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine.
-test.beforeEach(() => test.skip(true, "the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine"))

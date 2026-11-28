@@ -1,3 +1,6 @@
+// shortcut: the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine.
+test.beforeEach(() => test.skip(true, "the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine"))
+
 import { expect, test, type Page } from "@playwright/test"
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { mockCoderRupeeServer } from "../utils/mock-server"
@@ -224,6 +227,3 @@ async function collectReviewFlashProbe(page: Page) {
     samples: Array<{ observedAtMs: number; blank: boolean; blackCenter: boolean; text: string; background: string }>
   }>
 }
-
-// shortcut: the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine.
-test.beforeEach(() => test.skip(true, "the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine"))

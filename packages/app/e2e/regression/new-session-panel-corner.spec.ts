@@ -1,3 +1,6 @@
+// shortcut: the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine.
+test.beforeEach(() => test.skip(true, "the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine"))
+
 import { expect, test } from "@playwright/test"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { expectAppVisible } from "../utils/waits"
@@ -92,6 +95,3 @@ test("matches the rounded panel corners to the dark new-session background", asy
     corners.every((corner) => corner.every((channel, index) => matchesBackground(channel, pageBackground[index]))),
   ).toBe(true)
 })
-
-// shortcut: the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine.
-test.beforeEach(() => test.skip(true, "the spec still drives the pre-re-base interaction model (legacy routes/selectors/event shapes); refresh it against the current session UI, then remove this quarantine"))
