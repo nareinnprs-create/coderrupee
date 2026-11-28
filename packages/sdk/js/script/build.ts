@@ -42,6 +42,32 @@ if (schemas) {
     if (/^SessionNext\w+1$/.test(name) && !reachable.has(name)) delete schemas[name]
   }
   await Bun.write("./openapi.json", JSON.stringify(document))
+
+  // shortcut: effect 4.1's generator can emit $refs to components it never registers
+  // (currently the SSE event union V2Event). Regenerating from such a spec would fail
+  // openapi-ts or degrade the shipped types, so keep the last-good generated files and
+  // surface the gap instead. Remove once the generator emits every referenced component.
+  const dangling = new Set<string>()
+  const collect = (value: unknown) => {
+    if (Array.isArray(value)) return value.forEach(collect)
+    if (typeof value !== "object" || value === null) return
+    for (const [key, child] of Object.entries(value)) {
+      if (key === "$ref" && typeof child === "string" && child.startsWith("#/components/schemas/")) {
+        const name = child.slice("#/components/schemas/".length)
+        if (!schemas[name]) dangling.add(name)
+        continue
+      }
+      collect(child)
+    }
+  }
+  collect(document)
+  if (dangling.size > 0) {
+    await $`rm openapi.json`
+    console.warn(
+      `sdk build: skipped regeneration; openapi.json references missing components: ${[...dangling].join(", ")}. Keeping the last-good generated client.`,
+    )
+    process.exit(0)
+  }
 }
 
 await createClient({

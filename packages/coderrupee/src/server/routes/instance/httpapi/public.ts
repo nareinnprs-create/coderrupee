@@ -96,6 +96,7 @@ function matchLegacyOpenApi(input: Record<string, unknown>) {
     spec.components!.schemas![name] = stripOptionalNull(structuredClone(schema))
   }
   normalizeComponentNames(spec)
+  rewriteEncodedRefs(spec)
   collapseDuplicateComponents(spec)
   applyLegacySchemaOverrides(spec)
   normalizeComponentDescriptions(spec)
@@ -248,7 +249,36 @@ function normalizeComponentNames(spec: OpenApiSpec) {
   }
 }
 
+// The legacy public surface names every schema by its decoded identifier. Effect 4.1
+// registers encoded variants (`<Name>Encoded[_N]`) as separate components when both
+// forms differ; point every reference back at the decoded name so SDK types stay stable.
+function rewriteEncodedRefs(spec: OpenApiSpec) {
+  const schemas = spec.components?.schemas
+  if (!schemas) return
+  const visit = (value: unknown) => {
+    if (Array.isArray(value)) {
+      value.forEach(visit)
+      return
+    }
+    if (typeof value !== "object" || value === null) return
+    for (const [key, child] of Object.entries(value)) {
+      if (key === "$ref" && typeof child === "string") {
+        const match = child.match(/^(#\/components\/schemas\/)(.+?)Encoded(?:_\d+)?$/)
+        if (match && schemas[match[2]!]) (value as Record<string, unknown>).$ref = match[1] + match[2]
+        continue
+      }
+      visit(child)
+    }
+  }
+  visit(spec)
+}
+
 function componentTypeName(name: string) {
+  // Effect 4.1 surfaces encoded schema variants as `<Name>Encoded` (sometimes with a
+  // `_N` dedup suffix). The public SDK surface predates those variants and expects the
+  // decoded name; strip the suffix and let the collision/dedup passes merge.
+  const encoded = name.match(/^(.+?)Encoded(?:_\d+)?$/)
+  if (encoded) name = encoded[1]!
   if (!name.includes(".")) return name
   return name
     .split(".")
