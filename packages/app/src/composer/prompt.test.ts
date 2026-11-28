@@ -153,7 +153,7 @@ describe("extractPromptFromMessage", () => {
       type: "user",
       text: "model text",
       metadata: {
-        displayText: "?????? @main.ts",
+        displayText: "你好 @main.ts",
         comments: [
           {
             path: "/repo/app.ts",
@@ -202,7 +202,7 @@ describe("extractPromptFromMessage", () => {
     } satisfies SessionMessageUser
 
     expect(extractPromptFromMessage(message, { directory: "/repo" })).toMatchObject([
-      { type: "text", content: "?????? " },
+      { type: "text", content: "你好 " },
       { type: "file", content: "@main.ts", url: "file:///repo/main.ts" },
       { type: "text", content: " " },
       { type: "agent", content: "@plan", name: "plan" },

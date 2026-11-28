@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "solid-js/jsx-runtime": ["./node_modules/solid-js/h/jsx-runtime/dist/jsx.js"],
+      "solid-js/jsx-dev-runtime": ["./node_modules/solid-js/h/jsx-runtime/dist/jsx.js"]
+    }
+  }
+}

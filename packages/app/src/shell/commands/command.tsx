@@ -70,7 +70,7 @@ export function keyFromKeyboardEvent(event: KeyboardEvent) {
   return event.code.slice(3).toLowerCase()
 }
 
-// ???[ types { and ???. types ??? on US layouts. Keep ASCII layout mappings; non-ASCII falls back to the physical key.
+// shift+[ types { and shift+. types > on US layouts. Keep ASCII layout mappings; non-ASCII falls back to the physical key.
 function physicalKey(event: Pick<KeyboardEvent, "key" | "code">) {
   if (event.key === "{" || event.key === "}") return event.key === "{" ? "[" : "]"
 
@@ -307,13 +307,13 @@ export function matchKeybind(keybinds: Keybind[], event: KeyboardEvent): boolean
 function displayKeybindParts(kb: Keybind, t?: (key: KeyLabel) => string) {
   const parts: string[] = []
 
-  if (kb.ctrl) parts.push(IS_MAC ? "???" : keyText("common.key.ctrl", t))
+  if (kb.ctrl) parts.push(IS_MAC ? "⌃" : keyText("common.key.ctrl", t))
 
-  if (kb.alt) parts.push(IS_MAC ? "???" : keyText("common.key.alt", t))
+  if (kb.alt) parts.push(IS_MAC ? "⌥" : keyText("common.key.alt", t))
 
-  if (kb.shift) parts.push(IS_MAC ? "???" : keyText("common.key.shift", t))
+  if (kb.shift) parts.push(IS_MAC ? "⇧" : keyText("common.key.shift", t))
 
-  if (kb.meta) parts.push(IS_MAC ? "???" : keyText("common.key.meta", t))
+  if (kb.meta) parts.push(IS_MAC ? "⌘" : keyText("common.key.meta", t))
 
   if (!kb.key) return parts
 

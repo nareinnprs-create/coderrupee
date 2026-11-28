@@ -49,6 +49,15 @@ export const retainedBlobGrace = RETAINED_BLOB_GRACE_MS
 
 let retention = createDraftRetentionState()
 
+// Test files share one module instance in a single bun test process; per-file state must not
+// leak across them. Production code never calls this.
+export function resetDraftRetentionForTests() {
+  for (const timer of timers.values()) clearTimeout(timer)
+  timers.clear()
+  mediaLoaders.clear()
+  retention = createDraftRetentionState()
+}
+
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 
 // Fetches image bytes from the store whose documents reference them. Documents load without their

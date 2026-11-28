@@ -127,7 +127,7 @@ describe("settings search ranking", () => {
 
   test("normalizes whitespace, case, and Unicode in qualified names", () => {
     const items = index({ servers: [{ ...servers[0], projects: [{ ...project, name: "Open Code" }] }] })
-    expect(rankSettings("  ????????????   ????????????   name  ", items).map((item) => item.view.target)).toEqual([
+    expect(rankSettings("  ＯＰＥＮ   ＣＯＤＥ   name  ", items).map((item) => item.view.target)).toEqual([
       "settings-project-name",
     ])
   })

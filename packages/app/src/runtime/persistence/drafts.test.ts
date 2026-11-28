@@ -266,7 +266,7 @@ describe("draft store text externalization", () => {
   test("chunk boundaries never split a surrogate pair", async () => {
     const memory = memoryDriver()
     const store = createDraftStore(memory.driver)
-    const text = "x".repeat(draftTextChunk - 1) + "????tail"
+    const text = "x".repeat(draftTextChunk - 1) + "😀tail"
     await store.setDocument("doc", { prompt: [{ type: "text", content: text }] })
     const stored = JSON.parse(memory.documents.get("doc")!)
     const bytes = await Promise.all(stored.prompt[0].content.blob.ids.map((id: string) => memory.blobs.get(id)!.text()))

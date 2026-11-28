@@ -105,7 +105,11 @@ export function extractPromptFromMessage(
 
   for (const file of message.files ?? []) {
     const mention = file.mention
-    const uri = file.source.type === "uri" ? file.source.uri : `data:${file.mime};base64,${file.data}`
+    const sourceUri = file.source.type === "uri" ? file.source.uri : undefined
+    // Inline bytes are the durable copy: a URI may be a session-scoped handoff that is dead
+    // after a reload, so prefer the stored bytes and only fall back to the URI when absent.
+    const inlineUri = file.data ? `data:${file.mime};base64,${file.data}` : undefined
+    const uri = inlineUri ?? sourceUri ?? `data:${file.mime};base64,${file.data}`
 
     if (mention) {
       inline.push({
@@ -114,8 +118,8 @@ export function extractPromptFromMessage(
         end: mention.end,
         value: mention.text,
         path: toRelative(mention.text.startsWith("@") ? mention.text.slice(1) : mention.text),
-        selection: selectionFromFileUrl(uri),
-        url: uri,
+        selection: selectionFromFileUrl(sourceUri ?? uri),
+        url: sourceUri ?? uri,
         mime: file.mime,
         filename: file.name,
         description: file.description,
@@ -124,7 +128,10 @@ export function extractPromptFromMessage(
     }
 
     // A file reference returns as a context chip through extractPromptContext.
-    if (uri.startsWith("file:")) continue
+    if (sourceUri?.startsWith("file:")) continue
+
+    // A handoff URI with no stored bytes cannot be restored after the page that minted it.
+    if (!inlineUri && (sourceUri ?? uri).startsWith("blob:")) continue
 
     // Stored files carry their bytes or a media ref.
     attachments.push({

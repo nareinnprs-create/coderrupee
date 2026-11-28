@@ -7,10 +7,10 @@ describe("persist targets", () => {
     const raw = Persist.workspace("C:\\Users\\foo", "vcs")
     const normalized = Persist.workspace("C:/Users/foo", "vcs")
 
-    expect(raw.storage).toMatch(/^opencode\.workspace\.[a-zA-Z0-9._-]+\.dat$/)
+    expect(raw.storage).toMatch(/^coderrupee\.workspace\.[a-zA-Z0-9._-]+\.dat$/)
     expect(raw.storage).toBe(normalized.storage)
     expect(raw.workspaceStorageAliases).toHaveLength(1)
-    expect(raw.workspaceStorageAliases![0]).toMatch(/^opencode\.workspace\.[a-zA-Z0-9._-]+\.dat$/)
+    expect(raw.workspaceStorageAliases![0]).toMatch(/^coderrupee\.workspace\.[a-zA-Z0-9._-]+\.dat$/)
     expect(raw.workspaceStorageAliases![0]).not.toBe(raw.storage)
     expect(normalized.workspaceStorageAliases).toEqual(raw.workspaceStorageAliases)
     expect(Persist.workspace("/home/luke/repo", "vcs").workspaceStorageAliases).toBeUndefined()

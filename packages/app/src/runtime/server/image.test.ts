@@ -1,9 +1,12 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test, beforeEach } from "bun:test"
 import { resolveObjectURL } from "node:buffer"
-import { resolveBlobUrl, setMediaBlobLoader } from "../persistence/drafts"
+import { resetDraftRetentionForTests, resolveBlobUrl, setMediaBlobLoader } from "../persistence/drafts"
 import { createApiForServer } from "./api"
 import { readLocalImage } from "./image"
 import { createMediaCache } from "./media"
+
+// Test files share the drafts module state in one bun test process.
+beforeEach(() => resetDraftRetentionForTests())
 
 function setup(
   respond: (init?: RequestInit) => Response | Promise<Response> = () => new Response(new Uint8Array([0, 127, 255])),
