@@ -360,18 +360,28 @@ export const ShellTool = Tool.define(
     const defaultTimeoutMs = flags.bashDefaultTimeoutMs ?? 2 * 60 * 1000
 
     // Sandbox is opt-in; when Docker is not running we warn once and execute unsandboxed.
-    const sandboxConfig = (yield* config.get()).sandbox
-    let sandbox: { image: string } | undefined
-    if (sandboxConfig?.docker) {
-      const probe = yield* spawner
+    // Instance-scoped config must be read per run, never while the layer is constructed (no InstanceRef at boot).
+    const dockerRunning = Effect.cached(
+      spawner
         .lines(ChildProcess.make("docker", ["info", "--format", "ok"]))
-        .pipe(Effect.timeout("5 seconds"), Effect.catch(() => Effect.succeed([] as string[])))
-      if (probe.includes("ok")) sandbox = { image: sandboxConfig.image ?? Sandbox.defaultImage() }
-      else
-        yield* Effect.logWarning(
-          "sandbox.docker is enabled but Docker is not running; shell commands will execute unsandboxed",
-        )
-    }
+        .pipe(
+          Effect.timeout("5 seconds"),
+          Effect.catch(() => Effect.succeed([] as string[])),
+          Effect.flatMap((probe) =>
+            probe.includes("ok")
+              ? Effect.succeed(true)
+              : Effect.logWarning(
+                  "sandbox.docker is enabled but Docker is not running; shell commands will execute unsandboxed",
+                ).pipe(Effect.as(false)),
+          ),
+        ),
+    )
+    const sandboxFor = Effect.fn("ShellTool.sandboxFor")(function* () {
+      const sandboxConfig = (yield* config.get()).sandbox
+      if (!sandboxConfig?.docker) return undefined
+      if (!(yield* dockerRunning)) return undefined
+      return { image: sandboxConfig.image ?? Sandbox.defaultImage() }
+    })
 
     const cygpath = Effect.fn("ShellTool.cygpath")(function* (shell: string, text: string) {
       const lines = yield* spawner
@@ -510,6 +520,7 @@ export const ShellTool = Tool.define(
           yield* Effect.addFinalizer(closeSink)
           const rtk = rtkBinary({ enabled: (yield* config.get()).stack?.rtk === true })
           const wrapped = wrapCommand(input.command, rtk)
+          const sandbox = yield* sandboxFor()
           const instance = sandbox ? yield* InstanceState.context : undefined
           const docker =
             sandbox && instance
