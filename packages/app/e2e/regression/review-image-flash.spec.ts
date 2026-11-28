@@ -3,6 +3,30 @@ import { base64Encode } from "@coderrupee/core/util/encode"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { expectAppVisible, expectSessionTitle } from "../utils/waits"
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(
+    ({ directory, server, sessionId }) => {
+      localStorage.setItem(
+        "coderrupee.global.dat:server",
+        JSON.stringify({
+          projects: { local: [{ worktree: directory, expanded: true }] },
+          lastProject: { local: directory },
+        }),
+      )
+      localStorage.setItem(
+        "coderrupee.window.browser.dat:tabs",
+        JSON.stringify([{ type: "session", server, sessionId }]),
+      )
+    },
+    { directory, server, sessionId: sessionID },
+  )
+})
+
+
+test.use({ viewport: { width: 1440, height: 900 } })
+
+const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
+
 const directory = "C:/CoderRupee/ReviewImageFlashRegression"
 const sessionID = "ses_review_image_flash_regression"
 const title = "Review image flash regression"
@@ -135,8 +159,8 @@ async function openReview(page: Page) {
     }),
   })
 
-  await page.goto(`/${base64Encode(directory)}/session/${sessionID}`)
-  await expectSessionTitle(page, title)
+  await page.goto(`/server/${base64Encode(server)}/session/${sessionID}`)
+  await expectAppVisible(page.getByRole("textbox", { name: "Prompt" }))
   await page.getByRole("button", { name: "Toggle review" }).click()
   await expectAppVisible(page.locator('#review-panel [data-component="session-review-v2"]'))
   await expectAppVisible(page.getByRole("button", { name: /preview\.png/ }))
