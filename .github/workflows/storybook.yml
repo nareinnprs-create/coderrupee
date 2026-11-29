@@ -37,4 +37,8 @@ jobs:
         uses: ./.github/actions/setup-bun
 
       - name: Build Storybook
+        # The full ui + session-ui story set needs more than node's ~4GB default
+        # heap; the GitHub-hosted runner has 16GB.
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
         run: bun --cwd packages/storybook build
