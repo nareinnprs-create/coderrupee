@@ -16,8 +16,8 @@ export default defineMain({
     options: {},
   },
   // Docgen appends `default.__docgenInfo = {...}` after components, which the
-  // Solid transform rejects for gui-plugins/btw/panel.tsx (pulled in through an
-  // app story). The props tables are not worth a broken build.
+  // Solid transform rejects for gui-plugins/btw/panel.tsx (reached through an app
+  // story). Left disabled: the props tables are not worth a broken build.
   typescript: { reactDocgen: false },
   addons: [
     "@storybook/addon-onboarding",
