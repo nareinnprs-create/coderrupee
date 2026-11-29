@@ -1,8 +1,8 @@
 import { NodeHttpServer, NodeHttpServerRequest } from "@effect/platform-node"
 import * as Http from "node:http"
 import { Deferred, Effect, Layer, Context, Stream } from "effect"
-import * as HttpServer from "effect/unstable/http/HttpServer"
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
+import * as HttpServer from "effect/http/HttpServer"
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
 
 export type Usage = { input: number; output: number }
 
@@ -432,7 +432,12 @@ function send(item: Sse) {
 
 const reset = Effect.fn("TestLLMServer.reset")(function* (item: Sse) {
   const req = yield* HttpServerRequest.HttpServerRequest
-  const res = NodeHttpServerRequest.toServerResponse(req)
+  // toServerResponse returns an http/https union TS cannot call; narrow to the surface the handler needs.
+  const res: {
+    writeHead: (status: number, headers: Record<string, string>) => unknown
+    write: (chunk: string) => unknown
+    destroy: (error?: Error) => unknown
+  } = NodeHttpServerRequest.toServerResponse(req)
   yield* Effect.sync(() => {
     res.writeHead(200, { "content-type": "text/event-stream" })
     for (const part of item.head) res.write(line(part))
@@ -705,10 +710,13 @@ export class TestLLMServer extends Context.Service<TestLLMServer, TestLLMServer.
       yield* server.serve(router.asHttpEffect())
 
       return TestLLMServer.of({
-        url:
-          server.address._tag === "TcpAddress"
-            ? `http://127.0.0.1:${server.address.port}/v1`
-            : `unix://${server.address.path}/v1`,
+        // `HttpServer.address` is a SocketAddress; format it and swap the wildcard host for loopback so the
+        // client can connect on every platform.
+        url: (() => {
+          const address = HttpServer.formatAddress(server.address)
+          if (address.startsWith("unix:")) return `${address}/v1`
+          return `${address.replace("[::]", "127.0.0.1").replace("0.0.0.0", "127.0.0.1")}/v1`
+        })(),
         push: Effect.fn("TestLLMServer.push")(function* (...input: (Item | Reply)[]) {
           queue(...input)
         }),

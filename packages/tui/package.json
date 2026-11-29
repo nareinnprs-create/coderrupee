@@ -1,7 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@coderrupee/tui",
-  "version": "1.18.29",
+  "description": "CoderRupee terminal UI components",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -49,6 +50,7 @@
   },
   "dependencies": {
     "@coderrupee/core": "workspace:*",
+    "@coderrupee/merman": "workspace:*",
     "@coderrupee/plugin": "workspace:*",
     "@coderrupee/sdk": "workspace:*",
     "@coderrupee/ui": "workspace:*",
@@ -59,7 +61,6 @@
     "diff": "catalog:",
     "effect": "catalog:",
     "fuzzysort": "catalog:",
-    "open": "10.1.2",
     "opentui-spinner": "catalog:",
     "remeda": "catalog:",
     "strip-ansi": "7.1.2",

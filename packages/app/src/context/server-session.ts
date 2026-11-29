@@ -3,7 +3,7 @@ import { retry } from "@coderrupee/core/util/retry"
 import type { CoderRupeeEvent, SessionApi, SessionMessageInfo } from "@coderrupee/client/promise"
 import type {
   Message,
-  OpencodeClient,
+  CoderrupeeClient,
   Part,
   PermissionRequest,
   QuestionRequest,
@@ -22,6 +22,7 @@ import { compareMessages, messageKey, normalizeSessionMessages } from "@/utils/s
 import { dropSessionCaches, pickSessionCacheEvictions, SESSION_CACHE_LIMIT } from "./global-sync/session-cache"
 import { createV2SessionReducer, type V2SessionReduction } from "./server-session-v2-reducer"
 import type { ServerApi } from "@/utils/server"
+import type { CompatibleApi } from "@/utils/server-compat"
 
 type MessageApi = ServerApi["message"]
 
@@ -186,8 +187,8 @@ function reconcileFetched<T extends { id: string }>(
 type ServerSessionOptions = { retry?: typeof retry; protocol?: Promise<"v1" | "v2"> }
 
 export function createServerSession(
-  client: OpencodeClient,
-  sessionApiOrOptions?: SessionApi | ServerSessionOptions,
+  client: CoderrupeeClient,
+  sessionApiOrOptions?: SessionApi | CompatibleApi["session"] | ServerSessionOptions,
   messageApi?: MessageApi,
   currentOptions?: ServerSessionOptions,
 ) {
@@ -585,7 +586,7 @@ export function createServerSession(
     if (sessionApi && (await options?.protocol) !== "v1") {
       const response = await (options?.retry ?? retry)(() => {
         onAttempt?.()
-        return sessionApi.message({ sessionID, messageID })
+        return sessionApi.message.get({ sessionID, messageID })
       })
       const normalized = normalizeSessionMessages(sessionID, [response])
       const message = normalized.messages[0]
@@ -924,7 +925,7 @@ export function createServerSession(
   const hydrateV2Message = (sessionID: string, messageID: string) => {
     if (!sessionApi) return
     void sessionApi
-      .message({ sessionID, messageID })
+      .message.get({ sessionID, messageID })
       .then((message) => {
         const current = data.session_message[sessionID] ?? []
         const messages = [...current.filter((item) => item.id !== message.id), message].sort(compareMessages)

@@ -1,11 +1,17 @@
 import { SessionV2 } from "@coderrupee/core/session"
+import { SessionTransfer } from "@coderrupee/core/session/transfer"
+import { SessionMessage } from "@coderrupee/core/session/message"
+import { Database } from "@coderrupee/core/database/database"
+import { SessionTable } from "@coderrupee/core/session/sql"
+import { eq } from "drizzle-orm"
 import { DateTime, Effect, Stream } from "effect"
-import { HttpApiBuilder, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 import { SessionsCursor } from "@coderrupee/protocol/groups/session"
 import {
   ConflictError,
   InvalidCursorError,
+  InvalidRequestError,
   MessageNotFoundError,
   ServiceUnavailableError,
   SessionNotFoundError,
@@ -16,9 +22,28 @@ import { AbsolutePath } from "@coderrupee/core/schema"
 const DefaultSessionsLimit = 50
 const DefaultSessionHistoryLimit = 50
 
+type Marker = { id: string; messageID: SessionMessage.ID; created: number }
+
+const isMarker = (value: unknown): value is Marker =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as Marker).id === "string" &&
+  typeof (value as Marker).messageID === "string" &&
+  typeof (value as Marker).created === "number"
+
+// Checkpoint markers are stored in session metadata under `checkpoints`, either as a
+// JSON string or an already-parsed array depending on which writer stored them.
+const parseMarkers = (raw: unknown): Marker[] => {
+  const value = typeof raw === "string" ? (JSON.parse(raw) as unknown) : raw
+  return Array.isArray(value)
+    ? value.filter(isMarker).map((marker) => ({ ...marker, messageID: SessionMessage.ID.make(marker.messageID) }))
+    : []
+}
+
 export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handlers) =>
   Effect.gen(function* () {
     const session = yield* SessionV2.Service
+    const transfer = yield* SessionTransfer.Service
 
     return handlers
       .handle(
@@ -74,6 +99,72 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
               model: ctx.payload.model,
               location: ctx.payload.location ?? { directory: AbsolutePath.make(process.cwd()) },
             }),
+          }
+        }),
+      )
+      .handle(
+        "session.remove",
+        Effect.fn(function* (ctx) {
+          yield* session.remove(ctx.params.sessionID).pipe(
+            Effect.catchTag("Session.NotFoundError", (error) =>
+              Effect.fail(
+                new SessionNotFoundError({
+                  sessionID: error.sessionID,
+                  message: `Session not found: ${error.sessionID}`,
+                }),
+              ),
+            ),
+          )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.import",
+        Effect.fn(function* (ctx) {
+          return {
+            data: yield* transfer
+              .import({
+                data: { info: ctx.payload.info, messages: ctx.payload.messages },
+                location: ctx.payload.location ?? { directory: AbsolutePath.make(process.cwd()) },
+              })
+              .pipe(
+                Effect.catchTag(
+                  "SessionTransfer.ImportConflictError",
+                  (error) =>
+                    new ConflictError({
+                      message: `Session already exists: ${error.sessionID}`,
+                      resource: error.sessionID,
+                    }),
+                ),
+              ),
+          }
+        }),
+      )
+      .handle(
+        "session.export",
+        Effect.fn(function* (ctx) {
+          return {
+            data: yield* transfer.export({ sessionID: ctx.params.sessionID, sanitize: ctx.query.sanitize }).pipe(
+              Effect.catchTag("Session.NotFoundError", (error) =>
+                Effect.fail(
+                  new SessionNotFoundError({
+                    sessionID: error.sessionID,
+                    message: `Session not found: ${error.sessionID}`,
+                  }),
+                ),
+              ),
+              Effect.catchTag("Session.MessageDecodeError", (error) => {
+                const ref = `err_${crypto.randomUUID().slice(0, 8)}`
+                return Effect.logError("failed to decode session message").pipe(
+                  Effect.annotateLogs({ ref, sessionID: error.sessionID, messageID: error.messageID }),
+                  Effect.andThen(
+                    Effect.fail(
+                      new UnknownError({ message: "Unexpected server error. Check server logs for details.", ref }),
+                    ),
+                  ),
+                )
+              }),
+            ),
           }
         }),
       )
@@ -298,6 +389,71 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
                 }),
             ),
           )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.checkpointList",
+        Effect.fn(function* (ctx) {
+          const database = yield* Database.Service
+          const row = yield* database.db
+            .select({ metadata: SessionTable.metadata })
+            .from(SessionTable)
+            .where(eq(SessionTable.id, ctx.params.sessionID))
+            .get()
+            .pipe(Effect.orDie)
+          if (!row) {
+            return yield* Effect.fail(
+              new SessionNotFoundError({ sessionID: ctx.params.sessionID, message: `Session not found: ${ctx.params.sessionID}` }),
+            )
+          }
+          return { data: parseMarkers(row.metadata?.["checkpoints"]) }
+        }),
+      )
+      .handle(
+        "session.checkpointRestore",
+        Effect.fn(function* (ctx) {
+          const database = yield* Database.Service
+          const row = yield* database.db
+            .select({ metadata: SessionTable.metadata })
+            .from(SessionTable)
+            .where(eq(SessionTable.id, ctx.params.sessionID))
+            .get()
+            .pipe(Effect.orDie)
+          const marker = parseMarkers(row?.metadata?.["checkpoints"]).find((item) => item.id === ctx.params.markerID)
+          if (!marker) {
+            const ref = `err_${crypto.randomUUID().slice(0, 8)}`
+            return yield* Effect.fail(
+              new UnknownError({ message: `Checkpoint not found: ${ctx.params.markerID}`, ref }),
+            )
+          }
+          if (ctx.payload.confirmed !== true) {
+            const ref = `err_${crypto.randomUUID().slice(0, 8)}`
+            return yield* Effect.fail(
+              new UnknownError({ message: "Restore requires confirmed: true", ref }),
+            )
+          }
+          yield* session.revert
+            .stage({
+              sessionID: ctx.params.sessionID,
+              messageID: marker.messageID,
+              files: true,
+            })
+            .pipe(
+              Effect.catchTag(
+                "Session.NotFoundError",
+                (error) =>
+                  Effect.fail(new SessionNotFoundError({ sessionID: error.sessionID, message: `Session not found: ${error.sessionID}` })),
+              ),
+              Effect.catch((cause) => {
+                const ref = `err_${crypto.randomUUID().slice(0, 8)}`
+                return Effect.logError("failed to restore session checkpoint", { cause }).pipe(
+                  Effect.andThen(
+                    Effect.fail(new UnknownError({ message: "Unexpected server error. Check server logs for details.", ref })),
+                  ),
+                )
+              }),
+            )
           return HttpApiSchema.NoContent.make()
         }),
       )

@@ -1,8 +1,16 @@
 import { createHash } from "node:crypto"
-import { DatabaseSync } from "node:sqlite"
 import { eq } from "drizzle-orm"
-import { drizzle } from "drizzle-orm/node-sqlite"
 import { blob, sqliteTable, text } from "drizzle-orm/sqlite-core"
+
+// bun-types declares node:sqlite's DatabaseSync without a construct signature.
+interface DatabaseSyncCtor {
+  new (filename: string): DatabaseSyncInstance
+}
+interface DatabaseSyncInstance {
+  exec: (sql: string) => void
+  close: () => void
+}
+type NodeSqliteDatabase = import("node:sqlite").DatabaseSync
 
 const documents = sqliteTable("document", {
   key: text().primaryKey(),
@@ -13,8 +21,15 @@ const blobs = sqliteTable("blob", {
   data: blob({ mode: "buffer" }).notNull(),
 })
 
-export function createDesktopDraftStore(filename: string) {
-  const native = new DatabaseSync(filename)
+// Older Bun releases ship no node:sqlite builtin, and drizzle's node-sqlite driver
+// statically imports it, so both imports stay dynamic and computed: a literal
+// specifier would fail this module's graph before any runtime guard can run.
+export async function openDesktopDraftStore(filename: string) {
+  const [{ DatabaseSync: DatabaseSyncCtor }, { drizzle }] = await Promise.all([
+    import(/* @vite-ignore */ "node" + ":sqlite") as Promise<{ DatabaseSync: DatabaseSyncCtor }>,
+    import("drizzle-orm/node-sqlite"),
+  ])
+  const native = new DatabaseSyncCtor(filename) as NodeSqliteDatabase
   native.exec(
     "PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS document (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS blob (id TEXT PRIMARY KEY, data BLOB NOT NULL);",
   )

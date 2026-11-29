@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CoderRupee — account</title>
+    <link rel="icon" href="/emblem.svg" />
+    <style>
+      body { font: 15px/1.7 system-ui, sans-serif; margin: 0; padding: 56px 24px; background: #0e0f13; color: #e8e9ee; }
+      main { max-width: 640px; margin: 0 auto; }
+      h1 { font-size: 22px; margin: 0 0 6px; }
+      p { color: #b6bac4; margin: 0 0 18px; }
+      pre { background: #16181f; border: 1px solid #23252c; border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+      a { color: #8ab4ff; }
+      ol { padding-left: 20px; }
+      li { margin: 0 0 10px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>CoderRupee account</h1>
+      <p>Keys are issued from your terminal. There is no web login, so nothing here can be taken by a password alone.</p>
+
+      <ol>
+        <li>
+          Ask the founder for the team service token, then set it once in your keyring:
+          <pre><code>export CODERRUPEE_SERVICE_TOKEN=…   # keep it out of dotfiles</code></pre>
+        </li>
+        <li>
+          Mint a key for this machine:
+          <pre><code>coderrupee account-keys key --label "$(hostname)"</code></pre>
+          The key is shown once. Store it where CoderRupee reads credentials.
+        </li>
+        <li>
+          Check what is active, or revoke everything for an owner:
+          <pre><code>coderrupee account-keys list
+coderrupee account-keys revoke --owner you@opraiz.com</code></pre>
+        </li>
+      </ol>
+
+      <p>
+        Owners are self-declared labels: the service token is the gate, the label is attribution. Spend and shared
+        sessions are reported under that label.
+      </p>
+      <p><a href="/">Back to coderrupee.opraiz.com</a></p>
+    </main>
+  </body>
+</html>

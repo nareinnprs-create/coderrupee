@@ -14,6 +14,7 @@
 import { expect } from "bun:test"
 import { Effect, Layer } from "effect"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { Location } from "@coderrupee/core/location"
 import fs from "fs/promises"
 import path from "path"
 import { Session } from "@/session/session"
@@ -23,7 +24,7 @@ import { MessageV2 } from "../../src/session/message-v2"
 import { SessionV1 } from "@coderrupee/core/v1/session"
 import { Database } from "@coderrupee/core/database/database"
 import { SessionProjector } from "@coderrupee/core/session/projector"
-import { provideTmpdirServer } from "../fixture/fixture"
+import { provideTmpdirServer, locationFromInstance } from "../fixture/fixture"
 import { testEffect } from "../lib/effect"
 import { TestLLMServer } from "../lib/llm-server"
 
@@ -84,14 +85,23 @@ const root = LayerNode.group([
   SessionSummary.node,
   Database.node,
   CrossSpawnSpawner.node,
-  LayerNode.make({ service: TestLLMServer, layer: TestLLMServer.layer, deps: [] }),
+])
+// SessionPrompt pulls Config, which depends on Location. The replacement resolves
+// the location from the active test instance, so the compiled layer must be built
+// inside provideTmpdirServer (see the test body).
+const appLayer = LayerNode.compile(root, [
+  [MCP.node, mcp],
+  [LSP.node, lsp],
+  [RuntimeFlags.node, RuntimeFlags.layer({ experimentalEventSystem: true })],
+  [Location.node, locationFromInstance],
 ])
 const it = testEffect(
-  LayerNode.compile(root, [
-    [MCP.node, mcp],
-    [LSP.node, lsp],
-    [RuntimeFlags.node, RuntimeFlags.layer({ experimentalEventSystem: true })],
-  ]),
+  LayerNode.compile(
+    LayerNode.group([
+      LayerNode.make({ service: TestLLMServer, layer: TestLLMServer.layer, deps: [] }),
+      CrossSpawnSpawner.node,
+    ]),
+  ),
 )
 
 const providerCfg = (url: string) => ({
@@ -125,7 +135,8 @@ const providerCfg = (url: string) => ({
 
 it.live("tool execution produces non-empty session diff (snapshot race)", () =>
   provideTmpdirServer(
-    Effect.fnUntraced(function* ({ dir, llm }) {
+    ({ dir, llm }) =>
+      Effect.gen(function* () {
       const prompt = yield* SessionPrompt.Service
       const sessions = yield* Session.Service
       const summary = yield* SessionSummary.Service
@@ -183,7 +194,7 @@ it.live("tool execution produces non-empty session diff (snapshot race)", () =>
         yield* Effect.sleep("100 millis")
       }
       expect(diff.length).toBeGreaterThan(0)
-    }),
+    }).pipe(Effect.provide(appLayer)),
     { git: true, config: providerCfg },
   ),
 )

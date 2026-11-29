@@ -1,7 +1,10 @@
 import type {
   HealthGetOutput,
+  DebugHeapDumpOutput,
   LocationGetInput,
   LocationGetOutput,
+  LocationReloadInput,
+  LocationReloadOutput,
   AgentsListInput,
   AgentsListOutput,
   SessionsListInput,
@@ -27,6 +30,10 @@ import type {
   SessionsClearOutput,
   SessionsCommitInput,
   SessionsCommitOutput,
+  SessionsCheckpointListInput,
+  SessionsCheckpointListOutput,
+  SessionsCheckpointRestoreInput,
+  SessionsCheckpointRestoreOutput,
   SessionsContextInput,
   SessionsContextOutput,
   SessionsHistoryInput,
@@ -37,6 +44,12 @@ import type {
   SessionsInterruptOutput,
   SessionsMessageInput,
   SessionsMessageOutput,
+  SessionsRemoveInput,
+  SessionsRemoveOutput,
+  SessionsImportInput,
+  SessionsImportOutput,
+  SessionsExportInput,
+  SessionsExportOutput,
   MessagesListInput,
   MessagesListOutput,
   ModelsListInput,
@@ -112,6 +125,8 @@ import type {
   ProjectCopiesRemoveOutput,
   ProjectCopiesRefreshInput,
   ProjectCopiesRefreshOutput,
+  StatsStatsInput,
+  StatsStatsOutput,
 } from "./types"
 import { ClientError } from "./client-error"
 
@@ -254,12 +269,37 @@ export function make(options: ClientOptions) {
           requestOptions,
         ),
     },
+    debug: {
+      heapDump: (requestOptions?: RequestOptions) =>
+        request<DebugHeapDumpOutput>(
+          {
+            method: "POST",
+            path: `/api/debug/heap-dump`,
+            successStatus: 200,
+            declaredStatuses: [500, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+    },
     location: {
       get: (input?: LocationGetInput, requestOptions?: RequestOptions) =>
         request<LocationGetOutput>(
           {
             method: "GET",
             path: `/api/location`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      reload: (input?: LocationReloadInput, requestOptions?: RequestOptions) =>
+        request<LocationReloadOutput>(
+          {
+            method: "POST",
+            path: `/api/location/reload`,
             query: { location: input?.["location"] },
             successStatus: 200,
             declaredStatuses: [401, 400],
@@ -435,6 +475,29 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+      checkpointList: (input: SessionsCheckpointListInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsCheckpointListOutput }>(
+          {
+            method: "GET",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/checkpoint`,
+            successStatus: 200,
+            declaredStatuses: [404, 500, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      checkpointRestore: (input: SessionsCheckpointRestoreInput, requestOptions?: RequestOptions) =>
+        request<SessionsCheckpointRestoreOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/checkpoint/${encodeURIComponent(input.markerID)}/restore`,
+            body: { confirmed: input["confirmed"] },
+            successStatus: 204,
+            declaredStatuses: [404, 500, 400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
       context: (input: SessionsContextInput, requestOptions?: RequestOptions) =>
         request<{ readonly data: SessionsContextOutput }>(
           {
@@ -488,6 +551,41 @@ export function make(options: ClientOptions) {
             path: `/api/session/${encodeURIComponent(input.sessionID)}/message/${encodeURIComponent(input.messageID)}`,
             successStatus: 200,
             declaredStatuses: [404, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      remove: (input: SessionsRemoveInput, requestOptions?: RequestOptions) =>
+        request<SessionsRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}`,
+            successStatus: 204,
+            declaredStatuses: [404, 400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      import: (input: SessionsImportInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsImportOutput }>(
+          {
+            method: "POST",
+            path: `/api/session/import`,
+            body: { info: input["info"], messages: input["messages"], location: input["location"] },
+            successStatus: 200,
+            declaredStatuses: [409, 500, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      export: (input: SessionsExportInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsExportOutput }>(
+          {
+            method: "GET",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/export`,
+            query: { sanitize: input["sanitize"] },
+            successStatus: 200,
+            declaredStatuses: [404, 500, 400, 401],
             empty: false,
           },
           requestOptions,
@@ -986,6 +1084,26 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+    },
+    stats: {
+      stats: (input?: StatsStatsInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: StatsStatsOutput }>(
+          {
+            method: "GET",
+            path: `/api/stats`,
+            query: {
+              from: input?.["from"],
+              to: input?.["to"],
+              project: input?.["project"],
+              timezone: input?.["timezone"],
+              tools: input?.["tools"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
     },
   }
 }

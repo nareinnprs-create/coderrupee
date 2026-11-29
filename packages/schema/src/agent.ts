@@ -1,11 +1,11 @@
-export * as Agent from "./agent"
+export * as Agent from "./agent.js"
 
 import { Schema } from "effect"
-import { optional } from "./schema"
-import { Model } from "./model"
-import { Permission } from "./permission"
-import { Provider } from "./provider"
-import { PositiveInt, statics } from "./schema"
+import { optional } from "./schema.js"
+import { Model } from "./model.js"
+import { Permission } from "./permission.js"
+import { Provider } from "./provider.js"
+import { PositiveInt, statics } from "./schema.js"
 
 export const ID = Schema.String.pipe(Schema.brand("AgentV2.ID"))
 export type ID = typeof ID.Type

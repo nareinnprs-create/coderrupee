@@ -3,6 +3,7 @@ import { ContentBlockID, FinishReason, ProtocolID, ProviderMetadata, RouteID, To
 import { ModelSchema } from "./options"
 import { Message, ToolCallPart, ToolOutput, ToolResultPart, ToolResultValue, type ContentPart } from "./messages"
 import { ProviderFailureClassification } from "./errors"
+import { withStatics } from "@coderrupee/schema/schema"
 
 /**
  * Token usage reported by an LLM provider.
@@ -238,7 +239,7 @@ const toolCallID = (value: ToolCallID | string) => ToolCallID.make(value)
  * Lets consumers write `events.filter(LLMEvent.is.toolCall)` instead of
  * `events.filter(LLMEvent.guards["tool-call"])`.
  */
-export const LLMEvent = Object.assign(llmEventTagged, {
+export const LLMEvent = withStatics(llmEventTagged, {
   stepStart: StepStart.make,
   textStart: (input: WithID<TextStart, ContentBlockID>) => TextStart.make({ ...input, id: contentBlockID(input.id) }),
   textDelta: (input: WithID<TextDelta, ContentBlockID>) => TextDelta.make({ ...input, id: contentBlockID(input.id) }),

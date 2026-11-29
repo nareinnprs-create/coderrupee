@@ -1,8 +1,9 @@
 import { describe, expect } from "bun:test"
 import path from "path"
 import * as fs from "fs/promises"
+import { PermissionV1 } from "@coderrupee/core/v1/permission"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
-import { Cause, Effect, Exit, Layer } from "effect"
+import { Cause, Effect, Exit, Layer, Schema } from "effect"
 import { ApplyPatchTool } from "../../src/tool/apply_patch"
 import { LSP } from "@/lsp/lsp"
 import { FSUtil } from "@coderrupee/core/fs-util"
@@ -105,6 +106,25 @@ describe("tool.apply_patch freeform", () => {
       const { ctx } = makeCtx()
       yield* expectFailure(execute({ patchText: "*** Begin Patch\n*** End Patch" }, ctx), "patch rejected: empty patch")
     }),
+  )
+
+  it.instance(
+    "produces JSON-encodable permission metadata",
+    () =>
+      Effect.gen(function* () {
+        const { ctx, calls } = makeCtx()
+        yield* execute({ patchText: "*** Begin Patch\n*** Add File: new.txt\n+created\n*** End Patch" }, ctx)
+
+        expect(() => {
+          const request = Schema.encodeUnknownSync(PermissionV1.Request)({
+            id: PermissionV1.ID.ascending(),
+            sessionID: baseCtx.sessionID,
+            ...calls[0],
+          })
+          Schema.encodeUnknownSync(Schema.Json)(request)
+        }).not.toThrow()
+      }),
+    { git: true },
   )
 
   it.instance(
@@ -295,6 +315,61 @@ describe("tool.apply_patch freeform", () => {
 
       yield* expectReadFailure(original)
       expect(yield* readText(destination)).toBe("new\n")
+    }),
+  )
+
+  it.instance("preserves files across self-moves and multi-hunk moves in one patch", () =>
+    Effect.gen(function* () {
+      const test = yield* TestInstance
+      const { ctx } = makeCtx()
+      const same = path.join(test.directory, "same.txt")
+      const source = path.join(test.directory, "old.txt")
+      const destination = path.join(test.directory, "moved.txt")
+      yield* writeText(same, "before\n")
+      yield* writeText(source, "a\nb\nc\n")
+
+      const patchText = [
+        "*** Begin Patch",
+        "*** Update File: same.txt",
+        "*** Move to: ./same.txt",
+        "@@",
+        "-before",
+        "+after",
+        "*** Update File: old.txt",
+        "@@",
+        "-a",
+        "+A",
+        "*** Update File: old.txt",
+        "*** Move to: moved.txt",
+        "@@",
+        "-b",
+        "+B",
+        "*** Update File: moved.txt",
+        "@@",
+        "-c",
+        "+C",
+        "*** End Patch",
+      ].join("\n")
+
+      yield* execute({ patchText }, ctx)
+
+      expect(yield* readText(same)).toBe("after\n")
+      yield* expectReadFailure(source)
+      expect(yield* readText(destination)).toBe("A\nB\nC\n")
+    }),
+  )
+
+  it.instance("rejects deleting a file the same patch already deleted or moved away", () =>
+    Effect.gen(function* () {
+      const test = yield* TestInstance
+      const { ctx } = makeCtx()
+      const target = path.join(test.directory, "gone.txt")
+      yield* writeText(target, "content\n")
+
+      const patchText = "*** Begin Patch\n*** Delete File: gone.txt\n*** Delete File: gone.txt\n*** End Patch"
+
+      yield* expectFailure(execute({ patchText }, ctx), "file does not exist")
+      expect(yield* readText(target)).toBe("content\n")
     }),
   )
 

@@ -1,4 +1,4 @@
-import type { ThemeRegistrationResolved } from "@pierre/diffs"
+import type { ThemeRegistrationResolved } from "shiki/types"
 
 export const CoderRupeeTheme = {
   name: "CoderRupee",

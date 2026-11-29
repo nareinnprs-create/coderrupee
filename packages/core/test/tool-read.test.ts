@@ -11,7 +11,7 @@ import { Location } from "@coderrupee/core/location"
 import { Image } from "@coderrupee/core/image"
 import { PermissionV2 } from "@coderrupee/core/permission"
 import { SessionV2 } from "@coderrupee/core/session"
-import { AbsolutePath } from "@coderrupee/core/schema"
+import { AbsolutePath, RelativePath } from "@coderrupee/core/schema"
 import { Global } from "@coderrupee/core/global"
 import { LocationMutation } from "@coderrupee/core/location-mutation"
 import { location } from "./fixture/location"
@@ -32,6 +32,9 @@ const readCalls: {
 const listCalls: ReadToolFileSystem.PageInput[] = []
 let resolvedType: "file" | "directory" = "file"
 let resolveFailure: unknown
+let inspectFailure: ReadToolFileSystem.InspectError | undefined
+let missingDirectories: string[] = []
+let directoryEntryDetails: FileSystem.Entry[] = []
 let readResult: FileSystem.Content | ReadToolFileSystem.TextPage = {
   uri: "file:///README.md",
   name: "README.md",
@@ -44,16 +47,31 @@ let configEntries: Config.Entry[] = []
 const reader = Layer.succeed(
   ReadToolFileSystem.Service,
   ReadToolFileSystem.Service.of({
-    inspect: () => (resolveFailure === undefined ? Effect.succeed(resolvedType) : Effect.die(resolveFailure)),
+    inspect: () =>
+      Effect.gen(function* () {
+        if (resolveFailure !== undefined) return yield* Effect.die(resolveFailure)
+        if (inspectFailure !== undefined) return yield* Effect.fail(inspectFailure)
+        return resolvedType
+      }),
     read: (input, _resource, page = {}) => {
       readCalls.push({ input, page })
       if (readFailure !== undefined) return Effect.fail(readFailure)
       return Effect.succeed(readResult)
     },
-    list: (_path, input = {}) =>
-      Effect.sync(() => {
-        listCalls.push(input)
-        return new ReadToolFileSystem.ListPage({ entries: [], truncated: false })
+    list: (input, page = {}) =>
+      Effect.gen(function* () {
+        listCalls.push(page)
+        if (missingDirectories.includes(input)) {
+          return yield* Effect.fail(
+            PlatformError.systemError({
+              _tag: "NotFound",
+              module: "FileSystem",
+              method: "readDirectory",
+              pathOrDescriptor: input,
+            }),
+          )
+        }
+        return new ReadToolFileSystem.ListPage({ entries: directoryEntryDetails, truncated: false })
       }),
   }),
 )
@@ -66,6 +84,8 @@ const permission = Layer.succeed(
         assertions.push(input)
       }).pipe(Effect.andThen(allow ? Effect.void : Effect.fail(new PermissionV2.BlockedError({ rules: [] })))),
     ask: () => Effect.die("unused"),
+    assertNotDenied: () => Effect.void,
+    allows: () => Effect.succeed(false),
     reply: () => Effect.die("unused"),
     get: () => Effect.die("unused"),
     forSession: () => Effect.die("unused"),
@@ -153,6 +173,9 @@ describe("ReadTool", () => {
     allow = true
     resolvedType = "file"
     resolveFailure = undefined
+    inspectFailure = undefined
+    missingDirectories = []
+    directoryEntryDetails = []
     readResult = {
       uri: "file:///README.md",
       name: "README.md",
@@ -557,6 +580,76 @@ describe("ReadTool", () => {
       ).toEqual({ type: "error", value: `Unable to read ${missingPath}` })
       expect(assertions).toEqual([])
       expect(readCalls).toEqual([])
+    }),
+  )
+
+  it.effect("suggests similar files when the parent folder exists", () =>
+    Effect.gen(function* () {
+      const requested = "src/__missing_read_target__.txt"
+      inspectFailure = PlatformError.systemError({
+        _tag: "NotFound",
+        module: "FileSystem",
+        method: "stat",
+        pathOrDescriptor: path.resolve(process.cwd(), requested),
+      })
+      directoryEntryDetails = [
+        { path: RelativePath.make("__missing_read_target__.txt.bak"), type: "file" as const },
+        { path: RelativePath.make("copy___missing_read_target__.txt"), type: "file" as const },
+        { path: RelativePath.make("old___missing_read_target__.txt"), type: "file" as const },
+        { path: RelativePath.make("other___missing_read_target__.txt"), type: "file" as const },
+        { path: RelativePath.make("unrelated.txt"), type: "file" as const },
+      ]
+      const registry = yield* ToolRegistry.Service
+
+      expect(
+        yield* executeTool(registry, {
+          sessionID,
+          ...toolIdentity,
+          call: { type: "tool-call", id: "call-missing-file", name: "read", input: { path: requested } },
+        }),
+      ).toEqual({
+        type: "error",
+        value: [
+          `File not found: ${requested}`,
+          `Did you mean one of these?\n${path.join("src", "__missing_read_target__.txt.bak")}\n${path.join("src", "copy___missing_read_target__.txt")}\n${path.join("src", "old___missing_read_target__.txt")}`,
+        ].join("\n\n"),
+      })
+    }),
+  )
+
+  it.effect("names the first missing folder and its nearest existing parent", () =>
+    Effect.gen(function* () {
+      const requested = "__missing_read_folder__/src/file.ts"
+      inspectFailure = PlatformError.systemError({
+        _tag: "NotFound",
+        module: "FileSystem",
+        method: "stat",
+        pathOrDescriptor: path.resolve(process.cwd(), requested),
+      })
+      missingDirectories = [
+        path.join(process.cwd(), "__missing_read_folder__", "src"),
+        path.join(process.cwd(), "__missing_read_folder__"),
+      ]
+      directoryEntryDetails = [
+        { path: RelativePath.make("__missing_read_folder__-old"), type: "directory" as const },
+        { path: RelativePath.make("unrelated"), type: "file" as const },
+      ]
+      const registry = yield* ToolRegistry.Service
+
+      expect(
+        yield* executeTool(registry, {
+          sessionID,
+          ...toolIdentity,
+          call: { type: "tool-call", id: "call-missing-folder", name: "read", input: { path: requested } },
+        }),
+      ).toEqual({
+        type: "error",
+        value: [
+          `File not found: ${requested}`,
+          `The folder ${path.join(process.cwd(), "__missing_read_folder__")} does not exist. The nearest folder that does is ${process.cwd()}.`,
+          `Did you mean one of these?\n${path.join(process.cwd(), "__missing_read_folder__-old")}`,
+        ].join("\n\n"),
+      })
     }),
   )
 

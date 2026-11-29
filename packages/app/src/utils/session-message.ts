@@ -10,7 +10,7 @@ import { Option, Schema } from "effect"
 
 const emptyTokens = { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }
 const emptyModel: { id: string; providerID: string; variant?: string } = { id: "", providerID: "" }
-const decodeToolInput = Schema.decodeUnknownOption(Schema.UnknownFromJsonString)
+const decodeToolInput = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown))
 
 export function compareMessages(a: Pick<Message, "id" | "time">, b: Pick<Message, "id" | "time">) {
   const left = messageKey(a)
@@ -336,7 +336,7 @@ function toolPart(sessionID: string, messageID: string, tool: SessionMessageAssi
               messageID,
               type: "file",
               mime: item.mime,
-              filename: item.name,
+              filename: item.name ?? undefined,
               url: item.uri,
             },
           ]
@@ -361,6 +361,9 @@ function toolPart(sessionID: string, messageID: string, tool: SessionMessageAssi
     callID: tool.id,
     tool: tool.name,
     state,
-    metadata: { providerState: tool.providerState, providerResultState: tool.providerResultState },
+    metadata: {
+      providerState: (tool as { providerState?: unknown }).providerState,
+      providerResultState: (tool as { providerResultState?: unknown }).providerResultState,
+    },
   }
 }

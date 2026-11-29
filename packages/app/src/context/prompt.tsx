@@ -20,6 +20,7 @@ import {
 } from "./prompt-state"
 
 export {
+  contextItemKey,
   createPromptReady,
   createPromptSession,
   createPromptState,
@@ -39,6 +40,7 @@ export type {
   PromptStore,
   PromptScope,
   PromptSession,
+  QuoteContextItem,
   TextPart,
 } from "./prompt-state"
 
@@ -161,8 +163,10 @@ export const { use: usePrompt, provider: PromptProvider } = createSimpleContext(
         removeComment: (path: string, commentID: string) => session().context.removeComment(path, commentID),
         updateComment: (path: string, commentID: string, next: Partial<FileContextItem> & { comment?: string }) =>
           session().context.updateComment(path, commentID, next),
-        replaceComments: (items: FileContextItem[]) => session().context.replaceComments(items),
+        replaceComments: (items: ContextItem[]) => session().context.replaceComments(items),
+        updateQuoteComment: (commentID: string, comment?: string) => session().context.updateQuoteComment(commentID, comment),
       },
+      quoteComment: session().quoteComment,
       set: (prompt: Prompt, cursorPosition?: number, scope?: PromptScope) => pick(scope).set(prompt, cursorPosition),
       reset: (scope?: PromptScope) => pick(scope).reset(),
     }

@@ -1,19 +1,30 @@
-export * as SessionMessage from "./session-message"
+export * as SessionMessage from "./session-message.js"
 
 import { Schema } from "effect"
-import { optional } from "./schema"
-import { ProviderMetadata, ToolContent } from "./llm"
-import { Model } from "./model"
-import { FileAttachment, Prompt } from "./prompt"
-import { DateTimeUtcFromMillis, RelativePath, statics } from "./schema"
-import { SessionID } from "./session-id"
-import { ascending } from "./identifier"
+import { optional } from "./schema.js"
+import { ProviderMetadata, ToolContent } from "./llm.js"
+import { Model } from "./model.js"
+import { FileAttachment, Prompt } from "./prompt.js"
+import { DateTimeUtcFromMillis, RelativePath, statics } from "./schema.js"
+import { SessionID } from "./session-id.js"
+import { ascending } from "./identifier.js"
 
-export const ID = Schema.String.check(Schema.isStartsWith("msg_")).pipe(
+export const ID = Schema.String.check(Schema.isStartingWith("msg_")).pipe(
   Schema.brand("Session.Message.ID"),
-  statics((schema) => ({ create: () => schema.make("msg_" + ascending()) })),
+  statics((schema) => ({
+    create: () => schema.make("msg_" + ascending()),
+    fromEvent: (eventID: string) => schema.make(eventID.replace(/^evt_/, "msg_")),
+  })),
 )
 export type ID = typeof ID.Type
+
+/** Provider-owned replay data, keyed by the producing provider's metadata fields and echoed back verbatim. A tool's
+ * result data is merged into its call data, so adapters must not reuse a key with a different value across the two.
+ */
+export const Native = Schema.Record(Schema.String, Schema.Unknown).annotate({
+  identifier: "Session.Message.Native",
+})
+export type Native = typeof Native.Type
 
 export interface UnknownError extends Schema.Schema.Type<typeof UnknownError> {}
 export const UnknownError = Schema.Struct({
@@ -161,6 +172,11 @@ export const AssistantContent = Schema.Union([AssistantText, AssistantReasoning,
 )
 export type AssistantContent = AssistantText | AssistantReasoning | AssistantTool
 
+export const AssistantContentEncoded = Schema.toEncoded(AssistantContent).annotate({
+  identifier: "Session.Message.AssistantContent.Encoded",
+})
+export type AssistantContentEncoded = typeof AssistantContentEncoded.Type
+
 export interface Assistant extends Schema.Schema.Type<typeof Assistant> {}
 export const Assistant = Schema.Struct({
   ...Base,
@@ -184,6 +200,8 @@ export const Assistant = Schema.Struct({
   error: UnknownError.pipe(optional),
   time: Schema.Struct({
     created: DateTimeUtcFromMillis,
+    /** When the provider response body ended, before tool settlement. */
+    streamed: DateTimeUtcFromMillis.pipe(optional),
     completed: DateTimeUtcFromMillis.pipe(optional),
   }),
 }).annotate({ identifier: "Session.Message.Assistant" })
@@ -211,3 +229,7 @@ export const Message = Schema.Union([
   .annotate({ identifier: "Session.Message" })
 export type Message = AgentSwitched | ModelSwitched | User | Synthetic | System | Shell | Assistant | Compaction
 export type Type = Message["type"]
+
+// The generated client API addresses the message union by this name; `Message` stays the canonical value.
+export const Info = Message
+export type Info = Message

@@ -3,6 +3,7 @@ import { httpClient } from "@coderrupee/core/effect/app-node-platform"
 import { Ripgrep } from "@coderrupee/core/ripgrep"
 import { PlanExitTool } from "./plan"
 import { Session } from "@/session/session"
+import { Schedule } from "@/session/schedule"
 import { QuestionTool } from "./question"
 import { ShellTool } from "./shell"
 import { EditTool } from "./edit"
@@ -11,8 +12,12 @@ import { GrepTool } from "./grep"
 import { ReadTool } from "./read"
 import { TaskTool } from "./task"
 import { Database } from "@coderrupee/core/database/database"
+import { Git } from "@/git"
 import { TodoWriteTool } from "./todo"
+import { ClaimTool } from "./claim"
 import { WebFetchTool } from "./webfetch"
+import { CrawlTool } from "./crawl"
+import { WebBrowserTool } from "./webbrowser"
 import { WriteTool } from "./write"
 import { InvalidTool } from "./invalid"
 import { SkillTool } from "./skill"
@@ -26,14 +31,18 @@ import { Plugin } from "../plugin"
 import { Provider } from "@/provider/provider"
 
 import { WebSearchTool } from "./websearch"
+import { ModelsTool } from "./models"
+import { ArtifactTool } from "./artifact"
+import { ScheduleCreateTool, ScheduleDeleteTool, ScheduleListTool, SchedulePauseTool, ScheduleResumeTool } from "./schedule"
 import { LspTool } from "./lsp"
+import { RepoMapTool } from "./repomap"
 import * as Truncate from "./truncate"
 import { ApplyPatchTool } from "./apply_patch"
 import { Glob } from "@coderrupee/core/util/glob"
 import path from "path"
 import { pathToFileURL } from "url"
 import { Effect, Layer, Context } from "effect"
-import { ChildProcessSpawner } from "effect/unstable/process/ChildProcessSpawner"
+import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner"
 import { CrossSpawnSpawner } from "@coderrupee/core/cross-spawn-spawner"
 import { Format } from "../format"
 import { InstanceState } from "@/effect/instance-state"
@@ -65,12 +74,14 @@ export function webSearchEnabled(providerID: ProviderV2.ID, flags = { exa: false
 }
 
 type TaskDef = Tool.InferDef<typeof TaskTool>
+type ArtifactDef = Tool.InferDef<typeof ArtifactTool>
 type ReadDef = Tool.InferDef<typeof ReadTool>
 
 type State = {
   custom: Tool.Def[]
   builtin: Tool.Def[]
   task: TaskDef
+  artifact: ArtifactDef
   read: ReadDef
 }
 
@@ -103,18 +114,29 @@ const layer = Layer.effect(
     const read = yield* ReadTool
     const question = yield* QuestionTool
     const todo = yield* TodoWriteTool
+    const claim = yield* ClaimTool
     const lsptool = yield* LspTool
     const plan = yield* PlanExitTool
     const webfetch = yield* WebFetchTool
+    const crawl = yield* CrawlTool
+    const webbrowser = yield* WebBrowserTool
     const websearch = yield* WebSearchTool
     const shell = yield* ShellTool
     const globtool = yield* GlobTool
+    const models = yield* ModelsTool
+    const artifact = yield* ArtifactTool
     const writetool = yield* WriteTool
     const edit = yield* EditTool
     const greptool = yield* GrepTool
     const patchtool = yield* ApplyPatchTool
+    const repomap = yield* RepoMapTool
     const skilltool = yield* SkillTool
     const agent = yield* Agent.Service
+    const scheduleCreate = yield* ScheduleCreateTool
+    const scheduleList = yield* ScheduleListTool
+    const schedulePause = yield* SchedulePauseTool
+    const scheduleResume = yield* ScheduleResumeTool
+    const scheduleDelete = yield* ScheduleDeleteTool
     const codeMode = flags.experimentalCodeMode ? yield* Effect.promise(() => import("./code-mode")) : undefined
     const codeModeTool = codeMode ? yield* codeMode.CodeModeTool : undefined
 
@@ -204,6 +226,8 @@ const layer = Layer.effect(
         }
 
         yield* config.get()
+        // Instance-scoped: the schedule tools only exist for a directory whose config enables them.
+        const schedulesEnabled = (yield* config.get()).experimental?.schedules === true
         const questionEnabled = ["app", "cli", "desktop"].includes(flags.client) || flags.enableQuestionTool
 
         const tool = yield* Effect.all({
@@ -216,12 +240,23 @@ const layer = Layer.effect(
           write: Tool.init(writetool),
           task: Tool.init(task),
           fetch: Tool.init(webfetch),
+          crawl: Tool.init(crawl),
+          webbrowser: Tool.init(webbrowser),
+          models: Tool.init(models),
+          artifact: Tool.init(artifact),
           todo: Tool.init(todo),
+          claim: Tool.init(claim),
+          ...(scheduleCreate ? { schedule_create: Tool.init(scheduleCreate) } : {}),
+          ...(scheduleList ? { schedule_list: Tool.init(scheduleList) } : {}),
+          ...(schedulePause ? { schedule_pause: Tool.init(schedulePause) } : {}),
+          ...(scheduleResume ? { schedule_resume: Tool.init(scheduleResume) } : {}),
+          ...(scheduleDelete ? { schedule_delete: Tool.init(scheduleDelete) } : {}),
           search: Tool.init(websearch),
           skill: Tool.init(skilltool),
           patch: Tool.init(patchtool),
           question: Tool.init(question),
           lsp: Tool.init(lsptool),
+          repomap: Tool.init(repomap),
           plan: Tool.init(plan),
           ...(codeModeTool ? { execute: Tool.init(codeModeTool) } : {}),
         })
@@ -239,16 +274,22 @@ const layer = Layer.effect(
             tool.write,
             tool.task,
             tool.fetch,
+            tool.crawl,
+            tool.webbrowser,
             tool.todo,
+            tool.claim,
+            tool.artifact,
             tool.search,
             tool.skill,
             tool.patch,
             ...(tool.execute ? [tool.execute] : []),
             ...(flags.experimentalLspTool ? [tool.lsp] : []),
+            tool.repomap,
             ...(flags.experimentalPlanMode && flags.client === "cli" ? [tool.plan] : []),
           ],
           task: tool.task,
           read: tool.read,
+          artifact: tool.artifact,
         }
       }),
     )
@@ -429,6 +470,7 @@ export const node = LayerNode.make({
   layer,
   deps: [
     Config.node,
+    Schedule.node,
     Plugin.node,
     Question.node,
     Todo.node,
@@ -440,6 +482,7 @@ export const node = LayerNode.make({
     LSP.node,
     Instruction.node,
     FSUtil.node,
+    Git.node,
     EventV2Bridge.node,
     httpClient,
     CrossSpawnSpawner.node,

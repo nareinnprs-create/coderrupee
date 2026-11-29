@@ -1,21 +1,22 @@
 import { Global } from "@coderrupee/core/global"
 import { InstallationVersion } from "@coderrupee/core/installation/version"
-import { createOpencodeClient } from "@coderrupee/sdk/v2/client"
+import { createCoderrupeeClient } from "@coderrupee/sdk/v2/client"
 import { ServerAuth } from "@coderrupee/server/auth"
 import { Context, Effect, FileSystem, Layer, Option, Schedule, Schema, Scope } from "effect"
-import { HttpServer } from "effect/unstable/http"
+import { HttpServer } from "effect/http"
+import type { SocketAddress } from "effect/net/NetAddress"
 import { randomBytes, randomUUID } from "crypto"
 import { spawn } from "node:child_process"
 import path from "path"
 
 export interface Interface {
-  readonly client: () => Effect.Effect<ReturnType<typeof createOpencodeClient>, unknown>
+  readonly client: () => Effect.Effect<ReturnType<typeof createCoderrupeeClient>, unknown>
   readonly transport: () => Effect.Effect<{ url: string; headers: RequestInit["headers"] }, unknown>
   readonly start: () => Effect.Effect<string, Error>
   readonly status: () => Effect.Effect<string | undefined>
   readonly stop: () => Effect.Effect<void, unknown>
   readonly password: (value?: string) => Effect.Effect<string, unknown>
-  readonly register: (address: HttpServer.Address) => Effect.Effect<void, unknown, Scope.Scope>
+  readonly register: (address: SocketAddress) => Effect.Effect<void, unknown, Scope.Scope>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/cli/Daemon") {}
@@ -60,7 +61,7 @@ export const layer = Layer.effect(
     })
 
     const createClient = Effect.fnUntraced(function* (url: string) {
-      return createOpencodeClient({ baseUrl: url, headers: ServerAuth.headers({ password: yield* password() }) })
+      return createCoderrupeeClient({ baseUrl: url, headers: ServerAuth.headers({ password: yield* password() }) })
     })
 
     const healthy = Effect.fnUntraced(function* () {
@@ -94,7 +95,7 @@ export const layer = Layer.effect(
 
       yield* signal(info.pid, "SIGTERM")
       const stopped = yield* awaitStopped(info.pid).pipe(
-        Effect.retry(Schedule.spaced("50 millis").pipe(Schedule.both(Schedule.recurs(100)))),
+        Effect.retry(Schedule.spaced("50 millis").pipe(Schedule.upTo({ times: 100 }))),
         Effect.option,
       )
       if (Option.isSome(stopped)) return
@@ -103,7 +104,7 @@ export const layer = Layer.effect(
       if (Option.isNone(latest) || !sameRegistration(latest.value, info)) return
       yield* signal(info.pid, "SIGKILL")
       yield* awaitStopped(info.pid).pipe(
-        Effect.retry(Schedule.spaced("50 millis").pipe(Schedule.both(Schedule.recurs(100)))),
+        Effect.retry(Schedule.spaced("50 millis").pipe(Schedule.upTo({ times: 100 }))),
       )
     })
 
@@ -128,7 +129,7 @@ export const layer = Layer.effect(
       })
 
       return yield* compatible().pipe(
-        Effect.retry(Schedule.spaced("50 millis").pipe(Schedule.both(Schedule.recurs(100)))),
+        Effect.retry(Schedule.spaced("50 millis").pipe(Schedule.upTo({ times: 100 }))),
         Effect.map((info) => info.url),
         Effect.mapError(() => new Error("Failed to start server")),
       )
@@ -140,7 +141,7 @@ export const layer = Layer.effect(
 
     const client = Effect.fn("cli.daemon.client")(function* () {
       const connection = yield* transport()
-      return createOpencodeClient({ baseUrl: connection.url, headers: connection.headers })
+      return createCoderrupeeClient({ baseUrl: connection.url, headers: connection.headers })
     })
 
     const status = Effect.fn("cli.daemon.status")(function* () {
@@ -161,7 +162,7 @@ export const layer = Layer.effect(
       yield* fs.remove(file).pipe(Effect.ignore)
     })
 
-    const register = Effect.fn("cli.daemon.register")(function* (address: HttpServer.Address) {
+    const register = Effect.fn("cli.daemon.register")(function* (address: SocketAddress) {
       const id = randomUUID()
       const temp = file + "." + id + ".tmp"
       yield* fs.makeDirectory(directory, { recursive: true })

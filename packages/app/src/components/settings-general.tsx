@@ -1,13 +1,12 @@
 import { Component, Show, createMemo, createResource, onMount, type JSX } from "solid-js"
 import { Button } from "@coderrupee/ui/button"
 import { Icon } from "@coderrupee/ui/icon"
-import { Select } from "@coderrupee/ui/select"
+import { Select } from "@coderrupee/ui/select-compat"
 import { Switch } from "@coderrupee/ui/switch"
 import { TextField } from "@coderrupee/ui/text-field"
 import { Tooltip } from "@coderrupee/ui/tooltip"
 import { Tag } from "@coderrupee/ui/v2/badge-v2"
 import { useTheme, type ColorScheme } from "@coderrupee/ui/theme/context"
-import { useDialog } from "@coderrupee/ui/context/dialog"
 import { useParams } from "@solidjs/router"
 import { useLanguage } from "@/context/language"
 import { usePermission } from "@/context/permission"
@@ -87,7 +86,6 @@ export const SettingsGeneral: Component = () => {
   const language = useLanguage()
   const permission = usePermission()
   const platform = usePlatform()
-  const dialog = useDialog()
   const params = useParams()
   const settings = useSettings()
 
@@ -203,6 +201,19 @@ export const SettingsGeneral: Component = () => {
     void update.catch(() => setPinchZoom(!checked))
   }
 
+  const [closeToTray, { mutate: setCloseToTray }] = createResource(
+    () => (desktop() && platform.getCloseToTrayEnabled ? true : false),
+    () => Promise.resolve(platform.getCloseToTrayEnabled?.() ?? false).catch(() => false),
+    { initialValue: false },
+  )
+
+  const onCloseToTrayChange = (checked: boolean) => {
+    setCloseToTray(checked)
+    const update = platform.setCloseToTrayEnabled?.(checked)
+    if (!update) return
+    void update.catch(() => setCloseToTray(!checked))
+  }
+
   const colorSchemeOptions = createMemo((): { value: ColorScheme; label: string }[] => [
     { value: "system", label: language.t("theme.scheme.system") },
     { value: "light", label: language.t("theme.scheme.light") },
@@ -267,13 +278,7 @@ export const SettingsGeneral: Component = () => {
           <div data-action="settings-new-layout-designs">
             <Switch
               checked={settings.general.newLayoutDesigns()}
-              onChange={(checked) => {
-                settings.general.setNewLayoutDesigns(checked)
-                if (!checked) return
-                void import("@/components/settings-v2").then((module) => {
-                  void dialog.show(() => <module.DialogSettings />)
-                })
-              }}
+              onChange={(checked) => settings.general.setNewLayoutDesigns(checked)}
             />
           </div>
         </SettingsRow>
@@ -482,7 +487,7 @@ export const SettingsGeneral: Component = () => {
           description={
             <>
               {language.t("settings.general.row.theme.description")}{" "}
-              <ExternalLink href="https://coderrupee.ai/docs/themes/">{language.t("common.learnMore")}</ExternalLink>
+              <ExternalLink href="https://coderrupee.opraiz.com/docs/themes/">{language.t("common.learnMore")}</ExternalLink>
             </>
           }
         >
@@ -715,6 +720,15 @@ export const SettingsGeneral: Component = () => {
             </div>
           </SettingsRow>
 
+          <SettingsRow
+            title={language.t("settings.general.row.closeToTray.title")}
+            description={language.t("settings.general.row.closeToTray.description")}
+          >
+            <div data-action="settings-close-to-tray">
+              <Switch checked={closeToTray.latest} onChange={onCloseToTrayChange} />
+            </div>
+          </SettingsRow>
+
           <Show when={linux()}>
             <SettingsRow
               title={
@@ -782,7 +796,7 @@ interface SettingsRowProps {
   children: JSX.Element
 }
 
-const SettingsRow: Component<SettingsRowProps> = (props) => {
+export const SettingsRow: Component<SettingsRowProps> = (props) => {
   return (
     <div class="flex flex-wrap items-center gap-4 py-3 border-b border-border-weak-base last:border-none sm:flex-nowrap">
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron"
 import type { ElectronAPI, WslServersEvent } from "./types"
+import type { DesktopNotificationRequest } from "@coderrupee/app/notification-decision"
 import type { UpdaterState } from "@coderrupee/app/updater"
 
 const updaterCallbacks = new Set<(state: UpdaterState) => void>()
@@ -12,7 +13,6 @@ const updaterHandler = (_: unknown, state: UpdaterState) => {
 
 const api: ElectronAPI = {
   killSidecar: () => ipcRenderer.invoke("kill-sidecar"),
-  installCli: () => ipcRenderer.invoke("install-cli"),
   awaitInitialization: () => ipcRenderer.invoke("await-initialization"),
   wslServers: {
     getState: () => ipcRenderer.invoke("wsl-servers-get-state"),
@@ -30,7 +30,7 @@ const api: ElectronAPI = {
     installWsl: () => ipcRenderer.invoke("wsl-servers-install-wsl"),
     installDistro: (name) => ipcRenderer.invoke("wsl-servers-install-distro", name),
     probeAddable: (distros) => ipcRenderer.invoke("wsl-servers-probe-addable", distros),
-    installOpencode: (name) => ipcRenderer.invoke("wsl-servers-install-coderrupee", name),
+    installCoderrupee: (name) => ipcRenderer.invoke("wsl-servers-install-coderrupee", name),
     openTerminal: (name) => ipcRenderer.invoke("wsl-servers-open-terminal", name),
     addServer: (distro) => ipcRenderer.invoke("wsl-servers-add", distro),
     removeServer: (id) => ipcRenderer.invoke("wsl-servers-remove", id),
@@ -121,6 +121,15 @@ const api: ElectronAPI = {
     ipcRenderer.on("pinch-zoom-enabled-changed", handler)
     return () => ipcRenderer.removeListener("pinch-zoom-enabled-changed", handler)
   },
+  getCrashReportsEnabled: () => ipcRenderer.invoke("get-crash-reports-enabled"),
+  setCrashReportsEnabled: (enabled: boolean) => ipcRenderer.invoke("set-crash-reports-enabled", enabled),
+  getCloseToTrayEnabled: () => ipcRenderer.invoke("get-close-to-tray-enabled"),
+  setCloseToTrayEnabled: (enabled: boolean) => ipcRenderer.invoke("set-close-to-tray-enabled", enabled),
+  onCloseToTrayEnabledChanged: (cb) => {
+    const handler = (_: unknown, enabled: boolean) => cb(enabled)
+    ipcRenderer.on("close-to-tray-enabled-changed", handler)
+    return () => ipcRenderer.removeListener("close-to-tray-enabled-changed", handler)
+  },
   onZoomFactorChanged: (cb) => {
     const handler = (_: unknown, factor: number) => cb(factor)
     ipcRenderer.on("zoom-factor-changed", handler)
@@ -131,6 +140,7 @@ const api: ElectronAPI = {
   setBackgroundColor: (color: string) => ipcRenderer.invoke("set-background-color", color),
   exportDebugLogs: () => ipcRenderer.invoke("export-debug-logs"),
   setForceFocus: (enabled) => ipcRenderer.invoke("set-force-focus", enabled),
+  notify: (request: DesktopNotificationRequest) => ipcRenderer.invoke("notify", request),
   recordFatalRendererError: (error) => ipcRenderer.invoke("record-fatal-renderer-error", error),
   setNativeTranslations: (bundle) => ipcRenderer.invoke("set-native-translations", bundle),
 }

@@ -51,15 +51,27 @@ const TOP_LEVEL = [
   "providers", // aliased to `auth`
   "agent",
   "upgrade",
+  "doctor",
   "uninstall",
   "serve",
   "web",
   "models",
   "stats",
+  "account-keys",
+  "who",
+  "share",
+  "memory",
+  "verify",
+  "restore",
+  "merge-coach",
   "export",
+  "crawl",
   "import",
   "github",
   "pr",
+  "start",
+  "coverage",
+  "voice",
   "session",
   "plugin",
   "db",
@@ -80,6 +92,9 @@ const SUBCOMMANDS = [
   ["agent", "list"],
   ["session", "list"],
   ["session", "delete"],
+  ["account-keys", "attach"],
+  ["share", "publish"],
+  ["memory", "add"],
   ["github", "install"],
   ["github", "run"],
   ["db", "path"],
@@ -112,7 +127,8 @@ describe("coderrupee CLI help-text snapshots", () => {
         // deterministic and per-command failures don't abort the rest of
         // the sweep. `Effect.partition` is the canonical "run all, separate
         // failures from successes" primitive — no mutable accumulator needed.
-        const [failures, results] = yield* Effect.partition(
+        // Effect 4.1 returns [passes, fails].
+        const [results, failures] = yield* Effect.partition(
           argvs,
           (argv) =>
             Effect.gen(function* () {

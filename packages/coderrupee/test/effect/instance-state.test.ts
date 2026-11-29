@@ -192,6 +192,8 @@ it.live("InstanceState preserves directory across async boundaries", () =>
       expect(b.project).not.toBe(c.project)
     }).pipe(Effect.provide(Test.layer))
   }),
+  // three git repos plus three concurrent instances; git on Windows needs well over the 5s default
+  { timeout: 60_000 },
 )
 
 it.live("InstanceState survives high-contention concurrent access", () =>

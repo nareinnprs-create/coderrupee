@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test"
 import { Effect, Layer, Schema } from "effect"
-import { HttpClient, HttpClientResponse } from "effect/unstable/http"
+import { HttpClient, HttpClientResponse } from "effect/http"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { LayerNodePlatform } from "@coderrupee/core/effect/app-node-platform"
@@ -97,6 +97,8 @@ const permission = Layer.succeed(
   PermissionV2.Service.of({
     assert: (input) => Effect.sync(() => assertions.push(input)),
     ask: () => Effect.die("unused"),
+    assertNotDenied: () => Effect.void,
+    allows: () => Effect.succeed(false),
     reply: () => Effect.die("unused"),
     get: () => Effect.die("unused"),
     forSession: () => Effect.die("unused"),

@@ -16,10 +16,14 @@ type Logger = {
   error(message: string, meta?: Record<string, unknown>): void
 }
 
-export async function startBackgroundCli(logger: Logger, shellStateHome?: string) {
-  const bundled = app.isPackaged
+function bundledCliPath() {
+  return app.isPackaged
     ? join(process.resourcesPath, executableName())
     : join(root, "../../resources", executableName())
+}
+
+export async function startBackgroundCli(logger: Logger, shellStateHome?: string) {
+  const bundled = bundledCliPath()
   logger.log("v2 CLI executable resolved", { bundled, packaged: app.isPackaged })
   const version = await run(bundled, ["--version"], logger)
   const binary = app.isPackaged ? await installCli(bundled, version, logger) : bundled
@@ -54,6 +58,16 @@ export async function startBackgroundCli(logger: Logger, shellStateHome?: string
     url,
     username: "coderrupee",
     password,
+    isRunning: async () => {
+      try {
+        return (
+          serviceUrl(await run(binary, ["service", "status"], logger, { stateHome: daemonStateHome })) !== undefined
+        )
+      } catch {
+        return false
+      }
+    },
+    stop: () => run(binary, ["service", "stop"], logger, { stateHome: daemonStateHome }).then(() => undefined),
   }
 }
 
@@ -75,6 +89,13 @@ async function installCli(source: string, version: string, logger: Logger) {
   })
   logger.log("v2 CLI executable staged", { source, path: destination, version })
   return destination
+}
+
+/** Resolves the bundled CLI, stages it into userData, and returns the installed path. */
+export async function installCliStaged(logger: Logger) {
+  const bundled = bundledCliPath()
+  const version = await run(bundled, ["--version"], logger)
+  return installCli(bundled, version, logger)
 }
 
 async function run(

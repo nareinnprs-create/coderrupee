@@ -17,7 +17,7 @@ export type ProviderRecord = {
 
 export type DefaultModel = { providerID: ProviderV2.ID; modelID: ModelV2.ID }
 
-export const PolicyActions = Schema.Literals(["provider.use"])
+export const PolicyActions = Schema.Literals(["provider.use", "model.use"])
 
 export const Event = Catalog.Event
 
@@ -162,6 +162,13 @@ const layer = Layer.effect(
           for (const record of [...catalog.provider.list()]) {
             if ((yield* policy.evaluate("provider.use", record.provider.id, "allow")) === "deny") {
               catalog.provider.remove(record.provider.id)
+              continue
+            }
+            // A team policy can disable one model without disabling the provider it belongs to.
+            for (const modelID of [...record.models.keys()]) {
+              if ((yield* policy.evaluate("model.use", `${record.provider.id}/${modelID}`, "allow")) === "deny") {
+                catalog.model.remove(record.provider.id, modelID)
+              }
             }
           }
         }
@@ -236,12 +243,15 @@ const layer = Layer.effect(
           if (!record) return
           const provider = record.provider
 
-          // TODO: Remove these provider-specific assumptions once model syncing reliably reports available deployments.
+          // Azure listings on models.dev include models that are not deployed on a given
+          // resource, and models.dev carries no deployment-availability data to filter
+          // them, so Azure providers are excluded from small-model selection. Revisit
+          // when models.dev exposes per-resource deployment availability.
           if (providerID === ProviderV2.ID.azure || providerID === ProviderV2.ID.make("azure-cognitive-services")) {
             return
           }
 
-          if (providerID === ProviderV2.ID.coderrupee) {
+          if (providerID === ProviderV2.ID.coderrupee || providerID === ProviderV2.ID.opencode) {
             const gpt5Nano = record.models.get(ModelV2.ID.make("gpt-5-nano"))
             if (gpt5Nano?.enabled && gpt5Nano.status === "active") return projectModel(gpt5Nano, provider)
           }

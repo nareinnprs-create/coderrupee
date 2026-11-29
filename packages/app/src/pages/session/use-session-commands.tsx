@@ -11,8 +11,8 @@ import { useSDK } from "@/context/sdk"
 import { useSettings } from "@/context/settings"
 import { useSync } from "@/context/sync"
 import { useTerminal } from "@/context/terminal"
+import { usePlatform } from "@/context/platform"
 import { showToast } from "@/utils/toast"
-import { downloadSessionExport, fetchSessionExport, sessionExportFilename } from "@/utils/session-export"
 import { findLast } from "@coderrupee/core/util/array"
 import { createSessionTabs } from "@/pages/session/helpers"
 import { extractPromptFromParts } from "@/utils/prompt"
@@ -50,6 +50,7 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
   const terminal = useTerminal()
   const layout = useLayout()
   const local = useLocal()
+  const platform = usePlatform()
   const navigate = useNavigate()
   const { params, sessionKey, tabs, view } = useSessionLayout()
   const sessionOwnership = createSessionOwnership(sessionKey)
@@ -235,29 +236,22 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       )
   }
 
-  const exportSession = async () => {
+  const exportSession = () => {
     const sessionID = params.id
     if (!sessionID) return
-    try {
-      const data = await fetchSessionExport({
-        sessionID,
-        client: sdk().client,
-      })
-      const filename = sessionExportFilename(data.info)
-      downloadSessionExport(filename, data)
-      showToast({
-        variant: "success",
-        icon: "circle-check",
-        title: language.t("toast.session.export.success.title"),
-        description: language.t("toast.session.export.success.description", { filename }),
-      })
-    } catch (err) {
-      showToast({
-        variant: "error",
-        title: language.t("toast.session.export.failed.title"),
-        description: err instanceof Error ? err.message : language.t("toast.session.export.failed.description"),
-      })
-    }
+    void openDialog(
+      () => import("@/components/dialog-export-session"),
+      (x) => dialog.show(() => <x.DialogExportSession sessionID={sessionID} />),
+    )
+  }
+
+  const openAgentDashboard = () => {
+    const sessionID = params.id
+    if (!sessionID) return
+    void openDialog(
+      () => import("@/components/dialog-agent-dashboard"),
+      (x) => dialog.show(() => <x.DialogAgentDashboard sessionID={sessionID} />),
+    )
   }
 
   const openFile = () => {
@@ -271,6 +265,12 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     const tab = closableTab()
     if (!tab) return
     tabs().close(tab)
+  }
+
+  const closeTabsToRight = () => {
+    const tab = closableTab()
+    if (!tab) return
+    tabs().closeToRight(tab)
   }
 
   const addSelection = () => {
@@ -500,6 +500,13 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       onSelect: exportSession,
     }),
     sessionCommand({
+      id: "session.agents",
+      title: language.t("command.session.agents"),
+      description: language.t("command.session.agents.description"),
+      disabled: !params.id,
+      onSelect: openAgentDashboard,
+    }),
+    sessionCommand({
       id: "session.archive",
       title: language.t("command.session.archive"),
       keybind: "mod+shift+backspace",
@@ -528,6 +535,12 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
           title: language.t("command.tab.close"),
           keybind: "mod+w",
           onSelect: closeTab,
+        }),
+      tab &&
+        fileCommand({
+          id: "tab.closeToRight",
+          title: language.t("command.tab.closeToRight"),
+          onSelect: closeTabsToRight,
         }),
     ].filter((v) => !!v)
   }
@@ -631,6 +644,41 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     }),
   ]
 
+  const helpCmds = () => [
+    sessionCommand({
+      id: "session.docs",
+      title: language.t("command.docs"),
+      description: language.t("command.docs.description"),
+      slash: "docs",
+      onSelect: () => platform.openExternal("https://coderrupee.opraiz.com/docs"),
+    }),
+    sessionCommand({
+      id: "session.checkpoints",
+      title: language.t("command.checkpoints"),
+      description: language.t("command.checkpoints.description"),
+      slash: "checkpoints",
+      disabled: !params.id,
+      onSelect: () => {
+        void openDialog(
+          () => import("@/components/dialog-checkpoints"),
+          (x) => dialog.show(() => <x.DialogCheckpoints />),
+        )
+      },
+    }),
+    sessionCommand({
+      id: "session.teamCommands",
+      title: language.t("command.teamCommands"),
+      description: language.t("command.teamCommands.description"),
+      slash: "team-commands",
+      onSelect: () => {
+        void openDialog(
+          () => import("@/components/dialog-team-commands"),
+          (x) => dialog.show(() => <x.DialogTeamCommands />),
+        )
+      },
+    }),
+  ]
+
   const permissionsCmds = () => [
     permissionsCommand({
       id: "permissions.autoaccept",
@@ -652,6 +700,7 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     ...terminalCmds(),
     ...messageCmds(),
     ...mcpCmds(),
+    ...helpCmds(),
     ...permissionsCmds(),
   ])
 }

@@ -1,9 +1,10 @@
 export * as Npm from "./npm"
 
 import path from "path"
+import { createRequire } from "module"
+import { pathToFileURL } from "url"
 import npa from "npm-package-arg"
 import { Effect, Schema, Context, Layer, Option, FileSystem } from "effect"
-import { NodeFileSystem } from "@effect/platform-node"
 import { FSUtil } from "./fs-util"
 import { Global } from "./global"
 import { EffectFlock } from "./util/effect-flock"
@@ -13,7 +14,7 @@ import { LayerNode } from "./effect/layer-node"
 import { makeRuntime } from "./effect/runtime"
 import { NpmConfig } from "./npm-config"
 
-export class InstallFailedError extends Schema.TaggedErrorClass<InstallFailedError>()("NpmInstallFailedError", {
+export class InstallFailedError extends Schema.TaggedError<InstallFailedError>()("NpmInstallFailedError", {
   add: Schema.Array(Schema.String).pipe(Schema.optional),
   dir: Schema.String,
   cause: Schema.optional(Schema.Defect()),
@@ -50,7 +51,13 @@ export function sanitize(pkg: string) {
 const resolveEntryPoint = (name: string, dir: string): EntryPoint => {
   let entrypoint: string | undefined
   try {
-    entrypoint = typeof Bun !== "undefined" ? import.meta.resolve(name, dir) : import.meta.resolve(dir)
+    // Node only honors the parent argument behind --experimental-import-meta-resolve, and
+    // import() of the bare package directory fails with ERR_UNSUPPORTED_DIR_IMPORT. require
+    // resolution picks the "require"/"default" export target, which import() loads fine.
+    entrypoint =
+      typeof Bun !== "undefined"
+        ? import.meta.resolve(name, dir)
+        : pathToFileURL(createRequire(path.join(dir, "package.json")).resolve(name)).href
   } catch {
     entrypoint = undefined
   }

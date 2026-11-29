@@ -13,7 +13,11 @@ const mocks = path.resolve(here, "./mocks")
 export default defineMain({
   framework: {
     name: "storybook-solidjs-vite",
-    options: {},
+    // Solid component-meta docgen injects `<export>.__docgenInfo = {...}` into every
+    // tsx file it can parse, and the Solid transform rejects that line for
+    // gui-plugins/btw/panel.tsx (reached transitively from an app story).
+    // `docgen: false` is the framework's own switch for it.
+    options: { docgen: false },
   },
   addons: [
     "@storybook/addon-onboarding",

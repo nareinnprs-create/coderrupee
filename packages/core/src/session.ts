@@ -88,11 +88,11 @@ type CompactInput = {
   prompt?: Prompt
 }
 
-export class NotFoundError extends Schema.TaggedErrorClass<NotFoundError>()("Session.NotFoundError", {
+export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Session.NotFoundError", {
   sessionID: SessionSchema.ID,
 }) {}
 
-export class OperationUnavailableError extends Schema.TaggedErrorClass<OperationUnavailableError>()(
+export class OperationUnavailableError extends Schema.TaggedError<OperationUnavailableError>()(
   "Session.OperationUnavailableError",
   {
     operation: Schema.Literals(["move", "shell", "skill", "switchAgent", "compact", "wait"]),
@@ -101,7 +101,7 @@ export class OperationUnavailableError extends Schema.TaggedErrorClass<Operation
 
 export { ContextSnapshotDecodeError, MessageDecodeError } from "./session/error"
 
-export class PromptConflictError extends Schema.TaggedErrorClass<PromptConflictError>()("Session.PromptConflictError", {
+export class PromptConflictError extends Schema.TaggedError<PromptConflictError>()("Session.PromptConflictError", {
   sessionID: SessionSchema.ID,
   messageID: SessionMessage.ID,
 }) {}
@@ -168,6 +168,7 @@ export interface Interface {
   readonly active: Effect.Effect<ReadonlySet<SessionSchema.ID>>
   readonly resume: (sessionID: SessionSchema.ID) => Effect.Effect<void, NotFoundError | SessionRunner.RunError>
   readonly interrupt: (sessionID: SessionSchema.ID) => Effect.Effect<void>
+  readonly remove: (sessionID: SessionSchema.ID) => Effect.Effect<void, NotFoundError>
   readonly revert: {
     readonly stage: (input: {
       sessionID: SessionSchema.ID
@@ -257,7 +258,8 @@ const layer = Layer.effect(
             }),
           )
         if (projected.type === "existing") return projected.session
-        // TODO: Restore recorded sessions onto replacement synchronized workspaces in a future API slice.
+        // Recorded sessions are not restored onto replacement synchronized workspaces;
+        // that needs an explicit restore API slice (session store is location-bound).
         return yield* result.get(sessionID).pipe(Effect.orDie)
       }),
       get: Effect.fn("V2Session.get")(function* (sessionID) {
@@ -430,6 +432,47 @@ const layer = Layer.effect(
       interrupt: Effect.fn("V2Session.interrupt")((sessionID) =>
         Effect.uninterruptible(execution.interrupt(sessionID)),
       ),
+      remove: Effect.fn("V2Session.remove")(function* (sessionID) {
+        yield* result.get(sessionID)
+        yield* execution.interrupt(sessionID)
+        const children = yield* db
+          .select({ id: SessionTable.id })
+          .from(SessionTable)
+          .where(eq(SessionTable.parent_id, sessionID))
+          .all()
+          .pipe(Effect.orDie)
+        yield* Effect.forEach(children, (child) => result.remove(child.id), { concurrency: 1, discard: true })
+        const row = yield* db
+          .select({
+            id: SessionTable.id,
+            project_id: SessionTable.project_id,
+            slug: SessionTable.slug,
+            directory: SessionTable.directory,
+            title: SessionTable.title,
+            version: SessionTable.version,
+            time_created: SessionTable.time_created,
+            time_updated: SessionTable.time_updated,
+          })
+          .from(SessionTable)
+          .where(eq(SessionTable.id, sessionID))
+          .get()
+          .pipe(Effect.orDie)
+        if (row) {
+          yield* events.publish(SessionV1.Event.Deleted, {
+            sessionID,
+            info: SessionV1.SessionInfo.make({
+              id: SessionSchema.ID.make(row.id),
+              slug: row.slug,
+              projectID: ProjectV2.ID.make(row.project_id),
+              directory: row.directory,
+              title: row.title,
+              version: row.version,
+              time: { created: row.time_created, updated: row.time_updated },
+            }),
+          })
+        }
+        yield* events.remove(sessionID)
+      }),
       revert: {
         stage: Effect.fn("V2Session.revert.stage")(function* (input) {
           const session = yield* result.get(input.sessionID)

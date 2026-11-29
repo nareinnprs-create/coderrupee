@@ -1,4 +1,4 @@
-import type { TuiPluginApi, TuiRouteDefinition } from "@coderrupee/plugin/tui"
+import type { TuiPluginApi, TuiRouteDefinition } from "@coderrupee/plugin/tui/legacy"
 import { createSignal } from "solid-js"
 
 type RouteEntry = {

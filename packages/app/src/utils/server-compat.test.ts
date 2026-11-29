@@ -1,236 +1,140 @@
 import { describe, expect, test } from "bun:test"
-import { createApiForServer, createSdkForServer } from "./server"
+import type { ServerApi } from "./server"
 import { createCompatibleApi } from "./server-compat"
 
-function setup(
-  protocol: "v1" | "v2" | Promise<"v1" | "v2">,
-  responses?: { vcs?: { branch: string; default_branch: string } },
-) {
-  const requests: Request[] = []
-  const fetcher = Object.assign(
-    async (input: string | URL | Request, init?: RequestInit) => {
-      const request = new Request(input, init)
-      requests.push(request)
-      if (request.method === "PATCH") {
-        return Response.json({
-          id: "ses_1",
-          slug: "ses_1",
-          projectID: "project",
-          directory: "/repo",
-          title: "Session",
-          version: "1",
-          time: { created: 1, updated: 1 },
-        })
-      }
-      if (request.method === "POST" && request.url.endsWith("/prompt_async"))
-        return new Response(undefined, { status: 204 })
-      if (request.method === "POST" && request.url.endsWith("/prompt")) {
-        return Response.json({
-          admittedSeq: 1,
-          id: "msg_1",
-          sessionID: "ses_1",
-          timeCreated: 1,
-          type: "user",
-          data: { text: "hello" },
-          delivery: "steer",
-        })
-      }
-      if (request.method === "GET" && new URL(request.url).pathname === "/vcs")
-        return Response.json(responses?.vcs ?? {})
-      if (request.method === "GET") return Response.json([])
-      return new Response(undefined, { status: 204 })
+type Call = { method: string; input: unknown }
+
+// The legacy client is only ever called, so every namespace and method can resolve to another recording spy.
+function legacySpy(calls: Call[], path = ""): never {
+  const target = function () {}
+  return new Proxy(target, {
+    get(_, property) {
+      if (typeof property === "symbol" || property === "then") return undefined
+      return legacySpy(calls, path ? `${path}.${property}` : property)
     },
-    { preconnect: globalThis.fetch.preconnect },
-  )
-  const server = { url: "http://localhost:4096" }
-  const api = createCompatibleApi({
-    protocol: typeof protocol === "string" ? Promise.resolve(protocol) : protocol,
-    current: createApiForServer({ server, fetch: fetcher }),
-    legacy: (directory) => createSdkForServer({ server, fetch: fetcher, directory, throwOnError: true }),
-    directory: "/repo",
-  })
-  return { api, requests }
+    apply(_, __, args: unknown[]) {
+      calls.push({ method: path, input: args[0] })
+      return Promise.resolve({ data: [] })
+    },
+  }) as never
 }
 
-describe("createCompatibleApi", () => {
-  /*
-  test("routes V1 archive through the legacy session update", async () => {
-    const { api, requests } = setup("v1")
-    await api.session.archive({ sessionID: "ses_1", directory: "/repo" })
+function currentSpy(calls: Call[]) {
+  const record = (path: string) => async (input?: unknown) => {
+    calls.push({ method: path, input })
+    return undefined
+  }
+  // The compat layer samples these namespaces eagerly, so they have to be plain objects.
+  return {
+    session: {
+      prompt: record("session.prompt"),
+      list: record("session.list"),
+      update: record("session.update"),
+      revert: { commit: record("session.revert.commit") },
+    },
+    permission: { reply: record("permission.reply") },
+    project: {},
+    vcs: {},
+    file: {},
+    pty: {},
+    integration: { connect: {}, oauth: {} },
+  }
+}
 
-    const url = new URL(requests[0]!.url)
-    expect(url.pathname).toBe("/session/ses_1")
-    expect(requests[0]!.headers.get("x-coderrupee-directory")).toBe("%2Frepo")
-    expect(requests[0]!.method).toBe("PATCH")
-    expect(await requests[0]!.json()).toMatchObject({ time: { archived: expect.any(Number) } })
+function api(protocol: "v1" | "v2", legacyCalls: Call[], currentCalls: Call[]) {
+  return createCompatibleApi({
+    protocol: Promise.resolve(protocol),
+    current: currentSpy(currentCalls) as unknown as ServerApi,
+    legacy: () => legacySpy(legacyCalls),
+    directory: "C:/project",
   })
-  */
+}
 
-  test("converts current prompts to the V1 prompt contract", async () => {
-    const { api, requests } = setup("v1")
-    await api.session.prompt({
+describe("createCompatibleApi on a v1 server", () => {
+  test("routes prompt through the legacy async prompt with the fork-era shape", async () => {
+    const legacyCalls: Call[] = []
+    const currentCalls: Call[] = []
+    const client = api("v1", legacyCalls, currentCalls)
+
+    const result = await client.session.prompt({
       sessionID: "ses_1",
       id: "msg_1",
-      text: "hello @src/index.ts",
-      agent: "build",
-      model: { providerID: "provider", modelID: "model" },
-      files: [
-        { uri: "file:///repo/src/index.ts", name: "index.ts", mention: { text: "@src/index.ts", start: 6, end: 19 } },
-        { uri: "data:text/plain;base64,aGVsbG8=", name: "notes.txt" },
-      ],
+      text: "hello",
+      model: { providerID: "coderrupee", modelID: "model" },
+      variant: "max",
+      delivery: "queue",
     })
 
-    expect(new URL(requests[0]!.url).pathname).toBe("/session/ses_1/prompt_async")
-    const body = await requests[0]!.json()
-    expect(body).toMatchObject({
-      messageID: "msg_1",
-      agent: "build",
-      model: { providerID: "provider", modelID: "model" },
-      parts: [
-        { type: "text", text: "hello @src/index.ts" },
-        {
-          type: "file",
-          mime: "text/plain",
-          url: "file:///repo/src/index.ts",
-          filename: "index.ts",
-          source: {
-            type: "file",
-            text: { value: "@src/index.ts", start: 6, end: 19 },
-            path: "file:///repo/src/index.ts",
-          },
+    expect(currentCalls).toEqual([])
+    expect(legacyCalls).toEqual([
+      {
+        method: "session.promptAsync",
+        input: {
+          sessionID: "ses_1",
+          messageID: "msg_1",
+          agent: undefined,
+          model: { providerID: "coderrupee", modelID: "model" },
+          variant: "max",
+          parts: [{ type: "text", text: "hello" }],
         },
-        {
-          type: "file",
-          mime: "text/plain",
-          url: "data:text/plain;base64,aGVsbG8=",
-          filename: "notes.txt",
-        },
-      ],
-    })
-    expect(body.parts[2]).not.toHaveProperty("source")
-  })
-
-  test("preserves original parts for V1 optimistic reconciliation", async () => {
-    const { api, requests } = setup("v1")
-    await api.session.prompt({
-      sessionID: "ses_1",
-      id: "msg_1",
-      text: "look",
-      files: [{ uri: "data:image/png;base64,AAAA", name: "image.png" }],
-      legacyParts: [
-        { id: "prt_text", type: "text", text: "look" },
-        { id: "prt_image", type: "file", mime: "image/png", url: "data:image/png;base64,AAAA", filename: "image.png" },
-      ],
-    })
-
-    expect((await requests[0]!.json()).parts).toEqual([
-      { id: "prt_text", type: "text", text: "look" },
-      { id: "prt_image", type: "file", mime: "image/png", url: "data:image/png;base64,AAAA", filename: "image.png" },
-    ])
-  })
-
-  test("resolves protocol detection once across implementation methods", async () => {
-    let detections = 0
-    const resolved = Promise.resolve<"v1" | "v2">("v2")
-    const protocol = new Proxy(resolved, {
-      get(target, property) {
-        if (property !== "then") return Reflect.get(target, property, target)
-        detections++
-        return target.then.bind(target)
       },
-    })
-    const { api } = setup(protocol)
-
-    await api.session.list()
-    await api.session.list()
-
-    expect(detections).toBe(1)
-  })
-
-  /*
-  test("keeps V2 session actions on the current API", async () => {
-    const { api, requests } = setup("v2")
-    await api.session.archive({ sessionID: "ses_1" })
-
-    expect(new URL(requests[0]!.url).pathname).toBe("/api/session/ses_1/archive")
-    expect(requests[0]!.method).toBe("POST")
-  })
-  */
-
-  test("uses the global V1 session search endpoint", async () => {
-    const { api, requests } = setup("v1")
-    await api.session.list({ parentID: null, search: "session", limit: 50 })
-
-    expect(new URL(requests[0]!.url).pathname).toBe("/experimental/session")
-  })
-
-  /*
-  test("projects the V1 default branch", async () => {
-    const { api } = setup("v1", { vcs: { branch: "feature", default_branch: "dev" } })
-
-    expect(await api.vcs.get({ location: { directory: "/repo" } })).toMatchObject({
-      data: { branch: "feature", defaultBranch: "dev" },
-    })
-  })
-  */
-
-  test("translates current file searches to the V1 dirs parameter", async () => {
-    const { api, requests } = setup("v1")
-    await api.file.find({ location: { directory: "/repo" }, query: "src", type: "file", limit: 20 })
-
-    const url = new URL(requests[0]!.url)
-    expect(url.pathname).toBe("/find/file")
-    expect(url.searchParams.get("dirs")).toBe("false")
-    expect(url.searchParams.get("limit")).toBe("20")
-  })
-
-  test("routes V1 permission replies through the requested directory", async () => {
-    const { api, requests } = setup("v1")
-    await api.permission.reply({
-      sessionID: "ses_1",
-      requestID: "permission_1",
-      reply: "once",
-      location: { directory: "/other" },
-    })
-
-    expect(new URL(requests[0]!.url).pathname).toBe("/session/ses_1/permissions/permission_1")
-    expect(new URL(requests[0]!.url).searchParams.get("directory")).toBe("/other")
-  })
-
-  test("disposes the V1 instance after connecting a provider", async () => {
-    const { api, requests } = setup("v1")
-
-    await api.integration.connect.key({
-      integrationID: "openrouter",
-      key: "secret",
-      location: { directory: "/repo" },
-    })
-
-    expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
-      "/auth/openrouter",
-      "/instance/dispose",
-      "/instance/dispose",
     ])
-    expect(requests[1]!.headers.get("x-coderrupee-directory")).toBe("%2Frepo")
-    expect(requests[2]!.headers.get("x-coderrupee-directory")).toBeNull()
+    expect(result).toMatchObject({ id: "msg_1", sessionID: "ses_1", type: "user", delivery: "queue" })
   })
 
-  test("disposes the V1 instance after completing provider OAuth", async () => {
-    const { api, requests } = setup("v1")
+  test("maps a roots-only list onto the legacy session list", async () => {
+    const legacyCalls: Call[] = []
+    const client = api("v1", legacyCalls, [])
 
-    await api.integration.oauth.complete({
-      integrationID: "openrouter",
-      attemptID: "openrouter:0",
-      code: "code",
-      location: { directory: "/repo" },
-    })
+    await client.session.list({ parentID: null, limit: 20 })
 
-    expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
-      "/provider/openrouter/oauth/callback",
-      "/instance/dispose",
-      "/instance/dispose",
+    expect(legacyCalls).toEqual([
+      { method: "session.list", input: { directory: undefined, roots: true, search: undefined, limit: 20 } },
     ])
-    expect(requests[1]!.headers.get("x-coderrupee-directory")).toBe("%2Frepo")
-    expect(requests[2]!.headers.get("x-coderrupee-directory")).toBeNull()
+  })
+
+  test("uses the legacy search list when no directory is given", async () => {
+    const legacyCalls: Call[] = []
+    const client = api("v1", legacyCalls, [])
+
+    await client.session.list({ search: "flaky", limit: 5 })
+
+    expect(legacyCalls[0]).toEqual({
+      method: "experimental.session.list",
+      input: { roots: undefined, search: "flaky", limit: 5 },
+    })
+  })
+
+  test("renames through the legacy update route and answers permissions there too", async () => {
+    const legacyCalls: Call[] = []
+    const client = api("v1", legacyCalls, [])
+
+    await client.session.update({ sessionID: "ses_1", title: "Renamed" })
+    await client.permission.reply({ sessionID: "ses_1", requestID: "per_1", reply: "once" })
+
+    expect(legacyCalls).toEqual([
+      { method: "session.update", input: { sessionID: "ses_1", title: "Renamed" } },
+      {
+        method: "permission.respond",
+        input: { sessionID: "ses_1", permissionID: "per_1", response: "once", directory: "C:/project" },
+      },
+    ])
+  })
+})
+
+describe("createCompatibleApi on a v2 server", () => {
+  test("delegates to the current client and never touches the legacy one", async () => {
+    const legacyCalls: Call[] = []
+    const currentCalls: Call[] = []
+    const client = api("v2", legacyCalls, currentCalls)
+
+    await client.session.prompt({ sessionID: "ses_1", text: "hello" })
+    await client.permission.reply({ sessionID: "ses_1", requestID: "per_1", reply: "always" })
+
+    expect(legacyCalls).toEqual([])
+    expect(currentCalls).toEqual([
+      { method: "session.prompt", input: { sessionID: "ses_1", text: "hello" } },
+      { method: "permission.reply", input: { sessionID: "ses_1", requestID: "per_1", reply: "always" } },
+    ])
   })
 })

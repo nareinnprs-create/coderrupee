@@ -35,13 +35,18 @@ import { Icon as IconV2 } from "@coderrupee/ui/v2/icon"
 import { IconButtonV2 } from "@coderrupee/ui/v2/icon-button-v2"
 import { DropdownMenu } from "@coderrupee/ui/dropdown-menu"
 import { MenuV2 } from "@coderrupee/ui/v2/menu-v2"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { DialogFooter, DialogHeader, DialogTitleGroup, DialogV2 } from "@coderrupee/ui/v2/dialog-v2"
 import { InlineInput } from "@coderrupee/ui/inline-input"
 import { ButtonV2 } from "@coderrupee/ui/v2/button-v2"
+import { commentCardTarget, CommentCardV2, quoteTooltip } from "@coderrupee/session-ui/v2/comment-card-v2"
 import { SessionRetry } from "@coderrupee/session-ui/session-retry"
+import { Markdown } from "@coderrupee/session-ui/markdown"
+import { readPartText } from "@coderrupee/session-ui/message-part-text"
+import { durationParts } from "@coderrupee/session-ui/duration"
 import { isScrollKeyTarget, scrollKey, scrollKeyOwner, ScrollView } from "@coderrupee/ui/scroll-view"
 import { StickyAccordionHeader } from "@coderrupee/ui/sticky-accordion-header"
+import { Spinner } from "@coderrupee/ui/spinner"
 import { TextField } from "@coderrupee/ui/text-field"
 import { TextReveal } from "@coderrupee/ui/text-reveal"
 import { TextShimmer } from "@coderrupee/ui/text-shimmer"
@@ -49,14 +54,16 @@ import type {
   AssistantMessage,
   Message as MessageType,
   Part as PartType,
+  ReasoningPart,
   ToolPart,
   UserMessage,
 } from "@coderrupee/sdk/v2"
 import { showToast } from "@/utils/toast"
-import { downloadSessionExport, fetchSessionExport, sessionExportFilename } from "@/utils/session-export"
+import { DialogExportSession } from "@/components/dialog-export-session"
 import { getDirectory, getFilename } from "@coderrupee/core/util/path"
 import { Popover as KobaltePopover } from "@kobalte/core/popover"
 import { normalize } from "@coderrupee/session-ui/session-diff"
+import { shouldVirtualizeReviewDiff } from "@coderrupee/session-ui/v2/session-review-file-preview-v2-virtualize"
 import { useFileComponent } from "@coderrupee/ui/context/file"
 import { shouldMarkBoundaryGesture, normalizeWheelDelta } from "@/pages/session/message-gesture"
 import { SessionContextUsage } from "@/components/session-context-usage"
@@ -75,8 +82,10 @@ import { sessionTitle } from "@/utils/session-title"
 import { scheduleConnectedMeasure } from "./measure"
 import { observeElementOffsetReconnectAware } from "./observe-element-offset"
 import { createTimelineProjection } from "./projection"
+import { reasoningContent, reasoningExpanded } from "./reasoning-collapse"
 import { MessageComment, SummaryDiff, TimelineRow, TimelineRowMap } from "./rows"
-import { filterVirtualIndexes } from "./virtual-items"
+import { estimateRowSize, filterVirtualIndexes, normalizeThinkingMeasurements } from "./virtual-items"
+import { PERF, perfSample } from "@coderrupee/session-ui/perf"
 
 const emptyMessages: MessageType[] = []
 const emptyParts: PartType[] = []
@@ -129,16 +138,102 @@ const markBoundaryGesture = (input: {
   }
 }
 
-function TimelineThinkingRow(props: { reasoningHeading?: string; showReasoningSummaries: boolean }) {
+function TimelineThinkingRow(props: {
+  reasoningHeading?: string
+  showReasoningSummaries: boolean
+  part: Accessor<ReasoningPart | undefined>
+  content: Accessor<string>
+  streaming: Accessor<boolean>
+  open: Accessor<boolean>
+  onToggle: (open: boolean) => void
+}) {
   const language = useLanguage()
 
+  // A busy turn with no reasoning text yet is a transient indicator, not a
+  // collapsible block, so it keeps the shimmer presentation.
+  const duration = createMemo(() => {
+    const part = props.part()
+    if (!part) return
+    const end = part.time.end
+    if (end === undefined) return
+    const parts = durationParts(end - part.time.start)
+    const numfmt = new Intl.NumberFormat(language.intl())
+    return parts.kind === "seconds"
+      ? language.t("ui.message.duration.seconds", { count: numfmt.format(parts.count) })
+      : language.t("ui.message.duration.minutesSeconds", {
+          minutes: numfmt.format(parts.minutes),
+          seconds: numfmt.format(parts.seconds),
+        })
+  })
+
   return (
-    <div data-slot="session-turn-thinking">
-      <TextShimmer text={language.t("ui.sessionTurn.status.thinking")} />
-      <Show when={!props.showReasoningSummaries}>
-        <TextReveal text={props.reasoningHeading} class="session-turn-thinking-heading" travel={25} duration={700} />
-      </Show>
-    </div>
+    <Show
+      when={props.part()}
+      fallback={
+        <div data-slot="session-turn-thinking">
+          <TextShimmer text={language.t("ui.sessionTurn.status.thinking")} />
+          <Show when={!props.showReasoningSummaries}>
+            <TextReveal text={props.reasoningHeading} class="session-turn-thinking-heading" travel={25} duration={700} />
+          </Show>
+        </div>
+      }
+    >
+      {(part) => (
+        <div data-slot="session-turn-thinking-block" data-open={props.open() ? "" : undefined}>
+          <button
+            type="button"
+            data-slot="session-turn-thinking-trigger"
+            aria-expanded={props.open()}
+            class="flex w-full min-w-0 items-center gap-2 min-h-5 cursor-pointer border-none bg-transparent p-0 text-left text-13-medium text-text-weak"
+            onClick={() => props.onToggle(!props.open())}
+          >
+            <Show when={props.streaming()} fallback={<Icon name="brain" size="small" class="shrink-0" />}>
+              <Spinner class="size-4 shrink-0" />
+            </Show>
+            <span data-slot="session-turn-thinking-label" class="min-w-0 flex-1 truncate">
+              {props.reasoningHeading || language.t("ui.sessionTurn.status.thinking")}
+            </span>
+            <Show when={duration()}>
+              {(duration) => (
+                <span data-slot="session-turn-thinking-duration" class="shrink-0 text-12-regular text-text-faint">
+                  {duration()}
+                </span>
+              )}
+            </Show>
+            <span
+              data-slot="session-turn-thinking-chevron"
+              class="shrink-0 transition-transform duration-200 motion-reduce:transition-none"
+              classList={{ "rotate-180": props.open() }}
+            >
+              <Icon name="chevron-down" size="small" />
+            </span>
+          </button>
+          <div
+            data-slot="session-turn-thinking-content"
+            class="grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none"
+            classList={{
+              "grid-rows-[1fr] opacity-100": props.open(),
+              "grid-rows-[0fr] opacity-0": !props.open(),
+            }}
+          >
+            <div class="min-h-0 overflow-hidden">
+              <Show when={props.open() || props.streaming()}>
+                <Show when={props.content()} keyed>
+                  {(content) => (
+                    <Markdown
+                      text={content}
+                      class="session-turn-thinking-body pt-1 text-14-regular text-text-weak"
+                      streaming={props.streaming()}
+                      cacheKey={part().id}
+                    />
+                  )}
+                </Show>
+              </Show>
+            </div>
+          </div>
+        </div>
+      )}
+    </Show>
   )
 }
 
@@ -176,7 +271,7 @@ function TimelineDiffSummaryRow(props: { diffs: SummaryDiff[] }) {
           multiple
           style={{ "--sticky-accordion-offset": "44px" }}
           value={expanded()}
-          onChange={(value) => setState("expanded", Array.isArray(value) ? value : value ? [value] : [])}
+          onChange={(value: string[]) => setState("expanded", value)}
         >
           <For each={visible()}>
             {(diff) => {
@@ -230,7 +325,15 @@ function TimelineDiffView(props: { diff: SummaryDiff }) {
 
   return (
     <div data-slot="session-turn-diff-view" data-scrollable>
-      <Dynamic component={fileComponent} mode="diff" virtualize={false} fileDiff={view.fileDiff} />
+      <Dynamic
+        component={fileComponent}
+        mode="diff"
+        virtualize={shouldVirtualizeReviewDiff({
+          additionLines: view.fileDiff.additionLines.length,
+          deletionLines: view.fileDiff.deletionLines.length,
+        })}
+        fileDiff={view.fileDiff}
+      />
     </div>
   )
 }
@@ -409,6 +512,9 @@ export function MessageTimeline(props: {
   }
 
   const [toolOpen, setToolOpen] = createStore<Record<string, boolean | undefined>>(cached?.toolOpen ?? {})
+  // Per-message expand overrides for collapsed reasoning blocks. In-memory only:
+  // streaming blocks default to expanded and completed blocks to collapsed.
+  const [reasoningOpen, setReasoningOpen] = createStore<Record<string, boolean | undefined>>({})
   const [renderOverscan, setRenderOverscan] = createSignal(initialMeasurements?.length || coldBottomMount ? 6 : 20)
   let resizePinnedIndexes: number[] = []
   let resizePinFrame: number | undefined
@@ -421,7 +527,10 @@ export function MessageTimeline(props: {
     observeElementOffset: observeElementOffsetReconnectAware,
     initialOffset: () => (props.shouldAnchorBottom() ? Number.MAX_SAFE_INTEGER : 0),
     initialMeasurementsCache: initialMeasurements,
-    estimateSize: () => timelineFallbackItemSize,
+    estimateSize: (index) => {
+      const row = timelineRows()[index]
+      return (row && estimateRowSize(row)) || timelineFallbackItemSize
+    },
     scrollToFn: (offset, options, instance) => {
       // Expose the computed range before core writes an anchor correction so the browser does not clamp it to the old height.
       if (virtualContent) virtualContent.style.height = `${instance.getTotalSize()}px`
@@ -542,7 +651,10 @@ export function MessageTimeline(props: {
   onCleanup(() => {
     clearPrependAnchor()
     timelineCache.delete(ownerSessionKey)
-    timelineCache.set(ownerSessionKey, { measurements: virtualizer.takeSnapshot(), toolOpen: { ...toolOpen } })
+    timelineCache.set(ownerSessionKey, {
+      measurements: normalizeThinkingMeasurements(virtualizer.takeSnapshot()),
+      toolOpen: { ...toolOpen },
+    })
     while (timelineCache.size > 16) timelineCache.delete(timelineCache.keys().next().value!)
     if (resizePinFrame !== undefined) cancelAnimationFrame(resizePinFrame)
     if (overscanFrame !== undefined) cancelAnimationFrame(overscanFrame)
@@ -761,6 +873,35 @@ export function MessageTimeline(props: {
     ),
   )
 
+  // Subagent task cards show live child activity, so pull each running child
+  // session's messages and parts through the existing sync layer. Child part
+  // and status updates then stream in through the shared event store.
+  const taskChildSessions = createMemo(() => {
+    const id = sessionID()
+    if (!id) return []
+    const result: { sessionID: string; running: boolean }[] = []
+    for (const message of sessionMessages()) {
+      for (const part of getMsgParts(message.id)) {
+        if (part.type !== "tool" || part.tool !== "task") continue
+        const metadata = "metadata" in part.state ? part.state.metadata : undefined
+        const childID = metadata?.sessionId
+        if (typeof childID !== "string" || !childID) continue
+        result.push({
+          sessionID: childID,
+          running: part.state.status === "pending" || part.state.status === "running",
+        })
+      }
+    }
+    return result
+  })
+
+  createEffect(() => {
+    for (const task of taskChildSessions()) {
+      if (!task.running) continue
+      void sync().session.sync(task.sessionID).catch(() => {})
+    }
+  })
+
   const openTitleEditor = () => {
     if (!sessionID() || parentID()) return
     setTitle({ editing: true, draft: titleLabel() ?? "" })
@@ -791,27 +932,8 @@ export function MessageTimeline(props: {
     titleMutation.mutate({ id, title: next })
   }
 
-  const exportSession = async (sessionID: string) => {
-    try {
-      const data = await fetchSessionExport({
-        sessionID,
-        client: sdk().client,
-      })
-      const filename = sessionExportFilename(data.info)
-      downloadSessionExport(filename, data)
-      showToast({
-        variant: "success",
-        icon: "circle-check",
-        title: language.t("toast.session.export.success.title"),
-        description: language.t("toast.session.export.success.description", { filename }),
-      })
-    } catch (err) {
-      showToast({
-        variant: "error",
-        title: language.t("toast.session.export.failed.title"),
-        description: err instanceof Error ? err.message : language.t("toast.session.export.failed.description"),
-      })
-    }
+  const exportSession = (sessionID: string) => {
+    dialog.show(() => <DialogExportSession sessionID={sessionID} />)
   }
 
   const deleteSession = async (sessionID: string) => {
@@ -955,6 +1077,19 @@ export function MessageTimeline(props: {
     return end - message.time.created
   }
 
+  const turnTokensPerSecond = (userMessageID: string) => {
+    const messages = assistantMessagesByParent().get(userMessageID) ?? emptyAssistantMessages
+    const durations = messages.flatMap((message) =>
+      typeof message.time.streamed === "number" ? [Math.max(0, message.time.streamed - message.time.created)] : [],
+    )
+    if (messages.length === 0 || durations.length !== messages.length) return
+    const output = messages.reduce((total, message) => total + message.tokens.output + message.tokens.reasoning, 0)
+    const duration = durations.reduce((total, value) => total + value, 0)
+    if (output <= 0 || duration <= 0) return
+    // Aggregate before dividing so each step is weighted by its provider-active duration.
+    return output / (duration / 1_000)
+  }
+
   const assistantCopyPartID = (userMessageID: string) => {
     if (workingTurn(userMessageID)) return null
     const messages = assistantMessagesByParent().get(userMessageID) ?? emptyAssistantMessages
@@ -1025,6 +1160,7 @@ export function MessageTimeline(props: {
                 message={message()}
                 showAssistantCopyPartID={assistantCopyPartID(row().userMessageID)}
                 turnDurationMs={turnDurationMs(row().userMessageID)}
+                turnTokensPerSecond={turnTokensPerSecond(row().userMessageID)}
                 useV2Actions={settings.general.newLayoutDesigns()}
                 defaultOpen={defaultOpen()}
                 toolOpen={toolOpen[part().id] ?? defaultOpen()}
@@ -1084,32 +1220,42 @@ export function MessageTimeline(props: {
               <div class="ms-auto max-w-[82%] overflow-x-auto no-scrollbar">
                 <div class="flex w-max min-w-full justify-end gap-2">
                   <Index each={comments()}>
-                    {(comment) => (
-                      <div
-                        classList={{
-                          "shrink-0 max-w-[260px] rounded-[6px] border-border-weak-base bg-background-stronger px-2.5 py-2": true,
-                          "border-[0.5px]": settings.general.newLayoutDesigns(),
-                          border: !settings.general.newLayoutDesigns(),
-                        }}
-                      >
-                        <div class="flex items-center gap-1.5 min-w-0 text-11-medium text-text-strong">
-                          <FileIcon node={{ path: comment().path, type: "file" }} class="size-3.5 shrink-0" />
-                          <span class="truncate">{getFilename(comment().path)}</span>
-                          <Show when={comment().selection}>
-                            {(selection) => (
-                              <span class="shrink-0 text-text-weak">
-                                {selection().startLine === selection().endLine
-                                  ? `:${selection().startLine}`
-                                  : `:${selection().startLine}-${selection().endLine}`}
-                              </span>
-                            )}
-                          </Show>
+                    {(comment) => {
+                      const current = comment()
+                      return current.type === "quote" ? (
+                        <CommentCardV2
+                          comment={current.comment ?? ""}
+                          target={commentCardTarget(current)}
+                          title={quoteTooltip(current)}
+                          tooltip
+                        />
+                      ) : (
+                        <div
+                          classList={{
+                            "shrink-0 max-w-[260px] rounded-[6px] border-border-weak-base bg-background-stronger px-2.5 py-2": true,
+                            "border-[0.5px]": settings.general.newLayoutDesigns(),
+                            border: !settings.general.newLayoutDesigns(),
+                          }}
+                        >
+                          <div class="flex items-center gap-1.5 min-w-0 text-11-medium text-text-strong">
+                            <FileIcon node={{ path: current.path, type: "file" }} class="size-3.5 shrink-0" />
+                            <span class="truncate">{getFilename(current.path)}</span>
+                            <Show when={current.selection}>
+                              {(selection) => (
+                                <span class="shrink-0 text-text-weak">
+                                  {selection().startLine === selection().endLine
+                                    ? `:${selection().startLine}`
+                                    : `:${selection().startLine}-${selection().endLine}`}
+                                </span>
+                              )}
+                            </Show>
+                          </div>
+                          <div class="pt-1 text-12-regular text-text-strong whitespace-pre-wrap break-words">
+                            {current.comment}
+                          </div>
                         </div>
-                        <div class="pt-1 text-12-regular text-text-strong whitespace-pre-wrap break-words">
-                          {comment().comment}
-                        </div>
-                      </div>
-                    )}
+                      )
+                    }}
                   </Index>
                 </div>
               </div>
@@ -1180,12 +1326,43 @@ export function MessageTimeline(props: {
       }
       case "Thinking": {
         const thinkingRow = row as Accessor<TimelineRowByTag<"Thinking">>
+        const part = createMemo(() => {
+          const messageID = thinkingRow().messageID
+          const partID = thinkingRow().partID
+          if (!messageID || !partID) return
+          const found = getMsgPart(messageID, partID)
+          if (found?.type !== "reasoning") return
+          return found
+        })
+        // Reasoning is finalized when the server stamps `time.end`; until then
+        // the block stays expanded unless the turn itself finished (interrupt).
+        const streaming = createMemo(() => {
+          const found = part()
+          if (!found) return true
+          if (found.time.end !== undefined) return false
+          const message = messageByID().get(found.messageID)
+          return message?.role === "assistant" && typeof message.time.completed !== "number"
+        })
+        const content = createMemo(() => {
+          const found = part()
+          if (!found) return ""
+          return reasoningContent(readPartText(sync().data.part_text_accum_delta, found))
+        })
+        const open = createMemo(() => reasoningExpanded(part() ? reasoningOpen[part()!.id] : undefined, streaming()))
         return (
           <TimelineRowFrame row={thinkingRow}>
             <div data-slot="session-turn-message-container" class="w-full px-4 md:px-5">
               <TimelineThinkingRow
                 reasoningHeading={thinkingRow().reasoningHeading}
                 showReasoningSummaries={settings.general.showReasoningSummaries()}
+                part={part}
+                content={content}
+                streaming={streaming}
+                open={open}
+                onToggle={(next) => {
+                  const partID = part()?.id
+                  if (partID) setReasoningOpen(partID, next)
+                }}
               />
             </div>
           </TimelineRowFrame>
@@ -1232,6 +1409,7 @@ export function MessageTimeline(props: {
 
   function VirtualTimelineRow(props: { rowKey: string }) {
     let element: HTMLDivElement
+    const mountStart = PERF.enabled ? performance.now() : 0
     const initialItem = virtualItemByKey().get(props.rowKey)!
     const initialRow = timelineRowByKey().get(props.rowKey)!
     const item = createMemo(() => virtualItemByKey().get(props.rowKey) ?? initialItem)
@@ -1246,7 +1424,10 @@ export function MessageTimeline(props: {
     const [ready, setReady] = createSignal(initialItem.size <= timelineFallbackItemSize || !asyncFile())
     let contentMeasureFrame: number | undefined
 
-    onMount(() => virtualizer.measureElement(element))
+    onMount(() => {
+      if (PERF.enabled) perfSample("timeline.row-mount", performance.now() - mountStart)
+      virtualizer.measureElement(element)
+    })
 
     createEffect(
       on(

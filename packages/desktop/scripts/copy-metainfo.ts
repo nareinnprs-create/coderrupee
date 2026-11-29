@@ -5,7 +5,7 @@ const channel = arg === "dev" || arg === "beta" || arg === "prod" ? arg : resolv
 
 const appId = channel === "prod" ? "ai.coderrupee.desktop" : `ai.coderrupee.desktop.${channel}`
 const productName = channel === "prod" ? "CoderRupee" : `CoderRupee ${channel.charAt(0).toUpperCase() + channel.slice(1)}`
-const summary = `Open source AI coding agent${channel !== "prod" ? ` (${channel})` : ""}`
+const summary = `AI coding agent by Opraiz Technology${channel !== "prod" ? ` (${channel})` : ""}`
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
@@ -23,7 +23,9 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 
   <description>
     <p>
-      CoderRupee is an open source agent that helps you write and run code with any AI model.
+      CoderRupee is an AI-powered coding agent for the terminal and desktop, built by Opraiz Technology Pvt Ltd. It
+      plans, writes, reviews, and ships code with you - across your choice of 75+ models and providers, with durable
+      sessions, permission-gated tools, and cost control built in.
     </p>
   </description>
 
@@ -37,7 +39,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/nareinnprs-create/coderrupee/b75d4d1c5ec449585d515c756fc81f080a157a9a/packages/web/src/assets/lander/screenshot.png</image>
+      <image>https://raw.githubusercontent.com/nareinnprs-create/coderrupee/013ffc46acf1405666adfc8f6a8c832203180764/packages/web/src/assets/lander/screenshot.png</image>
     </screenshot>
   </screenshots>
 </component>

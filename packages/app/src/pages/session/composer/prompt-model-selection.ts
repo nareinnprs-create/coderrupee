@@ -49,11 +49,18 @@ export function createPromptModelSelection(input: { agent: () => { model?: Model
       .map(models.find)
       .filter((item): item is NonNullable<typeof item> => !!item),
   )
+  const favoriteModels = createMemo(() =>
+    models.favorite
+      .list()
+      .map(models.find)
+      .filter((item): item is NonNullable<typeof item> => !!item),
+  )
 
   const selection = {
     ready: models.ready,
     current,
     recent: recentModels,
+    favorite: { list: favoriteModels, toggle: models.favorite.toggle },
     list: models.list,
     cycle(direction: 1 | -1) {
       const items = recentModels()

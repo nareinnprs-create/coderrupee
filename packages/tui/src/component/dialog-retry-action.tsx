@@ -1,5 +1,5 @@
 import { RGBA, TextAttributes } from "@opentui/core"
-import open from "open"
+import { openUrl } from "@coderrupee/core/open"
 import { createSignal } from "solid-js"
 import { selectedForeground, useTheme } from "../context/theme"
 import { useDialog, type DialogContext } from "../ui/dialog"
@@ -7,7 +7,7 @@ import { Link } from "../ui/link"
 import { BgPulse } from "./bg-pulse"
 import { useBindings } from "../keymap"
 
-const GO_URL = "https://coderrupee.ai/go"
+const GO_URL = "https://coderrupee.opraiz.com/go"
 const PAD_X = 3
 const PAD_TOP_OUTER = 1
 const FOREGROUND_ALPHA = 186
@@ -21,7 +21,7 @@ export type DialogRetryActionProps = {
 }
 
 function runAction(props: DialogRetryActionProps, dialog: ReturnType<typeof useDialog>) {
-  if (props.link) open(props.link).catch(() => {})
+  if (props.link) openUrl(props.link).catch(() => {})
   props.onClose?.()
   dialog.clear()
 }

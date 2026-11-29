@@ -1,7 +1,8 @@
 import { PermissionV1 } from "@coderrupee/core/v1/permission"
+import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { Permission } from "@/permission"
 import { Schema } from "effect"
-import { HttpApi, HttpApiEndpoint, HttpApiError, HttpApiGroup, OpenApi } from "effect/unstable/httpapi"
+import { HttpApi, HttpApiEndpoint, HttpApiError, HttpApiGroup, OpenApi } from "effect/http-api"
 import { PermissionNotFoundError } from "../errors"
 import { Authorization } from "../middleware/authorization"
 import { InstanceContextMiddleware } from "../middleware/instance-context"
@@ -39,6 +40,49 @@ export const PermissionApi = HttpApi.make("permission")
             identifier: "permission.reply",
             summary: "Respond to permission request",
             description: "Approve or deny a permission request from the AI assistant.",
+          }),
+        ),
+        HttpApiEndpoint.get("saved_list", `${root}/saved`, {
+          query: WorkspaceRoutingQuery,
+          success: described(Schema.Array(PermissionSaved.Info), "List saved permission rules"),
+        }).annotateMerge(
+          OpenApi.annotations({
+            identifier: "permission.saved_list",
+            summary: "List saved permission rules",
+          }),
+        ),
+        HttpApiEndpoint.post("saved_add", `${root}/saved`, {
+          query: WorkspaceRoutingQuery,
+          payload: PermissionSaved.AddInput,
+          success: described(Schema.Boolean, "Saved permission rule"),
+          error: [HttpApiError.BadRequest],
+        }).annotateMerge(
+          OpenApi.annotations({
+            identifier: "permission.saved_add",
+            summary: "Save a permission rule",
+          }),
+        ),
+        HttpApiEndpoint.patch("saved_update", `${root}/saved/:id`, {
+          params: { id: PermissionSaved.ID },
+          query: WorkspaceRoutingQuery,
+          payload: PermissionSaved.UpdateInput,
+          success: described(PermissionSaved.Info, "Updated permission rule"),
+          error: [HttpApiError.BadRequest, HttpApiError.NotFound, HttpApiError.Conflict],
+        }).annotateMerge(
+          OpenApi.annotations({
+            identifier: "permission.saved_update",
+            summary: "Edit a saved permission rule",
+          }),
+        ),
+        HttpApiEndpoint.delete("saved_remove", `${root}/saved/:id`, {
+          params: { id: PermissionSaved.ID },
+          query: WorkspaceRoutingQuery,
+          success: described(Schema.Boolean, "Removed permission rule"),
+          error: [HttpApiError.NotFound],
+        }).annotateMerge(
+          OpenApi.annotations({
+            identifier: "permission.saved_remove",
+            summary: "Delete a saved permission rule",
           }),
         ),
       )

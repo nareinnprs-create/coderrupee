@@ -1,39 +1,39 @@
-import path from "path"
-import { writeHeapSnapshot } from "node:v8"
+import { Effect } from "effect"
 import { Flag } from "@coderrupee/core/flag/flag"
 import { Global } from "@coderrupee/core/global"
+import { HeapSnapshot } from "@coderrupee/core/util/heap-snapshot"
+
 const MINUTE = 60_000
 const LIMIT = 2 * 1024 * 1024 * 1024
 
 let timer: Timer | undefined
-let lock = false
 let armed = true
 
+// Serializes the RSS timer and SIGUSR1 dumps through the shared writer's permit;
+// armed only suppresses the RSS timer so a steady over-limit process does not
+// re-dump every minute.
+function snapshot() {
+  return Effect.runPromise(HeapSnapshot.write(Global.Path.log)).catch(() => {})
+}
+
 export function start() {
-  if (!Flag.CODERRUPEE_AUTO_HEAP_SNAPSHOT) return
   if (timer) return
+  if (process.platform !== "win32") {
+    process.on("SIGUSR1", () => {
+      void snapshot()
+    })
+  }
+  if (!Flag.CODERRUPEE_AUTO_HEAP_SNAPSHOT) return
 
   const run = async () => {
-    if (lock) return
-
     const stat = process.memoryUsage()
     if (stat.rss <= LIMIT) {
       armed = true
       return
     }
     if (!armed) return
-
-    lock = true
     armed = false
-    const file = path.join(
-      Global.Path.log,
-      `heap-${process.pid}-${new Date().toISOString().replace(/[:.]/g, "")}.heapsnapshot`,
-    )
-    await Promise.resolve()
-      .then(() => writeHeapSnapshot(file))
-      .catch(() => {})
-
-    lock = false
+    await snapshot()
   }
 
   timer = setInterval(() => {

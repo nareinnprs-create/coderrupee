@@ -1,7 +1,10 @@
 import { ServerAuth } from "@/server/auth"
-import { Effect, Encoding, Layer, Redacted } from "effect"
-import { HttpEffect, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
-import { HttpApiError, HttpApiMiddleware } from "effect/unstable/httpapi"
+import { Team } from "@/server/team"
+import { ATTACH_TOKEN_HEADER } from "@/server/shared/attach"
+import { Effect, Layer, Option, Redacted } from "effect"
+import { Base64 as Encoding } from "effect/encoding"
+import { HttpEffect, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
+import { HttpApiError, HttpApiMiddleware } from "effect/http-api"
 import { hasPtyConnectTicketURL } from "@/server/shared/pty-ticket"
 import { isPublicUIPath } from "@/server/shared/public-ui"
 export {
@@ -55,7 +58,7 @@ function validateCredential<A, E, R>(
 }
 
 function decodeCredential(input: string) {
-  return Effect.fromResult(Encoding.decodeBase64String(input)).pipe(
+  return Effect.fromResult(Encoding.decodeString(input)).pipe(
     Effect.match({
       onFailure: emptyCredential,
       onSuccess: (header) => {
@@ -98,18 +101,55 @@ function validateRawCredential<A, E, R>(
   return effect
 }
 
+type Identity = { readonly ok: true; readonly owner: string | undefined } | { readonly ok: false }
+
+/** Team mode resolves the owner from a per-user attach token; a presented but invalid token never downgrades to local. */
+function attachIdentity(
+  request: HttpServerRequest.HttpServerRequest,
+  team: Team.Interface | undefined,
+  required: boolean,
+): Effect.Effect<Identity> {
+  const token = request.headers[ATTACH_TOKEN_HEADER]
+  if (!token) return Effect.succeed(required ? { ok: false } : { ok: true, owner: undefined })
+  if (!team) return Effect.succeed({ ok: false })
+  return team.verify(token).pipe(Effect.map((owner) => (owner ? { ok: true, owner } : { ok: false })))
+}
+
+function withOwner<A, E, R>(effect: Effect.Effect<A, E, R>, owner: string | undefined) {
+  if (!owner) return effect
+  return Effect.provideService(effect, Team.RequestOwner, { owner })
+}
+
+function teamOptions() {
+  return Effect.gen(function* () {
+    const policy = yield* Effect.serviceOption(Team.Policy)
+    const team = yield* Effect.serviceOption(Team.Service)
+    return {
+      required: Option.isSome(policy) && policy.value.required,
+      service: Option.getOrUndefined(team),
+    }
+  })
+}
+
 export const authorizationRouterMiddleware = HttpRouter.middleware()(
   Effect.gen(function* () {
     const config = yield* ServerAuth.Config
-    if (!ServerAuth.required(config)) return (effect) => effect
+    const team = yield* teamOptions()
+    if (!ServerAuth.required(config) && !team.required) return (effect) => effect
 
     return (effect) =>
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest
         const url = new URL(request.url, "http://localhost")
         if (isPublicUIPath(request.method, url.pathname)) return yield* effect
+        const identity = yield* attachIdentity(request, team.service, team.required)
+        if (!identity.ok)
+          return HttpServerResponse.empty({
+            status: UNAUTHORIZED,
+            headers: { "www-authenticate": WWW_AUTHENTICATE },
+          })
         return yield* credentialFromURL(url, request).pipe(
-          Effect.flatMap((credential) => validateRawCredential(effect, credential, config)),
+          Effect.flatMap((credential) => validateRawCredential(withOwner(effect, identity.owner), credential, config)),
         )
       })
   }),
@@ -119,12 +159,24 @@ export const authorizationLayer = Layer.effect(
   Authorization,
   Effect.gen(function* () {
     const config = yield* ServerAuth.Config
-    if (!ServerAuth.required(config)) return Authorization.of((effect) => effect)
+    const team = yield* teamOptions()
+    if (!ServerAuth.required(config) && !team.required) return Authorization.of((effect) => effect)
     return Authorization.of((effect) =>
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest
+        const identity = yield* attachIdentity(request, team.service, team.required)
+        if (!identity.ok) {
+          yield* HttpEffect.appendPreResponseHandler((_request, response) =>
+            Effect.succeed(HttpServerResponse.setHeader(response, "www-authenticate", WWW_AUTHENTICATE)),
+          )
+          return yield* new HttpApiError.Unauthorized({})
+        }
+        if (identity.owner && team.service)
+          yield* team.service
+            .touch({ owner: identity.owner, directory: request.headers["x-coderrupee-directory"] })
+            .pipe(Effect.ignore)
         return yield* credentialFromRequest(request).pipe(
-          Effect.flatMap((credential) => validateCredential(effect, credential, config)),
+          Effect.flatMap((credential) => validateCredential(withOwner(effect, identity.owner), credential, config)),
         )
       }),
     )
@@ -135,14 +187,22 @@ export const ptyConnectAuthorizationLayer = Layer.effect(
   PtyConnectAuthorization,
   Effect.gen(function* () {
     const config = yield* ServerAuth.Config
-    if (!ServerAuth.required(config)) return PtyConnectAuthorization.of((effect) => effect)
+    const team = yield* teamOptions()
+    if (!ServerAuth.required(config) && !team.required) return PtyConnectAuthorization.of((effect) => effect)
     return PtyConnectAuthorization.of((effect) =>
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest
         const url = new URL(request.url, "http://localhost")
         if (hasPtyConnectTicketURL(url)) return yield* effect
+        const identity = yield* attachIdentity(request, team.service, team.required)
+        if (!identity.ok) {
+          yield* HttpEffect.appendPreResponseHandler((_request, response) =>
+            Effect.succeed(HttpServerResponse.setHeader(response, "www-authenticate", WWW_AUTHENTICATE)),
+          )
+          return yield* new HttpApiError.Unauthorized({})
+        }
         return yield* credentialFromURL(url, request).pipe(
-          Effect.flatMap((credential) => validateCredential(effect, credential, config)),
+          Effect.flatMap((credential) => validateCredential(withOwner(effect, identity.owner), credential, config)),
         )
       }),
     )

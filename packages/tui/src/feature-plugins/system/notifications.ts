@@ -1,5 +1,5 @@
 import type { Event } from "@coderrupee/sdk/v2"
-import type { TuiAttentionSoundName, TuiPlugin, TuiPluginApi } from "@coderrupee/plugin/tui"
+import type { TuiAttentionSoundName, TuiPlugin, TuiPluginApi } from "@coderrupee/plugin/tui/legacy"
 import type { BuiltinTuiPlugin } from "../builtins"
 
 const id = "internal:notifications"
@@ -83,6 +83,13 @@ const tui: TuiPlugin = async (api) => {
     if (!active.has(sessionID)) return
     errored.add(sessionID)
     notify(api, sessionID, sessionErrorMessage(event.properties.error), "error")
+  })
+
+  api.event.on("goal.updated", (event) => {
+    const goal = event.properties.goal
+    if (!goal) return
+    if (goal.status === "complete") notify(api, event.properties.sessionID, "Goal met", "done")
+    if (goal.status === "paused") notify(api, event.properties.sessionID, `Goal paused: ${goal.reason ?? "unknown"}`, "error")
   })
 }
 

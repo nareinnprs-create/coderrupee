@@ -54,14 +54,17 @@ describe("contract hygiene", () => {
   })
 
   test("current source avoids Any and mutable contract wrappers", async () => {
-    const files = [...new Bun.Glob("*.ts").scanSync(new URL("../src", import.meta.url).pathname)].filter(
-      (file) => !file.endsWith("-v1.ts"),
+    const src = Bun.fileURLToPath(new URL("../src", import.meta.url))
+    const files = [...new Bun.Glob("*.ts").scanSync(src)].filter((file) => !file.endsWith("-v1.ts"))
+    const sources = await Promise.all(
+      files.map(async (file) => ({ file, source: await Bun.file(`${src}/${file}`).text() })),
     )
-    const source = await Promise.all(
-      files.map((file) => Bun.file(new URL(`../src/${file}`, import.meta.url)).text()),
-    ).then((values) => values.join("\n"))
 
-    expect(source).not.toContain("Schema.Any")
-    expect(source).not.toContain("Schema.mutable")
+    expect(sources.filter((entry) => entry.source.includes("Schema.mutable")).map((entry) => entry.file)).toEqual([])
+    // Settings pass-through keeps untyped provider-package options opaque; the only sanctioned Schema.Any boundary.
+    expect(sources.filter((entry) => entry.source.includes("Schema.Any")).map((entry) => entry.file)).toEqual([
+      "model.ts",
+      "provider.ts",
+    ])
   })
 })

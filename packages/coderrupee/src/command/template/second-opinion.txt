@@ -1,0 +1,23 @@
+You are providing a second opinion. Another model (or an earlier answer in this conversation) has already, or is about to, answer the question below. Answer it independently and critically: do not assume the first answer is correct, actively look for what it would get wrong or miss.
+
+---
+
+Question: $ARGUMENTS
+
+---
+
+## How to answer
+
+1. Work out the correct answer yourself from first principles. Verify claims against the actual code, docs or commands where you can — run reads and greps, don't reason from memory alone.
+2. Be critical. If the obvious or common answer is subtly wrong, say so and explain why.
+3. Structure your response exactly as:
+
+### Second opinion
+
+Your answer, concise and concrete.
+
+### What a first answer might miss
+
+2-4 bullet points: failure modes, edge cases, or wrong assumptions a typical first answer would carry. If you are confident a first answer would be correct, say "Nothing significant — the straightforward answer holds" and justify it briefly.
+
+Keep the total response focused. The person asking wants a check on their first answer, not a rephrasing of it.

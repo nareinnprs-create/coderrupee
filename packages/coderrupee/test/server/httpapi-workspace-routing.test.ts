@@ -1,6 +1,7 @@
 import { NodeHttpServer, NodeServices } from "@effect/platform-node"
 import { describe, expect } from "bun:test"
 import { Context, Effect, Layer, Queue, Ref, Schema, Stream } from "effect"
+import { runRawFrames } from "@coderrupee/core/util/socket-run"
 import {
   FetchHttpClient,
   HttpClient,
@@ -9,9 +10,9 @@ import {
   HttpServer,
   HttpServerRequest,
   HttpServerResponse,
-} from "effect/unstable/http"
-import * as Socket from "effect/unstable/socket/Socket"
-import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+} from "effect/http"
+import * as Socket from "effect/socket/Socket"
+import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import Http from "node:http"
 import { mkdir } from "node:fs/promises"
 import path from "node:path"
@@ -206,14 +207,12 @@ const listenRemoteWebSocket = () =>
 const echoWebSocket = (request: HttpServerRequest.HttpServerRequest) =>
   Effect.gen(function* () {
     const socket = yield* Effect.orDie(request.upgrade)
-    const write = yield* socket.writer
-    yield* socket
-      .runRaw((message) => write(`echo:${String(message)}`), {
-        onOpen: write(`protocol:${request.headers["sec-websocket-protocol"] ?? "none"}`).pipe(
-          Effect.catch(() => Effect.void),
-        ),
-      })
-      .pipe(Effect.catch(() => Effect.void))
+    const write = (yield* socket.writer).write
+    yield* runRawFrames(socket, (message) => write(`echo:${String(message)}`), {
+      onOpen: write(`protocol:${request.headers["sec-websocket-protocol"] ?? "none"}`).pipe(
+        Effect.catch(() => Effect.void),
+      ),
+    }).pipe(Effect.catch(() => Effect.void))
     return HttpServerResponse.empty()
   })
 
@@ -428,13 +427,12 @@ describe("HttpApi workspace routing middleware", () => {
       const socket = yield* Socket.makeWebSocket(
         `${(yield* serverUrl).replace(/^http/, "ws")}/probe?workspace=${workspace.id}`,
         {
-          closeCodeIsError: () => false,
           protocols: "chat",
         },
       )
       const messages = yield* Queue.unbounded<string>()
-      yield* socket.runRaw((message) => Queue.offer(messages, String(message))).pipe(Effect.forkScoped)
-      const write = yield* socket.writer
+      yield* runRawFrames(socket, (message) => Queue.offer(messages, String(message))).pipe(Effect.forkScoped)
+      const write = (yield* socket.writer).write
 
       expect(yield* Queue.take(messages)).toBe("protocol:chat")
       yield* write("hello")

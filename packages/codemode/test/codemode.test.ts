@@ -1,15 +1,44 @@
 import { describe, expect, test } from "bun:test"
 import { Cause, Effect, Schema } from "effect"
 import { CodeMode, Tool, toolError } from "../src/index.js"
+import { prepare } from "../src/tool-runtime.js"
 
 const run = (tool: Tool.Definition<never>) =>
   Effect.runPromise(CodeMode.make({ tools: { host: { call: tool } } }).execute("return await tools.host.call({})"))
 
-class UnsafeHostError extends Schema.TaggedErrorClass<UnsafeHostError>()("UnsafeHostError", {
+class UnsafeHostError extends Schema.TaggedError<UnsafeHostError>()("UnsafeHostError", {
   reason: Schema.String,
 }) {}
 
 describe("CodeMode host failure boundary", () => {
+  const hostTools = {
+    host: {
+      alpha: Tool.make({
+        description: "Alpha tool",
+        input: Schema.Struct({}),
+        output: Schema.String,
+        run: () => Effect.succeed("a"),
+      }),
+      beta: Tool.make({
+        description: "Beta tool",
+        input: Schema.Struct({}),
+        output: Schema.String,
+        run: () => Effect.succeed("b"),
+      }),
+    },
+  }
+
+  test("produces a byte-identical catalog for identical tools", () => {
+    expect(prepare(hostTools).instructions).toBe(prepare(hostTools).instructions)
+  })
+
+  test("renders only selected signatures under a tight budget", () => {
+    const plan = prepare(hostTools, 1)
+    // Budget 1 inlines nothing; neither description line nor signature may leak into the text.
+    expect(plan.instructions).not.toContain("tools.host.alpha")
+    expect(plan.instructions).not.toContain("tools.host.beta")
+  })
+
   test("preserves explicit safe tool failures", async () => {
     const result = await run(
       Tool.make({

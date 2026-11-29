@@ -3,8 +3,13 @@ import "./init-projectors"
 import { NodeHttpServer } from "@effect/platform-node"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { ConfigProvider, Context, Effect, Exit, Layer, Scope } from "effect"
-import { HttpRouter, HttpServer } from "effect/unstable/http"
-import { OpenApi } from "effect/unstable/httpapi"
+import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { Location } from "@coderrupee/core/location"
+import { AbsolutePath } from "@coderrupee/core/schema"
+import { Schedule } from "@/session/schedule"
+import { SessionPrompt } from "@/session/prompt"
+import { HttpRouter, HttpServer } from "effect/http"
+import { OpenApi } from "effect/http-api"
 import { createServer } from "node:http"
 import { MDNS } from "./mdns"
 import { HttpApiApp } from "./routes/instance/httpapi/server"
@@ -14,7 +19,6 @@ import { PublicApi } from "./routes/instance/httpapi/public"
 import type { CorsOptions } from "@coderrupee/server/cors"
 import { lazy } from "@/util/lazy"
 
-// @ts-ignore This global is needed to prevent ai-sdk from logging warnings to stdout https://github.com/vercel/ai/blob/2dc67e0ef538307f21368db32d5a12345d98831b/packages/ai/src/logger/log-warnings.ts#L85
 globalThis.AI_SDK_LOG_WARNINGS = false
 
 export type Listener = {
@@ -36,7 +40,7 @@ type ListenOptions = CorsOptions & {
   mdnsDomain?: string
 }
 type ListenerState = {
-  scope: Scope.Scope
+  scope: Scope.Closeable
   server: Context.Service.Shape<typeof HttpServer.HttpServer>
   http: ListenerServer
   websockets: WebSocketTracker.Interface
@@ -103,9 +107,14 @@ function listenerLayer(opts: ListenOptions, port: number) {
     disableLogger: true,
     disableListenLog: true,
   }).pipe(
-    Layer.provideMerge(AppNodeBuilder.build(WebSocketTracker.node)),
+    Layer.provideMerge(
+      AppNodeBuilder.build(
+        LayerNode.group([WebSocketTracker.node, Schedule.node, SessionPrompt.node]),
+        [[Location.node, Location.boundNode(Location.Ref.make({ directory: AbsolutePath.make(process.cwd()) }))]],
+      ),
+    ),
     Layer.provideMerge(serverLayer({ port, hostname: opts.hostname })),
-    // Install a fresh `ConfigProvider` per listener so `Config.string(...)`
+    // Install a fresh `ConfigProvider` per listener so `Config.String(...)`
     // reads reflect the current `process.env`. Effect's default
     // `ConfigProvider` snapshots `process.env` on first read and caches the
     // result on a module-singleton Reference; without overriding it here,
@@ -125,7 +134,8 @@ function startListener(opts: ListenOptions, port: number) {
   const scope = Scope.makeUnsafe()
   return Layer.buildWithMemoMap(listenerLayer(opts, port), Layer.makeMemoMapUnsafe(), scope).pipe(
     Effect.provide(HttpApiApp.context),
-    Effect.onError(() => Scope.close(scope, Exit.void).pipe(Effect.ignore)),
+    // Schedules fire from the server process; the table holds all their state, so exactly one process runs the loop.
+    Effect.tap((ctx) => Effect.forkIn(Context.get(ctx, Schedule.Service).run, scope)),    Effect.onError(() => Scope.close(scope, Exit.void).pipe(Effect.ignore)),
     Effect.map(
       (ctx): ListenerState => ({
         scope,
@@ -139,9 +149,11 @@ function startListener(opts: ListenOptions, port: number) {
 
 function tcpAddress(state: ListenerState) {
   return Effect.gen(function* () {
-    if (state.server.address._tag === "TcpAddress") return state.server.address
+    const address = state.server.address
+    // Effect 4.1 replaced the `TcpAddress` tag with `InetAddressV4` / `InetAddressV6`.
+    if (address._tag === "InetAddressV4" || address._tag === "InetAddressV6") return address
     yield* Scope.close(state.scope, Exit.void).pipe(Effect.ignore)
-    return yield* Effect.die(new Error(`Unexpected HttpServer address tag: ${state.server.address._tag}`))
+    return yield* Effect.die(new Error(`Unexpected HttpServer address tag: ${address._tag}`))
   })
 }
 
@@ -152,7 +164,7 @@ function makeURL(hostname: string, port: number) {
   return result
 }
 
-function setupMdns(opts: ListenOptions, port: number, scope: Scope.Scope) {
+function setupMdns(opts: ListenOptions, port: number, scope: Scope.Closeable) {
   return Effect.gen(function* () {
     const publish =
       opts.mdns && port && opts.hostname !== "127.0.0.1" && opts.hostname !== "localhost" && opts.hostname !== "::1"

@@ -8,6 +8,7 @@ import { AgentCommand } from "./cli/cmd/agent"
 import { UpgradeCommand } from "./cli/cmd/upgrade"
 import { UninstallCommand } from "./cli/cmd/uninstall"
 import { ModelsCommand } from "./cli/cmd/models"
+import { DoctorCommand } from "./cli/cmd/doctor"
 import { UI } from "./cli/ui"
 import { InstallationVersion } from "@coderrupee/core/installation/version"
 import { FormatError } from "./cli/error"
@@ -26,6 +27,20 @@ import { WebCommand } from "./cli/cmd/web"
 import { PrCommand } from "./cli/cmd/pr"
 import { SessionCommand } from "./cli/cmd/session"
 import { DbCommand } from "./cli/cmd/db"
+import { SearchSessionsCommand } from "./cli/cmd/search-sessions"
+import { MarketCommand } from "./cli/cmd/market"
+import { DeployCommand } from "./cli/cmd/deploy"
+import { VoiceCommand } from "./cli/cmd/voice"
+import { StartCommand } from "./cli/cmd/start"
+import { AccountKeysCommand } from "./cli/cmd/account-keys"
+import { WhoCommand } from "./cli/cmd/who"
+import { ShareCommand } from "./cli/cmd/share"
+import { MemoryCommand } from "./cli/cmd/memory"
+import { VerifyCommand } from "./cli/cmd/verify"
+import { RestoreCommand } from "./cli/cmd/restore"
+import { MergeCoachCommand } from "./cli/cmd/merge-coach"
+import { CrawlCommand } from "./cli/cmd/crawl"
+import { CoverageCommand } from "./cli/cmd/coverage"
 import { errorMessage } from "./util/error"
 import { PluginCommand } from "./cli/cmd/plug"
 import { Heap } from "./cli/heap"
@@ -89,6 +104,7 @@ const cli = yargs(args)
   .command(ProvidersCommand)
   .command(AgentCommand)
   .command(UpgradeCommand)
+  .command(DoctorCommand)
   .command(UninstallCommand)
   .command(ServeCommand)
   .command(WebCommand)
@@ -101,6 +117,20 @@ const cli = yargs(args)
   .command(SessionCommand)
   .command(PluginCommand)
   .command(DbCommand)
+  .command(SearchSessionsCommand)
+  .command(MarketCommand)
+  .command(DeployCommand)
+  .command(VoiceCommand)
+  .command(StartCommand)
+  .command(AccountKeysCommand)
+  .command(WhoCommand)
+  .command(ShareCommand)
+  .command(MemoryCommand)
+  .command(VerifyCommand)
+  .command(RestoreCommand)
+  .command(MergeCoachCommand)
+  .command(CrawlCommand)
+  .command(CoverageCommand)
   .fail((msg, err) => {
     if (
       msg?.startsWith("Unknown argument") ||

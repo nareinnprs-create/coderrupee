@@ -350,6 +350,18 @@ export function SessionTurn(
     if (end < start) return undefined
     return end - start
   })
+  const turnTokensPerSecond = createMemo(() => {
+    const messages = assistantMessages()
+    const durations = messages.flatMap((item) =>
+      typeof item.time.streamed === "number" ? [Math.max(0, item.time.streamed - item.time.created)] : [],
+    )
+    if (messages.length === 0 || durations.length !== messages.length) return undefined
+    const output = messages.reduce((total, item) => total + item.tokens.output + item.tokens.reasoning, 0)
+    const duration = durations.reduce((total, value) => total + value, 0)
+    if (output <= 0 || duration <= 0) return undefined
+    // Aggregate before dividing so each step is weighted by its provider-active duration.
+    return output / (duration / 1_000)
+  })
   const assistantDerived = createMemo(() => {
     let visible = 0
     let reason: string | undefined
@@ -455,7 +467,7 @@ export function SessionTurn(
                       multiple
                       style={{ "--sticky-accordion-offset": "44px" }}
                       value={expanded()}
-                      onChange={(value) => setState("expanded", Array.isArray(value) ? value : value ? [value] : [])}
+                      onChange={(value: string[]) => setState("expanded", value)}
                     >
                       <For each={visible()}>
                         {(diff) => {

@@ -13,6 +13,7 @@ import { displayName, projectForSession } from "@/pages/layout/helpers"
 import { SessionTabAvatar } from "@/pages/layout/session-tab-avatar"
 import type { Session } from "@coderrupee/sdk/v2"
 import { canOpenTabRename, forwardTabRef } from "./titlebar-tab-gesture"
+import { SessionReadMenuItem } from "./session-read-menu-item"
 import { TabPreviewPopover } from "./titlebar-tab-popover"
 import "./titlebar-tab-nav.css"
 
@@ -336,6 +337,16 @@ export function TabNavItem(props: {
           <MenuV2.Item disabled={!props.session() || rename.isPending} onSelect={() => setMenu("rename", true)}>
             {language.t("common.rename")}
           </MenuV2.Item>
+          <Show when={props.session()} keyed>
+            {(session) => (
+              <SessionReadMenuItem
+                server={props.server}
+                directory={session.directory}
+                sessionId={session.id}
+                session={props.session}
+              />
+            )}
+          </Show>
           <MenuV2.Item onSelect={props.onClose}>{language.t("common.closeTab")}</MenuV2.Item>
         </MenuV2.Context.Content>
       </MenuV2.Context.Portal>

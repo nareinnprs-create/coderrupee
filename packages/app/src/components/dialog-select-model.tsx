@@ -8,7 +8,7 @@ import { Button } from "@coderrupee/ui/button"
 import { IconButton } from "@coderrupee/ui/icon-button"
 import { ScrollView } from "@coderrupee/ui/scroll-view"
 import { Tag } from "@coderrupee/ui/tag"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { List } from "@coderrupee/ui/list"
 import { Tooltip } from "@coderrupee/ui/tooltip"
 import { Icon } from "@coderrupee/ui/v2/icon"
@@ -22,6 +22,8 @@ import { handleDocumentSearchKeydown } from "@/utils/search-keydown"
 import { createMenuDismissController } from "@/utils/menu-dismiss-controller"
 import { createEventListener } from "@solid-primitives/event-listener"
 import { matchesModelSearch } from "./dialog-select-model-search"
+import { nextRow, withSections, type ModelSection } from "./dialog-select-model-sections"
+import { matchKeybind, parseKeybind } from "@/context/command"
 
 const isFree = (provider: string, cost: { input: number } | undefined) =>
   provider === "coderrupee" && (!cost || cost.input === 0)
@@ -31,6 +33,7 @@ type ModelItem = ReturnType<ModelState["list"]>[number]
 
 const modelKey = (model: ModelItem) => `${model.provider.id}:${model.id}`
 const manageKey = "action:manage"
+const favoriteKeybind = parseKeybind("mod+f")
 
 const sortModelGroups = (a: { category: string; items: ModelItem[] }, b: { category: string; items: ModelItem[] }) => {
   const aIndex = popularProviders.indexOf(a.category)
@@ -43,6 +46,11 @@ const sortModelGroups = (a: { category: string; items: ModelItem[] }, b: { categ
   if (aPopular && bPopular) return aIndex - bIndex
   return a.items[0].provider.name.localeCompare(b.items[0].provider.name)
 }
+
+export type ModelGroup = ModelSection<ModelItem>
+
+// A model can appear in a section and in its provider group, so section rows get their own key.
+const rowKey = (group: ModelGroup, item: ModelItem) => (group.title ? `${group.category}:${modelKey(item)}` : modelKey(item))
 
 const ModelList: Component<{
   provider?: string
@@ -240,6 +248,9 @@ export function ModelSelectorPopoverV2(props: {
       trigger={props.trigger}
       models={controller.models}
       groups={controller.groups}
+      favorites={controller.favorites}
+      recent={controller.recent}
+      toggleFavorite={controller.toggleFavorite}
       current={controller.current}
       select={controller.select}
       onManage={() => {
@@ -288,13 +299,25 @@ function createModelSelectorController(input: {
       model.set({ modelID: item.id, providerID: item.provider.id }, { recent: true })
       input.onSelect()
     },
+    favorites: () =>
+      model
+        .favorite.list()
+        .flatMap((item) => (item && (!input.provider() || item.provider.id === input.provider()) ? [item] : [])),
+    recent: () =>
+      model
+        .recent()
+        .flatMap((item) => (item && (!input.provider() || item.provider.id === input.provider()) ? [item] : [])),
+    toggleFavorite: (item: ModelItem) => model.favorite.toggle({ providerID: item.provider.id, modelID: item.id }),
   }
 }
 
 function ModelSelectorPopoverV2View(props: {
   trigger: ModelSelectorTrigger
   models: (search: string) => ModelItem[]
-  groups: (models: ModelItem[]) => { category: string; items: ModelItem[] }[]
+  groups: (models: ModelItem[]) => ModelGroup[]
+  favorites: () => ModelItem[]
+  recent: () => ModelItem[]
+  toggleFavorite: (item: ModelItem) => void
   current: () => string | undefined
   select: (item: ModelItem) => void
   onManage: () => void
@@ -307,13 +330,32 @@ function ModelSelectorPopoverV2View(props: {
   const dismiss = createMenuDismissController(() => contentRef)
 
   const models = createMemo(() => props.models(store.search))
-  const groups = createMemo(() => props.groups(models()))
-  const keys = () => [...models().map(modelKey), manageKey]
+  const groups = createMemo((): ModelGroup[] => {
+    const providers = props.groups(models())
+
+    if (store.search.trim()) return providers
+
+    return withSections({
+      groups: providers,
+      favorites: props.favorites(),
+      recent: props.recent(),
+      titles: { favorite: language.t("dialog.model.favorites"), recent: language.t("dialog.model.recent") },
+      key: modelKey,
+    })
+  })
+
+  const modelRows = createMemo(() =>
+    groups().flatMap((group) => group.items.map((item) => ({ id: rowKey(group, item), item }))),
+  )
+  const rowItem = (id: string) => modelRows().find((row) => row.id === id)?.item
   const initialActive = () => {
     const selected = props.current()
-    const options = keys()
-    if (selected && options.includes(selected)) return selected
-    return options[0] ?? ""
+    const rows = modelRows()
+    if (selected) {
+      const row = rows.find((row) => modelKey(row.item) === selected)
+      if (row) return row.id
+    }
+    return rows[0]?.id ?? manageKey
   }
   const activeItem = () =>
     store.active ? contentRef?.querySelector<HTMLElement>(`[data-option-key="${CSS.escape(store.active)}"]`) : undefined
@@ -342,7 +384,7 @@ function ModelSelectorPopoverV2View(props: {
     dismiss.afterClose(props.onManage)
   }
   const selectActive = () => {
-    const item = models().find((item) => modelKey(item) === store.active)
+    const item = rowItem(store.active)
     if (item) {
       selectModel(item)
       return
@@ -350,11 +392,10 @@ function ModelSelectorPopoverV2View(props: {
     if (store.active === manageKey) manage()
   }
   const moveActive = (delta: number) => {
-    const options = keys()
-    if (options.length === 0) return
-    const index = options.indexOf(store.active)
-    const start = index === -1 ? 0 : index
-    setStore("active", options[(start + delta + options.length) % options.length])
+    const rows = modelRows()
+    if (rows.length === 0) return
+    const nav = [...rows.map((row) => ({ id: row.id, key: modelKey(row.item) })), { id: manageKey, key: manageKey }]
+    setStore("active", nextRow(nav, store.active, delta))
     queueMicrotask(() => activeItem()?.scrollIntoView({ block: "nearest" }))
   }
   const setSearch = (value: string) => {
@@ -406,6 +447,15 @@ function ModelSelectorPopoverV2View(props: {
                     dismiss.afterClose(props.onClose)
                     return
                   }
+                  if (matchKeybind(favoriteKeybind, event)) {
+                    const item = rowItem(store.active)
+                    if (!item) return
+                    event.preventDefault()
+                    props.toggleFavorite(item)
+                    // Unfavoriting removes the Favorites row that was highlighted, so keep the model highlighted in its group.
+                    setStore("active", rowItem(store.active) ? store.active : modelKey(item))
+                    return
+                  }
                   if (event.altKey || event.metaKey) return
                   if (event.key === "ArrowDown") {
                     event.preventDefault()
@@ -451,47 +501,55 @@ function ModelSelectorPopoverV2View(props: {
                   {(group) => (
                     <MenuV2.Group>
                       <MenuV2.GroupLabel class="sticky top-0 z-10 gap-2 bg-v2-background-bg-layer-01 px-3">
-                        <span class="min-w-0 truncate">{group.items[0].provider.name}</span>
+                        <span class="min-w-0 truncate">{group.title ?? group.items[0].provider.name}</span>
                       </MenuV2.GroupLabel>
                       <MenuV2.RadioGroup value={props.current()}>
                         <For each={group.items}>
-                          {(item) => (
-                            <TooltipV2
-                              class="w-full"
-                              placement="right-start"
-                              gutter={6}
-                              openDelay={0}
-                              value={
-                                <ModelTooltip
-                                  model={item}
-                                  latest={item.latest}
-                                  free={isFree(item.provider.id, item.cost)}
-                                  v2
-                                />
-                              }
-                            >
-                              <MenuV2.RadioItem
-                                value={modelKey(item)}
-                                data-option-key={modelKey(item)}
-                                data-selected-model={props.current() === modelKey(item) ? true : undefined}
-                                class="scroll-my-6 w-full"
-                                classList={{ "!bg-v2-overlay-simple-overlay-hover": store.active === modelKey(item) }}
-                                onMouseEnter={() => {
-                                  setStore("active", modelKey(item))
-                                  setTimeout(() => searchRef?.focus())
-                                }}
-                                onSelect={() => selectModel(item)}
+                          {(item) => {
+                            const id = rowKey(group, item)
+                            return (
+                              <TooltipV2
+                                class="w-full"
+                                placement="right-start"
+                                gutter={6}
+                                openDelay={0}
+                                value={
+                                  <ModelTooltip
+                                    model={item}
+                                    latest={item.latest}
+                                    free={isFree(item.provider.id, item.cost)}
+                                    v2
+                                  />
+                                }
                               >
-                                <span class="min-w-0 truncate leading-5">{item.name}</span>
-                                <Show when={isFree(item.provider.id, item.cost)}>
-                                  <TagV2 class="shrink-0">{language.t("model.tag.free")}</TagV2>
-                                </Show>
-                                <Show when={item.latest}>
-                                  <TagV2 class="shrink-0">{language.t("model.tag.latest")}</TagV2>
-                                </Show>
-                              </MenuV2.RadioItem>
-                            </TooltipV2>
-                          )}
+                                <MenuV2.RadioItem
+                                  value={modelKey(item)}
+                                  data-option-key={id}
+                                  data-selected-model={props.current() === modelKey(item) ? true : undefined}
+                                  class="scroll-my-6 w-full"
+                                  classList={{ "!bg-v2-overlay-simple-overlay-hover": store.active === id }}
+                                  onMouseEnter={() => {
+                                    setStore("active", id)
+                                    setTimeout(() => searchRef?.focus())
+                                  }}
+                                  onSelect={() => selectModel(item)}
+                                >
+                                  <span class="min-w-0 truncate leading-5">{item.name}</span>
+                                  <Show when={group.title}>
+                                    <span class="min-w-0 shrink-[999] truncate text-[13px] leading-5 text-v2-text-text-faint">
+                                      {item.provider.name}
+                                    </span>
+                                  </Show>
+                                  <Show when={isFree(item.provider.id, item.cost)}>
+                                    <TagV2 class="shrink-0">{language.t("model.tag.free")}</TagV2>
+                                  </Show>
+                                  <Show when={item.latest}>
+                                    <TagV2 class="shrink-0">{language.t("model.tag.latest")}</TagV2>
+                                  </Show>
+                                </MenuV2.RadioItem>
+                              </TooltipV2>
+                            )
+                          }}
                         </For>
                       </MenuV2.RadioGroup>
                     </MenuV2.Group>

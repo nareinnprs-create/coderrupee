@@ -2,7 +2,7 @@ import { FileSystem } from "@coderrupee/schema/filesystem"
 import { Location } from "@coderrupee/schema/location"
 import { PositiveInt, RelativePath } from "@coderrupee/schema/schema"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 
 const ListQuery = Schema.Struct({

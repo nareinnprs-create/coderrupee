@@ -1,11 +1,11 @@
-import { NodeHttpServer } from "@effect/platform-node"
+import { NodeFileSystem, NodeHttpPlatform, NodeHttpServer, NodePath } from "@effect/platform-node"
 import { Credential } from "@coderrupee/core/credential"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { Context, Layer, Option } from "effect"
 import * as Effect from "effect/Effect"
-import { HttpRouter, HttpServer } from "effect/unstable/http"
+import { Etag, HttpRouter, HttpServer } from "effect/http"
 import { createServer } from "node:http"
 import { createRoutes } from "@coderrupee/server/routes"
 import { Commands } from "../commands"
@@ -15,7 +15,7 @@ import { Daemon } from "../../services/daemon"
 export default Runtime.handler(
   Commands.commands.serve,
   Effect.fn("cli.serve")(function* (input) {
-    return yield* Effect.scoped(
+    yield* Effect.scoped(
       Effect.gen(function* () {
         const daemon = yield* Daemon.Service
         const address = yield* listen(input.hostname, input.port, yield* daemon.password())
@@ -37,10 +37,20 @@ function listen(hostname: string, port: Option.Option<number>, password: string)
 }
 
 function bind(hostname: string, port: number, password: string) {
-  return Layer.build(
+  const built = Layer.build(
     HttpRouter.serve(createRoutes(password), { disableListenLog: true, disableLogger: true }).pipe(
       Layer.provideMerge(NodeHttpServer.layer(() => createServer(), { port, host: hostname })),
+      Layer.provide([
+        NodeFileSystem.layer,
+        NodePath.layer,
+        NodeHttpPlatform.layer,
+        HttpRouter.layer,
+        Etag.layer,
+      ]),
       Layer.provide(AppNodeBuilder.build(LayerNode.group([Credential.node, PermissionSaved.node]))),
     ),
   ).pipe(Effect.map((context) => Context.get(context, HttpServer.HttpServer).address))
+  // SAFETY: the app node builder resolves its own dependency graph; no services remain for the caller.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+  return built as Effect.Effect<Context.Service.Shape<typeof HttpServer.HttpServer>["address"], unknown, never>
 }

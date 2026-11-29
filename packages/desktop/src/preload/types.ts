@@ -1,4 +1,8 @@
 import type { DesktopMenuAction } from "@coderrupee/app/desktop-menu"
+import type {
+  DesktopNotificationRequest,
+  DesktopNotificationResult,
+} from "@coderrupee/app/notification-decision"
 import type { WslServersPlatform } from "@coderrupee/app/wsl/types"
 import type { UpdaterState } from "@coderrupee/app/updater"
 import type { DesktopNativeBundle } from "@coderrupee/app/i18n/desktop-native"
@@ -7,7 +11,7 @@ export type {
   WslInstalledDistro,
   WslJob,
   WslOnlineDistro,
-  WslOpencodeCheck,
+  WslCoderrupeeCheck,
   WslRuntimeCheck,
   WslServerConfig,
   WslServerItem,
@@ -21,6 +25,8 @@ export type ServerReadyData = {
   username: string | null
   password: string | null
 }
+
+export type SidecarSupervisorState = "stopped" | "starting" | "running" | "crashed" | "restarting" | "failed"
 
 export type WslServersAPI = WslServersPlatform
 export type UpdaterAPI = {
@@ -44,7 +50,6 @@ export type FatalRendererError = {
 
 export type ElectronAPI = {
   killSidecar: () => Promise<void>
-  installCli: () => Promise<string>
   awaitInitialization: () => Promise<ServerReadyData>
   wslServers: WslServersAPI
   updater: UpdaterAPI
@@ -105,12 +110,18 @@ export type ElectronAPI = {
   getPinchZoomEnabled: () => Promise<boolean>
   setPinchZoomEnabled: (enabled: boolean) => Promise<void>
   onPinchZoomEnabledChanged: (cb: (enabled: boolean) => void) => () => void
+  getCloseToTrayEnabled: () => Promise<boolean>
+  setCloseToTrayEnabled: (enabled: boolean) => Promise<void>
+  onCloseToTrayEnabledChanged: (cb: (enabled: boolean) => void) => () => void
+  getCrashReportsEnabled: () => Promise<boolean>
+  setCrashReportsEnabled: (enabled: boolean) => Promise<void>
   onZoomFactorChanged: (cb: (factor: number) => void) => () => void
   setTitlebar: (theme: TitlebarTheme) => Promise<void>
   runDesktopMenuAction: (action: DesktopMenuAction) => Promise<void>
   setBackgroundColor: (color: string) => Promise<void>
   exportDebugLogs: () => Promise<string>
   setForceFocus: (enabled: boolean) => Promise<void>
+  notify: (request: DesktopNotificationRequest) => Promise<DesktopNotificationResult>
   recordFatalRendererError: (error: FatalRendererError) => Promise<void>
   setNativeTranslations: (bundle: DesktopNativeBundle) => Promise<void>
 }

@@ -19,6 +19,7 @@ import { AuthTest } from "../fake/auth"
 import { NpmTest } from "../fake/npm"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { locationBinding } from "../fixture/location"
 
 const noopBootstrapLayer = Layer.succeed(InstanceBootstrap.Service, InstanceBootstrap.Service.of({ run: Effect.void }))
 const it = testEffect(
@@ -28,6 +29,7 @@ const it = testEffect(
     [Npm.node, NpmTest.noop],
     [InstanceStore.bootstrapNode, noopBootstrapLayer],
     [RuntimeFlags.node, RuntimeFlags.layer({ disableDefaultPlugins: true, experimentalWorkspaces: true })],
+    locationBinding,
   ]),
 )
 
@@ -74,7 +76,7 @@ describe("plugin.workspace", () => {
           path.join(dir, "coderrupee.json"),
           JSON.stringify(
             {
-              $schema: "https://coderrupee.ai/config.json",
+              $schema: "https://coderrupee.opraiz.com/config.json",
               plugin: [pathToFileURL(file).href],
             },
             null,

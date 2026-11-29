@@ -1,4 +1,4 @@
-import type { TuiPlugin, TuiPluginApi, TuiPluginStatus } from "@coderrupee/plugin/tui"
+import type { TuiPlugin, TuiPluginApi, TuiPluginStatus } from "@coderrupee/plugin/tui/legacy"
 import type { BuiltinTuiPlugin } from "../builtins"
 import { useTerminalDimensions } from "@opentui/solid"
 import { fileURLToPath } from "url"
@@ -49,7 +49,7 @@ function Install(props: { api: TuiPluginApi }) {
       title="Install plugin"
       placeholder="npm package name"
       busy={busy()}
-      busyText="Installing plugin..."
+      busyText="Installing plugin…"
       description={() => (
         <box flexDirection="row" gap={1}>
           <text fg={props.api.theme.current.textMuted}>scope:</text>
@@ -198,6 +198,30 @@ function View(props: { api: TuiPluginApi }) {
       })
   }
 
+  // Hot-reload local file-sourced plugins; npm and internal plugins cannot reload.
+  const reload = (x: string) => {
+    if (lock()) return
+    const item = list().find((entry) => entry.id === x)
+    if (!item) return
+    if (item.source === "internal" || item.source === "npm") {
+      props.api.ui.toast({ variant: "warning", message: "Only local file plugins can be reloaded" })
+      return
+    }
+    setLock(true)
+    void props.api.plugins
+      .reload(x)
+      .then((ok) => {
+        props.api.ui.toast({
+          variant: ok ? "success" : "error",
+          message: ok ? `Reloaded ${item.id}` : `Failed to reload plugin ${item.id}`,
+        })
+        setList(props.api.plugins.list())
+      })
+      .finally(() => {
+        setLock(false)
+      })
+  }
+
   return (
     <DialogSelect
       title="Plugins"
@@ -212,6 +236,15 @@ function View(props: { api: TuiPluginApi }) {
           onTrigger: (item) => {
             setCur(item.value)
             flip(item.value)
+          },
+        },
+        {
+          title: "reload",
+          command: "plugins.reload",
+          hidden: lock(),
+          onTrigger: (item) => {
+            setCur(item.value)
+            reload(item.value)
           },
         },
         {

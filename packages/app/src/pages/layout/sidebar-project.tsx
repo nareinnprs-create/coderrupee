@@ -1,4 +1,4 @@
-import { createMemo, For, Show, type Accessor, type JSX } from "solid-js"
+import { createMemo, createSignal, For, onCleanup, Show, type Accessor, type JSX } from "solid-js"
 import { createStore } from "solid-js/store"
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { Button } from "@coderrupee/ui/button"
@@ -7,6 +7,7 @@ import { HoverCard } from "@coderrupee/ui/hover-card"
 import { Icon } from "@coderrupee/ui/icon"
 import { createSortable } from "@thisbeyond/solid-dnd"
 import { useLayout, type LocalProject } from "@/context/layout"
+import { useServerSDK } from "@/context/server-sdk"
 import { useServerSync } from "@/context/server-sync"
 import { useLanguage } from "@/context/language"
 import { useNotification } from "@/context/notification"
@@ -57,6 +58,7 @@ const ProjectTile = (props: {
   selected: Accessor<boolean>
   active: Accessor<boolean>
   isWorking: Accessor<boolean>
+  online: Accessor<string[]>
   overlay: Accessor<boolean>
   suppressHover: Accessor<boolean>
   dirs: Accessor<string[]>
@@ -101,7 +103,7 @@ const ProjectTile = (props: {
         data-action="project-switch"
         data-project={base64Encode(props.project.worktree)}
         classList={{
-          "flex items-center justify-center size-10 p-1 rounded-lg overflow-hidden transition-colors cursor-default": true,
+          "flex items-center justify-center size-10 p-1 rounded-lg overflow-hidden transition-colors cursor-default relative": true,
           "bg-transparent border-2 border-icon-strong-base hover:bg-surface-base-hover": props.selected(),
           "bg-transparent border border-transparent hover:bg-surface-base-hover hover:border-border-weak-base":
             !props.selected() && !props.active(),
@@ -145,6 +147,15 @@ const ProjectTile = (props: {
         onBlur={() => props.setOpen(false)}
       >
         <ProjectIcon project={props.project} notify working={props.isWorking()} />
+        <Show when={props.online().length > 0}>
+          <span
+            class="absolute bottom-0 right-0 min-w-3.5 h-3.5 px-0.5 rounded-full bg-surface-success-base text-9-medium text-text-on-success-base flex items-center justify-center"
+            title={props.online().join(", ")}
+            aria-label={`${props.online().length} online`}
+          >
+            {props.online().length}
+          </span>
+        </Show>
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Content>
@@ -275,12 +286,22 @@ export const SortableProject = (props: {
   sortNow: Accessor<number>
 }): JSX.Element => {
   const serverSync = useServerSync()
+  const serverSDK = useServerSDK()
   const language = useLanguage()
   const sortable = createSortable(props.project.worktree)
+  const [members, setMembers] = createSignal<Record<string, string[]>>({})
+  const stopPresence = serverSDK().event.listen((event) => {
+    const details = event.details as { type: string; properties: unknown }
+    if (details.type !== "team.presence") return
+    const users = (details.properties as { users?: { owner: string }[] }).users ?? []
+    setMembers((previous) => ({ ...previous, [event.name]: users.map((user) => user.owner) }))
+  })
+  onCleanup(stopPresence)
   const selected = createMemo(() => props.ctx.currentProject()?.worktree === props.project.worktree)
   const workspaces = createMemo(() => props.ctx.workspaceIds(props.project).slice(0, 2))
   const workspaceEnabled = createMemo(() => props.ctx.workspacesEnabled(props.project))
   const dirs = createMemo(() => props.ctx.workspaceIds(props.project))
+  const online = createMemo(() => [...new Set(dirs().flatMap((directory) => members()[directory] ?? []))])
   const [state, setState] = createStore({
     menu: false,
     suppressHover: false,
@@ -323,6 +344,7 @@ export const SortableProject = (props: {
       selected={selected}
       active={active}
       isWorking={isWorking}
+      online={online}
       overlay={overlay}
       suppressHover={() => state.suppressHover}
       dirs={dirs}
@@ -342,7 +364,6 @@ export const SortableProject = (props: {
   )
 
   return (
-    // @ts-ignore
     <div use:sortable classList={{ "opacity-30": sortable.isActiveDraggable }}>
       <Show when={preview() && !selected()} fallback={tile()}>
         <HoverCard

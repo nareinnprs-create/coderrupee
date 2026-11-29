@@ -5,9 +5,9 @@ import { Account } from "@/account/account"
 import { AccountID, OrgID, PollExpired, type PollResult, type AccountError } from "@/account/schema"
 import { effectCmd } from "../effect-cmd"
 import * as Prompt from "../effect/prompt"
-import open from "open"
+import { openUrl } from "@coderrupee/core/open"
 
-const openBrowser = (url: string) => Effect.promise(() => open(url).catch(() => undefined))
+const openBrowser = (url: string) => Effect.promise(() => openUrl(url).catch(() => undefined))
 
 const println = (msg: string) => Effect.sync(() => UI.println(msg))
 
@@ -15,7 +15,9 @@ const dim = (value: string) => UI.Style.TEXT_DIM + value + UI.Style.TEXT_NORMAL
 
 const activeSuffix = (isActive: boolean) => (isActive ? dim(" (active)") : "")
 
-export const defaultConsoleUrl = "https://coderrupee.ai/console"
+// The console backend serves device auth and org data for CoderRupee accounts; the
+// default stays on the hosted console until the self-hosted console is deployed.
+export const defaultConsoleUrl = process.env.CODERRUPEE_CONSOLE_URL ?? "https://coderrupee.opraiz.com/account"
 
 export const formatAccountLabel = (account: { email: string; url: string }, isActive: boolean) =>
   `${account.email} ${dim(account.url)}${activeSuffix(isActive)}`
@@ -69,6 +71,14 @@ const loginEffect = Effect.fn("login")(function* (url: string) {
     PollSuccess: (r) =>
       Effect.gen(function* () {
         yield* s.stop("Logged in as " + r.email)
+        const active = yield* service.active()
+        if (Option.isSome(active) && r.orgs.length > 1) {
+          const selected = yield* Prompt.select<OrgID>({
+            message: "Select org",
+            options: r.orgs.map((org) => ({ value: org.id, label: org.name })),
+          })
+          if (Option.isSome(selected)) yield* service.use(active.value.id, Option.some(selected.value))
+        }
         yield* Prompt.outro("Done")
       }),
     PollExpired: () => s.stop("Device code expired", 1),

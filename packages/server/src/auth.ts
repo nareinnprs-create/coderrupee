@@ -28,8 +28,8 @@ export class Config extends Context.Service<Config, Info>()("@coderrupee/ServerA
       Effect.gen(function* () {
         return Config.of(
           yield* EffectConfig.all({
-            password: EffectConfig.string("CODERRUPEE_SERVER_PASSWORD").pipe(EffectConfig.option),
-            username: EffectConfig.string("CODERRUPEE_SERVER_USERNAME").pipe(EffectConfig.withDefault("coderrupee")),
+            password: EffectConfig.String("CODERRUPEE_SERVER_PASSWORD").pipe(EffectConfig.option),
+            username: EffectConfig.String("CODERRUPEE_SERVER_USERNAME").pipe(EffectConfig.withDefault("coderrupee")),
           }),
         )
       }),

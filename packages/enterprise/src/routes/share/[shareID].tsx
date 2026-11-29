@@ -1,4 +1,5 @@
-import { Message, Model, Part, Session, SessionStatus, SnapshotFileDiff, UserMessage } from "@coderrupee/sdk/v2"
+import { Message, Model, Part, Session, SessionStatus } from "@coderrupee/sdk/v2"
+import type { FileDiffInfo, SessionMessageUser } from "@coderrupee/client/promise"
 import { SessionTurn } from "@coderrupee/session-ui/session-turn"
 import { SessionReview } from "@coderrupee/session-ui/session-review"
 import { DataProvider } from "@coderrupee/session-ui/context"
@@ -25,11 +26,14 @@ import { Base64 } from "js-base64"
 import { getRequestEvent } from "solid-js/web"
 
 const ClientOnlyWorkerPoolProvider = clientOnly(() =>
-  import("@coderrupee/session-ui/pierre/worker").then((m) => ({
-    default: (props: { children: any }) => (
-      <WorkerPoolProvider pools={m.getWorkerPools()}>{props.children}</WorkerPoolProvider>
-    ),
-  })),
+  import("@coderrupee/session-ui/pierre/worker").then((m) => {
+    const pool = m.getWorkerPool()
+    return {
+      default: (props: { children: any }) => (
+        <WorkerPoolProvider pools={{ unified: pool, split: pool }}>{props.children}</WorkerPoolProvider>
+      ),
+    }
+  }),
 )
 
 class SessionDataMissingError extends NamedError {
@@ -65,7 +69,7 @@ const getData = query(async (shareID) => {
     shareID: string
     session: Session[]
     session_diff: {
-      [sessionID: string]: SnapshotFileDiff[]
+      [sessionID: string]: FileDiffInfo[]
     }
     session_status: {
       [sessionID: string]: SessionStatus
@@ -75,6 +79,9 @@ const getData = query(async (shareID) => {
     }
     part: {
       [messageID: string]: Part[]
+    }
+    part_text_accum_delta: {
+      [partID: string]: string
     }
     model: {
       [sessionID: string]: Model[]
@@ -93,6 +100,7 @@ const getData = query(async (shareID) => {
     },
     message: {},
     part: {},
+    part_text_accum_delta: {},
     model: {},
   }
   for (const item of data) {
@@ -102,6 +110,8 @@ const getData = query(async (shareID) => {
         break
       case "session_diff":
         result.session_diff[share.sessionID] = item.data
+          .filter((diff) => diff.file !== undefined && diff.patch !== undefined && diff.status !== undefined)
+          .map((diff) => ({ file: diff.file!, patch: diff.patch!, additions: diff.additions, deletions: diff.deletions, status: diff.status! }))
         break
       case "message":
         result.message[item.data.sessionID] = result.message[item.data.sessionID] ?? []
@@ -199,16 +209,22 @@ export default function () {
                       })
                       const messages = createMemo(() =>
                         data().sessionID
-                          ? (data().message[data().sessionID]?.filter((m) => m.role === "user") ?? []).sort(
-                              (a, b) => a.time.created - b.time.created,
-                            )
+                          ? (data().message[data().sessionID]?.filter((m) => m.role === "user") ?? [])
+                              .sort((a, b) => a.time.created - b.time.created)
+                              .map((m) => ({
+                                id: m.id,
+                                time: m.time,
+                                type: "user" as const,
+                                text: "",
+                                model: m.model,
+                              }))
                           : [],
                       )
                       const firstUserMessage = createMemo(() => messages().at(0))
                       const activeMessage = createMemo(
                         () => messages().find((m) => m.id === store.messageId) ?? firstUserMessage(),
                       )
-                      function setActiveMessage(message: UserMessage | undefined) {
+                      function setActiveMessage(message: SessionMessageUser | undefined) {
                         if (message) {
                           setStore("messageId", message.id)
                         } else {
@@ -274,7 +290,7 @@ export default function () {
                         <div class="relative bg-background-stronger w-screen h-screen overflow-hidden flex flex-col">
                           <header class="h-12 px-6 py-2 flex items-center justify-between self-stretch bg-background-base border-b border-border-weak-base">
                             <div class="">
-                              <a href="https://coderrupee.ai">
+                              <a href="https://coderrupee.opraiz.com">
                                 <Mark />
                               </a>
                             </div>
@@ -288,7 +304,7 @@ export default function () {
                               />
                               <IconButton
                                 as={"a"}
-                                href="https://coderrupee.ai/discord"
+                                href="https://coderrupee.opraiz.com/discord"
                                 target="_blank"
                                 icon="discord"
                                 variant="ghost"

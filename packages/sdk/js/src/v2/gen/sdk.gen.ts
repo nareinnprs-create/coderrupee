@@ -80,12 +80,16 @@ import type {
   GlobalConfigGetResponses,
   GlobalConfigUpdateErrors,
   GlobalConfigUpdateResponses,
+  GlobalDiagnosticsErrors,
+  GlobalDiagnosticsResponses,
   GlobalDisposeErrors,
   GlobalDisposeResponses,
   GlobalEventErrors,
   GlobalEventResponses,
   GlobalHealthErrors,
   GlobalHealthResponses,
+  GlobalRollbackErrors,
+  GlobalRollbackResponses,
   GlobalUpgradeErrors,
   GlobalUpgradeResponses,
   InstanceDisposeErrors,
@@ -128,6 +132,16 @@ import type {
   PermissionRespondErrors,
   PermissionRespondResponses,
   PermissionRuleset,
+  PermissionSavedAddErrors,
+  PermissionSavedAddInput,
+  PermissionSavedAddResponses,
+  PermissionSavedListErrors,
+  PermissionSavedListResponses,
+  PermissionSavedRemoveErrors,
+  PermissionSavedRemoveResponses,
+  PermissionSavedUpdateErrors,
+  PermissionSavedUpdateInput,
+  PermissionSavedUpdateResponses,
   PermissionV2Reply,
   PermissionV2Source,
   ProjectCommands,
@@ -175,6 +189,19 @@ import type {
   QuestionReplyErrors,
   QuestionReplyResponses,
   QuestionV2Reply,
+  ScheduleCreateErrors,
+  ScheduleCreateResponses,
+  ScheduleEndsInput,
+  ScheduleId,
+  ScheduleListErrors,
+  ScheduleListResponses,
+  SchedulePauseErrors,
+  SchedulePauseResponses,
+  ScheduleRemoveErrors,
+  ScheduleRemoveResponses,
+  ScheduleResumeErrors,
+  ScheduleResumeResponses,
+  ScheduleWhenInput,
   SessionAbortErrors,
   SessionAbortResponses,
   SessionChildrenErrors,
@@ -191,12 +218,19 @@ import type {
   SessionDiffResponses,
   SessionForkErrors,
   SessionForkResponses,
+  SessionGenerateErrors,
+  SessionGenerateResponses,
   SessionGetErrors,
   SessionGetResponses,
+  SessionGoalErrors,
+  SessionGoalResponses,
+  SessionGoalSetErrors,
+  SessionGoalSetResponses,
   SessionInitErrors,
   SessionInitResponses,
   SessionListErrors,
   SessionListResponses,
+  SessionMessage,
   SessionMessageErrors,
   SessionMessageResponses,
   SessionMessagesErrors,
@@ -223,6 +257,7 @@ import type {
   SessionUnshareResponses,
   SessionUpdateErrors,
   SessionUpdateResponses,
+  SessionV2Info,
   SubtaskPartInput,
   SyncHistoryListErrors,
   SyncHistoryListResponses,
@@ -271,6 +306,8 @@ import type {
   V2CredentialRemoveResponses,
   V2CredentialUpdateErrors,
   V2CredentialUpdateResponses,
+  V2DebugHeapDumpErrors,
+  V2DebugHeapDumpResponses,
   V2EventSubscribeErrors,
   V2EventSubscribeResponses,
   V2FsFindErrors,
@@ -297,6 +334,8 @@ import type {
   V2IntegrationListResponses,
   V2LocationGetErrors,
   V2LocationGetResponses,
+  V2LocationReloadErrors,
+  V2LocationReloadResponses,
   V2ModelListErrors,
   V2ModelListResponses,
   V2PermissionRequestListErrors,
@@ -343,10 +382,14 @@ import type {
   V2SessionCreateResponses,
   V2SessionEventsErrors,
   V2SessionEventsResponses,
+  V2SessionExportErrors,
+  V2SessionExportResponses,
   V2SessionGetErrors,
   V2SessionGetResponses,
   V2SessionHistoryErrors,
   V2SessionHistoryResponses,
+  V2SessionImportErrors,
+  V2SessionImportResponses,
   V2SessionInterruptErrors,
   V2SessionInterruptResponses,
   V2SessionListErrors,
@@ -371,12 +414,16 @@ import type {
   V2SessionQuestionRejectResponses,
   V2SessionQuestionReplyErrors,
   V2SessionQuestionReplyResponses,
+  V2SessionRemoveErrors,
+  V2SessionRemoveResponses,
   V2SessionRevertClearErrors,
   V2SessionRevertClearResponses,
   V2SessionRevertCommitErrors,
   V2SessionRevertCommitResponses,
   V2SessionRevertStageErrors,
   V2SessionRevertStageResponses,
+  V2SessionStatsErrors,
+  V2SessionStatsResponses,
   V2SessionSwitchAgentErrors,
   V2SessionSwitchAgentResponses,
   V2SessionSwitchModelErrors,
@@ -441,7 +488,7 @@ class HeyApiRegistry<T> {
   get(key?: string): T {
     const instance = this.instances.get(key ?? this.defaultKey)
     if (!instance) {
-      throw new Error(`No SDK client found. Create one with "new OpencodeClient()" to fix this error.`)
+      throw new Error(`No SDK client found. Create one with "new CoderrupeeClient()" to fix this error.`)
     }
     return instance
   }
@@ -1373,6 +1420,30 @@ export class Global extends HeyApiClient {
         ...options?.headers,
         ...params.headers,
       },
+    })
+  }
+
+  /**
+   * Get local diagnostics
+   *
+   * Run local doctor checks and report keyring and update history status.
+   */
+  public diagnostics<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).get<GlobalDiagnosticsResponses, GlobalDiagnosticsErrors, ThrowOnError>({
+      url: "/global/diagnostics",
+      ...options,
+    })
+  }
+
+  /**
+   * Rollback the last update
+   *
+   * Reinstall the version recorded before the last successful update.
+   */
+  public rollback<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).post<GlobalRollbackResponses, GlobalRollbackErrors, ThrowOnError>({
+      url: "/global/rollback",
+      ...options,
     })
   }
 
@@ -3155,6 +3226,144 @@ export class Permission extends HeyApiClient {
   }
 
   /**
+   * List saved permission rules
+   */
+  public savedList<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<PermissionSavedListResponses, PermissionSavedListErrors, ThrowOnError>({
+      url: "/permission/saved",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Save a permission rule
+   */
+  public savedAdd<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+      permissionSavedAddInput?: PermissionSavedAddInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { key: "permissionSavedAddInput", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<PermissionSavedAddResponses, PermissionSavedAddErrors, ThrowOnError>({
+      url: "/permission/saved",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Delete a saved permission rule
+   */
+  public savedRemove<ThrowOnError extends boolean = false>(
+    parameters: {
+      id: string
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "id" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      PermissionSavedRemoveResponses,
+      PermissionSavedRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/permission/saved/{id}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Edit a saved permission rule
+   */
+  public savedUpdate<ThrowOnError extends boolean = false>(
+    parameters: {
+      id: string
+      directory?: string
+      workspace?: string
+      permissionSavedUpdateInput?: PermissionSavedUpdateInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "id" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { key: "permissionSavedUpdateInput", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      PermissionSavedUpdateResponses,
+      PermissionSavedUpdateErrors,
+      ThrowOnError
+    >({
+      url: "/permission/saved/{id}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
    * Respond to permission
    *
    * Approve or deny a permission request from the AI assistant.
@@ -3661,6 +3870,116 @@ export class Session2 extends HeyApiClient {
       url: "/session/{sessionID}/todo",
       ...options,
       ...params,
+    })
+  }
+
+  /**
+   * Get session goal
+   *
+   * Retrieve the goal state for a session, or null when no goal is set.
+   */
+  public goal<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<SessionGoalResponses, SessionGoalErrors, ThrowOnError>({
+      url: "/session/{sessionID}/goal",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Set session goal
+   *
+   * Arm a goal for the session. The objective drives the loop after the next user turn.
+   */
+  public goalSet<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      directory?: string
+      workspace?: string
+      objective?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { in: "body", key: "objective" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<SessionGoalSetResponses, SessionGoalSetErrors, ThrowOnError>({
+      url: "/session/{sessionID}/goal",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Answer a side question
+   *
+   * Answer a quick side question about the conversation so far without adding messages to the session history.
+   */
+  public generate<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      directory?: string
+      workspace?: string
+      prompt?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { in: "body", key: "prompt" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<SessionGenerateResponses, SessionGenerateErrors, ThrowOnError>({
+      url: "/session/{sessionID}/generate",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
     })
   }
 
@@ -4404,6 +4723,175 @@ export class Part extends HeyApiClient {
   }
 }
 
+export class Schedule extends HeyApiClient {
+  /**
+   * List scheduled prompts
+   *
+   * List schedules, optionally scoped to one session.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+      sessionID?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { in: "query", key: "sessionID" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<ScheduleListResponses, ScheduleListErrors, ThrowOnError>({
+      url: "/schedule",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Create a scheduled prompt
+   *
+   * Schedule a prompt that wakes a session later: after a duration, at a time, on an interval, or on a cron. Requires experimental.schedules.
+   */
+  public create<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+      sessionID?: string
+      name?: string
+      when?: ScheduleWhenInput
+      ends?: ScheduleEndsInput
+      prompt?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { in: "body", key: "sessionID" },
+            { in: "body", key: "name" },
+            { in: "body", key: "when" },
+            { in: "body", key: "ends" },
+            { in: "body", key: "prompt" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<ScheduleCreateResponses, ScheduleCreateErrors, ThrowOnError>({
+      url: "/schedule",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Pause a scheduled prompt
+   */
+  public pause<ThrowOnError extends boolean = false>(
+    parameters: {
+      scheduleID: ScheduleId
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "scheduleID" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<SchedulePauseResponses, SchedulePauseErrors, ThrowOnError>({
+      url: "/schedule/{scheduleID}/pause",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Resume a paused scheduled prompt
+   */
+  public resume<ThrowOnError extends boolean = false>(
+    parameters: {
+      scheduleID: ScheduleId
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "scheduleID" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<ScheduleResumeResponses, ScheduleResumeErrors, ThrowOnError>({
+      url: "/schedule/{scheduleID}/resume",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Delete a scheduled prompt
+   */
+  public remove<ThrowOnError extends boolean = false>(
+    parameters: {
+      scheduleID: ScheduleId
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "scheduleID" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<ScheduleRemoveResponses, ScheduleRemoveErrors, ThrowOnError>({
+      url: "/schedule/{scheduleID}",
+      ...options,
+      ...params,
+    })
+  }
+}
+
 export class History extends HeyApiClient {
   /**
    * List sync events
@@ -5035,6 +5523,20 @@ export class Health extends HeyApiClient {
   }
 }
 
+export class Debug extends HeyApiClient {
+  /**
+   * Write a heap snapshot
+   *
+   * Write a JavaScript heap snapshot of the server process into its log directory and return the server-local path once the file is complete. Pauses the server while the heap serializes and can temporarily increase its memory use. The snapshot can contain credentials, prompts, and file contents.
+   */
+  public heapDump<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).post<V2DebugHeapDumpResponses, V2DebugHeapDumpErrors, ThrowOnError>({
+      url: "/api/debug/heap-dump",
+      ...options,
+    })
+  }
+}
+
 export class Location extends HeyApiClient {
   /**
    * Get location
@@ -5053,6 +5555,28 @@ export class Location extends HeyApiClient {
     const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
     return (options?.client ?? this.client).get<V2LocationGetResponses, V2LocationGetErrors, ThrowOnError>({
       url: "/api/location",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Reload location
+   *
+   * Rebuild the requested location's services (config, agents, commands, skills, MCP servers, plugins) so configuration changes apply without restarting the server.
+   */
+  public reload<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
+    return (options?.client ?? this.client).post<V2LocationReloadResponses, V2LocationReloadErrors, ThrowOnError>({
+      url: "/api/location/reload",
       ...options,
       ...params,
     })
@@ -5518,6 +6042,25 @@ export class Session3 extends HeyApiClient {
   }
 
   /**
+   * Delete session
+   *
+   * Delete a session and its child sessions.
+   */
+  public remove<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    return (options?.client ?? this.client).delete<V2SessionRemoveResponses, V2SessionRemoveErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
    * Get session
    *
    * Retrieve a session by ID.
@@ -5824,6 +6367,73 @@ export class Session3 extends HeyApiClient {
   }
 
   /**
+   * Import session
+   *
+   * Import a projected session transcript at the requested location.
+   */
+  public import<ThrowOnError extends boolean = false>(
+    parameters?: {
+      info?: SessionV2Info
+      messages?: Array<SessionMessage>
+      location?: LocationRef
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "body", key: "info" },
+            { in: "body", key: "messages" },
+            { in: "body", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2SessionImportResponses, V2SessionImportErrors, ThrowOnError>({
+      url: "/api/session/import",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Export session
+   *
+   * Export a complete projected session transcript.
+   */
+  public export<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      sanitize?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "sanitize" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2SessionExportResponses, V2SessionExportErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/export",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
    * Get session messages
    *
    * Retrieve projected messages for a session. Items keep the requested order across pages; use cursor.next or cursor.previous to move through the ordered timeline.
@@ -5852,6 +6462,42 @@ export class Session3 extends HeyApiClient {
     )
     return (options?.client ?? this.client).get<V2SessionMessagesResponses, V2SessionMessagesErrors, ThrowOnError>({
       url: "/api/session/{sessionID}/message",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get session statistics
+   *
+   * Aggregate local session activity, usage, and tool reliability for a time range.
+   */
+  public stats<ThrowOnError extends boolean = false>(
+    parameters?: {
+      from?: string
+      to?: string
+      project?: string
+      timezone?: string
+      tools?: "none" | "summary" | "detail"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "from" },
+            { in: "query", key: "to" },
+            { in: "query", key: "project" },
+            { in: "query", key: "timezone" },
+            { in: "query", key: "tools" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2SessionStatsResponses, V2SessionStatsErrors, ThrowOnError>({
+      url: "/api/stats",
       ...options,
       ...params,
     })
@@ -6993,6 +7639,11 @@ export class V2 extends HeyApiClient {
     return (this._health ??= new Health({ client: this.client }))
   }
 
+  private _debug?: Debug
+  get debug(): Debug {
+    return (this._debug ??= new Debug({ client: this.client }))
+  }
+
   private _location?: Location
   get location(): Location {
     return (this._location ??= new Location({ client: this.client }))
@@ -7074,12 +7725,12 @@ export class V2 extends HeyApiClient {
   }
 }
 
-export class OpencodeClient extends HeyApiClient {
-  public static readonly __registry = new HeyApiRegistry<OpencodeClient>()
+export class CoderrupeeClient extends HeyApiClient {
+  public static readonly __registry = new HeyApiRegistry<CoderrupeeClient>()
 
   constructor(args?: { client?: Client; key?: string }) {
     super(args)
-    OpencodeClient.__registry.set(this, args?.key)
+    CoderrupeeClient.__registry.set(this, args?.key)
   }
 
   private _auth?: Auth
@@ -7200,6 +7851,11 @@ export class OpencodeClient extends HeyApiClient {
   private _part?: Part
   get part(): Part {
     return (this._part ??= new Part({ client: this.client }))
+  }
+
+  private _schedule?: Schedule
+  get schedule(): Schedule {
+    return (this._schedule ??= new Schedule({ client: this.client }))
   }
 
   private _sync?: Sync

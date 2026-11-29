@@ -29,11 +29,12 @@ import type { Keymap } from "@opentui/keymap"
 import { render } from "@opentui/solid"
 import { createComponent, createSignal, type Accessor, type Setter } from "solid-js"
 import { createStore, reconcile } from "solid-js/store"
-import { OpencodeKeymapProvider } from "@coderrupee/tui/keymap"
+import { CoderrupeeKeymapProvider } from "@coderrupee/tui/keymap"
 import { RUN_COMMAND_PANEL_ROWS, RUN_SUBAGENT_PANEL_ROWS } from "./footer.command"
 import { SUBAGENT_INSPECTOR_ROWS } from "./footer.subagent"
 import { PROMPT_MAX_ROWS, TEXTAREA_MIN_ROWS } from "./footer.prompt"
 import { RunFooterView } from "./footer.view"
+import { localCommandStatus } from "./prompt.shared"
 import { RunScrollbackStream } from "./scrollback.surface"
 import { RUN_THEME_FALLBACK, resolveRunTheme, type RunTheme } from "./theme"
 import { modelInfo } from "./variant.shared"
@@ -96,6 +97,7 @@ type RunFooterOptions = {
   onBackground?: () => void
   onEditorOpen: (input: { value: string }) => Promise<string | undefined>
   onExit?: () => void
+  onFork?: () => Promise<RunPrompt | undefined> | undefined
   onSubagentSelect?: (sessionID: string | undefined) => void
   treeSitterClient?: TreeSitterClient
 }
@@ -300,7 +302,7 @@ export class RunFooter implements FooterApi {
     const footer = this
     void render(
       () =>
-        createComponent(OpencodeKeymapProvider, {
+        createComponent(CoderrupeeKeymapProvider, {
           keymap: options.keymap,
           get children() {
             return createComponent(RunFooterView, {
@@ -335,6 +337,8 @@ export class RunFooter implements FooterApi {
               onExitRequest: footer.handleExit,
               onRequestExit: footer.setRequestExitHandler,
               onExit: () => footer.close(),
+              onFork: options.onFork,
+              onLocalCommand: footer.handleLocalCommand,
               onModelSelect: footer.handleModelSelect,
               onVariantSelect: footer.handleVariantSelect,
               onRows: footer.syncRows,
@@ -646,6 +650,14 @@ export class RunFooter implements FooterApi {
 
   private setStatus = (status: string): void => {
     this.setNotice(status)
+  }
+
+  private handleLocalCommand = (text: string): void => {
+    const status = localCommandStatus(
+      text,
+      (this.commands() ?? []).filter((item) => item.source === "command").map((item) => item.name),
+    )
+    if (status) this.append({ kind: "system", text: status, phase: "final", source: "system" })
   }
 
   private setNotice(status: string): void {

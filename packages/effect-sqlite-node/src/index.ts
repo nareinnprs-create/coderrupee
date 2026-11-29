@@ -9,11 +9,11 @@ import * as Layer from "effect/Layer"
 import * as Scope from "effect/Scope"
 import * as Semaphore from "effect/Semaphore"
 import * as Stream from "effect/Stream"
-import * as Reactivity from "effect/unstable/reactivity/Reactivity"
-import * as Client from "effect/unstable/sql/SqlClient"
-import type { Connection } from "effect/unstable/sql/SqlConnection"
-import { classifySqliteError, SqlError } from "effect/unstable/sql/SqlError"
-import * as Statement from "effect/unstable/sql/Statement"
+import * as Reactivity from "effect/reactivity/Reactivity"
+import * as Client from "effect/sql/SqlClient"
+import type { Connection } from "effect/sql/SqlConnection"
+import { classifySqliteError, SqlError } from "effect/sql/SqlError"
+import * as Statement from "effect/sql/Statement"
 
 const ATTR_DB_SYSTEM_NAME = "db.system.name"
 
@@ -88,11 +88,27 @@ export const make = (
         Effect.withFiber<ReadonlyArray<ReadonlyArray<unknown>>, SqlError>((fiber) => {
           const statement = db.prepare(sql)
           statement.setReadBigInts(Context.get(fiber.context, Client.SafeIntegers))
-          statement.setReturnArrays(true)
+          // node:sqlite gained setReturnArrays in Node 24; Electron's bundled Node
+          // (22.x) lacks it, so reshape object rows via column order there.
+          if (typeof statement.setReturnArrays === "function") {
+            statement.setReturnArrays(true)
+            try {
+              return Effect.succeed(
+                statement.all(...(params as SQLInputValue[])) as unknown as ReadonlyArray<ReadonlyArray<unknown>>,
+              )
+            } catch (cause) {
+              return Effect.fail(
+                new SqlError({
+                  reason: classifySqliteError(cause, { message: "Failed to execute statement", operation: "execute" }),
+                }),
+              )
+            }
+          }
           try {
-            return Effect.succeed(
-              statement.all(...(params as SQLInputValue[])) as unknown as ReadonlyArray<ReadonlyArray<unknown>>,
-            )
+            // Object keys arrive in SELECT column order, so Object.values is
+            // already positional; no metadata API needed on older Node.
+            const rows = statement.all(...(params as SQLInputValue[])) as Array<Record<string, unknown>>
+            return Effect.succeed(rows.map((row) => Object.values(row)))
           } catch (cause) {
             return Effect.fail(
               new SqlError({
@@ -110,6 +126,9 @@ export const make = (
           return run(sql, params)
         },
         executeValues(sql, params) {
+          return runValues(sql, params)
+        },
+        executeValuesUnprepared(sql, params) {
           return runValues(sql, params)
         },
         executeUnprepared(sql, params, transformRows) {
@@ -145,6 +164,7 @@ export const make = (
       (yield* Client.make({
         acquirer,
         compiler,
+        driver: "sqlite-node",
         transactionAcquirer,
         spanAttributes: [
           ...(options.spanAttributes ? Object.entries(options.spanAttributes) : []),

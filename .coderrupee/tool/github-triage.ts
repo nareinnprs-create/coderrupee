@@ -1,12 +1,12 @@
 /// <reference path="../env.d.ts" />
-import { tool } from "@opencode-ai/plugin"
+import { tool } from "@coderrupee/plugin"
 
 const TEAM = {
   tui: ["kommander", "simonklee"],
   desktop_web: ["Hona", "Brendonovich"],
   core: ["jlongster", "rekram1-node", "neriousy", "nexxeln", "kitlangton"],
   inference: ["fwang", "MrMushrooooom", "starptech"],
-  windows: ["Hona"],
+  windows: ["Hona", "neriousy"],
 } as const
 
 function pick<T>(items: readonly T[]) {
@@ -58,3 +58,4 @@ Provide the team that should own the issue. This tool picks a random assignee fr
     return `Assigned @${assignee} from ${args.team} to issue #${issue}`
   },
 })
+

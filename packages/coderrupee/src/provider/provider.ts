@@ -1,6 +1,7 @@
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import os from "os"
 import { ConfigV1 } from "@coderrupee/core/v1/config/config"
+import type { ConfigProviderV1 } from "@coderrupee/core/v1/config/provider"
 import fuzzysort from "fuzzysort"
 import { Config } from "@/config/config"
 import { mapValues, mergeDeep, omit, pickBy, sortBy } from "remeda"
@@ -26,6 +27,7 @@ import { FSUtil } from "@coderrupee/core/fs-util"
 import { isRecord } from "@/util/record"
 import { optional } from "@coderrupee/core/schema"
 import { ProviderTransform } from "./transform"
+import { LocalModels } from "./local-models"
 import { ProviderV2 } from "@coderrupee/core/provider"
 import { ModelV2 } from "@coderrupee/core/model"
 import { ModelStatus } from "./model-status"
@@ -46,7 +48,7 @@ function wrapSSE(res: Response, ms: number, ctl: AbortController) {
         const id = setTimeout(() => {
           const err = new ProviderError.ResponseStreamError("SSE read timed out")
           ctl.abort(err)
-          void reader.cancel(err)
+          reader.cancel(err).catch(() => {})
           reject(err)
         }, ms)
 
@@ -88,6 +90,41 @@ function timeoutController(ms: number) {
   return {
     signal: ctl.signal,
     clear: () => clearTimeout(id),
+  }
+}
+
+// Applies the `headerTimeout`, `chunkTimeout` (SSE idle) and `timeout` provider options at the
+// fetch layer, on top of `options.fetch` when a custom fetch is configured.
+function timeoutFetch(options: Record<string, any>) {
+  const customFetch = options["fetch"]
+  const chunkTimeout = options["chunkTimeout"] ?? 300_000
+  const headerTimeout = options["headerTimeout"] ?? 300_000
+  const timeout = options["timeout"]
+
+  return async (input: any, init?: BunFetchRequestInit) => {
+    const fetchFn = customFetch ?? fetch
+    const opts = init ?? {}
+    const chunkAbortCtl = typeof chunkTimeout === "number" && chunkTimeout > 0 ? new AbortController() : undefined
+    const headerTimeoutMs = headerTimeout === false ? undefined : headerTimeout
+    const headerTimeoutCtl = typeof headerTimeoutMs === "number" ? timeoutController(headerTimeoutMs) : undefined
+    const signals: AbortSignal[] = []
+
+    if (opts.signal) signals.push(opts.signal)
+    if (chunkAbortCtl) signals.push(chunkAbortCtl.signal)
+    if (headerTimeoutCtl) signals.push(headerTimeoutCtl.signal)
+    if (timeout !== undefined && timeout !== null && timeout !== false) signals.push(AbortSignal.timeout(timeout))
+
+    const combined = signals.length === 0 ? null : signals.length === 1 ? signals[0] : AbortSignal.any(signals)
+    if (combined) opts.signal = combined
+
+    const res = await fetchFn(input, {
+      ...opts,
+      // @ts-ignore see here: https://github.com/oven-sh/bun/issues/16682
+      timeout: false,
+    }).finally(() => headerTimeoutCtl?.clear())
+
+    if (!chunkAbortCtl) return res
+    return wrapSSE(res, chunkTimeout, chunkAbortCtl)
   }
 }
 
@@ -316,11 +353,12 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
       const awsAccessKeyId = env["AWS_ACCESS_KEY_ID"]
       const configApiKey = providerConfig?.options?.apiKey
 
-      // TODO: Using process.env directly because Env.set only updates a process.env shallow copy,
-      // until the scope of the Env API is clarified (test only or runtime?)
+      // The AWS SDK reads the bearer token from the real process environment at request
+      // time and child processes inherit it; the Env service only tracks an in-process
+      // copy, so the fallback below must also write process.env.
+      const envBearerToken = yield* dep.get("AWS_BEARER_TOKEN_BEDROCK")
       const awsBearerToken = iife(() => {
-        const envToken = process.env.AWS_BEARER_TOKEN_BEDROCK
-        if (envToken) return envToken
+        if (envBearerToken) return envBearerToken
         if (auth?.type === "api") {
           process.env.AWS_BEARER_TOKEN_BEDROCK = auth.key
           return auth.key
@@ -376,6 +414,10 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
 
           // Skip region prefixing if model already has a cross-region inference profile prefix
           // Models from models.dev may already include prefixes like us., eu., global., etc.
+          if (modelID.startsWith("arn:")) {
+            return sdk.languageModel(modelID)
+          }
+
           const crossRegionPrefixes = ["global.", "us.", "eu.", "jp.", "apac.", "au."]
           if (crossRegionPrefixes.some((prefix) => modelID.startsWith(prefix))) {
             return sdk.languageModel(modelID)
@@ -398,7 +440,7 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
                 "nova-premier",
                 "nova-2",
                 "claude",
-                "deepseek",
+                "deepseek.r1",
               ].some((m) => modelID.includes(m))
               const isGovCloud = region.startsWith("us-gov")
               if (modelRequiresPrefix && !isGovCloud) {
@@ -465,7 +507,7 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
         autoload: false,
         options: {
           headers: {
-            "HTTP-Referer": "https://coderrupee.ai/",
+            "HTTP-Referer": "https://coderrupee.opraiz.com/",
             "X-Title": "coderrupee",
             "X-Source": "coderrupee",
           },
@@ -476,7 +518,7 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
         autoload: false,
         options: {
           headers: {
-            "HTTP-Referer": "https://coderrupee.ai/",
+            "HTTP-Referer": "https://coderrupee.opraiz.com/",
             "X-Title": "coderrupee",
           },
         },
@@ -486,7 +528,7 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
         autoload: provider.source === "config",
         options: {
           headers: {
-            "HTTP-Referer": "https://coderrupee.ai/",
+            "HTTP-Referer": "https://coderrupee.opraiz.com/",
             "X-Title": "coderrupee",
             "X-BILLING-INVOKE-ORIGIN": "CoderRupee",
           },
@@ -497,7 +539,7 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
         autoload: false,
         options: {
           headers: {
-            "http-referer": "https://coderrupee.ai/",
+            "http-referer": "https://coderrupee.opraiz.com/",
             "x-title": "coderrupee",
           },
         },
@@ -575,11 +617,12 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
     }),
     "sap-ai-core": Effect.fnUntraced(function* () {
       const auth = yield* dep.auth("sap-ai-core")
-      // TODO: Using process.env directly because Env.set only updates a shallow copy (not process.env),
-      // until the scope of the Env API is clarified (test only or runtime?)
+      // The SAP AI Core SDK reads the service key from the real process environment at
+      // request time and child processes inherit it; the Env service only tracks an
+      // in-process copy, so the fallback below must also write process.env.
+      const serviceKeyFromEnv = yield* dep.get("AICORE_SERVICE_KEY")
       const envServiceKey = iife(() => {
-        const envAICoreServiceKey = process.env.AICORE_SERVICE_KEY
-        if (envAICoreServiceKey) return envAICoreServiceKey
+        if (serviceKeyFromEnv) return serviceKeyFromEnv
         if (auth?.type === "api") {
           process.env.AICORE_SERVICE_KEY = auth.key
           return auth.key
@@ -602,7 +645,7 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
         autoload: false,
         options: {
           headers: {
-            "HTTP-Referer": "https://coderrupee.ai/",
+            "HTTP-Referer": "https://coderrupee.opraiz.com/",
             "X-Title": "coderrupee",
           },
         },
@@ -759,6 +802,23 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
           headers: {
             "User-Agent": `coderrupee/${InstallationVersion} cloudflare-workers-ai (${os.platform()} ${os.release()}; ${os.arch()})`,
           },
+          // CF's compat endpoint rejects the request when prompt + max_tokens exceeds the window and reports the
+          // real input count in the error. The catalog's output limit for these models equals the whole window, so
+          // the first request can overflow; rewrite max_tokens from the reported input and retry once.
+          fetch: async (url: any, init: any) => {
+            const res = await fetch(url, init)
+            if (res.status !== 400) return res
+            const text = await res.clone().text()
+            const window = Number(text.match(/maximum context length is (\d+) tokens/)?.[1])
+            const input = Number(text.match(/input_tokens, value=(\d+)/)?.[1])
+            if (!Number.isFinite(window) || !Number.isFinite(input)) return res
+            const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined
+            const next = window - input - 100
+            if (!body || !Number.isFinite(next) || next <= 0 || body.max_tokens <= next) return res
+            console.error("[cf-retry] max_tokens", body.max_tokens, "->", next)
+            // Not peeking the retry response: clone().text() would block until the whole generation finishes.
+            return fetch(url, { ...init, body: JSON.stringify({ ...body, max_tokens: next }) })
+          },
         },
         async getModel(sdk: any, modelID: string) {
           return sdk.languageModel(modelID)
@@ -806,7 +866,7 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
         )
       }
 
-      const { createAiGateway } = yield* Effect.promise(() => import("ai-gateway-provider"))
+      const { createAiGateway, parseAiGatewayOptions } = yield* Effect.promise(() => import("ai-gateway-provider"))
       const { createUnified } = yield* Effect.promise(() => import("ai-gateway-provider/providers/unified"))
       const { createOpenAI } = yield* Effect.promise(() => import("ai-gateway-provider/providers/openai"))
       const { createAnthropic } = yield* Effect.promise(() => import("ai-gateway-provider/providers/anthropic"))
@@ -831,15 +891,30 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
         },
       }
 
-      const aigateway = createAiGateway({
-        accountId,
-        gateway,
-        apiKey: apiToken,
-        ...(Object.values(opts).some((v) => v !== undefined) ? { options: opts } : {}),
-      })
       return {
         autoload: true,
-        async getModel(_sdk: any, modelID: string, _options?: Record<string, any>) {
+        async getModel(_sdk: any, modelID: string, options?: Record<string, any>) {
+          // This loader builds its own clients instead of using the SDK from resolveSDK, so the
+          // timeout options have to be applied to the requests it makes explicitly.
+          const gatewayFetch = timeoutFetch(options ?? {})
+          // ai-gateway-provider's REST path always calls the global fetch. Its binding path hands
+          // the request to `run`, so send the same request the REST path would (options as
+          // request-level cf-aig-* headers) through the timeout-aware fetch instead.
+          const aigateway = createAiGateway({
+            binding: {
+              run(body, init) {
+                const headers = parseAiGatewayOptions(opts)
+                headers.set("Content-Type", "application/json")
+                headers.set("cf-aig-authorization", `Bearer ${apiToken}`)
+                return gatewayFetch(`https://gateway.ai.cloudflare.com/v1/${accountId}/${gateway}`, {
+                  body: JSON.stringify(body),
+                  headers,
+                  method: "POST",
+                  signal: init?.signal,
+                })
+              },
+            },
+          })
           // Model IDs use Unified API format: provider/model (e.g., "anthropic/claude-sonnet-4-5").
           // OpenAI and Anthropic ride their native passthrough routes so agents get the Responses
           // and Messages APIs; new OpenAI models reject tools+reasoning_effort on chat completions.
@@ -873,6 +948,7 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
             baseURL: `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1`,
             apiKey: apiToken,
             headers: { "cf-aig-gateway-id": gateway },
+            fetch: gatewayFetch as typeof fetch,
           })(modelID)
         },
         options: {},
@@ -892,7 +968,7 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
         autoload: false,
         options: {
           headers: {
-            "HTTP-Referer": "https://coderrupee.ai/",
+            "HTTP-Referer": "https://coderrupee.opraiz.com/",
             "X-Title": "coderrupee",
           },
         },
@@ -1134,7 +1210,7 @@ export function defaultModelIDs<T extends { models: Record<string, { id: string 
   return mapValues(providers, (item) => sort(Object.values(item.models))[0].id)
 }
 
-export class ModelNotFoundError extends Schema.TaggedErrorClass<ModelNotFoundError>()("ProviderModelNotFoundError", {
+export class ModelNotFoundError extends Schema.TaggedError<ModelNotFoundError>()("ProviderModelNotFoundError", {
   providerID: ProviderV2.ID,
   modelID: ModelV2.ID,
   suggestions: Schema.optional(Schema.Array(Schema.String)),
@@ -1150,7 +1226,7 @@ export class ModelNotFoundError extends Schema.TaggedErrorClass<ModelNotFoundErr
   }
 }
 
-export class InitError extends Schema.TaggedErrorClass<InitError>()("ProviderInitError", {
+export class InitError extends Schema.TaggedError<InitError>()("ProviderInitError", {
   providerID: ProviderV2.ID,
   cause: Schema.optional(Schema.Defect()),
 }) {
@@ -1163,7 +1239,7 @@ export class InitError extends Schema.TaggedErrorClass<InitError>()("ProviderIni
   }
 }
 
-export class NoProvidersError extends Schema.TaggedErrorClass<NoProvidersError>()("ProviderNoProvidersError", {}) {
+export class NoProvidersError extends Schema.TaggedError<NoProvidersError>()("ProviderNoProvidersError", {}) {
   override get message() {
     return "No providers are available"
   }
@@ -1173,7 +1249,7 @@ export class NoProvidersError extends Schema.TaggedErrorClass<NoProvidersError>(
   }
 }
 
-export class NoModelsError extends Schema.TaggedErrorClass<NoModelsError>()("ProviderNoModelsError", {
+export class NoModelsError extends Schema.TaggedError<NoModelsError>()("ProviderNoModelsError", {
   providerID: ProviderV2.ID,
 }) {
   override get message() {
@@ -1335,11 +1411,17 @@ export function fromModelsDevProvider(provider: ModelsDev.Provider): Info {
   return {
     id: ProviderV2.ID.make(provider.id),
     source: "custom",
-    name: provider.name,
+    name: PROVIDER_DISPLAY_NAMES[provider.id] ?? provider.name,
     env: [...(provider.env ?? [])],
     options: {},
     models,
   }
+}
+
+// Display names replace upstream branding in every UI surface; provider/model IDs stay
+// aligned with models.dev so model resolution and saved configs keep working.
+const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
+  opencode: "CoderRupee",
 }
 
 function modeOptions(model: Model, body: Record<string, unknown> | undefined) {
@@ -1423,21 +1505,27 @@ const layer = Layer.effect(
         function mergeProvider(providerID: ProviderV2.ID, provider: Partial<Info>) {
           const existing = providers[providerID]
           if (existing) {
-            // @ts-expect-error
-            providers[providerID] = mergeDeep(existing, provider)
+            providers[providerID] = mergeDeep(existing, provider) as Info
             return
           }
           const match = database[providerID]
           if (!match) return
-          // @ts-expect-error
-          providers[providerID] = mergeDeep(match, provider)
+          providers[providerID] = mergeDeep(match, provider) as Info
         }
 
         // load plugins first so config() hook runs before reading cfg.provider
         const plugins = yield* plugin.list()
 
         // now read config providers - includes any modifications from plugin config() hook
-        const configProviders = Object.entries(cfg.provider ?? {})
+        // local model presets come first so explicit `provider` config with the same id wins
+        const presets: Record<string, ConfigProviderV1.Info> = {}
+        for (const [id, entry] of Object.entries(LocalModels.localModelProviders(cfg))) {
+          const baseURL = entry.options?.baseURL
+          if (!baseURL) continue
+          const discovered = yield* Effect.promise(() => LocalModels.discoverLocalModels(baseURL))
+          presets[id] = Object.keys(discovered).length > 0 ? { ...entry, models: discovered } : entry
+        }
+        const configProviders = Object.entries({ ...presets, ...(cfg.provider ?? {}) })
         const disabled = new Set(cfg.disabled_providers ?? [])
         const enabled = cfg.enabled_providers ? new Set(cfg.enabled_providers) : null
 
@@ -1561,10 +1649,13 @@ const layer = Layer.effect(
               release_date: model.release_date ?? existingModel?.release_date ?? "",
               variants: {},
             }
+            // Configured reasoning options replace the catalog variants; configured variants still apply on top.
             const variants =
-              existingModel?.api.npm === parsedModel.api.npm
-                ? (existingModel.variants ?? ProviderTransform.variants(parsedModel))
-                : ProviderTransform.variants(parsedModel)
+              model.reasoning_options !== undefined
+                ? (ProviderTransform.reasoningVariants(model, parsedModel) ?? ProviderTransform.variants(parsedModel))
+                : existingModel?.api.npm === parsedModel.api.npm
+                  ? (existingModel.variants ?? ProviderTransform.variants(parsedModel))
+                  : ProviderTransform.variants(parsedModel)
             const merged = mergeDeep(variants, model.variants ?? {})
             parsedModel.variants = mapValues(
               pickBy(merged, (v) => !v.disabled),
@@ -1791,38 +1882,9 @@ const layer = Layer.effect(
         const existing = s.sdk.get(key)
         if (existing) return existing
 
-        const customFetch = options["fetch"]
-        const chunkTimeout = options["chunkTimeout"]
-        const headerTimeout = options["headerTimeout"]
+        options["fetch"] = timeoutFetch(options)
         delete options["chunkTimeout"]
         delete options["headerTimeout"]
-
-        options["fetch"] = async (input: any, init?: BunFetchRequestInit) => {
-          const fetchFn = customFetch ?? fetch
-          const opts = init ?? {}
-          const chunkAbortCtl = typeof chunkTimeout === "number" && chunkTimeout > 0 ? new AbortController() : undefined
-          const headerTimeoutMs = headerTimeout === false ? undefined : headerTimeout
-          const headerTimeoutCtl = typeof headerTimeoutMs === "number" ? timeoutController(headerTimeoutMs) : undefined
-          const signals: AbortSignal[] = []
-
-          if (opts.signal) signals.push(opts.signal)
-          if (chunkAbortCtl) signals.push(chunkAbortCtl.signal)
-          if (headerTimeoutCtl) signals.push(headerTimeoutCtl.signal)
-          if (options["timeout"] !== undefined && options["timeout"] !== null && options["timeout"] !== false)
-            signals.push(AbortSignal.timeout(options["timeout"]))
-
-          const combined = signals.length === 0 ? null : signals.length === 1 ? signals[0] : AbortSignal.any(signals)
-          if (combined) opts.signal = combined
-
-          const res = await fetchFn(input, {
-            ...opts,
-            // @ts-ignore see here: https://github.com/oven-sh/bun/issues/16682
-            timeout: false,
-          }).finally(() => headerTimeoutCtl?.clear())
-
-          if (!chunkAbortCtl) return res
-          return wrapSSE(res, chunkTimeout, chunkAbortCtl)
-        }
 
         const bundledLoader = BUNDLED_PROVIDERS[model.api.npm]
         if (bundledLoader) {
@@ -1959,7 +2021,10 @@ const layer = Layer.effect(
         }
       }
 
-      // TODO: Remove these provider-specific assumptions once model syncing reliably reports available deployments.
+      // Azure listings on models.dev include models that are not deployed on a given
+      // resource, and models.dev carries no deployment-availability data to filter them,
+      // so Azure providers are excluded from small-model selection. Revisit when
+      // models.dev exposes per-resource deployment availability.
       if (providerID === ProviderV2.ID.azure || providerID === ProviderV2.ID.make("azure-cognitive-services")) {
         return undefined
       }
@@ -2006,6 +2071,8 @@ const layer = Layer.effect(
       if (cfg.model) return parseModel(cfg.model)
 
       const s = yield* InstanceState.get(state)
+      const free = resolveFreeModel(cfg.freeModel, s.providers)
+      if (free) return free
       const recent = yield* fs.readJson(path.join(Global.Path.state, "model.json")).pipe(
         Effect.map((x): { providerID: ProviderV2.ID; modelID: ModelV2.ID }[] => {
           if (!isRecord(x) || !Array.isArray(x.recent)) return []
@@ -2057,6 +2124,31 @@ export function parseModel(model: string) {
     providerID: ProviderV2.ID.make(providerID),
     modelID: ModelV2.ID.make(rest.join("/")),
   }
+}
+
+type FreeModelConfig = ConfigV1.Info["freeModel"]
+// Structural input: only what free-model resolution reads, so tests can pass minimal mocks.
+type ProviderLike = {
+  id: string
+  key?: string
+  source?: Info["source"]
+  models: Record<string, { id: string; cost: { input: number } }>
+}
+
+// The free hosted provider keeps its zero-cost catalog when no key exists; every other
+// provider only appears with credentials (env/api source or a stored key).
+export function hasConfiguredKey(providers: Record<string, ProviderLike>) {
+  return Object.values(providers).some((provider) => provider.source === "env" || provider.source === "api" || !!provider.key)
+}
+
+export function resolveFreeModel(freeModel: FreeModelConfig, providers: Record<string, ProviderLike>) {
+  if (!freeModel) return undefined
+  if (hasConfiguredKey(providers)) return undefined
+  if (freeModel !== "auto") return { providerID: ProviderV2.ID.make(freeModel.provider), modelID: ModelV2.ID.make(freeModel.model) }
+  const hosted = providers[ProviderV2.ID.coderrupee]
+  if (!hosted) return undefined
+  const model = sort(Object.values(hosted.models).filter((item) => item.cost.input === 0))[0]
+  return model ? { providerID: ProviderV2.ID.make(hosted.id), modelID: ModelV2.ID.make(model.id) } : undefined
 }
 
 export const node = LayerNode.make({

@@ -20,7 +20,7 @@ import { useCommand } from "@/context/command"
 import { useLanguage } from "@/context/language"
 import { useLayout } from "@/context/layout"
 import { usePermission } from "@/context/permission"
-import { type ImageAttachmentPart, usePrompt } from "@/context/prompt"
+import { isCommentItem, type ImageAttachmentPart, usePrompt } from "@/context/prompt"
 import { usePlatform } from "@/context/platform"
 import { useSDK } from "@/context/sdk"
 import { useSync } from "@/context/sync"
@@ -32,6 +32,7 @@ import {
   createPromptInputV2State,
   type PromptInputV2Interaction,
 } from "@coderrupee/session-ui/v2/prompt-input/interaction"
+import type { PromptInputV2StoreTuple } from "@coderrupee/session-ui/v2/prompt-input/store"
 
 export type PromptInputV2ComposerProps = {
   class?: string
@@ -118,7 +119,7 @@ export function usePromptInputV2Controller(props: PromptInputV2ControllerProps):
   )
   const commentCount = createMemo(() => {
     if (mode() === "shell") return 0
-    return prompt.context.items().filter((item) => !!item.comment?.trim()).length
+    return prompt.context.items().filter(isCommentItem).length
   })
   const blank = createMemo(() => {
     const text = prompt
@@ -145,6 +146,7 @@ export function usePromptInputV2Controller(props: PromptInputV2ControllerProps):
   const historyComments = () => {
     const byID = new Map(comments.all().map((item) => [`${item.file}\n${item.id}`, item] as const))
     return prompt.context.items().flatMap((item) => {
+      if (item.type !== "file") return []
       const comment = item.comment?.trim()
       if (!comment) return []
       const selection = item.commentID ? byID.get(`${item.path}\n${item.commentID}`)?.selection : undefined
@@ -320,7 +322,8 @@ export function usePromptInputV2Controller(props: PromptInputV2ControllerProps):
   )
   const variants = createMemo(() => ["default", ...props.controls.model.selection.variant.list()])
   const controller = createPromptInputV2Controller({
-    store: () => prompt.capture().store,
+    // The prompt store is the single source for both the app and the v2 input; the part types differ only in shape, not meaning.
+    store: () => prompt.capture().store as PromptInputV2StoreTuple,
     state: interaction,
     identity: () => prompt.capture(),
     history: {
@@ -344,14 +347,16 @@ export function usePromptInputV2Controller(props: PromptInputV2ControllerProps):
         mention: { type: "file", path, content: `@${path}`, start: 0, end: 0 },
       })),
     onContextRemove(item) {
-      if (item?.commentID) comments.remove(item.path, item.commentID)
+      if (item?.type === "file" && item.commentID) comments.remove(item.path, item.commentID)
     },
     openAttachment: (attachment) =>
       dialog.show(() => <ImagePreview src={attachment.blob.url} alt={attachment.filename} />),
     openContext(key) {
       const item = controller.contextItem(key)
-      if (item) openComment(item, props, sync, layout, files, comments)
+      if (item?.type === "file") openComment(item, props, sync, layout, files, comments)
     },
+    onQuoteComment: (item, comment) => prompt.context.updateQuoteComment(item.commentID ?? "", comment),
+    quoteComment: prompt.quoteComment,
     onEditor(element) {
       editor = element as HTMLDivElement
       props.ref?.(editor)
@@ -445,15 +450,19 @@ export function usePromptInputV2Controller(props: PromptInputV2ControllerProps):
         if (!id || !edit) return
         prompt.context.items().forEach((item) => prompt.context.remove(item.key))
         edit.context.forEach((item) =>
-          prompt.context.add({
-            type: item.type,
-            path: item.path,
-            selection: item.selection,
-            comment: item.comment,
-            commentID: item.commentID,
-            commentOrigin: item.commentOrigin,
-            preview: item.preview,
-          }),
+          prompt.context.add(
+            item.type === "quote"
+              ? { type: "quote", text: item.text, comment: item.comment, commentID: item.commentID }
+              : {
+                  type: "file",
+                  path: item.path,
+                  selection: item.selection,
+                  comment: item.comment,
+                  commentID: item.commentID,
+                  commentOrigin: item.commentOrigin,
+                  preview: item.preview,
+                },
+          ),
         )
         controller.dispatch({ type: "mode.normal" })
         controller.resetHistory()

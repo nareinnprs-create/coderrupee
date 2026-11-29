@@ -54,6 +54,8 @@ const permission = Layer.succeed(
   PermissionV2.Service.of({
     assert: () => Effect.die("unused"),
     ask: () => Effect.die("unused"),
+    assertNotDenied: () => Effect.void,
+    allows: () => Effect.succeed(false),
     reply: () => Effect.die("unused"),
     get: () => Effect.die("unused"),
     forSession: () => Effect.die("unused"),
@@ -186,6 +188,7 @@ describe("SessionRunnerLLM recorded", () => {
         "session.next.step.started.1",
         "session.next.text.started.1",
         "session.next.text.ended.1",
+        "session.next.step.streamed.1",
         "session.next.step.ended.2",
       ])
     }),

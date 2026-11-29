@@ -32,7 +32,7 @@ const SKILL_PATTERN = "**/SKILL.md"
 const CUSTOMIZE_CODERRUPEE_SKILL_NAME = "customize-coderrupee"
 const CUSTOMIZE_CODERRUPEE_SKILL_DESCRIPTION =
   "Use ONLY when the user is editing or creating coderrupee's own configuration: coderrupee.json, coderrupee.jsonc, files under .coderrupee/, or files under ~/.config/coderrupee/. Also use when creating or fixing coderrupee agents, subagents, skills, plugins, MCP servers, or permission rules. Do not use for the user's own application code, or for any project that is not configuring coderrupee itself."
-const CUSTOMIZE_CODERRUPEE_SKILL_BODY = SkillPlugin.CustomizeOpencodeContent
+const CUSTOMIZE_CODERRUPEE_SKILL_BODY = SkillPlugin.CustomizeCoderrupeeContent
 
 export const Info = Schema.Struct({
   name: Schema.String,
@@ -58,19 +58,19 @@ function isSkillFrontmatter(data: unknown): data is { name: string; description?
   )
 }
 
-export class InvalidError extends Schema.TaggedErrorClass<InvalidError>()("SkillInvalidError", {
+export class InvalidError extends Schema.TaggedError<InvalidError>()("SkillInvalidError", {
   path: Schema.String,
   message: Schema.optional(Schema.String),
   issues: Schema.optional(Schema.Array(Issue)),
 }) {}
 
-export class NameMismatchError extends Schema.TaggedErrorClass<NameMismatchError>()("SkillNameMismatchError", {
+export class NameMismatchError extends Schema.TaggedError<NameMismatchError>()("SkillNameMismatchError", {
   path: Schema.String,
   expected: Schema.String,
   actual: Schema.String,
 }) {}
 
-export class NotFoundError extends Schema.TaggedErrorClass<NotFoundError>()("Skill.NotFoundError", {
+export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Skill.NotFoundError", {
   name: Schema.String,
   available: Schema.Array(Schema.String),
 }) {
@@ -205,6 +205,13 @@ const discoverSkills = Effect.fnUntraced(function* (
   const configDirs = yield* config.directories()
   for (const dir of configDirs) {
     yield* scan(state, dir, CODERRUPEE_SKILL_PATTERN)
+  }
+
+  // Skills the desktop bundles with the app (rtk/Graphify/Strix stack); read-only, so they always match the
+  // installed version. Absent in a CLI install, where the user supplies skills through config.
+  const bundled = process.env.CODERRUPEE_BUNDLED_SKILLS
+  if (bundled && (yield* fsys.isDir(bundled))) {
+    yield* scan(state, bundled, SKILL_PATTERN)
   }
 
   const cfg = yield* config.get()

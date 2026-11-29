@@ -8,11 +8,13 @@ import { isRecord } from "@/util/record"
 export type Err = ReturnType<NamedError["toObject"]>
 
 export const GO_UPSELL_MESSAGE = "Free usage exceeded, subscribe to Go"
-export const GO_UPSELL_URL = "https://coderrupee.ai/go"
+export const GO_UPSELL_URL = "https://coderrupee.opraiz.com/go"
 export type RetryReason = "free_tier_limit" | "account_rate_limit" | (string & {})
 
 export type Retryable = {
   message: string
+  /** A stop decision surfaces the message/action once and does not retry (billing limits, 71f3696424). */
+  stop?: boolean
   action?: {
     reason: RetryReason
     provider: string
@@ -29,13 +31,17 @@ export const RETRY_JITTER_FACTOR = 0.25
 export const RETRY_MAX_DELAY_NO_HEADERS = 30_000 // 30 seconds
 export const RETRY_MAX_DELAY = 2_147_483_647 // max 32-bit signed integer for setTimeout
 export const RETRY_MAX_RETRIES = 5
+/** A timed-out attempt already waited minutes, so timeouts get their own small allowance (86c7f7c840). */
+export const RETRY_MAX_TIMEOUT_RETRIES = 3
+
+const RETRYABLE_TIMEOUT_PATTERN = /^timeout$|\b(?:request|response|connection|network|stream|read) (?:timeout|timed out|time out)\b/i
 
 const RETRYABLE_MESSAGE_PATTERNS = [
   /429|500|502|503|504|524/i,
   /rate increased too quickly|rate limit|rate-limit|rate_limit|too many requests/i,
   /overloaded|service unavailable|service_unavailable|service-unavailable|internal error|internal_error|internal server error|server error|server_error|server-error|provider returned error|provider_returned_error|provider-returned-error/i,
   /terminated|fetch failed|failed to fetch|network[-_\s]error|upstream connect|connection error|connection refused|connection lost|socket connection was closed|socket hang up|reset before headers|getaddrinfo|enotfound|eai_again|econnrefused|econnreset|etimedout/i,
-  /^timeout$|\b(?:request|response|connection|network|stream|read) (?:timeout|timed out|time out)\b/i,
+  RETRYABLE_TIMEOUT_PATTERN,
   /try your request again|retry your request|resource exhausted|resource_exhausted/i,
   /\btry again (?:later|in\b)|\b(?:currently|temporarily) at capacity\b/i,
 ]
@@ -129,9 +135,10 @@ export function retryable(error: Err, provider: string) {
 
       const message = `${limitName ? `${limitName} usage limit` : "Usage limit"} reached. It will reset in ${resetIn}. To continue using this model now, enable usage from your available balance`
 
-      const link = `https://coderrupee.ai/workspace/${workspace}/go`
+      const link = `https://coderrupee.opraiz.com/workspace/${workspace}/go`
       return {
         message: `${message} - ${link}`,
+        stop: true,
         action: {
           reason: "account_rate_limit",
           provider,
@@ -156,6 +163,10 @@ export function retryable(error: Err, provider: string) {
 
 function matchesRetryableMessage(value: unknown) {
   return typeof value === "string" && RETRYABLE_MESSAGE_PATTERNS.some((pattern) => pattern.test(value))
+}
+
+function isTimeoutMessage(value: unknown) {
+  return typeof value === "string" && RETRYABLE_TIMEOUT_PATTERN.test(value)
 }
 
 function str(value: unknown) {
@@ -185,12 +196,19 @@ export function policy(opts: {
   parse: (error: unknown) => Err
   set: (input: { attempt: number; message: string; action?: Retryable["action"]; next: number }) => Effect.Effect<void>
 }) {
+  let timeoutRetries = 0
   return Schedule.fromStepWithMetadata(
     Effect.succeed((meta: Schedule.InputMetadata<unknown>) => {
       const error = opts.parse(meta.input)
       const retry = retryable(error, opts.provider)
       if (!retry) return Cause.done(meta.attempt)
       if (meta.attempt > RETRY_MAX_RETRIES) return Cause.done(meta.attempt)
+      // A timed-out attempt already waited minutes before failing; cap those well below the general allowance.
+      if (
+        isTimeoutMessage(SessionV1.APIError.isInstance(error) ? error.data.message : error.data) &&
+        ++timeoutRetries > RETRY_MAX_TIMEOUT_RETRIES
+      )
+        return Cause.done(meta.attempt)
       return Effect.gen(function* () {
         const wait = delay(meta.attempt, SessionV1.APIError.isInstance(error) ? error : undefined)
         const now = yield* Clock.currentTimeMillis
@@ -200,6 +218,9 @@ export function policy(opts: {
           action: retry.action,
           next: now + wait,
         })
+        // Billing-limit decisions surface their action once and stop (71f3696424): retrying cannot lift a
+        // usage limit that resets in hours.
+        if (retry.stop) return yield* Cause.done(meta.attempt)
         return [meta.attempt, Duration.millis(wait)] as [number, Duration.Duration]
       })
     }),

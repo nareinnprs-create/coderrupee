@@ -4,7 +4,7 @@ import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { httpClient } from "@coderrupee/core/effect/app-node-platform"
 import { Cause, Effect, Exit, Layer, Logger, Option } from "effect"
 import { NamedError } from "@coderrupee/core/util/error"
-import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/unstable/http"
+import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http"
 import { Config } from "@/config/config"
 import { ConfigManaged } from "@/config/managed"
 import { ConfigParse } from "../../src/config/parse"
@@ -112,7 +112,7 @@ const layer = configLayer()
 const it = testEffect(layer)
 const configIt = (options?: Parameters<typeof configLayer>[0]) => testEffect(configLayer(options))
 
-const schemaConfig = (config: object) => ({ $schema: "https://coderrupee.ai/config.json", ...config })
+const schemaConfig = (config: object) => ({ $schema: "https://coderrupee.opraiz.com/config.json", ...config })
 
 const provideCurrentInstance = <A, E, R>(effect: Effect.Effect<A, E, R>, ctx: InstanceContext) =>
   effect.pipe(Effect.provideService(InstanceRef, ctx))
@@ -270,7 +270,7 @@ async function check(map: (dir: string) => string) {
   await clear()
   try {
     await writeConfig(globalTmp.path, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       snapshot: false,
     })
     await withTestInstance({
@@ -316,7 +316,7 @@ it.effect("creates global jsonc config with schema when no global configs exist"
       yield* Config.use.get().pipe(provideInstanceEffect(dir))
 
       const content = yield* FSUtil.use.readFileString(path.join(dir, "coderrupee.jsonc"))
-      expect(content).toContain('"$schema": "https://coderrupee.ai/config.json"')
+      expect(content).toContain('"$schema": "https://coderrupee.opraiz.com/config.json"')
     }).pipe(Effect.provide(testInstanceStoreLayer), Effect.provide(LayerNode.compile(CrossSpawnSpawner.node))),
   ),
 )
@@ -362,7 +362,7 @@ it.instance("updates config and preserves empty shell sentinel", () =>
     const test = yield* TestInstance
     yield* writeConfigEffect(
       test.directory,
-      { $schema: "https://coderrupee.ai/config.json", shell: "bash" },
+      { $schema: "https://coderrupee.opraiz.com/config.json", shell: "bash" },
       "config.json",
     )
 
@@ -395,6 +395,19 @@ it.effect("updates global config and omits empty shell key in jsonc", () =>
       expect(writtenConfig).not.toContain('"shell"')
       expect(parsed.shell).toBeUndefined()
       expect(parsed.model).toBe("test/model")
+    }),
+  ),
+)
+
+it.effect("persists the update channel to the global config", () =>
+  withGlobalConfig({ config: { channel: "stable" } }, ({ dir }) =>
+    Effect.gen(function* () {
+      yield* Config.use.updateGlobal({ channel: "beta" })
+
+      const writtenConfig = yield* FSUtil.use.readJson(path.join(dir, "coderrupee.json"))
+      expect(writtenConfig).toMatchObject({ channel: "beta" })
+      const global = yield* Config.use.getGlobal()
+      expect(global.channel).toBe("beta")
     }),
   ),
 )
@@ -623,7 +636,7 @@ it.instance("ignores legacy tui keys in coderrupee config", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       model: "test/model",
       theme: "legacy",
       tui: { scroll_speed: 4 },
@@ -643,7 +656,7 @@ it.instance("loads JSONC config file", () =>
       path.join(test.directory, "coderrupee.jsonc"),
       `{
         // This is a comment
-        "$schema": "https://coderrupee.ai/config.json",
+        "$schema": "https://coderrupee.opraiz.com/config.json",
         "model": "test/model",
         "username": "testuser"
       }`,
@@ -660,14 +673,14 @@ it.instance("jsonc overrides json in the same directory", () =>
     yield* writeConfigEffect(
       test.directory,
       {
-        $schema: "https://coderrupee.ai/config.json",
+        $schema: "https://coderrupee.opraiz.com/config.json",
         model: "base",
         username: "base",
       },
       "coderrupee.jsonc",
     )
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       model: "override",
     })
     const config = yield* Config.use.get()
@@ -683,7 +696,7 @@ it.instance("handles environment variable substitution", () =>
     Effect.gen(function* () {
       const test = yield* TestInstance
       yield* writeConfigEffect(test.directory, {
-        $schema: "https://coderrupee.ai/config.json",
+        $schema: "https://coderrupee.opraiz.com/config.json",
         username: "{env:TEST_VAR}",
       })
       const config = yield* Config.use.get()
@@ -720,7 +733,7 @@ it.instance("handles file inclusion substitution", () =>
     const test = yield* TestInstance
     yield* FSUtil.use.writeWithDirs(path.join(test.directory, "included.txt"), "test-user")
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       username: "{file:included.txt}",
     })
     const config = yield* Config.use.get()
@@ -733,7 +746,7 @@ it.instance("handles file inclusion with replacement tokens", () =>
     const test = yield* TestInstance
     yield* FSUtil.use.writeWithDirs(path.join(test.directory, "included.md"), "const out = await Bun.$`echo hi`")
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       username: "{file:included.md}",
     })
     const config = yield* Config.use.get()
@@ -788,7 +801,7 @@ it.instance("validates config schema and throws on invalid values", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       model: 42,
     })
     const exit = yield* Config.use.get().pipe(Effect.exit)
@@ -809,7 +822,7 @@ it.instance("handles agent configuration", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       agent: {
         test_agent: {
           model: "test/model",
@@ -833,7 +846,7 @@ it.instance("treats agent variant as model-scoped setting (not provider option)"
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       agent: {
         test_agent: {
           model: "openai/gpt-5.2",
@@ -857,7 +870,7 @@ it.instance("handles command configuration", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       command: {
         test_command: {
           template: "test template",
@@ -879,7 +892,7 @@ it.instance("migrates autoshare to share field", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       autoshare: true,
     })
     const config = yield* Config.use.get()
@@ -892,7 +905,7 @@ it.instance("migrates mode field to agent field", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       mode: {
         test_mode: {
           model: "test/model",
@@ -915,7 +928,7 @@ it.instance("accepts the deprecated reference field", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       reference: {
         local: { path: "../library" },
         sdk: { repository: "github.com/example/sdk", branch: "main" },
@@ -1325,7 +1338,7 @@ it.instance("migrates legacy tools config to permissions - allow", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       agent: { test: { tools: { bash: true, read: true } } },
     })
 
@@ -1341,7 +1354,7 @@ it.instance("migrates legacy tools config to permissions - deny", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       agent: { test: { tools: { bash: false, webfetch: false } } },
     })
 
@@ -1357,7 +1370,7 @@ it.instance("migrates legacy write tool to edit permission", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       agent: { test: { tools: { write: true } } },
     })
 
@@ -1373,7 +1386,7 @@ it.instance(
   "managed settings override user settings",
   Effect.gen(function* () {
     yield* writeManagedSettingsEffect({
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       model: "managed/model",
       share: "disabled",
     })
@@ -1390,7 +1403,7 @@ it.instance(
   "managed settings override project settings",
   Effect.gen(function* () {
     yield* writeManagedSettingsEffect({
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       autoupdate: false,
       disabled_providers: ["openai"],
     })
@@ -1425,7 +1438,7 @@ it.instance("migrates legacy edit tool to edit permission", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       agent: { test: { tools: { edit: false } } },
     })
 
@@ -1438,7 +1451,7 @@ it.instance("migrates legacy patch tool to edit permission", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       agent: { test: { tools: { patch: true } } },
     })
 
@@ -1451,7 +1464,7 @@ it.instance("migrates mixed legacy tools config", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       agent: { test: { tools: { bash: true, write: true, read: false, webfetch: true } } },
     })
 
@@ -1469,7 +1482,7 @@ it.instance("merges legacy tools with existing permission config", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       agent: { test: { permission: { glob: "allow" }, tools: { bash: true } } },
     })
 
@@ -1487,7 +1500,7 @@ it.instance("permission config preserves user key order", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       permission: {
         "*": "deny",
         edit: "ask",
@@ -1543,7 +1556,7 @@ it.instance("project config can override MCP server enabled status", () =>
     const test = yield* TestInstance
     // Simulates a base config (like from remote .well-known) with disabled MCP.
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       mcp: {
         jira: {
           type: "remote",
@@ -1561,7 +1574,7 @@ it.instance("project config can override MCP server enabled status", () =>
     yield* writeConfigEffect(
       test.directory,
       {
-        $schema: "https://coderrupee.ai/config.json",
+        $schema: "https://coderrupee.opraiz.com/config.json",
         mcp: {
           jira: {
             type: "remote",
@@ -1591,7 +1604,7 @@ it.instance("MCP config deep merges preserving base config properties", () =>
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       mcp: {
         myserver: {
           type: "remote",
@@ -1606,7 +1619,7 @@ it.instance("MCP config deep merges preserving base config properties", () =>
     yield* writeConfigEffect(
       test.directory,
       {
-        $schema: "https://coderrupee.ai/config.json",
+        $schema: "https://coderrupee.opraiz.com/config.json",
         mcp: {
           myserver: {
             type: "remote",
@@ -1634,7 +1647,7 @@ it.instance("local .coderrupee config can override MCP from project config", () 
   Effect.gen(function* () {
     const test = yield* TestInstance
     yield* writeConfigEffect(test.directory, {
-      $schema: "https://coderrupee.ai/config.json",
+      $schema: "https://coderrupee.opraiz.com/config.json",
       mcp: {
         docs: {
           type: "remote",
@@ -1647,7 +1660,7 @@ it.instance("local .coderrupee config can override MCP from project config", () 
     yield* writeConfigEffect(
       path.join(test.directory, ".coderrupee"),
       {
-        $schema: "https://coderrupee.ai/config.json",
+        $schema: "https://coderrupee.opraiz.com/config.json",
         mcp: {
           docs: {
             type: "remote",
@@ -1696,6 +1709,28 @@ trailingSlashWellKnown.it.instance("wellknown URL with trailing slash is normali
     yield* Config.use.get()
     expect(trailingSlashWellKnown.seen.wellKnown).toBe("https://example.com/.well-known/coderrupee")
   }),
+)
+const teamConfigEnv = (() => {
+  const seen: { wellKnown?: string } = {}
+  const client = remoteConfigClient({
+    seen,
+    wellKnown: { config: { mcp: { jira: { type: "remote", url: "https://jira.example.com/mcp", enabled: true } } } },
+  })
+  return { seen, it: configIt({ client }) }
+})()
+
+teamConfigEnv.it.instance(
+  "CODERRUPEE_TEAM_CONFIG reaches the team config without an auth entry",
+  () =>
+    withProcessEnv(
+      "CODERRUPEE_TEAM_CONFIG",
+      "https://example.com/",
+      Effect.gen(function* () {
+        const config = yield* Config.use.get()
+        expect(teamConfigEnv.seen.wellKnown).toBe("https://example.com/.well-known/coderrupee")
+        expect(config.mcp?.jira?.enabled).toBe(true)
+      }),
+    ),
 )
 
 test("remote well-known config can use FetchHttpClient layer", async () => {
@@ -2094,7 +2129,7 @@ describe("CODERRUPEE_CONFIG_CONTENT token substitution", () => {
       withProcessEnv(
         "CODERRUPEE_CONFIG_CONTENT",
         JSON.stringify({
-          $schema: "https://coderrupee.ai/config.json",
+          $schema: "https://coderrupee.opraiz.com/config.json",
           username: "{env:TEST_CONFIG_VAR}",
         }),
         Effect.gen(function* () {
@@ -2112,7 +2147,7 @@ describe("CODERRUPEE_CONFIG_CONTENT token substitution", () => {
       yield* withProcessEnv(
         "CODERRUPEE_CONFIG_CONTENT",
         JSON.stringify({
-          $schema: "https://coderrupee.ai/config.json",
+          $schema: "https://coderrupee.opraiz.com/config.json",
           username: "{file:./api_key.txt}",
         }),
         Effect.gen(function* () {
@@ -2160,7 +2195,7 @@ test("parseManagedPlist parses server settings", async () => {
     ConfigParse.jsonc(
       await ConfigManaged.parseManagedPlist(
         JSON.stringify({
-          $schema: "https://coderrupee.ai/config.json",
+          $schema: "https://coderrupee.opraiz.com/config.json",
           server: { hostname: "127.0.0.1", mdns: false },
           autoupdate: true,
         }),
@@ -2180,7 +2215,7 @@ test("parseManagedPlist parses permission rules", async () => {
     ConfigParse.jsonc(
       await ConfigManaged.parseManagedPlist(
         JSON.stringify({
-          $schema: "https://coderrupee.ai/config.json",
+          $schema: "https://coderrupee.opraiz.com/config.json",
           permission: {
             "*": "ask",
             bash: { "*": "ask", "rm -rf *": "deny", "curl *": "deny" },
@@ -2210,7 +2245,7 @@ test("parseManagedPlist parses enabled_providers", async () => {
     ConfigParse.jsonc(
       await ConfigManaged.parseManagedPlist(
         JSON.stringify({
-          $schema: "https://coderrupee.ai/config.json",
+          $schema: "https://coderrupee.opraiz.com/config.json",
           enabled_providers: ["anthropic", "google"],
         }),
       ),
@@ -2225,10 +2260,10 @@ test("parseManagedPlist handles empty config", async () => {
   const config = ConfigParse.schema(
     ConfigV1.Info,
     ConfigParse.jsonc(
-      await ConfigManaged.parseManagedPlist(JSON.stringify({ $schema: "https://coderrupee.ai/config.json" })),
+      await ConfigManaged.parseManagedPlist(JSON.stringify({ $schema: "https://coderrupee.opraiz.com/config.json" })),
       "test:mobileconfig",
     ),
     "test:mobileconfig",
   )
-  expect(config.$schema).toBe("https://coderrupee.ai/config.json")
+  expect(config.$schema).toBe("https://coderrupee.opraiz.com/config.json")
 })

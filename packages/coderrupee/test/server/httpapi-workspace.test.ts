@@ -22,12 +22,13 @@ import { InstanceStore } from "../../src/project/instance-store"
 import { Project } from "../../src/project/project"
 import { InstancePaths } from "../../src/server/routes/instance/httpapi/groups/instance"
 import { testEffect } from "../lib/effect"
+import { locationBinding } from "../fixture/location"
 import { httpApiLayer, requestInDirectory } from "./httpapi-layer"
 
 const originalWorkspaces = Flag.CODERRUPEE_EXPERIMENTAL_WORKSPACES
 const appLayer = AppNodeBuilder.build(
   LayerNode.group([Project.node, Session.node, Workspace.node, InstanceStore.node, Database.node, Ripgrep.node]),
-  [[InstanceStore.bootstrapNode, InstanceBootstrap.node]],
+  [[InstanceStore.bootstrapNode, InstanceBootstrap.node], locationBinding],
 )
 const it = testEffect(Layer.mergeAll(appLayer, httpApiLayer))
 
@@ -399,7 +400,7 @@ describe("workspace HttpApi", () => {
             "content-type": "application/json",
             "x-coderrupee-workspace": "internal",
           },
-          body: JSON.stringify({ $schema: "https://coderrupee.ai/config.json" }),
+          body: JSON.stringify({ $schema: "https://coderrupee.opraiz.com/config.json" }),
         })
 
         const responseBody = yield* response.text
@@ -416,7 +417,7 @@ describe("workspace HttpApi", () => {
               "content-type": "application/json",
               "x-target-auth": "secret",
             }),
-            body: JSON.stringify({ $schema: "https://coderrupee.ai/config.json" }),
+            body: JSON.stringify({ $schema: "https://coderrupee.opraiz.com/config.json" }),
           },
         ])
         expect(forwarded[0]?.headers).not.toHaveProperty("x-coderrupee-directory")

@@ -1,5 +1,6 @@
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { expect, test, type Page } from "@playwright/test"
+import { liveEventStream } from "../utils/event-stream"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { expectAppVisible, expectSessionTitle } from "../utils/waits"
 
@@ -18,44 +19,42 @@ const PROBE = "original"
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
-// The v2 review pane's diff data is workspace-scoped: switching between session
-// tabs in the same workspace must update its parameters reactively instead of
-// tearing the pane down and remounting it (which flickers).
-test("keeps the v2 review pane mounted when switching session tabs in a workspace", async ({ page }) => {
+// The review pane keeps its node and scroll position while a session is away: the layout stores it per session, so
+// coming back shows the same pane instead of remounting it (which flickers).
+test("keeps the v2 review pane mounted when switching session tabs", async ({ page }) => {
   await setup(page)
 
   await page.goto(sessionHref(sessionA))
   await expectSessionTitle(page, titleA)
 
-  await page.getByRole("button", { name: "Toggle review" }).click()
+  await page.keyboard.press("Control+Alt+r")
   const reviewTab = page.locator("#session-side-panel-review-tab")
   const reviewTabPanel = page.locator("#session-side-panel-review-tabpanel")
   await expect(reviewTab).toHaveAttribute("aria-controls", "session-side-panel-review-tabpanel")
   await expect(reviewTabPanel).toHaveAttribute("id", "session-side-panel-review-tabpanel")
   const review = page.locator('#review-panel [data-component="session-review-v2"]')
   await expectAppVisible(review)
-  await expectAppVisible(page.getByRole("button", { name: "generated-0000.ts" }))
+  await expectAppVisible(page.getByRole("treeitem", { name: "generated-0000.ts" }))
   await writeProbe(page)
 
+  // The other session has its own side region, so this session's pane is not shown there.
   await switchTab(page, titleB)
   await expectSessionTitle(page, titleB)
-  await expectAppVisible(review)
-  await expectAppVisible(page.getByRole("button", { name: "generated-0000.ts" }))
-  expect(await readProbe(page)).toBe(PROBE)
+  await expect(review).toBeHidden()
 
   await switchTab(page, titleA)
   await expectSessionTitle(page, titleA)
   await expectAppVisible(review)
-  await expectAppVisible(page.getByRole("button", { name: "generated-0000.ts" }))
+  await expectAppVisible(page.getByRole("treeitem", { name: "generated-0000.ts" }))
   expect(await readProbe(page)).toBe(PROBE)
 
-  const viewport = page.locator('#review-panel [data-slot="session-review-v2-sidebar-tree"] .scroll-view__viewport')
+  const viewport = page.locator('#review-panel [data-slot="session-review-v2-sidebar-viewport"]')
   await viewport.hover()
   await page.mouse.wheel(0, 100_000)
   await expect
     .poll(() => viewport.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
     .toBeLessThanOrEqual(1)
-  await expect(page.getByRole("button", { name: "generated-2739.ts" })).toBeVisible()
+  await expect(page.getByRole("treeitem", { name: "generated-2739.ts" })).toBeVisible()
 })
 
 type Probed = HTMLElement & { __e2eProbe?: string }
@@ -75,7 +74,9 @@ async function readProbe(page: Page) {
 }
 
 async function setup(page: Page) {
+  await liveEventStream().ready
   await mockCoderRupeeServer(page, {
+    liveEvents: true,
     directory,
     project: {
       id: projectID,

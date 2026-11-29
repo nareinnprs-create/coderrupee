@@ -60,8 +60,9 @@ export async function exportDebugLogs() {
     await writeZip(output, [
       { name: "manifest.json", data: Buffer.from(JSON.stringify(manifest(), null, 2)) },
       ...collect(root, "desktop"),
-      ...serverLogRoots().flatMap((dir, i) => collect(dir, `server-${i + 1}`)),
       ...collect(app.getPath("crashDumps"), "crashpad"),
+      ...collect(join(app.getPath("userData"), "crashes"), "crashes"),
+      ...serverLogRoots().flatMap((dir, i) => collect(dir, `server-${i + 1}`)),
     ])
     shell.showItemInFolder(output)
     return output
@@ -151,7 +152,13 @@ function manifest() {
 
 function serverLogRoots() {
   const xdgData = process.env.XDG_DATA_HOME || join(homedir(), ".local", "share")
-  return [...new Set([join(xdgData, "coderrupee", "log"), join(app.getPath("userData"), "coderrupee", "log")])]
+  return [
+    ...new Set([
+      ...(process.env.CODERRUPEE_HOME ? [join(process.env.CODERRUPEE_HOME, "data", "log")] : []),
+      join(xdgData, "coderrupee", "log"),
+      join(app.getPath("userData"), "coderrupee", "log"),
+    ]),
+  ]
 }
 
 type Entry = { name: string; path?: string; data?: Buffer }

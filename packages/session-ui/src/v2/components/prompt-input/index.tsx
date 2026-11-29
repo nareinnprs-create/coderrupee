@@ -1,4 +1,5 @@
-import { createEffect, createMemo, For, Show, type Accessor, type JSX } from "solid-js"
+import { createEffect, createMemo, For, onCleanup, Show, type Accessor, type JSX } from "solid-js"
+import { createStore } from "solid-js/store"
 import { FileIcon } from "@coderrupee/ui/file-icon"
 import { Icon } from "@coderrupee/ui/icon"
 import { IconButton } from "@coderrupee/ui/icon-button"
@@ -11,7 +12,8 @@ import { KeybindV2 } from "@coderrupee/ui/v2/keybind-v2"
 import { MenuV2 } from "@coderrupee/ui/v2/menu-v2"
 import { TooltipV2 } from "@coderrupee/ui/v2/tooltip-v2"
 import { AttachmentCardV2 } from "../attachment-card-v2"
-import { CommentCardV2 } from "../comment-card-v2"
+import { commentCardTarget, CommentCardV2, quoteTooltip } from "../comment-card-v2"
+import { QuoteCommentEditorV2 } from "../quote-comment-v2"
 import { typeLabel } from "../../../components/message-file"
 import type {
   PromptInputV2Attachment,
@@ -19,6 +21,7 @@ import type {
   PromptInputV2Option,
   PromptInputV2PersistedState,
   PromptInputV2Prompt,
+  PromptInputV2QuoteComment,
   PromptInputV2Suggestion,
 } from "./types"
 import type { PromptInputV2Interaction, PromptInputV2SelectControl } from "./interaction"
@@ -140,6 +143,10 @@ export function PromptInputV2(props: PromptInputV2Props) {
             onAttachmentRemove={(attachment) => props.controller.removeAttachment(attachment.id)}
             onCommentClick={(comment) => props.controller.toggleContext(comment.key)}
             onCommentRemove={(comment) => props.controller.removeContext(comment.key)}
+            editingQuote={props.controller.editingQuote()}
+            onEditQuote={props.controller.editQuote}
+            onQuoteComment={(quote, comment) => props.controller.commentQuote(quote.key, comment)}
+            searchPaths={props.controller.searchPaths}
           />
         </Show>
 
@@ -158,7 +165,6 @@ export function PromptInputV2(props: PromptInputV2Props) {
             autocapitalize={state.mode === "normal" ? "sentences" : "off"}
             autocorrect={state.mode === "normal" ? "on" : "off"}
             spellcheck={state.mode === "normal"}
-            // @ts-expect-error
             autocomplete="off"
             class="relative z-10 block min-h-[60px] max-h-[180px] w-full overflow-y-auto whitespace-pre-wrap bg-transparent px-4 pt-4 pb-2 text-[13px] font-[440] leading-5 text-v2-text-text-base focus:outline-none empty:before:content-['\200B'] [&_[data-mention=file]]:text-syntax-property [&_[data-mention=agent]]:text-syntax-type [&_[data-mention=reference]]:text-syntax-keyword"
             classList={{ "font-mono!": state.mode === "shell", "opacity-50": props.disabled }}
@@ -384,8 +390,28 @@ export function PromptInputV2Attachments(props: {
   onAttachmentRemove: (attachment: PromptInputV2Attachment) => void
   onCommentClick?: (comment: PromptInputV2Comment) => void
   onCommentRemove?: (comment: PromptInputV2Comment) => void
+  editingQuote?: string
+  onEditQuote?: (key?: string) => void
+  onQuoteComment?: (quote: PromptInputV2QuoteComment, comment: string) => void
+  searchPaths?: (query: string) => Promise<string[]>
 }) {
   const i18n = useI18n()
+  // A quote added with its editor open renders its chip in the same update, so the anchors are reactive.
+  const [anchors, setAnchors] = createStore<Record<string, HTMLElement | undefined>>({})
+
+  // Plain functions, not inline conditionals: the tooltip reads these from event handlers, outside any owner.
+  const quoteTitle = (comment: PromptInputV2Comment) => (comment.type === "quote" ? quoteTooltip(comment) : undefined)
+  const quoteHint = (comment: PromptInputV2Comment) => comment.type === "quote" && props.editingQuote !== comment.key
+
+  const commentActive = (comment: PromptInputV2Comment) =>
+    comment.key === props.activeCommentID || comment.key === props.editingQuote
+
+  const editing = createMemo(() =>
+    props.comments?.find(
+      (comment): comment is PromptInputV2QuoteComment => comment.type === "quote" && comment.key === props.editingQuote,
+    ),
+  )
+
   return (
     <Show when={props.attachments.length > 0 || (props.comments?.length ?? 0) > 0}>
       <div data-component="prompt-input-v2-attachments" data-slot="prompt-attachments" class="relative">
@@ -395,24 +421,39 @@ export function PromptInputV2Attachments(props: {
         >
           <For each={props.comments ?? []}>
             {(comment) => (
-              <div class="relative group shrink-0">
+              <div
+                ref={(element) => {
+                  setAnchors(comment.key, element)
+                  onCleanup(() => setAnchors(comment.key, undefined))
+                }}
+                class="relative group shrink-0"
+              >
                 <TooltipV2
                   value={comment.comment}
                   placement="top"
                   openDelay={800}
+                  disabled={comment.type === "quote"}
                   contentClass="max-w-[300px] break-words"
                 >
                   <CommentCardV2
                     comment={comment.comment ?? ""}
-                    path={comment.path}
-                    selection={comment.selection}
-                    active={comment.key === props.activeCommentID}
-                    onClick={() => props.onCommentClick?.(comment)}
+                    target={commentCardTarget(comment)}
+                    title={quoteTitle(comment)}
+                    tooltip={quoteHint(comment)}
+                    active={commentActive(comment)}
+                    onClick={() =>
+                      comment.type === "quote"
+                        ? props.onEditQuote?.(props.editingQuote === comment.key ? undefined : comment.key)
+                        : props.onCommentClick?.(comment)
+                    }
                   />
                 </TooltipV2>
                 <button
                   type="button"
-                  onClick={() => props.onCommentRemove?.(comment)}
+                  onClick={() => {
+                    if (props.editingQuote === comment.key) props.onEditQuote?.()
+                    props.onCommentRemove?.(comment)
+                  }}
                   class="absolute -top-1 -end-1 size-4 rounded-full bg-v2-icon-icon-muted outline-solid outline-1 outline-v2-icon-icon-contrast flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                   aria-label={props.removeLabel}
                 >
@@ -462,6 +503,26 @@ export function PromptInputV2Attachments(props: {
           data-slot="prompt-attachments-fade-right"
           class="pointer-events-none absolute inset-y-0 end-0 z-10 w-6 bg-[linear-gradient(to_left,var(--v2-background-bg-base),transparent)] rtl:bg-[linear-gradient(to_right,var(--v2-background-bg-base),transparent)]"
         />
+        <Show when={editing()} keyed>
+          {(current) => (
+            <Show when={anchors[current.key]}>
+              {(anchor) => (
+                <QuoteCommentEditorV2
+                  anchor={anchor()}
+                  text={current.text}
+                  icon={current.source?.icon}
+                  comment={current.comment ?? ""}
+                  mention={(query) => props.searchPaths?.(query) ?? Promise.resolve([])}
+                  onSubmit={(comment) => {
+                    props.onQuoteComment?.(current, comment)
+                    props.onEditQuote?.()
+                  }}
+                  onClose={() => props.onEditQuote?.()}
+                />
+              )}
+            </Show>
+          )}
+        </Show>
       </div>
     </Show>
   )

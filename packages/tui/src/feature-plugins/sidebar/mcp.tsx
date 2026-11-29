@@ -1,4 +1,4 @@
-import type { TuiPlugin, TuiPluginApi } from "@coderrupee/plugin/tui"
+import type { TuiPlugin, TuiPluginApi } from "@coderrupee/plugin/tui/legacy"
 import type { BuiltinTuiPlugin } from "../builtins"
 import { createMemo, For, Match, Show, Switch, createSignal } from "solid-js"
 

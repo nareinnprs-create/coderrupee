@@ -16,7 +16,7 @@ Options:
       --mdns         enable mDNS service discovery (defaults hostname to 0.0.0.0)
                                                                           [boolean] [default: false]
       --mdns-domain  custom domain name for mDNS service (default: coderrupee.local)
-                                                                [string] [default: "coderrupee.local"]
+                                                              [string] [default: "coderrupee.local"]
       --cors         additional domains to allow for CORS                      [array] [default: []]
       --cwd          working directory [string] [default: "<HOME>"]"
 `;
@@ -28,7 +28,7 @@ manage MCP (Model Context Protocol) servers
 
 Commands:
   coderrupee mcp add [name]     add an MCP server
-  coderrupee mcp list           list MCP servers and their status                        [aliases: ls]
+  coderrupee mcp list           list MCP servers and their status                      [aliases: ls]
   coderrupee mcp auth [name]    authenticate with an OAuth-enabled MCP server
   coderrupee mcp logout [name]  remove OAuth credentials for an MCP server
   coderrupee mcp debug <name>   debug OAuth connection for an MCP server
@@ -59,7 +59,9 @@ Options:
   -c, --continue      continue the last session                                            [boolean]
   -s, --session       session id to continue                                                [string]
       --fork          fork the session when continuing (use with --continue or --session)  [boolean]
-  -p, --password      basic auth password (defaults to CODERRUPEE_SERVER_PASSWORD)            [string]
+  -p, --password      basic auth password (defaults to CODERRUPEE_SERVER_PASSWORD)          [string]
+      --token         per-user attach token from \`coderrupee account-keys attach\` (team servers)
+                                                                                            [string]
   -u, --username      basic auth username (defaults to CODERRUPEE_SERVER_USERNAME or 'coderrupee')
                                                                                             [string]
       --mini          start the minimal interactive interface             [boolean] [default: false]
@@ -92,9 +94,11 @@ Options:
                                           [string] [choices: "default", "json"] [default: "default"]
   -f, --file         file(s) to attach to message                                            [array]
       --title        title for the session (uses truncated prompt if no value provided)     [string]
-      --attach       attach to a running coderrupee server (e.g., http://localhost:4096)      [string]
-  -p, --password     basic auth password (defaults to CODERRUPEE_SERVER_PASSWORD)             [string]
+      --attach       attach to a running coderrupee server (e.g., http://localhost:4096)    [string]
+  -p, --password     basic auth password (defaults to CODERRUPEE_SERVER_PASSWORD)           [string]
   -u, --username     basic auth username (defaults to CODERRUPEE_SERVER_USERNAME or 'coderrupee')
+                                                                                            [string]
+      --token        per-user attach token from \`coderrupee account-keys attach\` (team servers)
                                                                                             [string]
       --dir          directory to run in, path on remote server if attaching                [string]
       --port         port for the local server (defaults to random port if no value provided)
@@ -123,6 +127,7 @@ Commands:
   coderrupee debug startup       print startup timing
   coderrupee debug agent <name>  show agent configuration details
   coderrupee debug v2            debug v2 catalog and built-in plugins
+  coderrupee debug heap-dump     write a heap snapshot of a running coderrupee server
   coderrupee debug info          show debug information
   coderrupee debug paths         show global paths (data, config, cache, state)
   coderrupee debug wait          wait indefinitely (for debugging)
@@ -141,7 +146,7 @@ exports[`coderrupee CLI help-text snapshots every documented command emits stabl
 manage AI providers and credentials
 
 Commands:
-  coderrupee providers list               list providers and credentials                 [aliases: ls]
+  coderrupee providers list               list providers and credentials               [aliases: ls]
   coderrupee providers login [url]        log in to a provider
   coderrupee providers logout [provider]  log out from a configured provider
 
@@ -185,7 +190,31 @@ Options:
       --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
       --pure        run without external plugins                                           [boolean]
   -m, --method      installation method to use
-                          [string] [choices: "curl", "npm", "pnpm", "bun", "brew", "choco", "scoop"]"
+                          [string] [choices: "curl", "npm", "pnpm", "bun", "brew", "choco", "scoop"]
+      --rollback    reinstall the version that was installed before the last update        [boolean]
+
+Update channels:
+  stable  track the latest release (default)
+  beta    track pre-release builds published to the npm beta dist-tag
+Switch channels with the "channel" config key or /update → Switch channel.
+Rollback reinstalls the version installed before the last update:
+  coderrupee upgrade --rollback
+Channel: stable"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee doctor --help 1`] = `
+"coderrupee doctor
+
+check the health of this coderrupee installation
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --json        print the report as JSON                                               [boolean]
+      --strict      exit with code 1 when any check warns or fails                         [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee uninstall --help 1`] = `
@@ -221,8 +250,9 @@ Options:
       --mdns         enable mDNS service discovery (defaults hostname to 0.0.0.0)
                                                                           [boolean] [default: false]
       --mdns-domain  custom domain name for mDNS service (default: coderrupee.local)
-                                                                [string] [default: "coderrupee.local"]
-      --cors         additional domains to allow for CORS                      [array] [default: []]"
+                                                              [string] [default: "coderrupee.local"]
+      --cors         additional domains to allow for CORS                      [array] [default: []]
+      --cpu-profile  write a CPU profile to this path when the process stops                [string]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee web --help 1`] = `
@@ -241,7 +271,7 @@ Options:
       --mdns         enable mDNS service discovery (defaults hostname to 0.0.0.0)
                                                                           [boolean] [default: false]
       --mdns-domain  custom domain name for mDNS service (default: coderrupee.local)
-                                                                [string] [default: "coderrupee.local"]
+                                                              [string] [default: "coderrupee.local"]
       --cors         additional domains to allow for CORS                      [array] [default: []]"
 `;
 
@@ -278,7 +308,137 @@ Options:
       --tools       number of tools to show (default: all)                                  [number]
       --models      show model statistics (default: hidden). Pass a number to show top N, otherwise
                     shows all
-      --project     filter by project (default: all projects, empty string: current project)[string]"
+      --project     filter by project (default: all projects, empty string: current project)[string]
+      --push        upload these numbers to the team dashboard (needs CODERRUPEE_SERVICE_TOKEN)
+                                                                                           [boolean]
+      --owner       who the numbers belong to (default: CODERRUPEE_OWNER)                   [string]
+      --serve       serve the dashboard on http://127.0.0.1:<port> instead of printing it  [boolean]
+      --port        port for --serve (default: 7777)                                        [number]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee account-keys --help 1`] = `
+"coderrupee account-keys <action>
+
+mint, list or revoke team API keys (action: key | attach | list | revoke)
+
+Positionals:
+  action                                     [required] [choices: "key", "attach", "list", "revoke"]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --owner       who the key belongs to (default: CODERRUPEE_OWNER)                      [string]
+      --label       a note, such as the machine name                                        [string]
+      --ttl         attach token lifetime in hours (default 12, max 24)                     [number]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee who --help 1`] = `
+"coderrupee who <url>
+
+list users online on a team server
+
+Positionals:
+  url  http://team-host:4096                                                     [string] [required]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --token       per-user attach token (team servers)                                    [string]
+  -p, --password    basic auth password                                                     [string]
+  -u, --username    basic auth username                                                     [string]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee share --help 1`] = `
+"coderrupee share <action> [url]
+
+publish, list or revoke team share links (action: publish | list | revoke)
+
+Positionals:
+  action                                           [required] [choices: "publish", "list", "revoke"]
+  url     the read-only share URL (publish)                                                 [string]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --title       what the inbox shows                                                    [string]
+      --project     project the session belongs to                                          [string]
+      --owner       who shared it (default: CODERRUPEE_OWNER)                               [string]
+      --id          the link id (revoke)                                                    [string]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee memory --help 1`] = `
+"coderrupee memory <action> [text..]
+
+show, add to or clear this repo's agent memory (action: show | add | clear)
+
+Positionals:
+  action                                                [required] [choices: "show", "add", "clear"]
+  text    the learning to add                                                  [array] [default: []]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee verify --help 1`] = `
+"coderrupee verify
+
+run this project's verification gate (config: verification.commands)
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --timeout     milliseconds per command                                                [number]
+      --keep-going  run every command even after one fails                                 [boolean]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee restore --help 1`] = `
+"coderrupee restore
+
+restore a rescue ref (cr/<user>/<session>) into a new worktree
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --from        rescue ref, such as cr/ada@team/ses_123                      [string] [required]
+      --path        where to put the restored worktree                                      [string]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee merge-coach --help 1`] = `
+"coderrupee merge-coach <base>
+
+rehearse merging <base>, run the project gate, and present the result for approval
+
+Positionals:
+  base  branch to merge into your work                                           [string] [required]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --head        ref to merge into (default: HEAD)                                       [string]
+      --apply       fast-forward your branch to the rehearsed merge after a clean gate     [boolean]
+      --discard     remove the scratch worktree and do nothing                             [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee export --help 1`] = `
@@ -295,7 +455,26 @@ Options:
       --print-logs  print logs to stderr                                                   [boolean]
       --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
       --pure        run without external plugins                                           [boolean]
-      --sanitize    redact sensitive transcript and file data                              [boolean]"
+      --sanitize    redact sensitive transcript and file data                              [boolean]
+      --server      attach to a running coderrupee server (http://localhost:4096) instead of the
+                    local instance                                                          [string]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee crawl --help 1`] = `
+"coderrupee crawl <url>
+
+fetch a web page and print it as clean markdown
+
+Positionals:
+  url  URL of the page to crawl                                                  [string] [required]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --out         write the markdown to this file instead of stdout                       [string]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee import --help 1`] = `
@@ -311,7 +490,9 @@ Options:
   -v, --version     show version number                                                    [boolean]
       --print-logs  print logs to stderr                                                   [boolean]
       --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
-      --pure        run without external plugins                                           [boolean]"
+      --pure        run without external plugins                                           [boolean]
+      --server      attach to a running coderrupee server (http://localhost:4096) instead of the
+                    local instance                                                          [string]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee github --help 1`] = `
@@ -332,12 +513,68 @@ Options:
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee pr --help 1`] = `
-"coderrupee pr <number>
+"coderrupee pr [number]
 
-fetch and checkout a GitHub PR branch, then run coderrupee
+open a PR from this session's work, or fetch and check out PR <number>
 
 Positionals:
-  number  PR number to checkout                                                  [number] [required]
+  number  PR number to fetch and check out instead of creating a PR                         [number]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+  -s, --session     session whose work to open a PR for (defaults to the latest session)    [string]
+      --title       PR and commit title (defaults to the session title)                     [string]
+      --base        base branch (defaults to the repository default branch)                 [string]
+      --draft       open the PR as a draft                                [boolean] [default: false]
+      --watch       watch PR checks after opening and report failures     [boolean] [default: false]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee start --help 1`] = `
+"coderrupee start <template> [message..]
+
+start a session from a named template
+
+Positionals:
+  template  template name from the \`templates\` config map                        [string] [required]
+  message   extra instructions appended to the template kickoff prompt         [array] [default: []]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee coverage --help 1`] = `
+"coderrupee coverage
+
+list files below a line-coverage threshold from lcov.info or coverage-summary.json
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --threshold   line-coverage percentage below which a file is listed     [number] [default: 80]
+      --uncovered   list uncovered line numbers (needs lcov.info)         [boolean] [default: false]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee voice --help 1`] = `
+"coderrupee voice
+
+multilingual voice input and output
+
+Commands:
+  coderrupee voice transcribe <file>  transcribe an audio file with a local whisper.cpp CLI (~99
+                                      languages)
+  coderrupee voice say <text..>       speak text aloud with a TTS provider (say/sapi/espeak, cloud
+                                      via plugins)
 
 Options:
   -h, --help        show help                                                              [boolean]
@@ -388,7 +625,7 @@ exports[`coderrupee CLI help-text snapshots every documented command emits stabl
 database tools
 
 Commands:
-  coderrupee db [query]     open an interactive sqlite3 shell or run a query                 [default]
+  coderrupee db [query]     open an interactive sqlite3 shell or run a query               [default]
   coderrupee db path        print the database path
 
 Positionals:
@@ -441,7 +678,7 @@ exports[`coderrupee CLI help-text snapshots every documented command emits stabl
 authenticate with an OAuth-enabled MCP server
 
 Commands:
-  coderrupee mcp auth list  list OAuth-capable MCP servers and their auth status         [aliases: ls]
+  coderrupee mcp auth list  list OAuth-capable MCP servers and their auth status       [aliases: ls]
 
 Positionals:
   name  name of the MCP server                                                              [string]
@@ -489,7 +726,7 @@ exports[`coderrupee CLI help-text snapshots every documented command emits stabl
 log in to a provider
 
 Positionals:
-  url  coderrupee auth provider                                                               [string]
+  url  coderrupee auth provider                                                             [string]
 
 Options:
   -h, --help        show help                                                              [boolean]
@@ -562,7 +799,9 @@ Options:
       --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
       --pure        run without external plugins                                           [boolean]
   -n, --max-count   limit to N most recent sessions                                         [number]
-      --format      output format             [string] [choices: "table", "json"] [default: "table"]"
+      --format      output format             [string] [choices: "table", "json"] [default: "table"]
+      --server      attach to a running coderrupee server (http://localhost:4096) instead of the
+                    local instance                                                          [string]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee session delete --help 1`] = `
@@ -572,6 +811,65 @@ delete a session
 
 Positionals:
   sessionID  session ID to delete                                                [string] [required]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --server      attach to a running coderrupee server (http://localhost:4096) instead of the
+                    local instance                                                          [string]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee account-keys attach --help 1`] = `
+"coderrupee account-keys <action>
+
+mint, list or revoke team API keys (action: key | attach | list | revoke)
+
+Positionals:
+  action                                     [required] [choices: "key", "attach", "list", "revoke"]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --owner       who the key belongs to (default: CODERRUPEE_OWNER)                      [string]
+      --label       a note, such as the machine name                                        [string]
+      --ttl         attach token lifetime in hours (default 12, max 24)                     [number]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee share publish --help 1`] = `
+"coderrupee share <action> [url]
+
+publish, list or revoke team share links (action: publish | list | revoke)
+
+Positionals:
+  action                                           [required] [choices: "publish", "list", "revoke"]
+  url     the read-only share URL (publish)                                                 [string]
+
+Options:
+  -h, --help        show help                                                              [boolean]
+  -v, --version     show version number                                                    [boolean]
+      --print-logs  print logs to stderr                                                   [boolean]
+      --log-level   log level                   [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --pure        run without external plugins                                           [boolean]
+      --title       what the inbox shows                                                    [string]
+      --project     project the session belongs to                                          [string]
+      --owner       who shared it (default: CODERRUPEE_OWNER)                               [string]
+      --id          the link id (revoke)                                                    [string]"
+`;
+
+exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee memory add --help 1`] = `
+"coderrupee memory <action> [text..]
+
+show, add to or clear this repo's agent memory (action: show | add | clear)
+
+Positionals:
+  action                                                [required] [choices: "show", "add", "clear"]
+  text    the learning to add                                                  [array] [default: []]
 
 Options:
   -h, --help        show help                                                              [boolean]

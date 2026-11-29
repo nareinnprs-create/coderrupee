@@ -1,6 +1,7 @@
 {
   "name": "@coderrupee/enterprise",
-  "version": "1.18.29",
+  "description": "CoderRupee enterprise features",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -13,6 +14,7 @@
     "shell-prod": "sst shell --target Teams --stage production"
   },
   "dependencies": {
+    "@coderrupee/client": "workspace:*",
     "@coderrupee/core": "workspace:*",
     "@coderrupee/session-ui": "workspace:*",
     "@coderrupee/ui": "workspace:*",

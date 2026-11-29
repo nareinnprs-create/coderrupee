@@ -1,6 +1,6 @@
 import { Context } from "effect"
 
-const coderrupeeOrigin = /^https:\/\/([a-z0-9-]+\.)*coderrupee\.ai$/
+const coderrupeeOrigin = /^https:\/\/([a-z0-9-]+\.)*coderrupee\.opraiz\.com$/
 
 export type CorsOptions = { readonly cors?: ReadonlyArray<string> }
 
@@ -12,7 +12,7 @@ export function isAllowedCorsOrigin(input: string | undefined, opts?: CorsOption
   if (!input) return true
   if (input.startsWith("http://localhost:")) return true
   if (input.startsWith("http://127.0.0.1:")) return true
-  if (input.startsWith("oc://renderer")) return true
+  if (input.startsWith("coderrupee://renderer")) return true
   if (input === "tauri://localhost" || input === "http://tauri.localhost" || input === "https://tauri.localhost")
     return true
   if (coderrupeeOrigin.test(input)) return true

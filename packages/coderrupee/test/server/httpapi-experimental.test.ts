@@ -1,7 +1,7 @@
 import { afterEach, describe, expect } from "bun:test"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { Deferred, Effect, Fiber, Layer } from "effect"
-import { HttpClient, HttpClientResponse } from "effect/unstable/http"
+import { HttpClient, HttpClientResponse } from "effect/http"
 import { eq } from "drizzle-orm"
 import { GlobalBus, type GlobalEvent } from "@/bus/global"
 import { ExperimentalPaths } from "../../src/server/routes/instance/httpapi/groups/experimental"
@@ -293,6 +293,9 @@ describe("experimental HttpApi", () => {
         expect(afterRemove.status).toBe(200)
         expect(yield* json(afterRemove)).toEqual([])
       }),
+    // Boots Server.Default and creates real git worktrees; the 30s default is
+    // not enough on a loaded CI runner.
     { git: true, config: { formatter: false, lsp: false } },
+    120_000,
   )
 })

@@ -8,6 +8,13 @@ export type PromptComment = {
   origin?: "review" | "file"
 }
 
+export type QuoteComment = {
+  type: "quote"
+  text: string
+  comment?: string
+  source?: { label: string; icon: string; subject: string }
+}
+
 function selection(selection: unknown) {
   if (!selection || typeof selection !== "object") return undefined
   const startLine = Number((selection as FileSelection).startLine)
@@ -32,6 +39,43 @@ export function createCommentMetadata(input: PromptComment) {
       preview: input.preview,
       origin: input.origin,
     },
+  }
+}
+
+export function createQuoteMetadata(input: QuoteComment) {
+  return {
+    coderrupeeQuote: {
+      type: input.type,
+      text: input.text,
+      comment: input.comment,
+      source: input.source,
+    },
+  }
+}
+
+export function readQuoteMetadata(value: unknown): QuoteComment | undefined {
+  if (!value || typeof value !== "object") return
+  const meta = (value as { coderrupeeQuote?: unknown }).coderrupeeQuote
+  if (!meta || typeof meta !== "object") return
+  const text = (meta as { text?: unknown }).text
+  if (typeof text !== "string") return
+  const comment = (meta as { comment?: unknown }).comment
+  const source = (meta as { source?: unknown }).source
+  return {
+    type: "quote",
+    text,
+    comment: typeof comment === "string" && comment.trim() ? comment : undefined,
+    source:
+      source && typeof source === "object"
+        ? {
+            label: typeof (source as { label?: unknown }).label === "string" ? (source as { label: string }).label : "",
+            icon: typeof (source as { icon?: unknown }).icon === "string" ? (source as { icon: string }).icon : "",
+            subject:
+              typeof (source as { subject?: unknown }).subject === "string"
+                ? (source as { subject: string }).subject
+                : "",
+          }
+        : undefined,
   }
 }
 
@@ -63,6 +107,18 @@ export function formatCommentNote(input: { path: string; selection?: FileSelecti
         ? `line ${start}`
         : `lines ${start} through ${end}`
   return `The user made the following comment regarding ${range} of ${input.path}: ${input.comment}`
+}
+
+/** Each quoted line is prefixed, so quoted text cannot end the quote early and read as the user's own words. */
+export function formatQuoteComment(input: QuoteComment) {
+  const quote = `The user quoted the following from ${input.source?.subject ?? "earlier in the conversation"}:\n${input.text
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n")}`
+
+  if (!input.comment) return quote
+
+  return `${quote}\n\nThe user made the following comment regarding this quote: ${input.comment}`
 }
 
 export function parseCommentNote(text: string) {

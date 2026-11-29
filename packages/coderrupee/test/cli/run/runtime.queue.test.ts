@@ -73,6 +73,11 @@ function footer() {
         fn(next)
       }
     },
+    send(prompt: RunPrompt) {
+      for (const fn of [...prompts]) {
+        fn(prompt)
+      }
+    },
     removeQueued(messageID: string) {
       for (const fn of [...queuedRemoves]) fn(messageID)
     },
@@ -425,6 +430,57 @@ describe("run runtime queue", () => {
     await task
 
     expect(seen).toEqual(["one", "two"])
+  })
+
+  test("runs a prompt with queue delivery immediately when idle", async () => {
+    const ui = footer()
+    const seen: string[] = []
+
+    const task = runPromptQueue({
+      footer: ui.api,
+      run: async (input) => {
+        seen.push(input.text)
+        ui.api.close()
+      },
+    })
+
+    ui.send({ text: "one", parts: [], delivery: "queue" })
+    await task
+
+    expect(seen).toEqual(["one"])
+  })
+
+  test("holds a prompt with queue delivery while a turn is active and exposes it for undo", async () => {
+    const ui = footer()
+    const seen: string[] = []
+    let wake: (() => void) | undefined
+    const gate = new Promise<void>((resolve) => {
+      wake = resolve
+    })
+
+    const task = runPromptQueue({
+      footer: ui.api,
+      run: async (input) => {
+        seen.push(input.text)
+        await gate
+      },
+    })
+
+    ui.submit("active")
+    await Promise.resolve()
+    ui.send({ text: "held", parts: [], delivery: "queue" })
+    await Promise.resolve()
+
+    const event = ui.events.findLast((item) => item.type === "queued.prompts")
+    expect(event?.type === "queued.prompts" ? event.prompts.map((item) => item.prompt.text) : []).toEqual(["held"])
+
+    // The undo path removes the queued entry; the turn never runs it.
+    if (event?.type === "queued.prompts") ui.removeQueued(event.prompts[0]!.messageID)
+
+    wake?.()
+    ui.api.close()
+    await task
+    expect(seen).toEqual(["active"])
   })
 
   test("close aborts the active run and drops pending queued work", async () => {

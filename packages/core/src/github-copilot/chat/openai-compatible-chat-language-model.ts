@@ -383,7 +383,10 @@ export class OpenAICompatibleChatLanguageModel implements LanguageModelV3 {
             controller.enqueue({ type: "stream-start", warnings })
           },
 
-          // TODO we lost type safety on Chunk, most likely due to the error schema. MUST FIX
+          // The chunk schema's error branch erases the discriminated chunk union, so
+          // chunk handling relies on runtime checks instead of static narrowing. Restore
+          // type safety by reshaping the error schema when this model is re-synced with
+          // the AI SDK 6 upstream source.
           transform(chunk, controller) {
             // Emit raw chunk if requested (before anything else)
             if (options.includeRawChunks) {
@@ -465,17 +468,9 @@ export class OpenAICompatibleChatLanguageModel implements LanguageModelV3 {
 
             const delta = choice.delta
 
-            // Capture reasoning_opaque for Copilot multi-turn reasoning
-            if (delta.reasoning_opaque) {
-              if (reasoningOpaque != null) {
-                throw new InvalidResponseDataError({
-                  data: delta,
-                  message:
-                    "Multiple reasoning_opaque values received in a single response. Only one thinking part per response is supported.",
-                })
-              }
-              reasoningOpaque = delta.reasoning_opaque
-            }
+            // Interleaved thinking (Claude) sends a new reasoning_opaque before each tool call.
+            // Keep the latest, matching the Copilot VS Code client, which replays only that one.
+            if (delta.reasoning_opaque) reasoningOpaque = delta.reasoning_opaque
 
             // enqueue reasoning before text deltas (Copilot uses reasoning_text):
             const reasoningContent = delta.reasoning_text

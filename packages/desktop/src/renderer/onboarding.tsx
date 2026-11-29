@@ -1,9 +1,8 @@
-import { ServerConnection, useServer, useSettings, useTabs } from "@coderrupee/app"
+import { ServerConnection, useServers, useTabs } from "@coderrupee/app"
 import { onMount } from "solid-js"
 
 export function DesktopFirstLaunchOnboarding(props: { initialUrl: string; onLoaded: () => void }) {
-  const server = useServer()
-  const settings = useSettings()
+  const servers = useServers()
   const tabs = useTabs()
 
   onMount(() => {
@@ -12,14 +11,7 @@ export function DesktopFirstLaunchOnboarding(props: { initialUrl: string; onLoad
 
   async function runFirstLaunchOnboarding() {
     try {
-      await Promise.all(
-        [server.ready.promise, tabs.ready.promise, tabs.recentReady.promise].map((p) => p ?? Promise.resolve()),
-      )
       const existingInstall = await window.api.isOldLayoutEligible()
-      settings.general.setOldLayoutEligible(existingInstall)
-      settings.general.initializeAgentVisibility(existingInstall)
-      if (!server.isLocal()) return
-
       const pending = await window.api.isFirstLaunchOnboardingPending()
       if (!pending) return
 
@@ -27,7 +19,7 @@ export function DesktopFirstLaunchOnboarding(props: { initialUrl: string; onLoad
         !existingInstall &&
         props.initialUrl === "/" &&
         tabs.store.length === 0 &&
-        server.list.every(ServerConnection.builtin)
+        servers.list.every(ServerConnection.builtin)
 
       console.info("[desktop-onboarding] first launch onboarding evaluated", {
         pending,
@@ -35,16 +27,11 @@ export function DesktopFirstLaunchOnboarding(props: { initialUrl: string; onLoad
         existingInstall,
         initialUrl: props.initialUrl,
         tabs: tabs.store.length,
-        servers: server.list.map(ServerConnection.key),
+        servers: servers.list.map(ServerConnection.key),
       })
 
-      const directory = await window.api.finishFirstLaunchOnboarding(shouldTrigger)
-      if (!shouldTrigger || !directory) return
-
-      console.info("[desktop-onboarding] starting first launch draft", { directory })
-      server.projects.open(directory)
-      server.projects.touch(directory)
-      tabs.select(await tabs.newDraft({ server: server.key, directory }))
+      // The main process creates the default project on a first launch; the app's home imports it.
+      await window.api.finishFirstLaunchOnboarding(shouldTrigger)
     } catch (error) {
       console.error("[desktop-onboarding] first launch onboarding failed", error)
     }

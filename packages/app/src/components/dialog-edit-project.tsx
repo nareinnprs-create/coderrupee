@@ -1,5 +1,5 @@
 import { Button } from "@coderrupee/ui/button"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { TextField } from "@coderrupee/ui/text-field"
 import { Icon } from "@coderrupee/ui/icon"
 import { For, Show } from "solid-js"

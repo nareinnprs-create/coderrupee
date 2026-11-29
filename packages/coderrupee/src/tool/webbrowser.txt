@@ -1,0 +1,9 @@
+- Controls a headless Chromium browser for pages that need JavaScript or interaction
+- Actions: navigate, click, fill, extract, screenshot, close
+- Pages stay open across calls within the session; use "close" when done (idle pages are cleaned up after 5 minutes)
+- URLs must start with http:// or https:// and must be allowed by the project's webPolicy
+
+Setup:
+  - Requires Playwright's Chromium binary, which is NEVER installed automatically.
+  - Run once: `npx playwright install chromium`
+  - When it is missing, the tool returns a setup error telling you exactly this.

@@ -274,8 +274,12 @@ describe("non-identifier property names render as quoted keys", () => {
       input: Schema.Struct({ "foo-bar": Schema.String, plain: Schema.optionalKey(Schema.Number) }),
       run: () => Effect.succeed(null),
     })
-    expect(inputTypeScript(tool)).toBe('{ "foo-bar": string; plain?: number }')
-    expect(inputTypeScript(tool, true)).toBe(["{", '  "foo-bar": string,', "  plain?: number,", "}"].join("\n"))
+    // 4.1.0 Schema.Number accepts non-finite values (JSON-encoded as strings), so the
+    // rendered signature carries the string union too.
+    expect(inputTypeScript(tool)).toBe(`{ "foo-bar": string; plain?: number | "Infinity" | "-Infinity" | "NaN" }`)
+    expect(inputTypeScript(tool, true)).toBe(
+      ["{", '  "foo-bar": string,', '  plain?: number | "Infinity" | "-Infinity" | "NaN",', "}"].join("\n"),
+    )
   })
 })
 

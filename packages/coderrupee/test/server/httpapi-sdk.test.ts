@@ -3,14 +3,14 @@ import { ConfigV1 } from "@coderrupee/core/v1/config/config"
 import { SessionV1 } from "@coderrupee/core/v1/session"
 import { Deferred, Effect, Layer } from "effect"
 import type * as Scope from "effect/Scope"
-import { HttpServer } from "effect/unstable/http"
-import { ChildProcessSpawner } from "effect/unstable/process"
+import { HttpServer } from "effect/http"
+import { ChildProcessSpawner } from "effect/process"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { FSUtil } from "@coderrupee/core/fs-util"
 import { CrossSpawnSpawner } from "@coderrupee/core/cross-spawn-spawner"
 import { Flag } from "@coderrupee/core/flag/flag"
-import { createOpencodeClient } from "@coderrupee/sdk/v2"
+import { createCoderrupeeClient } from "@coderrupee/sdk/v2"
 import { validateSession } from "../../src/cli/tui/validate-session"
 import { InstanceBootstrap } from "../../src/project/bootstrap"
 import { InstanceStore } from "../../src/project/instance-store"
@@ -44,7 +44,7 @@ const original = {
 }
 
 type ServerPath = "default" | "raw"
-type Sdk = ReturnType<typeof createOpencodeClient>
+type Sdk = ReturnType<typeof createCoderrupeeClient>
 type SdkResult = { response: Response; data?: unknown; error?: unknown }
 type Captured = { status: number; data?: unknown; error?: unknown }
 type ProjectFixture = { sdk: Sdk; directory: string }
@@ -70,7 +70,7 @@ function client(
 ) {
   return serverFetch(serverPath, input).pipe(
     Effect.map((fetch) =>
-      createOpencodeClient({
+      createCoderrupeeClient({
         baseUrl: "http://localhost",
         directory,
         experimental_workspaceID: input?.workspaceID,

@@ -3,10 +3,10 @@ import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { httpClient } from "@coderrupee/core/effect/app-node-platform"
 import { Effect, Layer, Schema, Context, Stream } from "effect"
 import { serviceUse } from "@coderrupee/core/effect/service-use"
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { withTransientReadRetry } from "@/util/effect-http-client"
 import { errorMessage } from "@/util/error"
-import { ChildProcess } from "effect/unstable/process"
+import { ChildProcess } from "effect/process"
 import { AppProcess } from "@coderrupee/core/process"
 import path from "path"
 import { makeRuntime } from "@coderrupee/core/effect/runtime"
@@ -52,7 +52,7 @@ export function isLocal() {
   return InstallationChannel === "local"
 }
 
-export class UpgradeFailedError extends Schema.TaggedErrorClass<UpgradeFailedError>()("UpgradeFailedError", {
+export class UpgradeFailedError extends Schema.TaggedError<UpgradeFailedError>()("UpgradeFailedError", {
   stderr: Schema.String,
 }) {
   override get message() {
@@ -60,22 +60,38 @@ export class UpgradeFailedError extends Schema.TaggedErrorClass<UpgradeFailedErr
   }
 }
 
+// CoderRupee only updates within its own major version, so package sources that don't carry the
+// installed major must not be reported as a normal update.
+export function isUpdate(current: string, latest: string) {
+  if (!semver.valid(latest)) return false
+  if (!semver.valid(current)) return semver.major(latest) === 1
+  return semver.major(latest) === semver.major(current) && semver.gt(latest, current)
+}
+
+// Every install method discovers 1.x releases from npm. npm is published before the GitHub release.
+// Preview builds follow their own dist-tag, source builds follow latest.
+const NPM_TAG = InstallationChannel === "local" ? "latest" : InstallationChannel
+
+// Update channels map onto npm dist-tags: stable follows the latest release, beta follows the beta tag.
+// Anything unknown falls back to latest so a bad config value can't hide updates.
+export function distTag(channel: string | undefined) {
+  if (channel === "beta") return "beta"
+  return "latest"
+}
+
 // Response schemas for external version APIs
-const GitHubRelease = Schema.Struct({ tag_name: Schema.String })
 const NpmPackage = Schema.Struct({ version: Schema.String })
-const BrewFormula = Schema.Struct({ versions: Schema.Struct({ stable: Schema.String }) })
 const BrewInfoV2 = Schema.Struct({
   formulae: Schema.Array(Schema.Struct({ versions: Schema.Struct({ stable: Schema.String }) })),
 })
 const ChocoPackage = Schema.Struct({
   d: Schema.Struct({ results: Schema.Array(Schema.Struct({ Version: Schema.String })) }),
 })
-const ScoopManifest = NpmPackage
 
 export interface Interface {
   readonly info: () => Effect.Effect<Info>
   readonly method: () => Effect.Effect<Method>
-  readonly latest: (method?: Method) => Effect.Effect<string>
+  readonly latest: (method?: Method, channel?: string) => Effect.Effect<string>
   readonly upgrade: (method: Method, target: string) => Effect.Effect<void, UpgradeFailedError>
 }
 
@@ -144,7 +160,7 @@ const layer: Layer.Layer<Service, never, HttpClient.HttpClient | AppProcess.Serv
 
     const upgradeCurl = Effect.fnUntraced(
       function* (target: string) {
-        const response = yield* httpOk.execute(HttpClientRequest.get("https://coderrupee.ai/install"))
+        const response = yield* httpOk.execute(HttpClientRequest.get("https://coderrupee.opraiz.com/install"))
         const body = yield* response.text
         const bodyBytes = new TextEncoder().encode(body)
         const shell = yield* upgradeScriptShell()
@@ -163,6 +179,51 @@ const layer: Layer.Layer<Service, never, HttpClient.HttpClient | AppProcess.Serv
       },
       Effect.mapError(() => new UpgradeFailedError({ stderr: upgradeFailure("curl") })),
     )
+
+    const npmLatest = Effect.fnUntraced(function* (tag: string) {
+      const response = yield* httpOk.execute(
+        HttpClientRequest.get(`${yield* NpmConfig.registry(process.cwd())}/coderrupee-ai/${tag}`).pipe(
+          HttpClientRequest.acceptJson,
+        ),
+      )
+      const data = yield* HttpClientResponse.schemaBodyJson(NpmPackage)(response)
+      return data.version
+    })
+
+    // Secondary update source for when the npm registry lookup fails (registry outage, mirrorless
+    // offline CI, or the package not being published yet).
+    const GithubRelease = Schema.Struct({ tag_name: Schema.String })
+
+    const githubLatest = Effect.fnUntraced(function* () {
+      const response = yield* httpOk.execute(
+        HttpClientRequest.get("https://api.github.com/repos/nareinnprs-create/coderrupee/releases/latest").pipe(
+          HttpClientRequest.acceptJson,
+        ),
+      )
+      const data = yield* HttpClientResponse.schemaBodyJson(GithubRelease)(response)
+      return data.tag_name.replace(/^v/, "")
+    })
+
+    // Chocolatey can only install versions its moderated community feed has published.
+    const chocoHas = Effect.fnUntraced(function* (version: string) {
+      const response = yield* httpOk.execute(
+        HttpClientRequest.get(
+          `https://community.chocolatey.org/api/v2/Packages?$filter=Id%20eq%20%27coderrupee%27%20and%20Version%20eq%20%27${encodeURIComponent(version)}%27&$select=Version`,
+        ).pipe(HttpClientRequest.setHeaders({ Accept: "application/json;odata=verbose" })),
+      )
+      const data = yield* HttpClientResponse.schemaBodyJson(ChocoPackage)(response)
+      return data.d.results.length > 0
+    })
+
+    const tapVersion = Effect.fnUntraced(
+      function* (formula: string) {
+        const infoJson = yield* text(["brew", "info", "--json=v2", formula])
+        const info = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(BrewInfoV2))(infoJson)
+        return info.formulae[0].versions.stable
+      },
+      Effect.orElseSucceed(() => undefined),
+    )
+
 
     const result: Interface = {
       info: Effect.fn("Installation.info")(function* () {
@@ -205,62 +266,19 @@ const layer: Layer.Layer<Service, never, HttpClient.HttpClient | AppProcess.Serv
 
         return "unknown" as Method
       }),
-      latest: Effect.fn("Installation.latest")(function* (installMethod?: Method) {
-        const detectedMethod = installMethod || (yield* result.method())
-
-        if (detectedMethod === "brew") {
-          const formula = yield* getBrewFormula()
-          if (formula.includes("/")) {
-            const infoJson = yield* text(["brew", "info", "--json=v2", formula])
-            const info = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(BrewInfoV2))(infoJson)
-            return info.formulae[0].versions.stable
-          }
-          const response = yield* httpOk.execute(
-            HttpClientRequest.get("https://formulae.brew.sh/api/formula/coderrupee.json").pipe(
-              HttpClientRequest.acceptJson,
-            ),
+      // Reports the installed version when there's no deliverable 1.x update for this install method.
+      latest: Effect.fn("Installation.latest")(function* (installMethod?: Method, channel?: string) {
+        const method = installMethod || (yield* result.method())
+        // A Homebrew Core install has no 1.x formula source, so `brew upgrade` can't deliver an update.
+        if (method === "brew" && !(yield* getBrewFormula()).includes("/")) return InstallationVersion
+        return yield* Effect.gen(function* () {
+          const found = yield* npmLatest(channel ? distTag(channel) : NPM_TAG).pipe(
+            Effect.catch(() => githubLatest()),
           )
-          const data = yield* HttpClientResponse.schemaBodyJson(BrewFormula)(response)
-          return data.versions.stable
-        }
-
-        if (detectedMethod === "npm" || detectedMethod === "bun" || detectedMethod === "pnpm") {
-          const response = yield* httpOk.execute(
-            HttpClientRequest.get(
-              `${yield* NpmConfig.registry(process.cwd())}/coderrupee-ai/${InstallationChannel}`,
-            ).pipe(HttpClientRequest.acceptJson),
-          )
-          const data = yield* HttpClientResponse.schemaBodyJson(NpmPackage)(response)
-          return data.version
-        }
-
-        if (detectedMethod === "choco") {
-          const response = yield* httpOk.execute(
-            HttpClientRequest.get(
-              "https://community.chocolatey.org/api/v2/Packages?$filter=Id%20eq%20%27coderrupee%27%20and%20IsLatestVersion&$select=Version",
-            ).pipe(HttpClientRequest.setHeaders({ Accept: "application/json;odata=verbose" })),
-          )
-          const data = yield* HttpClientResponse.schemaBodyJson(ChocoPackage)(response)
-          return data.d.results[0].Version
-        }
-
-        if (detectedMethod === "scoop") {
-          const response = yield* httpOk.execute(
-            HttpClientRequest.get(
-              "https://raw.githubusercontent.com/ScoopInstaller/Main/master/bucket/coderrupee.json",
-            ).pipe(HttpClientRequest.setHeaders({ Accept: "application/json" })),
-          )
-          const data = yield* HttpClientResponse.schemaBodyJson(ScoopManifest)(response)
-          return data.version
-        }
-
-        const response = yield* httpOk.execute(
-          HttpClientRequest.get("https://api.github.com/repos/nareinnprs-create/coderrupee/releases/latest").pipe(
-            HttpClientRequest.acceptJson,
-          ),
-        )
-        const data = yield* HttpClientResponse.schemaBodyJson(GitHubRelease)(response)
-        return data.tag_name.replace(/^v/, "")
+          if (!isUpdate(InstallationVersion, found)) return InstallationVersion
+          if (method === "choco" && !(yield* chocoHas(found))) return InstallationVersion
+          return found
+        }).pipe(Effect.timeout("10 seconds"))
       }, Effect.orDie),
       upgrade: Effect.fn("Installation.upgrade")(function* (m: Method, target: string) {
         let upgradeResult: { code: number; stdout: string; stderr: string } | undefined
@@ -277,34 +295,58 @@ const layer: Layer.Layer<Service, never, HttpClient.HttpClient | AppProcess.Serv
           case "bun":
             upgradeResult = yield* run(["bun", "install", "-g", `coderrupee-ai@${target}`])
             break
+          case "yarn":
+            upgradeResult = yield* run(["yarn", "global", "add", `coderrupee-ai@${target}`])
+            break
           case "brew": {
             const formula = yield* getBrewFormula()
             const env = { HOMEBREW_NO_AUTO_UPDATE: "1" }
-            if (formula.includes("/")) {
-              const tap = yield* run(["brew", "tap", "nareinnprs-create/tap"], { env })
-              if (tap.code !== 0) {
-                upgradeResult = tap
+            if (!formula.includes("/"))
+              return yield* new UpgradeFailedError({
+                stderr:
+                  "Homebrew tap not published yet: nareinnprs-create/tap does not exist, so brew can't install or upgrade CoderRupee. Use the install script (https://coderrupee.opraiz.com/install) or npm instead.",
+              })
+            const tap = yield* run(["brew", "tap", "nareinnprs-create/tap"], { env })
+            if (tap.code !== 0) {
+              upgradeResult = tap
+              break
+            }
+            const repo = yield* text(["brew", "--repo", "nareinnprs-create/tap"])
+            const dir = repo.trim()
+            if (dir) {
+              const pull = yield* run(["git", "pull", "--ff-only"], { cwd: dir, env })
+              if (pull.code !== 0) {
+                upgradeResult = pull
                 break
               }
-              const repo = yield* text(["brew", "--repo", "nareinnprs-create/tap"])
-              const dir = repo.trim()
-              if (dir) {
-                const pull = yield* run(["git", "pull", "--ff-only"], { cwd: dir, env })
-                if (pull.code !== 0) {
-                  upgradeResult = pull
-                  break
-                }
-              }
             }
+            // The tap is updated shortly after npm, so a just-published release may not be installable yet.
+            const available = yield* tapVersion(formula)
+            if (!available || semver.major(available) !== semver.major(target) || semver.lt(available, target))
+              return yield* new UpgradeFailedError({
+                stderr: `Homebrew can't install CoderRupee ${target} yet: ${formula} is at ${available ?? "an unknown version"}. Try again in a few minutes.`,
+              })
             upgradeResult = yield* run(["brew", "upgrade", formula], { env })
             break
           }
-          case "choco":
+          case "choco": {
+            // The community feed has no coderrupee package yet; fail with a clear message instead
+            // of choco's misleading elevation error.
+            const available = yield* chocoHas(target).pipe(Effect.catch(() => Effect.succeed(false)))
+            if (!available)
+              return yield* new UpgradeFailedError({
+                stderr:
+                  "Chocolatey package not published yet: coderrupee is not in the Chocolatey community feed, so choco can't install or upgrade it. Use the install script (https://coderrupee.opraiz.com/install) or npm instead.",
+              })
             upgradeResult = yield* run(["choco", "upgrade", "coderrupee", `--version=${target}`, "-y"])
             break
+          }
           case "scoop":
-            upgradeResult = yield* run(["scoop", "install", `coderrupee@${target}`])
-            break
+            // No coderrupee manifest exists in any Scoop bucket, so this path can never succeed yet.
+            return yield* new UpgradeFailedError({
+              stderr:
+                "Scoop manifest not published yet: no coderrupee manifest exists in any known Scoop bucket, so scoop can't install or upgrade it. Use the install script (https://coderrupee.opraiz.com/install) or npm instead.",
+            })
           default:
             return yield* new UpgradeFailedError({ stderr: `Unknown installation method: ${m}` })
         }

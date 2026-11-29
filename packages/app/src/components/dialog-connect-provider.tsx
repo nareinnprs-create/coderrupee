@@ -1,7 +1,8 @@
-import type { IntegrationMethod, IntegrationOauthConnectOutput } from "@coderrupee/client/promise"
+import type { IntegrationOauthConnectOutput } from "@coderrupee/client/promise"
+import type { IntegrationMethod } from "@coderrupee/sdk/v2/client"
 import { Button } from "@coderrupee/ui/button"
 import { useDialog } from "@coderrupee/ui/context/dialog"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { Icon } from "@coderrupee/ui/icon"
 import { IconButton } from "@coderrupee/ui/icon-button"
 import { List, type ListRef } from "@coderrupee/ui/list"
@@ -121,7 +122,8 @@ export const DialogConnectProvider: Component<{
       }
     >
       <DialogV2
-        containerClass="!h-[min(calc(100vh_-_16px),512px)] !w-[min(calc(100vw_-_16px),640px)]"
+        size="normal"
+        fit
         class="[font-family:var(--v2-font-family-sans)] [&_[data-slot=dialog-header]]:!px-5 [&_[data-slot=dialog-header-title]]:!text-[15px] [&_[data-slot=dialog-header-title]]:!tracking-[-0.13px]"
       >
         <DialogHeader closeLabel={language.t("common.close")}>
@@ -842,7 +844,7 @@ function ProviderConnection(props: {
               <div>
                 {language.t("provider.connect.coderrupeeZen.visit.prefix")}
                 <ExternalLink
-                  href="https://coderrupee.ai/zen"
+                  href="https://coderrupee.opraiz.com/zen"
                   class="text-v2-text-text-base focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-v2-border-border-focus"
                 >
                   {language.t("provider.connect.coderrupeeZen.visit.link")}
@@ -891,7 +893,7 @@ function ProviderConnection(props: {
               <div class="text-14-regular text-text-base">{language.t("provider.connect.coderrupeeZen.line2")}</div>
               <div class="text-14-regular text-text-base">
                 {language.t("provider.connect.coderrupeeZen.visit.prefix")}
-                <ExternalLink href="https://coderrupee.ai/zen" tabIndex={-1}>
+                <ExternalLink href="https://coderrupee.opraiz.com/zen" tabIndex={-1}>
                   {language.t("provider.connect.coderrupeeZen.visit.link")}
                 </ExternalLink>
                 {language.t("provider.connect.coderrupeeZen.visit.suffix")}

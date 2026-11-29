@@ -6,7 +6,7 @@ import { FSUtil } from "@coderrupee/core/fs-util"
 import { CrossSpawnSpawner } from "@coderrupee/core/cross-spawn-spawner"
 import { Npm } from "@coderrupee/core/npm"
 import { Effect, Layer, Logger } from "effect"
-import { HttpClient } from "effect/unstable/http"
+import { HttpClient } from "effect/http"
 import path from "path"
 import { Account } from "../../src/account/account"
 import { Auth } from "../../src/auth"
@@ -290,7 +290,7 @@ describe("V2 configuration loading", () => {
       const fs = yield* FSUtil.Service
       const file = path.join(instance.directory, "coderrupee.jsonc")
       const text =
-        '{\n  // Retain this comment\n  "$schema": "https://coderrupee.ai/config.json",\n  "plugins": ["native-only"]\n}\n'
+        '{\n  // Retain this comment\n  "$schema": "https://coderrupee.opraiz.com/config.json",\n  "plugins": ["native-only"]\n}\n'
       yield* fs.writeWithDirs(file, text)
       const messages: unknown[] = []
       const config = yield* Config.use.get().pipe(
@@ -319,7 +319,7 @@ describe("V2 configuration loading", () => {
       yield* fs.writeWithDirs(
         path.join(instance.directory, "coderrupee.json"),
         JSON.stringify({
-          $schema: "https://coderrupee.ai/config.json",
+          $schema: "https://coderrupee.opraiz.com/config.json",
           model: { providerID: "anthropic", model: "claude-sonnet", variant: "fast" },
           snapshots: false,
           skills: ["./skills", "https://example.com/skills"],
@@ -375,7 +375,7 @@ describe("V2 configuration loading", () => {
       yield* fs.writeWithDirs(
         path.join(instance.directory, "coderrupee.json"),
         JSON.stringify({
-          $schema: "https://coderrupee.ai/config.json",
+          $schema: "https://coderrupee.opraiz.com/config.json",
           model: { providerID: "openai", model: "gpt-4.1" },
           theme: "legacy",
           keybinds: { leader: "ctrl+x" },

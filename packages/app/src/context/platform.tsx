@@ -5,6 +5,7 @@ import type { DesktopMenuAction } from "../desktop-menu"
 import { ServerConnection } from "./server"
 import type { WslServersPlatform } from "../wsl/types"
 import type { UpdaterPlatform } from "../updater"
+import type { NotificationRouteOptions } from "@/notification-decision"
 import type { DraftStore } from "@/utils/draft-store"
 
 type PickerPaths = string | string[] | null
@@ -48,7 +49,12 @@ type PlatformBase = {
   restart(): Promise<void>
 
   /** Send a system notification */
-  notify(title: string, description?: string, onClick?: () => void): Promise<void>
+  notify(
+    title: string,
+    description?: string,
+    onClick?: () => void,
+    options?: NotificationRouteOptions,
+  ): Promise<void>
 
   /** Open a native attachment picker and read selected files sequentially (desktop only) */
   openAttachmentPickerDialog?(
@@ -103,6 +109,18 @@ type PlatformBase = {
 
   /** Allow native pinch/Ctrl-scroll zoom gestures (desktop only) */
   setPinchZoomEnabled?(enabled: boolean): Promise<void> | void
+
+  /** Get whether closing the window hides it to the tray (desktop only) */
+  getCloseToTrayEnabled?(): Promise<boolean> | boolean
+
+  /** Hide to the system tray when the window is closed (desktop only) */
+  setCloseToTrayEnabled?(enabled: boolean): Promise<void> | void
+
+  /** Get whether opt-in crash reports are enabled (desktop only) */
+  getCrashReportsEnabled?(): Promise<boolean> | boolean
+
+  /** Opt in to crash reports (desktop only) */
+  setCrashReportsEnabled?(enabled: boolean): Promise<void> | void
 
   /** Run a desktop-only menu action from the app chrome */
   runDesktopMenuAction?(action: DesktopMenuAction): Promise<void> | void

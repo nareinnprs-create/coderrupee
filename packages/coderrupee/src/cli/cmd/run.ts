@@ -22,11 +22,12 @@ import { UI } from "../ui"
 import { effectCmd } from "../effect-cmd"
 import { EOL } from "os"
 import { Filesystem } from "@/util/filesystem"
-import { createOpencodeClient, type OpencodeClient, type ToolPart } from "@coderrupee/sdk/v2"
+import { ATTACH_TOKEN_HEADER } from "@/server/shared/attach"
+import { createCoderrupeeClient, type CoderrupeeClient, type ToolPart } from "@coderrupee/sdk/v2"
 import { FormatError, FormatUnknownError } from "../error"
 import { INTERACTIVE_INPUT_ERROR, resolveInteractiveStdin } from "./run/runtime.stdin"
 
-type ModelInput = Parameters<OpencodeClient["session"]["prompt"]>[0]["model"]
+type ModelInput = Parameters<CoderrupeeClient["session"]["prompt"]>[0]["model"]
 
 function pick(value: string | undefined): ModelInput | undefined {
   if (!value) return undefined
@@ -123,6 +124,38 @@ async function toolError(part: ToolPart) {
   }
 }
 
+type ContinueBase = { session: SessionInfo; sdk: CoderrupeeClient }
+
+/**
+ * @internal Exported for testing
+ *
+ * `--continue` resolves the newest root session in the launch directory, but F6
+ * auto-worktree sessions live under project sandboxes outside that tree. Fall
+ * back to probing each registered worktree with a rebound client and adopt its
+ * directory on a hit, so the caller rebinds to the worktree filesystem.
+ */
+export async function continueBase(input: {
+  sdk: CoderrupeeClient
+  rebind?: (directory: string) => CoderrupeeClient
+  launch: string
+}): Promise<ContinueBase | undefined> {
+  const base = (await input.sdk.session.list()).data?.find((item) => !item.parentID)
+  if (base) {
+    return { session: { id: base.id, title: base.title, directory: base.directory }, sdk: input.sdk }
+  }
+  if (!input.rebind) return
+
+  for (const worktree of (await input.sdk.worktree.list().catch(() => undefined))?.data ?? []) {
+    if (worktree === input.launch) continue
+    const client = input.rebind(worktree)
+    const found = (await client.session.list().catch(() => undefined))?.data?.find((item) => !item.parentID)
+    if (found) {
+      return { session: { id: found.id, title: found.title, directory: found.directory ?? worktree }, sdk: client }
+    }
+  }
+  return
+}
+
 export const RunCommand = effectCmd({
   command: "run [message..]",
   describe: "run coderrupee with a message",
@@ -200,6 +233,10 @@ export const RunCommand = effectCmd({
         alias: ["u"],
         type: "string",
         describe: "basic auth username (defaults to CODERRUPEE_SERVER_USERNAME or 'coderrupee')",
+      })
+      .option("token", {
+        type: "string",
+        describe: "per-user attach token from `coderrupee account-keys attach` (team servers)",
       })
       .option("dir", {
         type: "string",
@@ -344,13 +381,33 @@ export const RunCommand = effectCmd({
         }
       })()
       const attachHeaders = args.attach
-        ? ServerAuth.headers({ password: args.password, username: args.username })
+        ? {
+            ...ServerAuth.headers({ password: args.password, username: args.username }),
+            ...((args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN)
+              ? { [ATTACH_TOKEN_HEADER]: args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN }
+              : {}),
+          }
         : undefined
       const attachSDK = (dir?: string) => {
-        return createOpencodeClient({
+        return createCoderrupeeClient({
           baseUrl: args.attach!,
           directory: dir,
           headers: attachHeaders,
+        })
+      }
+      const localFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const { Server } = await import("@/server/server")
+        const request = new Request(input, init)
+        const headers = new Headers(request.headers)
+        const auth = ServerAuth.header()
+        if (auth) headers.set("Authorization", auth)
+        return Server.Default().app.fetch(new Request(request, { headers }))
+      }) as typeof globalThis.fetch
+      const localSDK = (dir?: string) => {
+        return createCoderrupeeClient({
+          baseUrl: "http://coderrupee.internal",
+          fetch: localFetch,
+          directory: dir,
         })
       }
 
@@ -453,7 +510,7 @@ export const RunCommand = effectCmd({
         return message.slice(0, 50) + (message.length > 50 ? "..." : "")
       }
 
-      async function session(sdk: OpencodeClient): Promise<SessionInfo | undefined> {
+      async function session(sdk: CoderrupeeClient): Promise<SessionInfo | undefined> {
         if (args.session) {
           const current = await sdk.session
             .get({
@@ -489,10 +546,14 @@ export const RunCommand = effectCmd({
           }
         }
 
-        const base = args.continue ? (await sdk.session.list()).data?.find((item) => !item.parentID) : undefined
+        const hit =
+          args.continue
+            ? await continueBase({ sdk, rebind: args.attach ? undefined : localSDK, launch: directory ?? root })
+            : undefined
+        const base = hit?.session
 
         if (base && args.fork) {
-          const forked = await sdk.session.fork({
+          const forked = await (hit?.sdk ?? sdk).session.fork({
             sessionID: base.id,
           })
           const id = forked.data?.id
@@ -532,7 +593,7 @@ export const RunCommand = effectCmd({
         }
       }
 
-      async function share(sdk: OpencodeClient, sessionID: string) {
+      async function share(sdk: CoderrupeeClient, sessionID: string) {
         const cfg = await sdk.config.get()
         if (!cfg.data) return
         if (cfg.data.share !== "auto" && !flags.autoShare && !args.share) return
@@ -548,7 +609,7 @@ export const RunCommand = effectCmd({
       }
 
       async function createFreshSession(
-        sdk: OpencodeClient,
+        sdk: CoderrupeeClient,
         input: { agent: string | undefined; model: ModelInput | undefined; variant: string | undefined },
       ): Promise<SessionInfo> {
         const result = await sdk.session.create({
@@ -572,10 +633,11 @@ export const RunCommand = effectCmd({
         return {
           id,
           title: result.data?.title,
+          directory: result.data?.directory,
         }
       }
 
-      async function current(sdk: OpencodeClient): Promise<string> {
+      async function current(sdk: CoderrupeeClient): Promise<string> {
         if (!args.attach) {
           return directory ?? root
         }
@@ -618,7 +680,7 @@ export const RunCommand = effectCmd({
         return name
       }
 
-      async function attachAgent(sdk: OpencodeClient) {
+      async function attachAgent(sdk: CoderrupeeClient) {
         if (!args.agent) return undefined
         const name = args.agent
 
@@ -658,7 +720,7 @@ export const RunCommand = effectCmd({
         return name
       }
 
-      async function pickAgent(sdk: OpencodeClient) {
+      async function pickAgent(sdk: CoderrupeeClient) {
         if (!args.agent) return undefined
         if (args.attach) {
           return attachAgent(sdk)
@@ -667,7 +729,7 @@ export const RunCommand = effectCmd({
         return localAgent()
       }
 
-      async function execute(sdk: OpencodeClient) {
+      async function execute(sdk: CoderrupeeClient) {
         const sess = await session(sdk)
         if (!sess?.id) {
           UI.error("Session not found")
@@ -694,7 +756,7 @@ export const RunCommand = effectCmd({
         // to stdout/UI. `client` is passed explicitly because attach mode may
         // rebind the SDK to the session's directory after the subscription is
         // created, and replies issued from inside the loop must use that client.
-        async function loop(client: OpencodeClient, events: Awaited<ReturnType<typeof sdk.event.subscribe>>) {
+        async function loop(client: CoderrupeeClient, events: Awaited<ReturnType<typeof sdk.event.subscribe>>) {
           const toggles = new Map<string, boolean>()
           const sessions = new Set([sessionID])
           let error: string | undefined
@@ -822,8 +884,12 @@ export const RunCommand = effectCmd({
           }
           return error
         }
-        const cwd = args.attach ? (directory ?? sess.directory ?? (await current(sdk))) : (directory ?? root)
-        const client = args.attach ? attachSDK(cwd) : sdk
+        // Team auto-worktree lands fresh sessions outside the launch tree; the
+        // session's directory wins (mirroring the desktop's session tabs), and
+        // the client rebinds so prompts and file ops target that filesystem.
+        const launch = directory ?? root
+        const cwd = args.attach ? (directory ?? sess.directory ?? (await current(sdk))) : (sess.directory ?? launch)
+        const client = args.attach ? attachSDK(cwd) : cwd === launch ? sdk : localSDK(cwd)
 
         // Validate agent if specified
         const agent = await pickAgent(client)
@@ -907,19 +973,11 @@ export const RunCommand = effectCmd({
       if (interactive && !args.attach && !args.session && !args.continue) {
         const model = pick(args.model)
         const { runInteractiveLocalMode } = await import("./run/runtime")
-        const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
-          const { Server } = await import("@/server/server")
-          const request = new Request(input, init)
-          const headers = new Headers(request.headers)
-          const auth = ServerAuth.header()
-          if (auth) headers.set("Authorization", auth)
-          return Server.Default().app.fetch(new Request(request, { headers }))
-        }) as typeof globalThis.fetch
 
         try {
           return await runInteractiveLocalMode({
             directory: directory ?? root,
-            fetch: fetchFn,
+            fetch: localFetch,
             resolveAgent: localAgent,
             session,
             share,
@@ -945,19 +1003,7 @@ export const RunCommand = effectCmd({
         return await execute(sdk)
       }
 
-      const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
-        const { Server } = await import("@/server/server")
-        const request = new Request(input, init)
-        const headers = new Headers(request.headers)
-        const auth = ServerAuth.header()
-        if (auth) headers.set("Authorization", auth)
-        return Server.Default().app.fetch(new Request(request, { headers }))
-      }) as typeof globalThis.fetch
-      const sdk = createOpencodeClient({
-        baseUrl: "http://coderrupee.internal",
-        fetch: fetchFn,
-        directory,
-      })
+      const sdk = localSDK(directory)
       await execute(sdk)
     })
   }),
@@ -968,6 +1014,7 @@ type MiniCommandInput = {
   attach?: string
   password?: string
   username?: string
+  token?: string
   continue?: boolean
   session?: string
   fork?: boolean
@@ -998,6 +1045,7 @@ export async function runMini(input: MiniCommandInput) {
     attach: input.attach,
     password: input.password,
     username: input.username,
+    token: input.token,
     dir: input.directory,
     port: undefined,
     variant: undefined,

@@ -106,8 +106,9 @@ export default { ...config, out: ${JSON.stringify(output)} }
 }
 
 async function generatedMigrations(directory: string) {
+  // Bun.Glob returns platform-native separators; split on either so Windows keeps the directory name.
   return (await Array.fromAsync(new Bun.Glob("*/migration.sql").scan({ cwd: directory })))
-    .map((file) => file.split("/")[0])
+    .map((file) => file.split(/[\\/]/)[0])
     .filter((name): name is string => name !== undefined)
     .sort()
 }

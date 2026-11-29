@@ -18,7 +18,9 @@ describe("coderrupee acp lifecycle subprocess", () => {
         const acp = yield* coderrupee.acp()
         acp.close()
 
-        const code = yield* Effect.promise(() => acp.exited).pipe(Effect.timeout(Duration.seconds(5)))
+        // Windows CI pays seconds of spawn/teardown latency per subprocess; the
+        // 60s test budget is the real ceiling, this only catches a hang.
+        const code = yield* Effect.promise(() => acp.exited).pipe(Effect.timeout(Duration.seconds(30)))
         expect(code).toBe(0)
       }),
     60_000,

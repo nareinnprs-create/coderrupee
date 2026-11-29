@@ -23,7 +23,6 @@ import {
   Message as MessageType,
   Part as PartType,
   ReasoningPart,
-  Session,
   TextPart,
   ToolPart,
   UserMessage,
@@ -31,10 +30,10 @@ import {
   QuestionAnswer,
   QuestionInfo,
 } from "@coderrupee/sdk/v2"
-import { useData } from "../context"
+import { useData, type SessionSummary } from "../context"
 import { useFileComponent } from "@coderrupee/ui/context/file"
 import { useDialog } from "@coderrupee/ui/context/dialog"
-import { type UiI18n, useI18n } from "@coderrupee/ui/context/i18n"
+import { pluralCategory, pluralKey, type UiI18n, useI18n, type UiI18nPluralKey } from "@coderrupee/ui/context/i18n"
 import { BasicTool, GenericTool } from "./basic-tool"
 import { Accordion } from "@coderrupee/ui/accordion"
 import { StickyAccordionHeader } from "@coderrupee/ui/sticky-accordion-header"
@@ -48,7 +47,7 @@ import { Markdown } from "./markdown"
 import { ImagePreview } from "@coderrupee/ui/image-preview"
 import { getDirectory as _getDirectory, getFilename } from "@coderrupee/core/util/path"
 import { AttachmentCardV2 } from "../v2/components/attachment-card-v2"
-import { CommentCardV2 } from "../v2/components/comment-card-v2"
+import { commentCardTarget, CommentCardV2, quoteTooltip } from "../v2/components/comment-card-v2"
 import { checksum } from "@coderrupee/core/util/encode"
 import { Tooltip } from "@coderrupee/ui/tooltip"
 import { IconButton } from "@coderrupee/ui/icon-button"
@@ -61,6 +60,8 @@ import { TextShimmer } from "@coderrupee/ui/text-shimmer"
 import { AnimatedCountList } from "./tool-count-summary"
 import { ToolStatusTitle } from "./tool-status-title"
 import { patchFiles } from "./apply-patch-file"
+import { durationParts } from "./duration"
+import { latestTaskActivity } from "./task-activity"
 import { partDefaultOpen } from "./part-default-open"
 import { animate } from "motion"
 import { attached, inline, kind, typeLabel } from "./message-file"
@@ -181,14 +182,17 @@ export type UserActions = {
   openAttachment?: (file: FilePart) => void
 }
 
-export type UserMessageComment = {
-  path: string
-  comment: string
-  selection?: {
-    startLine: number
-    endLine: number
-  }
-}
+export type UserMessageComment =
+  | {
+      type?: "file"
+      path: string
+      comment: string
+      selection?: {
+        startLine: number
+        endLine: number
+      }
+    }
+  | { type: "quote"; text: string; comment?: string; source?: { label: string; icon: string } }
 
 export interface MessagePartProps {
   part: PartType
@@ -202,6 +206,7 @@ export interface MessagePartProps {
   onContentRendered?: () => void
   showAssistantCopyPartID?: string | null
   turnDurationMs?: number
+  turnTokensPerSecond?: number
   useV2Actions?: boolean
 }
 
@@ -249,8 +254,12 @@ export type PartComponent = Component<MessagePartProps>
 
 export const PART_MAPPING: Record<string, PartComponent | undefined> = {}
 
-const TEXT_RENDER_PACE_MS = 24
-const TEXT_RENDER_IMMEDIATE = 512
+// Streaming text reveal pacing: when the streaming backlog exceeds
+// TEXT_RENDER_IMMEDIATE characters, text is revealed in snap-word chunks every
+// TEXT_RENDER_PACE_MS so markdown parse/render stays off the frame budget.
+// Tunable via these constants.
+export const TEXT_RENDER_PACE_MS = 24
+export const TEXT_RENDER_IMMEDIATE = 512
 const TEXT_RENDER_SNAP = /[\s.,!?;:)\]]/
 
 function step(size: number) {
@@ -460,6 +469,14 @@ function newLayout() {
   return typeof document !== "undefined" && document.body.hasAttribute("data-new-layout")
 }
 
+/** Counted-subtitle text for a plural key family, e.g. "ui.common.file" -> "1 file" / "3 files". */
+function pluralCount(i18n: ReturnType<typeof useI18n>, base: UiI18nPluralKey, count: number) {
+  return (
+    i18n.pluralForm?.(base, pluralCategory(i18n.locale(), count)) ??
+    (i18n.t as (key: string) => string)(pluralKey(base, pluralCategory(i18n.locale(), count)))
+  )
+}
+
 function webSearchProviderLabel(provider: unknown, i18n: ReturnType<typeof useI18n>) {
   const name = provider === "parallel" ? "Parallel" : provider === "exa" ? "Exa" : undefined
   if (name) return i18n.t("ui.tool.websearch.provider", { provider: name })
@@ -544,9 +561,7 @@ export function getToolInfo(
       return {
         icon: "code-lines",
         title: i18n.t("ui.tool.patch"),
-        subtitle: input.files?.length
-          ? `${input.files.length} ${i18n.t(input.files.length > 1 ? "ui.common.file.other" : "ui.common.file.one")}`
-          : undefined,
+        subtitle: input.files?.length ? `${input.files.length} ${pluralCount(i18n, "ui.common.file", input.files.length)}` : undefined
       }
     case "todowrite":
       return {
@@ -591,7 +606,7 @@ function sessionLink(id: string | undefined, href?: (id: string) => string | und
 function taskSession(
   input: Record<string, any>,
   parentID: string | undefined,
-  sessions: Session[] | undefined,
+  sessions: SessionSummary[] | undefined,
   agents?: readonly { name: string; color?: string }[],
 ) {
   if (!parentID) return undefined
@@ -599,8 +614,8 @@ function taskSession(
   const agent = taskAgent(input.subagent_type, agents).name
   return (sessions ?? [])
     .filter((session) => session.parentID === parentID && !session.time?.archived)
-    .filter((session) => (description ? session.title.startsWith(description) : true))
-    .filter((session) => (agent ? session.title.includes(`@${agent}`) : true))
+    .filter((session) => (description ? session.title?.startsWith(description) ?? false : true))
+    .filter((session) => (agent ? session.title?.includes(`@${agent}`) ?? false : true))
     .sort((a, b) => (b.time.created ?? 0) - (a.time.created ?? 0))[0]?.id
 }
 
@@ -725,6 +740,7 @@ export function AssistantParts(props: {
   messages: AssistantMessage[]
   showAssistantCopyPartID?: string | null
   turnDurationMs?: number
+  turnTokensPerSecond?: number
   useV2Actions?: boolean
   working?: boolean
   showReasoningSummaries?: boolean
@@ -810,6 +826,7 @@ export function AssistantParts(props: {
                         message={message()!}
                         showAssistantCopyPartID={props.showAssistantCopyPartID}
                         turnDurationMs={props.turnDurationMs}
+                        turnTokensPerSecond={props.turnTokensPerSecond}
                         useV2Actions={props.useV2Actions}
                         defaultOpen={partDefaultOpen(item()!, props.shellToolDefaultOpen, props.editToolDefaultOpen)}
                       />
@@ -1160,10 +1177,9 @@ function UserMessageComments(props: { comments: UserMessageComment[]; bounded: b
       <For each={comments()}>
         {(comment) => (
           <CommentCardV2
-            comment={comment.comment}
-            path={comment.path}
-            selection={comment.selection}
-            title={comment.comment}
+            comment={comment.comment ?? ""}
+            target={commentCardTarget(comment)}
+            title={comment.type === "quote" ? quoteTooltip(comment) : comment.comment}
             tooltip
             wide
           />
@@ -1447,6 +1463,7 @@ export function Part(props: MessagePartProps) {
         onContentRendered={props.onContentRendered}
         showAssistantCopyPartID={props.showAssistantCopyPartID}
         turnDurationMs={props.turnDurationMs}
+        turnTokensPerSecond={props.turnTokensPerSecond}
         useV2Actions={props.useV2Actions}
       />
     </Show>
@@ -1460,6 +1477,10 @@ export interface ToolProps {
   sessionID?: string
   output?: string
   status?: string
+  time?: {
+    start: number
+    end?: number
+  }
   hideDetails?: boolean
   defaultOpen?: boolean
   open?: boolean
@@ -1617,6 +1638,7 @@ PART_MAPPING["tool"] = function ToolPartDisplay(props) {
               // @ts-expect-error
               output={part().state.output}
               status={part().state.status}
+              time={(part().state as { time?: { start: number; end?: number } }).time}
               hideDetails={props.hideDetails}
               defaultOpen={props.defaultOpen}
               open={controlledOpen()}
@@ -1689,6 +1711,16 @@ PART_MAPPING["text"] = function TextPartDisplay(props) {
     })
   })
 
+  const speed = createMemo(() => {
+    if (props.turnTokensPerSecond === undefined) return undefined
+    return i18n.t("ui.message.tokensPerSecond", {
+      value: new Intl.NumberFormat(i18n.locale(), {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(props.turnTokensPerSecond),
+    })
+  })
+
   const meta = createMemo(() => {
     if (props.message.role !== "assistant") return ""
     const agent = (props.message as AssistantMessage).agent
@@ -1747,6 +1779,14 @@ PART_MAPPING["text"] = function TextPartDisplay(props) {
             <Show when={meta()}>
               <span data-slot="text-part-meta" class="text-12-regular text-text-weak cursor-default">
                 {meta()}
+                <Show when={speed()}>
+                  {(label) => (
+                    <span data-slot="text-part-meta-speed">
+                      <span aria-hidden="true">{"\u00B7"}</span>
+                      <span dir="auto">{label()}</span>
+                    </span>
+                  )}
+                </Show>
               </span>
             </Show>
           </div>
@@ -2000,6 +2040,37 @@ ToolRegistry.register({
     })
     const running = createMemo(() => props.status === "pending" || props.status === "running")
 
+    // Live child-session activity: the newest child tool label while the
+    // subagent session runs, elapsed duration once it completes. Child
+    // messages and parts reach the shared store through the existing sync
+    // layer; when the child has not been synced the lines simply stay absent.
+    const childActivity = createMemo(() => {
+      if (!running()) return
+      const id = childSessionId()
+      if (!id) return
+      const messages = data.store.message[id]
+      if (!messages?.length) return
+      return latestTaskActivity(messages, (messageID) => data.store.part[messageID], (part) => {
+        if (part.type !== "tool" || part.tool === "todowrite") return
+        return getToolInfo(part.tool, part.state.input, "metadata" in part.state ? part.state.metadata : undefined)
+          .title
+      })
+    })
+    const duration = createMemo(() => {
+      if (props.status !== "completed") return
+      const time = props.time
+      if (!time || typeof time.start !== "number" || typeof time.end !== "number") return
+      const parts = durationParts(time.end - time.start)
+      const numfmt = new Intl.NumberFormat(i18n.locale())
+      return parts.kind === "seconds"
+        ? i18n.t("ui.message.duration.seconds", { count: numfmt.format(parts.count) })
+        : i18n.t("ui.message.duration.minutesSeconds", {
+            minutes: numfmt.format(parts.minutes),
+            seconds: numfmt.format(parts.seconds),
+          })
+    })
+    const cancelable = createMemo(() => running() && !!childSessionId() && !!data.abortSession)
+
     const href = createMemo(() => sessionLink(childSessionId(), data.sessionHref))
     const clickable = createMemo(() => !!(childSessionId() && (data.navigateToSession || href())))
 
@@ -2057,6 +2128,36 @@ ToolRegistry.register({
               </Show>
             </div>
           </div>
+          <Show when={childActivity() || duration()}>
+            <div data-component="task-tool-meta">
+              <Show when={childActivity()}>
+                {(activity) => <span data-component="task-tool-activity">{activity()}</span>}
+              </Show>
+              <Show when={duration()}>
+                {(value) => <span data-component="task-tool-duration">{value()}</span>}
+              </Show>
+            </div>
+          </Show>
+          <Show when={cancelable()}>
+            <button
+              type="button"
+              data-component="task-tool-cancel"
+              aria-label={i18n.t("ui.common.cancel")}
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                const id = childSessionId()
+                if (id) data.abortSession?.(id)
+              }}
+              onKeyDown={(event) => {
+                // Keep Enter/Space from bubbling to the card's link trigger.
+                if (event.key !== "Enter" && event.key !== " ") return
+                event.stopPropagation()
+              }}
+            >
+              <Icon name="stop" size="small" />
+            </button>
+          </Show>
         </div>
         <Show when={clickable()}>
           <div data-component="task-tool-action">
@@ -2344,7 +2445,7 @@ ToolRegistry.register({
     const subtitle = createMemo(() => {
       const count = files().length
       if (count === 0) return ""
-      return `${count} ${i18n.t(count > 1 ? "ui.common.file.other" : "ui.common.file.one")}`
+      return `${count} ${pluralCount(i18n, "ui.common.file", count)}`
     })
 
     return (
@@ -2367,7 +2468,7 @@ ToolRegistry.register({
                   data-scope="apply-patch"
                   style={{ "--sticky-accordion-offset": "calc(32px + var(--tool-content-gap))" }}
                   value={expanded()}
-                  onChange={(value) => setExpanded(Array.isArray(value) ? value : value ? [value] : [])}
+                  onChange={(value: string | string[]) => setExpanded(Array.isArray(value) ? value : value ? [value] : [])}
                 >
                   <For each={files()}>
                     {(file) => {
@@ -2585,7 +2686,7 @@ ToolRegistry.register({
       const count = questions().length
       if (count === 0) return ""
       if (completed()) return i18n.t("ui.question.subtitle.answered", { count })
-      return `${count} ${i18n.t(count > 1 ? "ui.common.question.other" : "ui.common.question.one")}`
+      return `${count} ${pluralCount(i18n, "ui.common.question", count)}`
     })
 
     return (

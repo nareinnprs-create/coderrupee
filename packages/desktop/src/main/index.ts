@@ -14,10 +14,12 @@ import contextMenu from "electron-context-menu"
 import type { ServerReadyData } from "../preload/types"
 import { checkAppExists, resolveAppPath } from "./apps"
 import { CHANNEL } from "./constants"
+import { parseDeepLinksFromArgv } from "./deep-links"
 import { registerIpcHandlers, sendDeepLinks, sendMenuCommand } from "./ipc"
 import { forwardInitializationFailure } from "./initialization"
 import { exportDebugLogs, initCrashReporter, initLogging, startNetLog, write as writeLog } from "./logging"
 import { createMenu } from "./menu"
+import { createTray, destroyTray, getCloseToTrayEnabled, rebuildTrayMenu } from "./tray"
 import {
   finishFirstLaunchOnboarding,
   initializeOldLayoutEligibility,
@@ -44,11 +46,16 @@ import {
 } from "./windows"
 import { createWslServersController } from "./wsl/servers"
 import { registerWslIpcHandlers } from "./wsl/ipc"
+import { startToolRuntime } from "./tool-runtime-start"
 import { spawnWslSidecar } from "./wsl/sidecar"
 import { migrate } from "./migrate"
 import { cleanupStoreFiles } from "./store-cleanup"
 import { startBackgroundCli } from "./background-cli"
 import { setNativeTranslations } from "./native-translations"
+import { createSidecarSupervisor } from "./sidecar-supervisor"
+import { getStore } from "./store"
+import { CRASH_REPORTS_ENABLED_KEY } from "./store-keys"
+import { installCrashHandlers } from "./crash"
 
 const APP_NAMES: Record<string, string> = {
   dev: "CoderRupee Dev",
@@ -63,9 +70,33 @@ const APP_IDS: Record<string, string> = {
 const TEST_ONBOARDING = process.env.CODERRUPEE_TEST_ONBOARDING === "1"
 const SIDECAR_VERSION = process.env.CODERRUPEE_SIDECAR_V2 === "1" ? "v2" : "v1"
 const jsCallStackFeature = "DocumentPolicyIncludeJSCallStacksInCrashReports"
+const DISPLAY_BACKEND_KEY = "displayBackend"
+type DisplayBackend = "wayland" | "auto"
+
+function isDisplayBackend(value: unknown): value is DisplayBackend {
+  return value === "wayland" || value === "auto"
+}
+
+function getDisplayBackend(): DisplayBackend | null {
+  const value = getStore().get<string>(DISPLAY_BACKEND_KEY)
+  return isDisplayBackend(value) ? value : null
+}
+
+// Chromium switches must be set before app ready, so a backend change takes
+// effect on the relaunch triggered by setDisplayBackend (registered in main).
+function applyDisplayBackendSwitch() {
+  if (process.platform === "linux" && getDisplayBackend() === "wayland") {
+    app.commandLine.appendSwitch("ozone-platform-hint", "auto")
+  }
+}
 
 let logger: ReturnType<typeof initLogging>
 let server: SidecarListener | null = null
+let sidecarSupervisor: ReturnType<typeof createSidecarSupervisor> | undefined
+let backgroundCli: { isRunning: () => Promise<boolean>; stop: () => Promise<void> } | undefined
+let backgroundCliData: Awaited<ReturnType<typeof startBackgroundCli>> | undefined
+let backgroundCliPoll: NodeJS.Timeout | undefined
+let quitting = false
 
 const pendingDeepLinks: string[] = []
 
@@ -86,6 +117,15 @@ function emitDeepLinks(urls: string[]) {
 }
 
 async function killSidecar() {
+  sidecarSupervisor?.stop()
+  if (backgroundCliPoll) {
+    clearInterval(backgroundCliPoll)
+    backgroundCliPoll = undefined
+  }
+  const currentBackgroundCli = backgroundCli
+  backgroundCli = undefined
+  backgroundCliData = undefined
+  await currentBackgroundCli?.stop().catch(() => undefined)
   if (!server) return
   const current = server
   server = null
@@ -148,6 +188,14 @@ const main = Effect.gen(function* () {
   initializeOldLayoutEligibility(app.getPath("userData"))
   logger = initLogging()
   initCrashReporter()
+  const crashReportsEnabled = () =>
+    process.env.CODERRUPEE_CRASH_REPORTS === "1" || getStore().get(CRASH_REPORTS_ENABLED_KEY) === true
+  installCrashHandlers({
+    dir: join(app.getPath("userData"), "crashes"),
+    version: app.getVersion(),
+    enabled: crashReportsEnabled,
+    write: (message, extra) => writeLog("crash", message, { extra }),
+  })
 
   const wslServers = createWslServersController(
     app.getVersion(),
@@ -191,6 +239,7 @@ const main = Effect.gen(function* () {
   ensureLoopbackNoProxy()
   useEnvProxy()
   app.commandLine.appendSwitch("proxy-bypass-list", "<-loopback>")
+  applyDisplayBackendSwitch()
   const features = app.commandLine.getSwitchValue("enable-features")
   app.commandLine.appendSwitch("enable-features", features ? `${jsCallStackFeature},${features}` : jsCallStackFeature)
   if (!app.isPackaged) app.commandLine.appendSwitch("remote-debugging-port", "9222")
@@ -203,7 +252,7 @@ const main = Effect.gen(function* () {
   const shellEnv = preferAppEnv(app.getPath("userData"))
 
   app.on("second-instance", (_event: Event, argv: string[]) => {
-    const urls = argv.filter((arg: string) => arg.startsWith("coderrupee://"))
+    const urls = parseDeepLinksFromArgv(argv)
     if (urls.length) {
       logger.log("deep link received via second-instance", { urls })
       emitDeepLinks(urls)
@@ -222,6 +271,7 @@ const main = Effect.gen(function* () {
   })
 
   app.on("before-quit", () => {
+    quitting = true
     setAppQuitting()
     void stopSidecars()
   })
@@ -280,7 +330,44 @@ const main = Effect.gen(function* () {
     checkForUpdates: () => void showUpdaterDialog(updater, true),
     relaunch,
   }
-  registerIpcHandlers({
+  // The tray is the background shell: it owns close-to-tray behavior and can
+  // trigger the same renderer commands as the native menu.
+  const quitApp = () => {
+    quitting = true
+    setAppQuitting()
+    destroyTray()
+    app.quit()
+  }
+  createTray({
+    newSession: () => {
+      const win = getLastFocusedWindow()
+      win?.show()
+      win?.focus()
+      menuDeps.trigger("session.new")
+    },
+    checkForUpdates: menuDeps.checkForUpdates,
+    quit: quitApp,
+  })
+  app.once("will-quit", () => destroyTray())
+  app.on("browser-window-created", (_event, win) => {
+    let sessionEnding = false
+    win.on("session-end", () => {
+      sessionEnding = true
+    })
+    win.on("show", () => rebuildTrayMenu())
+    win.on("hide", () => rebuildTrayMenu())
+    win.on("closed", () => rebuildTrayMenu())
+    // Close-to-tray: only intercept when the setting is on and the quit is
+    // not already user- or OS-initiated. The default (setting off) still
+    // quits exactly as before.
+    win.on("close", (event) => {
+      if (quitting || sessionEnding || !getCloseToTrayEnabled()) return
+      event.preventDefault()
+      win.hide()
+    })
+  })
+  yield* Effect.promise(() =>
+    registerIpcHandlers({
     killSidecar: () => killSidecar(),
     relaunch,
     awaitInitialization: Effect.fnUntraced(
@@ -298,8 +385,12 @@ const main = Effect.gen(function* () {
     isFirstLaunchOnboardingPending,
     finishFirstLaunchOnboarding,
     isOldLayoutEligible,
-    getDisplayBackend: async () => null,
-    setDisplayBackend: async () => undefined,
+    getDisplayBackend: async () => getDisplayBackend(),
+    setDisplayBackend: async (backend) => {
+      if (isDisplayBackend(backend)) getStore().set(DISPLAY_BACKEND_KEY, backend)
+      else getStore().delete(DISPLAY_BACKEND_KEY)
+      relaunch()
+    },
     checkAppExists: (appName) => checkAppExists(appName),
     resolveAppPath: async (appName) => resolveAppPath(appName),
     updater,
@@ -308,9 +399,12 @@ const main = Effect.gen(function* () {
     exportDebugLogs: () => exportDebugLogs(),
     recordFatalRendererError: (error) => writeLog("renderer", "fatal renderer error", { ...error }, "error"),
     setNativeTranslations: (bundle) => {
-      if (setNativeTranslations(bundle)) createMenu(menuDeps)
+      if (setNativeTranslations(bundle)) {
+        createMenu(menuDeps)
+        rebuildTrayMenu()
+      }
     },
-  })
+  }))
   registerWslIpcHandlers(wslServers)
   void updater.start()
   const updateTimer = setInterval(() => void updater.check(), 10 * 60 * 1000)
@@ -332,11 +426,44 @@ const main = Effect.gen(function* () {
 
     if (SIDECAR_VERSION === "v2") {
       logger.log("spawning v2 sidecar")
-      const sidecar = yield* Effect.promise(() => startBackgroundCli(logger, shellEnv?.XDG_STATE_HOME))
+      sidecarSupervisor = createSidecarSupervisor({
+        start: async () => {
+          backgroundCliData = await startBackgroundCli(logger, shellEnv?.XDG_STATE_HOME)
+          backgroundCli = backgroundCliData
+          if (!backgroundCliPoll) {
+            backgroundCliPoll = setInterval(() => {
+              const current = backgroundCli
+              if (!current) return
+              void current.isRunning().then((running) => {
+                if (!running && !quitting && backgroundCli === current) {
+                  backgroundCli = undefined
+                  sidecarSupervisor?.notifyExit({ expected: false })
+                }
+              })
+            }, 2_000)
+            backgroundCliPoll.unref()
+          }
+        },
+        timers: {
+          set: (delay, onFire) => setTimeout(onFire, delay),
+          clear: (timer) => clearTimeout(timer as NodeJS.Timeout),
+        },
+        log: {
+          log: (message, meta) => logger.log(message, meta),
+          error: (message, meta) => logger.error(message, meta),
+        },
+      })
+      yield* Effect.promise(() => sidecarSupervisor!.start())
+      const sidecar = backgroundCliData!
       yield* Deferred.succeed(serverReady, {
         url: sidecar.url,
         username: sidecar.username,
         password: sidecar.password,
+      })
+      startToolRuntime({
+        url: sidecar.url,
+        password: sidecar.password,
+        log: (message, data) => logger.log(message, data),
       })
 
       if (process.platform === "win32") {
@@ -375,15 +502,31 @@ const main = Effect.gen(function* () {
     const password = randomUUID()
 
     logger.log("spawning sidecar", { url })
-    const { listener, health } = yield* Effect.promise(() =>
-      spawnLocalServer(hostname, port, password, {
-        userDataPath: app.getPath("userData"),
-        onStdout: (message) => writeLog("server", "stdout", { message }),
-        onStderr: (message) => writeLog("server", "stderr", { message }, "warn"),
-        onExit: (code) => writeLog("utility", "sidecar exited", { code }, "warn"),
-      }),
-    )
-    server = listener
+    let health: { wait: Promise<void> } | undefined
+    sidecarSupervisor = createSidecarSupervisor({
+      start: async () => {
+        let ready = false
+        const spawned = await spawnLocalServer(hostname, port, password, {
+          userDataPath: app.getPath("userData"),
+          crashReports: crashReportsEnabled(),
+          onStdout: (message) => writeLog("server", "stdout", { message }),
+          onStderr: (message) => writeLog("server", "stderr", { message }, "warn"),
+          onExit: (code) => {
+            writeLog("utility", "sidecar exited", { code }, "warn")
+            if (ready) sidecarSupervisor?.notifyExit({ expected: false })
+          },
+        })
+        ready = true
+        server = spawned.listener
+        health = spawned.health
+      },
+      timers: {
+        set: (delay, onFire) => setTimeout(onFire, delay),
+        clear: (timer) => clearTimeout(timer as NodeJS.Timeout),
+      },
+      log: { log: (message, meta) => logger.log(message, meta), error: (message, meta) => logger.error(message, meta) },
+    })
+    yield* Effect.promise(() => sidecarSupervisor!.start())
     yield* Deferred.succeed(serverReady, {
       url,
       username: "coderrupee",
@@ -394,7 +537,7 @@ const main = Effect.gen(function* () {
       void wslServers.initialize().catch((error) => logger.error("wsl server initialization failed", error))
     }
 
-    yield* Effect.promise(() => health.wait).pipe(
+    yield* Effect.promise(() => health!.wait).pipe(
       Effect.timeout("30 seconds"),
       Effect.catch((e) =>
         Effect.sync(() => {
@@ -416,6 +559,17 @@ const main = Effect.gen(function* () {
     if (BrowserWindow.getAllWindows().length > 0) return
     restoreMainWindows()
   })
+
+  // Cold start: on Windows and Linux the shell passes coderrupee:// urls in
+  // argv on first launch (macOS delivers them via open-url instead). Buffer
+  // them before window creation so the renderer can consume-initial-deep-links.
+  if (process.platform !== "darwin") {
+    const coldStartLinks = parseDeepLinksFromArgv(process.argv)
+    if (coldStartLinks.length) {
+      logger.log("deep link received at cold start", { urls: coldStartLinks })
+      emitDeepLinks(coldStartLinks)
+    }
+  }
 
   const windows = restoreMainWindows()
   if (windows.length) createMenu(menuDeps)

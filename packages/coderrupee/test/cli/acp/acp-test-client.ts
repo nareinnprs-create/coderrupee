@@ -44,7 +44,9 @@ export function createAcpClient(acp: AcpHandle): AcpClient {
       yield* acp.send(message)
 
       while (true) {
-        const received = yield* acp.receive.pipe(Effect.timeout(Duration.seconds(15)))
+        // Windows CI pays several seconds of Bun startup before the ACP server
+        // answers the first request; 15s was too tight under load.
+        const received = yield* acp.receive.pipe(Effect.timeout(Duration.seconds(45)))
         if (isJsonRpcResponse<T>(received) && received.id === id) return received
       }
     })

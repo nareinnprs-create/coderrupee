@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@coderrupee/schema",
+  "description": "CoderRupee Effect schemas shared across packages",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -12,6 +13,7 @@
     "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
+    "@standard-schema/spec": "1.1.0",
     "effect": "catalog:"
   },
   "devDependencies": {

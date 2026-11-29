@@ -1,12 +1,14 @@
 import { SessionMessage } from "@coderrupee/schema/session-message"
+import { SessionTransfer } from "@coderrupee/schema/session-transfer"
 import { SessionInput } from "@coderrupee/schema/session-input"
 import { PromptInput } from "@coderrupee/schema/prompt-input"
 import { Session } from "@coderrupee/schema/session"
 import { Project } from "@coderrupee/schema/project"
 import { AbsolutePath, NonNegativeInt, PositiveInt, RelativePath, statics } from "@coderrupee/schema/schema"
 import { Workspace } from "@coderrupee/schema/workspace"
-import { Context, Effect, Encoding, Result, Schema, Struct } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { Context, Effect, Result, Schema, SchemaGetter, SchemaParser, Struct } from "effect"
+import { Base64Url as Encoding } from "effect/encoding"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/http-api"
 import {
   ConflictError,
   InvalidCursorError,
@@ -32,6 +34,13 @@ const SessionsQueryFields = {
   }),
   search: Schema.optional(Schema.String),
 }
+
+const BooleanFromString = Schema.String.pipe(
+  Schema.decodeTo(Schema.Boolean, {
+    decode: SchemaGetter.transform((value) => value === "true"),
+    encode: SchemaGetter.transform((value) => (value ? "true" : "false")),
+  }),
+)
 
 const SessionsDirectoryQuery = Schema.Struct({
   ...SessionsQueryFields,
@@ -65,12 +74,13 @@ const invalidCursor = "Invalid cursor" as const
 export const SessionsCursor = Schema.String.pipe(
   Schema.brand("SessionsCursor"),
   statics((schema) => {
-    const make = schema.make.bind(schema)
+    // Read the default constructor without caching it on the schema, so `make` can be replaced.
+    const make = SchemaParser.make(schema)
     return {
-      make: (input: typeof SessionsCursorInput.Type) => make(Encoding.encodeBase64Url(encodeSessionsCursor(input))),
+      make: (input: typeof SessionsCursorInput.Type) => make(Encoding.encode(encodeSessionsCursor(input))),
       parse: (input: string) =>
         Effect.suspend(() => {
-          const result = Encoding.decodeBase64UrlString(input)
+          const result = Encoding.decodeString(input)
           return Result.isFailure(result)
             ? Effect.fail(invalidCursor)
             : decodeSessionsCursor(result.success).pipe(Effect.mapError(() => invalidCursor))
@@ -289,6 +299,46 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S>(sessionLo
         ),
     )
     .add(
+      HttpApiEndpoint.get("session.checkpointList", "/api/session/:sessionID/checkpoint", {
+        params: { sessionID: Session.ID },
+        success: Schema.Struct({
+          data: Schema.Array(
+            Schema.Struct({
+              id: Schema.String,
+              messageID: SessionMessage.ID,
+              created: Schema.Number,
+            }).annotate({ identifier: "CheckpointMarker" }),
+          ),
+        }),
+        error: [SessionNotFoundError, UnknownError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.checkpointList",
+            summary: "List session checkpoints",
+            description: "List the checkpoint markers recorded for a session, oldest first.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("session.checkpointRestore", "/api/session/:sessionID/checkpoint/:markerID/restore", {
+        params: { sessionID: Session.ID, markerID: Schema.String },
+        payload: Schema.Struct({ confirmed: Schema.Boolean.pipe(Schema.optional) }),
+        success: HttpApiSchema.NoContent,
+        error: [SessionNotFoundError, UnknownError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.checkpointRestore",
+            summary: "Restore a session checkpoint",
+            description:
+              "Restore the session to a recorded checkpoint marker, truncating messages and file changes after it. Requires confirmed: true.",
+          }),
+        ),
+    )
+    .add(
       HttpApiEndpoint.get("session.context", "/api/session/:sessionID/context", {
         params: { sessionID: Session.ID },
         success: Schema.Struct({ data: Schema.Array(SessionMessage.Message) }),
@@ -368,6 +418,54 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S>(sessionLo
             identifier: "v2.session.message",
             summary: "Get session message",
             description: "Retrieve one projected message owned by the Session.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.delete("session.remove", "/api/session/:sessionID", {
+        params: { sessionID: Session.ID },
+        success: HttpApiSchema.NoContent,
+        error: SessionNotFoundError,
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.remove",
+            summary: "Delete session",
+            description: "Delete a session and its child sessions.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("session.import", "/api/session/import", {
+        payload: Schema.Struct({
+          ...SessionTransfer.Data.fields,
+          location: Location.Ref.pipe(Schema.optional),
+        }),
+        success: Schema.Struct({ data: Session.Info }),
+        error: [ConflictError, UnknownError],
+      })
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.import",
+            summary: "Import session",
+            description: "Import a projected session transcript at the requested location.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("session.export", "/api/session/:sessionID/export", {
+        params: { sessionID: Session.ID },
+        query: Schema.Struct({ sanitize: BooleanFromString.pipe(Schema.optional) }),
+        success: Schema.Struct({ data: SessionTransfer.Data }),
+        error: [SessionNotFoundError, UnknownError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.export",
+            summary: "Export session",
+            description: "Export a complete projected session transcript.",
           }),
         ),
     )

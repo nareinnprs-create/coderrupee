@@ -59,6 +59,8 @@ export function NewSessionView(props: {
                       projectRoot={props.workspace.project.root()}
                       workspaces={props.workspace.project.workspaces()}
                       branch={props.workspace.bar.branch()}
+                      open={props.workspace.menu.open()}
+                      onOpenChange={props.workspace.menu.setOpen}
                       onChange={props.workspace.selection.set}
                       onDone={props.input.restoreFocus}
                     />

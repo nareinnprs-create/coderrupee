@@ -1,10 +1,10 @@
-export * as Credential from "./credential"
+export * as Credential from "./credential.js"
 
 import { Schema } from "effect"
-import { optional } from "./schema"
-import { IntegrationMethodID } from "./integration-id"
-import { ascending } from "./identifier"
-import { NonNegativeInt, statics } from "./schema"
+import { optional } from "./schema.js"
+import { IntegrationID, IntegrationMethodID } from "./integration-id.js"
+import { ascending } from "./identifier.js"
+import { NonNegativeInt, statics } from "./schema.js"
 
 export const ID = Schema.String.pipe(
   Schema.brand("Credential.ID"),
@@ -33,3 +33,12 @@ export const Value = Schema.Union([OAuth, Key])
   .pipe(Schema.toTaggedUnion("type"))
   .annotate({ identifier: "Credential.Value" })
 export type Value = Schema.Schema.Type<typeof Value>
+
+export interface Entry extends Schema.Schema.Type<typeof Entry> {}
+export const Entry = Schema.Struct({
+  id: ID,
+  integrationID: IntegrationID,
+  label: Schema.String,
+  active: Schema.Boolean,
+  value: Value,
+}).annotate({ identifier: "Credential.Entry" })

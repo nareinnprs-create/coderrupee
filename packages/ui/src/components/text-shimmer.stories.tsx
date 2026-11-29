@@ -1,6 +1,6 @@
 // @ts-nocheck
+import { createSignal } from "solid-js"
 import * as mod from "./text-shimmer"
-import { useArgs } from "storybook/preview-api"
 import { create } from "../storybook/scaffold"
 
 const docs = `### Overview
@@ -60,11 +60,11 @@ export default {
 export const Basic = {
   args: defaults,
   render: (args) => {
-    const [, updateArgs] = useArgs()
-    const reset = () => updateArgs(defaults)
+    const [current, setCurrent] = createSignal(args)
+    const reset = () => setCurrent({ ...args })
     return (
       <div style={{ display: "grid", gap: "12px", "justify-items": "start" }}>
-        <mod.TextShimmer {...args} />
+        <mod.TextShimmer {...current()} />
         <button
           onClick={reset}
           style={{

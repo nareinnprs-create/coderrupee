@@ -35,10 +35,16 @@ export default defineConfig({
   main: {
     define: {
       "import.meta.env.CODERRUPEE_CHANNEL": JSON.stringify(channel),
+      // Baked at build time: the packaged app cannot see build-time env vars at
+      // runtime, so process.env.CODERRUPEE_UNSIGNED was always undefined there.
+      "import.meta.env.CODERRUPEE_UNSIGNED": JSON.stringify(process.env.CODERRUPEE_UNSIGNED === "1" ? "1" : "0"),
     },
     build: {
       rollupOptions: {
         input: { index: "src/main/index.ts", sidecar: "src/main/sidecar.ts" },
+        // Optional Negotiate proxy-auth import inside the bundled server dist;
+        // absent at runtime the dynamic import throws into the existing fallback.
+        external: ["kerberos"],
         // Keep this identical to electron-vite's Node 20.11+ shim. Its regex insertion can
         // corrupt bundled TypeScript, while a Rollup banner places the shim safely.
         output: {
@@ -73,6 +79,7 @@ const require = __cjs_mod__.createRequire(import.meta.url);
         async writeBundle() {
           for (const l of await fs.readdir(CODERRUPEE_SERVER_DIST)) {
             if (!l.endsWith(".wasm")) continue
+            await fs.mkdir("./out/main/chunks", { recursive: true })
             await fs.writeFile(`./out/main/chunks/${l}`, await fs.readFile(`${CODERRUPEE_SERVER_DIST}/${l}`))
           }
         },

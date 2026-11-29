@@ -7,12 +7,14 @@ import { Credential } from "@coderrupee/core/credential"
 import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { PtyTicket } from "@coderrupee/core/pty/ticket"
 import { SessionV2 } from "@coderrupee/core/session"
+import { SessionTransfer } from "@coderrupee/core/session/transfer"
+import { SessionStats } from "@coderrupee/core/session/stats"
 import { SessionExecution } from "@coderrupee/core/session/execution"
 import { LocationServiceMap } from "@coderrupee/core/location-service-map"
 import { SessionExecutionLocal } from "@coderrupee/core/session/execution/local"
 import { ToolOutputStore } from "@coderrupee/core/tool-output-store"
-import { HttpRouter, HttpServer } from "effect/unstable/http"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpRouter, HttpServer } from "effect/http"
+import { HttpApiBuilder } from "effect/http-api"
 import { Layer, Option } from "effect"
 import { Api } from "./api"
 import { ServerAuth } from "./auth"
@@ -29,6 +31,8 @@ const applicationServices = LayerNode.group([
   httpClient,
   ToolOutputStore.cleanupNode,
   SessionV2.node,
+  SessionTransfer.node,
+  SessionStats.node,
   PermissionSaved.node,
   PtyTicket.node,
   Credential.node,

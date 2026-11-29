@@ -51,6 +51,7 @@ import { CrossSpawnSpawner } from "@coderrupee/core/cross-spawn-spawner"
 import { Ripgrep } from "@coderrupee/core/ripgrep"
 import { Format } from "../../src/format"
 import { TestInstance } from "../fixture/fixture"
+import { locationBinding } from "../fixture/location"
 import { awaitWithTimeout, pollWithTimeout, testEffect } from "../lib/effect"
 import { reply, TestLLMServer } from "../lib/llm-server"
 import { RuntimeFlags } from "@/effect/runtime-flags"
@@ -210,6 +211,7 @@ const promptRoot = LayerNode.group([
 
 function makePrompt(input?: { mcpInstructions?: MCP.ServerInstructions[]; processor?: "blocking" }) {
   const replacements = [
+    locationBinding,
     [SessionSummary.node, summary],
     [LSP.node, lsp],
     [MCP.node, makeMcp(input?.mcpInstructions)],
@@ -224,6 +226,7 @@ function makePrompt(input?: { mcpInstructions?: MCP.ServerInstructions[]; proces
 function makeHttp(input?: { mcpInstructions?: MCP.ServerInstructions[]; processor?: "blocking" }) {
   const root = LayerNode.group([promptRoot, testLLMServerNode])
   const replacements = [
+    locationBinding,
     [SessionSummary.node, summary],
     [LSP.node, lsp],
     [MCP.node, makeMcp(input?.mcpInstructions)],
@@ -311,7 +314,7 @@ const writeText = Effect.fn("test.writeText")(function* (file: string, text: str
 const writeConfig = Effect.fn("test.writeConfig")(function* (dir: string, config: Partial<ConfigV1.Info>) {
   yield* writeText(
     path.join(dir, "coderrupee.json"),
-    JSON.stringify({ $schema: "https://coderrupee.ai/config.json", ...config }),
+    JSON.stringify({ $schema: "https://coderrupee.opraiz.com/config.json", ...config }),
   )
 })
 
@@ -324,8 +327,9 @@ const useServerConfig = Effect.fn("test.useServerConfig")(function* (config: (ur
 
 // Wait for a session's runner to enter a busy state. SessionStatus is flipped
 // inside Runner.startShell's serialized transition, so cancel can't no-op once
-// we observe it.
-const waitForBusy = (sessionID: SessionID, duration: Duration.Input = "2 seconds") =>
+// we observe it. The bound must tolerate Windows process-spawn latency; the
+// suite ceiling (--timeout 30000) is what bounds a genuinely hung runner.
+const waitForBusy = (sessionID: SessionID, duration: Duration.Input = "10 seconds") =>
   pollWithTimeout(
     Effect.gen(function* () {
       const status = yield* SessionStatus.Service
@@ -1075,7 +1079,6 @@ it.instance(
       yield* prompt.cancel(chat.id)
       yield* Fiber.await(fiber)
     }),
-  5_000,
 )
 
 it.instance(
@@ -1143,7 +1146,6 @@ it.instance(
       yield* Fiber.await(fiber)
       expect((yield* status.get(chat.id)).type).toBe("idle")
     }),
-  3_000,
 )
 
 // Cancel semantics
@@ -1282,7 +1284,6 @@ raceNoLLMServer.instance(
       }
     }),
   { config: cfg },
-  3_000,
 )
 
 noLLMServer.instance(
@@ -1367,7 +1368,7 @@ it.instance(
   10_000,
 )
 
-it.instance(
+unix(
   "cancel with queued callers resolves all cleanly",
   () =>
     Effect.gen(function* () {
@@ -1735,7 +1736,7 @@ unixNoLLMServer(
   30_000,
 )
 
-it.instance(
+unix(
   "loop waits while shell runs and starts after shell exits",
   () =>
     Effect.gen(function* () {
@@ -1772,7 +1773,7 @@ it.instance(
   10_000,
 )
 
-it.instance(
+unix(
   "shell completion resumes queued loop callers",
   () =>
     Effect.gen(function* () {
@@ -2465,6 +2466,17 @@ noLLMServer.instance(
           expect(err.data.message).toContain("init")
         }
       }
+    }),
+  30_000,
+)
+
+it.instance(
+  "lists the bundled graphify command",
+  () =>
+    Effect.gen(function* () {
+      const command = yield* Command.Service
+      const list = yield* command.list()
+      expect(list.some((item) => item.name === "graphify")).toBe(true)
     }),
   30_000,
 )

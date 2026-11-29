@@ -12,12 +12,13 @@
 //   3. starts the stream transport (SDK event subscription), lazily for fresh
 //      local sessions,
 //   4. runs the prompt queue until the footer closes.
-import { createOpencodeClient } from "@coderrupee/sdk/v2"
+import { createCoderrupeeClient } from "@coderrupee/sdk/v2"
 import { Flag } from "@coderrupee/core/flag/flag"
 import { MessageID } from "@/session/schema"
 import { createRunDemo } from "./demo"
 import { resolveModelInfo, resolveRunTuiConfig, resolveSessionInfo } from "./runtime.boot"
 import { createRuntimeLifecycle } from "./runtime.lifecycle"
+import { messagePrompt } from "./session.shared"
 import { trace } from "./trace"
 import { cycleVariant, formatModelLabel, resolveSavedVariant, resolveVariant, saveVariant } from "./variant.shared"
 import type { LocalReplayAnchor, LocalReplayRow, RunInput, RunPrompt, RunProvider, StreamCommit } from "./types"
@@ -39,7 +40,11 @@ type CreateSessionInput = {
   variant: string | undefined
 }
 
-type CreateSession = (sdk: RunInput["sdk"], input: CreateSessionInput) => Promise<{ id: string; title?: string }>
+type CreateSession = (sdk: RunInput["sdk"], input: CreateSessionInput) => Promise<{
+  id: string
+  title?: string
+  directory?: string
+}>
 
 type RunRuntimeInput = {
   boot: () => Promise<BootContext>
@@ -61,7 +66,7 @@ type RunLocalInput = {
   directory: string
   fetch: typeof globalThis.fetch
   resolveAgent: () => Promise<string | undefined>
-  session: (sdk: RunInput["sdk"]) => Promise<{ id: string; title?: string } | undefined>
+  session: (sdk: RunInput["sdk"]) => Promise<{ id: string; title?: string; directory?: string } | undefined>
   share: (sdk: RunInput["sdk"], sessionID: string) => Promise<void>
   createSession?: CreateSession
   agent: RunInput["agent"]
@@ -97,7 +102,7 @@ type ResolvedSession = {
   agent?: string | undefined
 }
 
-function createSessionResolver(fn?: CreateSession) {
+function createSessionResolver(fn?: CreateSession, rebind?: (ctx: BootContext, directory?: string) => void) {
   if (!fn) {
     return undefined
   }
@@ -108,6 +113,7 @@ function createSessionResolver(fn?: CreateSession) {
       throw new Error("Failed to create session")
     }
 
+    rebind?.(ctx, created.directory)
     return {
       sessionID: created.id,
       sessionTitle: created.title,
@@ -132,6 +138,7 @@ type RuntimeState = {
   switching?: Promise<void>
   demo?: ReturnType<typeof createRunDemo>
   selectSubagent?: (sessionID: string | undefined) => void
+  fork?: () => Promise<RunPrompt | undefined>
   session?: Promise<void>
   stream?: Promise<StreamState>
 }
@@ -244,6 +251,7 @@ async function runInteractiveRuntime(input: RunRuntimeInput, deps: RunRuntimeDep
     variant: state.activeVariant,
     tuiConfig,
     backgroundSubagents: input.backgroundSubagents,
+    onFork: () => state.fork?.(),
     onPermissionReply: async (next) => {
       if (state.demo?.permission(next)) {
         return
@@ -534,6 +542,106 @@ async function runInteractiveRuntime(input: RunRuntimeInput, deps: RunRuntimeDep
     }, RESIZE_DELAY)
   })
 
+  state.fork = async () => {
+    if (!state.sessionID) {
+      footer.event({
+        type: "stream.patch",
+        patch: {
+          phase: "idle",
+          status: "nothing to fork yet",
+        },
+      })
+      return
+    }
+
+    const messages = await ctx.sdk.session
+      .messages({ sessionID: state.sessionID })
+      .then((x) => x.data ?? [])
+      .catch(() => [])
+    const last = messages.findLast((msg) => msg.info.role === "user")
+    if (!last) {
+      footer.event({
+        type: "stream.patch",
+        patch: {
+          phase: "idle",
+          status: "nothing to fork yet",
+        },
+      })
+      return
+    }
+
+    const prompt = messagePrompt(last)
+    try {
+      await state.switching?.catch(() => {})
+      const forked = await ctx.sdk.session
+        .fork({ sessionID: state.sessionID, messageID: last.info.id })
+        .then((x) => x.data)
+      if (!forked) {
+        throw new Error("fork returned no session")
+      }
+
+      await footer.idle().catch(() => {})
+      await state.stream?.then((item) => item.handle.close()).catch(() => {})
+      state.stream = undefined
+      state.session = undefined
+      state.selectSubagent = undefined
+      state.shown = false
+      state.sessionID = forked.id
+      state.sessionTitle = forked.title
+      state.agent = forked.agent ?? state.agent
+      state.history = []
+      state.localRows = []
+      // shortcut: demo sessions keep the stale demo handle after a fork, unlike /new; revisit when demo forks matter
+      log?.write("session.fork", {
+        sessionID: state.sessionID,
+      })
+      footer.event({
+        type: "stream.subagent",
+        state: {
+          tabs: [],
+          details: {},
+          permissions: [],
+          questions: [],
+        },
+      })
+      footer.event({ type: "stream.view", view: { type: "prompt" } })
+      footer.event({
+        type: "stream.patch",
+        patch: {
+          phase: "idle",
+          duration: "",
+          usage: "",
+          first: true,
+        },
+      })
+      footer.append({
+        kind: "system",
+        text: `forked session ${state.sessionID}`,
+        phase: "final",
+        source: "system",
+      })
+      return prompt
+    } catch (error) {
+      footer.event({
+        type: "stream.patch",
+        patch: {
+          phase: "idle",
+          status: "failed to fork session",
+        },
+      })
+      const commit = {
+        kind: "error",
+        text: error instanceof Error ? error.message : String(error),
+        phase: "start",
+        source: "system",
+        messageID: MessageID.ascending(),
+      } as const
+      rememberLocal(commit)
+      footer.append(commit)
+      return
+    }
+  }
+
   const runQueue = async () => {
     let includeFiles = true
     if (state.demo) {
@@ -637,6 +745,31 @@ async function runInteractiveRuntime(input: RunRuntimeInput, deps: RunRuntimeDep
             }
           }
         : undefined,
+      onBtw: async (question) => {
+        if (!state.sessionID) {
+          return
+        }
+
+        log?.write("btw.send", {
+          sessionID: state.sessionID,
+        })
+        const answer = await ctx.sdk.session
+          .generate({ sessionID: state.sessionID, prompt: question })
+          .then((x) => x.data)
+          .catch(() => undefined)
+        footer.append({
+          kind: "system",
+          text: `btw: ${question}`,
+          phase: "final",
+          source: "system",
+        })
+        footer.append({
+          kind: answer === undefined ? "error" : "assistant",
+          text: answer ?? "side question failed",
+          phase: "final",
+          source: "assistant",
+        })
+      },
       run: async (prompt, signal) => {
         if (state.demo && (await state.demo.prompt(prompt, signal))) {
           return
@@ -732,12 +865,24 @@ async function runInteractiveRuntime(input: RunRuntimeInput, deps: RunRuntimeDep
 
 // Local in-process mode. Creates an SDK client backed by a direct fetch to
 // the in-process server, so no external HTTP server is needed.
-export async function runInteractiveLocalMode(input: RunLocalInput): Promise<void> {
-  const sdk = createOpencodeClient({
+export async function runInteractiveLocalMode(input: RunLocalInput, deps: RunRuntimeDeps = {}): Promise<void> {
+  const sdk = createCoderrupeeClient({
     baseUrl: "http://coderrupee.internal",
     fetch: input.fetch,
     directory: input.directory,
   })
+  // F6 team isolation can land the session in a per-user worktree; once the
+  // session is known, rebind the boot context so prompts and file ops run
+  // against the session's directory instead of the launch directory.
+  const rebind = (ctx: BootContext, directory?: string) => {
+    if (!directory || directory === ctx.directory) return
+    ctx.directory = directory
+    ctx.sdk = createCoderrupeeClient({
+      baseUrl: "http://coderrupee.internal",
+      fetch: input.fetch,
+      directory,
+    })
+  }
   let session: Promise<ResolvedSession> | undefined
 
   return runInteractiveRuntime({
@@ -748,7 +893,7 @@ export async function runInteractiveLocalMode(input: RunLocalInput): Promise<voi
     replay: input.replay,
     replayLimit: input.replayLimit,
     demo: input.demo,
-    resolveSession: () => {
+    resolveSession: (ctx) => {
       if (session) {
         return session
       }
@@ -759,6 +904,7 @@ export async function runInteractiveLocalMode(input: RunLocalInput): Promise<voi
         }
 
         void input.share(sdk, next.id).catch(() => {})
+        rebind(ctx, next.directory)
         return {
           sessionID: next.id,
           sessionTitle: next.title,
@@ -767,7 +913,7 @@ export async function runInteractiveLocalMode(input: RunLocalInput): Promise<voi
       })
       return session
     },
-    createSession: createSessionResolver(input.createSession),
+    createSession: createSessionResolver(input.createSession, rebind),
     boot: async () => {
       return {
         sdk,
@@ -780,7 +926,7 @@ export async function runInteractiveLocalMode(input: RunLocalInput): Promise<voi
         variant: input.variant,
       }
     },
-  })
+  }, deps)
 }
 
 // Attach mode. Uses the caller-provided SDK client directly.

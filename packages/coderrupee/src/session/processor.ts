@@ -1,5 +1,7 @@
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { NamedError } from "@coderrupee/core/util/error"
 import { PermissionV1 } from "@coderrupee/core/v1/permission"
+import { TuiEvent } from "@coderrupee/schema/tui-event"
 import { Image } from "@/image/image"
 import { SessionV1 } from "@coderrupee/core/v1/session"
 import { Cause, Deferred, Effect, Exit, Layer, Context, Scope, Schema } from "effect"
@@ -12,12 +14,14 @@ import { Snapshot } from "@/snapshot"
 import { Session } from "./session"
 import { LLM } from "./llm"
 import { MessageV2 } from "./message-v2"
-import { isOverflow } from "./overflow"
+import { isLead } from "./overflow"
+import { SessionBudget } from "./budget"
 import { PartID } from "./schema"
 import type { SessionID } from "./schema"
 import { SessionRetry } from "./retry"
 import { SessionStatus } from "./status"
 import { SessionSummary } from "./summary"
+import { Warming } from "./warming"
 import type { Provider } from "@/provider/provider"
 import { Question } from "@/question"
 import { errorMessage } from "@/util/error"
@@ -25,6 +29,8 @@ import { isRecord } from "@/util/record"
 import { EventV2Bridge } from "@/event-v2-bridge"
 import { Database } from "@coderrupee/core/database/database"
 import { Usage, type LLMEvent } from "@coderrupee/llm"
+import { SessionTable } from "@coderrupee/core/session/sql"
+import { and, eq, gte } from "drizzle-orm"
 
 const DOOM_LOOP_THRESHOLD = 3
 export type Result = "compact" | "stop" | "continue"
@@ -70,8 +76,15 @@ interface ProcessorContext extends Input {
   snapshot: string | undefined
   blocked: boolean
   needsCompaction: boolean
+  budgetStop: boolean
+  // Session spend accumulated before this assistant message; the message's own
+  // cost accrues on assistantMessage.cost, so session spent is the sum.
+  baseCost: number
   currentText: SessionV1.TextPart | undefined
   reasoningMap: Record<string, SessionV1.ReasoningPart>
+  // A step-start part is open until its step-finish lands; a failed attempt never
+  // receives one, so closeStep settles it before the retry starts a new step.
+  stepOpen: boolean
 }
 
 type StreamEvent = LLMEvent
@@ -93,13 +106,15 @@ const layer = Layer.effect(
     const status = yield* SessionStatus.Service
     const image = yield* Image.Service
     const events = yield* EventV2Bridge.Service
-    const database = yield* Database.Service
+    const { db } = yield* Database.Service
+    const warming = yield* Warming.Service
 
     const create = Effect.fn("SessionProcessor.create")(function* (input: Input) {
       // Pre-capture snapshot before the LLM stream starts. The AI SDK
       // may execute tools internally before emitting start-step events,
       // so capturing inside the event handler can be too late.
       const initialSnapshot = yield* snapshot.track()
+      const base = yield* session.get(input.sessionID).pipe(Effect.orElseSucceed(() => undefined))
       const ctx: ProcessorContext = {
         assistantMessage: input.assistantMessage,
         sessionID: input.sessionID,
@@ -109,8 +124,11 @@ const layer = Layer.effect(
         snapshot: initialSnapshot,
         blocked: false,
         needsCompaction: false,
+        budgetStop: false,
+        baseCost: base?.cost ?? 0,
         currentText: undefined,
         reasoningMap: {},
+        stepOpen: false,
       }
       let aborted = false
 
@@ -124,6 +142,25 @@ const layer = Layer.effect(
         const done = ctx.toolcalls[toolCallID]?.done
         delete ctx.toolcalls[toolCallID]
         if (done) yield* Deferred.succeed(done, undefined).pipe(Effect.ignore)
+      })
+
+      // A provider failure aborts the step before the LLM can emit step-finish.
+      // Close it so `--format json` consumers and the timeline never see an
+      // unterminated step; the failure itself still surfaces as session.error.
+      const closeStep = Effect.fn("SessionProcessor.closeStep")(function* () {
+        if (!ctx.stepOpen) return
+        ctx.stepOpen = false
+        yield* session
+          .updatePart({
+            id: PartID.ascending(),
+            reason: "unknown",
+            messageID: ctx.assistantMessage.id,
+            sessionID: ctx.assistantMessage.sessionID,
+            type: "step-finish",
+            tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+            cost: 0,
+          })
+          .pipe(Effect.ignore)
       })
 
       const readToolCall = Effect.fn("SessionProcessor.readToolCall")(function* (toolCallID: string) {
@@ -254,6 +291,122 @@ const layer = Layer.effect(
 
       const isFilePart = (value: unknown): value is SessionV1.FilePart => Schema.is(SessionV1.FilePart)(value)
 
+      // The project's spend before this run, read once: the guard compares it against the period allowance.
+      let projectBase: number | undefined
+
+      // Budget guard (A3). Disabled unless config.budget.sessionMaxUsd is set.
+      // warn: surface once per session through the TUI toast event (or the log
+      // in warn-only mode). exceeded + action "stop": mark the message with a
+      // budget error and publish the session error event exactly like the
+      // interrupt path does; the stream takeUntil below then aborts the
+      // in-flight run and process() returns "stop". exceeded in warn-only mode
+      // only logs, once per session.
+      // One evaluation against one limit, with the scope's own notice latch so a session warning does not swallow a
+      // project one. Returns true when the run must stop.
+      const enforceLimit = Effect.fnUntraced(function* (input: {
+        scope: SessionBudget.BudgetScope
+        spent: number
+        limit: number
+        warnAt: number
+        action: SessionBudget.BudgetAction
+        label: string
+      }) {
+        const result = SessionBudget.evaluate({
+          spent: input.spent,
+          limit: input.limit,
+          warnAt: input.warnAt,
+          scope: input.scope,
+        })
+        if (result.level === "ok" || !result.message) return false
+
+        const notice = input.scope === "project" ? `${ctx.sessionID}:project` : ctx.sessionID
+
+        if (result.level === "warn") {
+          if (!SessionBudget.firstNotice(notice, "warn")) return false
+          if (input.action === "warn-only") {
+            yield* Effect.logWarning(`${input.scope} cost budget warning`, {
+              "session.id": ctx.sessionID,
+              messageID: ctx.assistantMessage.id,
+              spent: input.spent,
+              limit: input.limit,
+            })
+            return false
+          }
+          yield* events.publish(TuiEvent.ToastShow, {
+            title: "Cost budget",
+            message: result.message,
+            variant: "warning",
+            duration: 8000,
+          })
+          return false
+        }
+
+        if (input.action === "warn-only") {
+          if (!SessionBudget.firstNotice(notice, "exceeded")) return false
+          yield* Effect.logWarning(`${input.scope} cost budget exceeded (warn-only)`, {
+            "session.id": ctx.sessionID,
+            messageID: ctx.assistantMessage.id,
+            spent: input.spent,
+            limit: input.limit,
+          })
+          return false
+        }
+
+        ctx.budgetStop = true
+        const error = new NamedError.Unknown({ message: `${result.message} Run stopped.` }).toObject()
+        ctx.assistantMessage.error = error
+        yield* events.publish(Session.Event.Error, { sessionID: ctx.sessionID, error })
+        return true
+      })
+
+      const enforceBudget = Effect.fn("SessionProcessor.enforceBudget")(function* () {
+        if (ctx.budgetStop) return
+
+        const cfg = yield* config.get()
+        const spent = ctx.baseCost + ctx.assistantMessage.cost
+        const budget = SessionBudget.resolve(cfg.budget)
+
+        if (
+          budget &&
+          (yield* enforceLimit({
+            scope: "session",
+            spent,
+            limit: budget.limits.sessionMaxUsd,
+            warnAt: budget.limits.warnAt,
+            action: budget.action,
+            label: "session",
+          }))
+        )
+          return
+
+        const project = SessionBudget.resolveProject(cfg.budget)
+        if (!project) return
+
+        if (projectBase === undefined) {
+          const projectID = base?.projectID
+          if (!projectID) return
+
+          const since = SessionBudget.periodStart(project.period)
+          const rows = yield* db
+            .select({ id: SessionTable.id, cost: SessionTable.cost })
+            .from(SessionTable)
+            .where(and(eq(SessionTable.project_id, projectID), gte(SessionTable.time_updated, since)))
+            .all()
+            .pipe(Effect.orDie)
+
+          projectBase = SessionBudget.sumSpend(rows, ctx.sessionID)
+        }
+
+        yield* enforceLimit({
+          scope: "project",
+          spent: projectBase + spent,
+          limit: project.limit,
+          warnAt: project.warnAt,
+          action: project.action,
+          label: "project",
+        })
+      })
+
       const toolResultOutput = (
         value: Extract<StreamEvent, { type: "tool-result" }>,
       ): { title: string; metadata: Record<string, any>; output: string; attachments?: SessionV1.FilePart[] } => {
@@ -351,7 +504,7 @@ const layer = Layer.effect(
             }))
 
             const parts = yield* MessageV2.parts(ctx.assistantMessage.id).pipe(
-              Effect.provideService(Database.Service, database),
+              Effect.provideService(Database.Service, { db }),
             )
             const recentParts = parts.slice(-DOOM_LOOP_THRESHOLD)
 
@@ -423,6 +576,7 @@ const layer = Layer.effect(
 
           case "step-start":
             if (!ctx.snapshot) ctx.snapshot = yield* snapshot.track()
+            ctx.stepOpen = true
             yield* session.updatePart({
               id: PartID.ascending(),
               messageID: ctx.assistantMessage.id,
@@ -433,8 +587,23 @@ const layer = Layer.effect(
             return
 
           case "step-finish": {
+            ctx.stepOpen = false
             const completedSnapshot = yield* snapshot.track()
             yield* Effect.forEach(Object.keys(ctx.reasoningMap), finishReasoning)
+            // Anthropic reports thinking blocks it removed before the model saw the
+            // prompt. Prefix mismatches mean coderrupee changed history behind a signed
+            // block; log them so the churn can be tracked down.
+            const dropped = isRecord(value.providerMetadata?.anthropic)
+              ? value.providerMetadata.anthropic.inputTransformations
+              : undefined
+            if (Array.isArray(dropped) && dropped.length > 0) {
+              yield* Effect.logWarning("thinking blocks dropped by provider", {
+                sessionID: ctx.sessionID,
+                messageID: ctx.assistantMessage.id,
+                model: ctx.model.id,
+                transformations: JSON.stringify(dropped),
+              })
+            }
             const usage = Session.getUsage({
               model: ctx.model,
               usage: value.usage ?? new Usage({}),
@@ -443,6 +612,12 @@ const layer = Layer.effect(
             ctx.assistantMessage.finish = value.reason
             ctx.assistantMessage.cost += usage.cost
             ctx.assistantMessage.tokens = usage.tokens
+            yield* Effect.annotateSpans(Effect.void, {
+              "step.cost": usage.cost,
+              "step.tokens.total": usage.tokens.total,
+              "step.finish": ctx.assistantMessage.finish ?? "unknown",
+            }).pipe(Effect.ignore)
+            yield* enforceBudget()
             yield* session.updatePart({
               id: PartID.ascending(),
               reason: value.reason,
@@ -454,6 +629,8 @@ const layer = Layer.effect(
               cost: usage.cost,
             })
             yield* session.updateMessage(ctx.assistantMessage)
+            // Re-arm prompt-cache warming: the keep-alive interval restarts from this request.
+            yield* warming.touch({ sessionID: ctx.sessionID, model: ctx.model }).pipe(Effect.ignore)
             if (ctx.snapshot) {
               const patch = yield* snapshot.patch(ctx.snapshot)
               if (patch.files.length) {
@@ -474,11 +651,13 @@ const layer = Layer.effect(
                 messageID: ctx.assistantMessage.parentID,
               })
               .pipe(Effect.ignore, Effect.forkIn(scope))
-            if (
-              !ctx.assistantMessage.summary &&
-              isOverflow({ cfg: yield* config.get(), tokens: usage.tokens, model: ctx.model })
-            ) {
-              ctx.needsCompaction = true
+            if (!ctx.assistantMessage.summary) {
+              const cfg = yield* config.get()
+              const check = { cfg, tokens: usage.tokens, model: ctx.model }
+              // Within PRECOMPUTE_LEAD of the ceiling, compact before the wall: upstream starts the summary in the
+              // background at this distance; our compaction cannot be held for a later swap-in, so it runs through
+              // the normal path early instead. isLead subsumes isOverflow.
+              if (isLead(check)) ctx.needsCompaction = true
             }
             return
           }
@@ -639,11 +818,31 @@ const layer = Layer.effect(
             yield* status.set(ctx.sessionID, { type: "busy" })
             const stream = llm.stream(streamInput)
 
-            yield* stream.pipe(
-              Stream.tap((event) => handleEvent(event)),
-              Stream.takeUntil(() => ctx.needsCompaction),
-              Stream.runDrain,
-            )
+            yield* stream
+              .pipe(
+                Stream.tap((event) => handleEvent(event)),
+                Stream.takeUntil(() => ctx.needsCompaction || ctx.budgetStop),
+                Stream.runDrain,
+              )
+              .pipe(
+                Effect.withSpan("Session.step", {
+                  attributes: {
+                    "session.id": ctx.sessionID,
+                    "model.id": input.model.id,
+                    "model.provider": input.model.providerID,
+                    "agent.name": streamInput.agent.name,
+                  },
+                }),
+                // Provider response body ended; must land before cleanup persists the message.
+                Effect.tap(() =>
+                  Effect.sync(() => {
+                    ctx.assistantMessage.time.streamed = Date.now()
+                  }),
+                ),
+                // Runs before the retry starts the next attempt, so each failed
+                // step is settled once instead of being retried open.
+                Effect.onError(() => closeStep()),
+              )
           }).pipe(
             Effect.onInterrupt(() =>
               Effect.gen(function* () {
@@ -662,13 +861,15 @@ const layer = Layer.effect(
                 provider: input.model.providerID,
                 parse,
                 set: (info) => {
-                  return status.set(ctx.sessionID, {
-                    type: "retry",
-                    attempt: info.attempt,
-                    message: info.message,
-                    action: info.action,
-                    next: info.next,
-                  })
+                  return status
+                    .set(ctx.sessionID, {
+                      type: "retry",
+                      attempt: info.attempt,
+                      message: info.message,
+                      action: info.action,
+                      next: info.next,
+                    })
+                    .pipe(Effect.andThen(Effect.annotateSpans(Effect.void, { "request.retries": info.attempt })))
                 },
               }),
             ),
@@ -712,6 +913,7 @@ export const node = LayerNode.make({
     Image.node,
     EventV2Bridge.node,
     Database.node,
+    Warming.node,
   ],
 })
 

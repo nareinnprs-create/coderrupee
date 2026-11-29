@@ -26,6 +26,7 @@ export type Event =
   | EventSessionNextShellStarted
   | EventSessionNextShellEnded
   | EventSessionNextStepStarted
+  | EventSessionNextStepStreamed
   | EventSessionNextStepEnded
   | EventSessionNextStepFailed
   | EventSessionNextTextStarted
@@ -68,6 +69,7 @@ export type Event =
   | EventQuestionV2Replied
   | EventQuestionV2Rejected
   | EventTodoUpdated
+  | EventGoalUpdated
   | EventLspUpdated
   | EventPermissionAsked
   | EventPermissionReplied
@@ -336,6 +338,7 @@ export type AssistantMessage = {
   role: "assistant"
   time: {
     created: number
+    streamed?: number
     completed?: number
   }
   error?:
@@ -925,6 +928,15 @@ export type GlobalEvent = {
       }
     | {
         id: string
+        type: "session.next.step.streamed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+        }
+      }
+    | {
+        id: string
         type: "session.next.step.ended"
         properties: {
           timestamp: number
@@ -1368,6 +1380,14 @@ export type GlobalEvent = {
       }
     | {
         id: string
+        type: "goal.updated"
+        properties: {
+          sessionID: string
+          goal: GoalState
+        }
+      }
+    | {
+        id: string
         type: "lsp.updated"
         properties: {
           [key: string]: unknown
@@ -1618,6 +1638,7 @@ export type GlobalEvent = {
     | SyncEventSessionNextShellStarted
     | SyncEventSessionNextShellEnded
     | SyncEventSessionNextStepStarted
+    | SyncEventSessionNextStepStreamed
     | SyncEventSessionNextStepEnded
     | SyncEventSessionNextStepFailed
     | SyncEventSessionNextTextStarted
@@ -1751,11 +1772,14 @@ export type ProviderConfig = {
      */
     timeout?: number | false
     /**
-     * Timeout in milliseconds to wait for response headers. Provider integrations may set defaults. Set to false to disable timeout.
+     * Timeout in milliseconds to wait for response headers (default: 300000). Set to false to disable timeout.
      */
     headerTimeout?: number | false
-    chunkTimeout?: number
-    [key: string]: unknown | string | boolean | number | false | number | false | number | undefined
+    /**
+     * Timeout in milliseconds between streamed SSE chunks for this provider (default: 300000). If no chunk arrives within this window, the request is aborted. Set to false to disable timeout.
+     */
+    chunkTimeout?: number | false
+    [key: string]: unknown | string | boolean | number | false | number | false | number | false | undefined
   }
   models?: {
     [key: string]: {
@@ -1765,6 +1789,23 @@ export type ProviderConfig = {
       release_date?: string
       attachment?: boolean
       reasoning?: boolean
+      /**
+       * Reasoning controls the model accepts, used to build its variants
+       */
+      reasoning_options?: Array<
+        | {
+            type: "effort"
+            values: Array<string>
+          }
+        | {
+            type: "toggle"
+          }
+        | {
+            type: "budget_tokens"
+            min?: number
+            max?: number
+          }
+      >
       temperature?: boolean
       tool_call?: boolean
       interleaved?:
@@ -1885,6 +1926,9 @@ export type AttachmentConfig = {
 
 export type Config = {
   $schema?: string
+  auth?: {
+    storage?: "auto" | "keyring" | "plaintext"
+  }
   shell?: string
   logLevel?: LogLevel
   server?: ServerConfig
@@ -1896,6 +1940,16 @@ export type Config = {
       model?: string
       variant?: string
       subtask?: boolean
+    }
+  }
+  templates?: {
+    [key: string]: {
+      description?: string
+      agent?: string
+      model?: string
+      stack?: string
+      budget?: number
+      verification?: string
     }
   }
   skills?: {
@@ -1924,9 +1978,20 @@ export type Config = {
   share?: "manual" | "auto" | "disabled"
   autoshare?: boolean
   /**
-   * Automatically update to the latest version. Set to true to auto-update, false to disable, or 'notify' to show update notifications
+   * Check for new versions and show an update notice. Updates are never installed automatically; run /update or `coderrupee upgrade`. Set to false to disable update checks. true and 'notify' behave the same
    */
   autoupdate?: boolean | "notify"
+  channel?: "stable" | "beta"
+  warming?:
+    | boolean
+    | {
+        prompt?: string
+        /**
+         * Idle time between keep-alive requests. Defaults to "auto", which pings at 90% of the model's cache lifetime, or every 4 minutes when the lifetime is unknown
+         */
+        interval?: "auto" | string
+        duration?: string
+      }
   disabled_providers?: Array<string>
   enabled_providers?: Array<string>
   model?: string
@@ -1934,6 +1999,7 @@ export type Config = {
   default_agent?: string
   subagent_depth?: number
   username?: string
+  timezone?: string
   mode?: {
     build?: AgentConfig
     plan?: AgentConfig
@@ -2011,12 +2077,21 @@ export type Config = {
     max_lines?: number
     max_bytes?: number
   }
+  budget?: {
+    sessionMaxUsd?: number
+    totalMaxUsd?: number
+    warnAt?: number
+    action?: "stop" | "warn-only"
+  }
   compaction?: {
     auto?: boolean
     prune?: boolean
     tail_turns?: number
     preserve_recent_tokens?: number
-    reserved?: number
+    /**
+     * Token buffer for compaction, or a share of the context window such as "20%". A reserve that leaves no room is ignored. Defaults to enough window to avoid overflow during compaction.
+     */
+    reserved?: number | string
   }
   experimental?: {
     disable_paste_summary?: boolean
@@ -2025,7 +2100,12 @@ export type Config = {
     primary_tools?: Array<string>
     continue_loop_on_deny?: boolean
     mcp_timeout?: number
+    schedules?: boolean
     policies?: Array<ConfigV2ExperimentalPolicy>
+    /**
+     * Upload crash and session error reports to the control plane (default: off)
+     */
+    crash_reports?: boolean
   }
 }
 
@@ -2486,6 +2566,10 @@ export type PermissionNotFoundError = {
   message: string
 }
 
+export type EffectHttpApiErrorConflict = {
+  _tag: "Conflict"
+}
+
 export type ProviderAuthMethod = {
   type: "oauth" | "api"
   label: string
@@ -2547,6 +2631,12 @@ export type NotFoundError = {
   }
 }
 
+export type ServiceUnavailableError = {
+  _tag: "ServiceUnavailableError"
+  message: string
+  service?: string
+}
+
 export type TextPartInput = {
   id?: string
   type: "text"
@@ -2598,6 +2688,26 @@ export type SubtaskPartInput = {
 export type SessionBusyError = {
   _tag: "SessionBusyError"
   sessionID: string
+  message: string
+}
+
+export type ScheduleWhenInput = {
+  in?: string
+  at?: string
+  every?: string
+  cron?: string
+  tz?: string
+}
+
+export type ScheduleEndsInput = {
+  after?: string
+  at?: string
+  times?: number
+}
+
+export type ScheduleNotFoundError = {
+  _tag: "ScheduleNotFoundError"
+  scheduleID: string
   message: string
 }
 
@@ -2682,6 +2792,16 @@ export type UnauthorizedError = {
   message: string
 }
 
+export type UnknownError1 = {
+  _tag: "UnknownError"
+  message: string
+  ref?: string
+}
+
+export type LocationReloadOutput = {
+  [key: string]: unknown
+}
+
 export type SessionsResponse = {
   data: Array<SessionV2Info>
   cursor: {
@@ -2717,23 +2837,11 @@ export type ConflictError = {
   resource?: string
 }
 
-export type ServiceUnavailableError = {
-  _tag: "ServiceUnavailableError"
-  message: string
-  service?: string
-}
-
 export type MessageNotFoundError = {
   _tag: "MessageNotFoundError"
   sessionID: string
   messageID: string
   message: string
-}
-
-export type UnknownError1 = {
-  _tag: "UnknownError"
-  message: string
-  ref?: string
 }
 
 export type SessionDurableEvent =
@@ -2747,6 +2855,7 @@ export type SessionDurableEvent =
   | SessionNextShellStarted
   | SessionNextShellEnded
   | SessionNextStepStarted
+  | SessionNextStepStreamed
   | SessionNextStepEnded
   | SessionNextStepFailed
   | SessionNextTextStarted
@@ -2874,6 +2983,7 @@ export type V2Event =
   | SessionNextShellStarted
   | SessionNextShellEnded
   | SessionNextStepStarted
+  | SessionNextStepStreamed
   | SessionNextStepEnded
   | SessionNextStepFailed
   | SessionNextTextStarted
@@ -2916,6 +3026,7 @@ export type V2Event =
   | QuestionV2Replied
   | QuestionV2Rejected
   | TodoUpdated
+  | GoalUpdated
   | LspUpdated
   | PermissionAsked
   | PermissionReplied
@@ -3161,6 +3272,18 @@ export type QuestionV2Tool = {
 }
 
 export type QuestionV2Answer = Array<string>
+
+export type GoalState = {
+  id: string
+  objective: string
+  status: "active" | "paused" | "complete"
+  reason?: string
+  rounds: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  maxRounds: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  stalls?: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  boot: string
+  updatedAt: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+}
 
 export type ProjectVcs = "git"
 
@@ -3469,6 +3592,22 @@ export type SyncEventSessionNextStepStarted = {
       agent: string
       model: ModelRef
       snapshot?: string
+    }
+  }
+}
+
+export type SyncEventSessionNextStepStreamed = {
+  type: "sync"
+  id: string
+  syncEvent: {
+    type: "session.next.step.streamed.1"
+    id: string
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      assistantMessageID: string
     }
   }
 }
@@ -3854,6 +3993,103 @@ export type PtyTicketConnectToken = {
   expires_in: number
 }
 
+export type PermissionSavedInfo = {
+  id: string
+  projectID: string
+  action: string
+  resource: string
+}
+
+export type PermissionSavedAddInput = {
+  projectID: string
+  action: string
+  resources: Array<string>
+}
+
+export type PermissionSavedUpdateInput = {
+  id: string
+  resource: string
+}
+
+export type ScheduleId = string
+
+export type ScheduleDuration = string
+
+export type ScheduleWhenIn = {
+  type: "in"
+  in: ScheduleDuration
+  tz?: string
+}
+
+export type ScheduleWhenAt = {
+  type: "at"
+  at: string
+  tz?: string
+}
+
+export type ScheduleWhenEvery = {
+  type: "every"
+  every: ScheduleDuration
+  tz?: string
+}
+
+export type ScheduleWhenCron = {
+  type: "cron"
+  cron: string
+  tz?: string
+}
+
+export type ScheduleWhen = ScheduleWhenIn | ScheduleWhenAt | ScheduleWhenEvery | ScheduleWhenCron
+
+export type ScheduleConditionShell = {
+  type: "shell"
+  run: string
+  is?: string
+  matches?: string
+  changes?: boolean
+}
+
+export type ScheduleConditionCode = {
+  type: "code"
+  code: string
+}
+
+export type ScheduleCondition = ScheduleConditionShell | ScheduleConditionCode
+
+export type ScheduleActionPrompt = {
+  type: "prompt"
+  prompt: string
+}
+
+export type ScheduleAction = ScheduleActionPrompt
+
+export type ScheduleStatus = "active" | "paused" | "done"
+
+export type ScheduleOutcome = "fired" | "late" | "checked" | "expired" | "skipped" | "disabled" | "failed"
+
+export type ScheduleInfo = {
+  id: ScheduleId
+  sessionID?: string
+  name?: string
+  when: ScheduleWhen
+  tz: string
+  if?: ScheduleCondition
+  until?: ScheduleCondition
+  action: ScheduleActionPrompt
+  status: ScheduleStatus
+  nextDueAt?: number
+  endsAt?: number
+  remainingRuns?: number
+  runCount: number
+  lastFiredAt?: number
+  lastOutcome?: ScheduleOutcome
+  lastOutput?: string
+  time: {
+    created: number
+    updated: number
+  }
+}
+
 export type WorkspaceEventConnectionStatus = {
   workspaceID: string
   status: "connected" | "connecting" | "disconnected" | "error"
@@ -4113,6 +4349,7 @@ export type SessionMessageAssistant = {
   }
   time: {
     created: number
+    streamed?: number
     completed?: number
   }
   type: "assistant"
@@ -4364,6 +4601,25 @@ export type SessionNextStepStarted = {
     agent: string
     model: ModelRef
     snapshot?: string
+  }
+}
+
+export type SessionNextStepStreamed = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.step.streamed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
   }
 }
 
@@ -4771,6 +5027,11 @@ export type SessionNextRevertCommitted = {
   }
 }
 
+export type SessionTransferData = {
+  info: SessionV2Info
+  messages: Array<SessionMessage>
+}
+
 export type ModelApi =
   | {
       id: string
@@ -4990,13 +5251,6 @@ export type PermissionV2Request = {
     [key: string]: unknown
   }
   source?: PermissionV2Source
-}
-
-export type PermissionSavedInfo = {
-  id: string
-  projectID: string
-  action: string
-  resource: string
 }
 
 export type FileSystemEntry = {
@@ -5676,6 +5930,36 @@ export type TodoUpdated = {
   }
 }
 
+export type GoalState2 = {
+  id: string
+  objective: string
+  status: "active" | "paused" | "complete"
+  reason?: string
+  rounds: number | "NaN" | "Infinity" | "-Infinity"
+  maxRounds: number | "NaN" | "Infinity" | "-Infinity"
+  stalls?: number | "NaN" | "Infinity" | "-Infinity"
+  boot: string
+  updatedAt: number | "NaN" | "Infinity" | "-Infinity"
+}
+
+export type GoalUpdated = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "goal.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    sessionID: string
+    goal: GoalState2
+  }
+}
+
 export type LspUpdated = {
   id: string
   metadata?: {
@@ -6151,6 +6435,82 @@ export type ProjectCopyCopy = {
   directory: string
 }
 
+export type TokenUsageInfo = {
+  input: number
+  output: number
+  reasoning: number
+  cache: {
+    read: number
+    write: number
+  }
+}
+
+export type SessionStatsToolTotals = {
+  calls: number
+  succeeded: number
+  failed: number
+  unfinished: number
+}
+
+export type SessionStatsToolUsage = {
+  name: string
+  calls: number
+  succeeded: number
+  failed: number
+  unfinished: number
+  durationP50?: number
+}
+
+export type SessionStatsTools =
+  | {
+      mode: "none"
+    }
+  | {
+      mode: "summary"
+      totals: SessionStatsToolTotals
+    }
+  | {
+      mode: "detail"
+      totals: SessionStatsToolTotals
+      usage: Array<SessionStatsToolUsage>
+    }
+
+export type SessionStatsActivity = {
+  date: string
+  steps: number
+}
+
+export type SessionStatsModelUsage = {
+  model: ModelRef
+  steps: number
+  tokens: TokenUsageInfo
+  cost: number
+}
+
+export type SessionStatsOutcomes = {
+  completed: number
+  failed: number
+}
+
+export type SessionStatsInfo = {
+  range: {
+    from: number
+    to: number
+  }
+  sessions: number
+  subagents: number
+  prompts: number
+  steps: number
+  tokens: TokenUsageInfo
+  cost: number
+  tools: SessionStatsTools
+  outcomes: SessionStatsOutcomes
+  activeDays: number
+  streak: number
+  activity: Array<SessionStatsActivity>
+  models: Array<SessionStatsModelUsage>
+}
+
 export type EventModelsDevRefreshed = {
   id: string
   type: "models-dev.refreshed"
@@ -6360,6 +6720,16 @@ export type EventSessionNextStepStarted = {
     agent: string
     model: ModelRef
     snapshot?: string
+  }
+}
+
+export type EventSessionNextStepStreamed = {
+  id: string
+  type: "session.next.step.streamed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
   }
 }
 
@@ -6845,6 +7215,27 @@ export type EventTodoUpdated = {
   properties: {
     sessionID: string
     todos: Array<Todo>
+  }
+}
+
+export type GoalState3 = {
+  id: string
+  objective: string
+  status: "active" | "paused" | "complete"
+  reason?: string
+  rounds: number | "NaN" | "Infinity" | "-Infinity"
+  maxRounds: number | "NaN" | "Infinity" | "-Infinity"
+  stalls?: number | "NaN" | "Infinity" | "-Infinity"
+  boot: string
+  updatedAt: number | "NaN" | "Infinity" | "-Infinity"
+}
+
+export type EventGoalUpdated = {
+  id: string
+  type: "goal.updated"
+  properties: {
+    sessionID: string
+    goal: GoalState3
   }
 }
 
@@ -7385,6 +7776,87 @@ export type GlobalUpgradeResponses = {
 }
 
 export type GlobalUpgradeResponse = GlobalUpgradeResponses[keyof GlobalUpgradeResponses]
+
+export type GlobalDiagnosticsData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/global/diagnostics"
+}
+
+export type GlobalDiagnosticsErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+}
+
+export type GlobalDiagnosticsError = GlobalDiagnosticsErrors[keyof GlobalDiagnosticsErrors]
+
+export type GlobalDiagnosticsResponses = {
+  /**
+   * Get local diagnostics
+   */
+  200: {
+    version: string
+    channel: string
+    keyring: {
+      backend: string
+      credentials: number
+    }
+    doctor: {
+      checks: Array<{
+        id: string
+        label: string
+        status: "pass" | "warn" | "fail" | "info"
+        detail?: string
+        hint?: string
+      }>
+      ok: boolean
+    }
+    history: Array<{
+      fromVersion: string
+      toVersion: string
+      channel: string
+      date: string
+    }>
+  }
+}
+
+export type GlobalDiagnosticsResponse = GlobalDiagnosticsResponses[keyof GlobalDiagnosticsResponses]
+
+export type GlobalRollbackData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/global/rollback"
+}
+
+export type GlobalRollbackErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+}
+
+export type GlobalRollbackError = GlobalRollbackErrors[keyof GlobalRollbackErrors]
+
+export type GlobalRollbackResponses = {
+  /**
+   * Rollback the last update
+   */
+  200:
+    | {
+        success: true
+        version: string
+      }
+    | {
+        success: false
+        error: string
+      }
+}
+
+export type GlobalRollbackResponse = GlobalRollbackResponses[keyof GlobalRollbackResponses]
 
 export type EventSubscribeData = {
   body?: never
@@ -9298,6 +9770,134 @@ export type PermissionReplyResponses = {
 
 export type PermissionReplyResponse = PermissionReplyResponses[keyof PermissionReplyResponses]
 
+export type PermissionSavedListData = {
+  body?: never
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/permission/saved"
+}
+
+export type PermissionSavedListErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+}
+
+export type PermissionSavedListError = PermissionSavedListErrors[keyof PermissionSavedListErrors]
+
+export type PermissionSavedListResponses = {
+  /**
+   * List saved permission rules
+   */
+  200: Array<PermissionSavedInfo>
+}
+
+export type PermissionSavedListResponse = PermissionSavedListResponses[keyof PermissionSavedListResponses]
+
+export type PermissionSavedAddData = {
+  body?: PermissionSavedAddInput
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/permission/saved"
+}
+
+export type PermissionSavedAddErrors = {
+  /**
+   * BadRequest | InvalidRequestError
+   */
+  400: EffectHttpApiErrorBadRequest | InvalidRequestError
+}
+
+export type PermissionSavedAddError = PermissionSavedAddErrors[keyof PermissionSavedAddErrors]
+
+export type PermissionSavedAddResponses = {
+  /**
+   * Saved permission rule
+   */
+  200: boolean
+}
+
+export type PermissionSavedAddResponse = PermissionSavedAddResponses[keyof PermissionSavedAddResponses]
+
+export type PermissionSavedRemoveData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/permission/saved/{id}"
+}
+
+export type PermissionSavedRemoveErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+  /**
+   * Not found
+   */
+  404: NotFoundError
+}
+
+export type PermissionSavedRemoveError = PermissionSavedRemoveErrors[keyof PermissionSavedRemoveErrors]
+
+export type PermissionSavedRemoveResponses = {
+  /**
+   * Removed permission rule
+   */
+  200: boolean
+}
+
+export type PermissionSavedRemoveResponse = PermissionSavedRemoveResponses[keyof PermissionSavedRemoveResponses]
+
+export type PermissionSavedUpdateData = {
+  body?: PermissionSavedUpdateInput
+  path: {
+    id: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/permission/saved/{id}"
+}
+
+export type PermissionSavedUpdateErrors = {
+  /**
+   * BadRequest | InvalidRequestError
+   */
+  400: EffectHttpApiErrorBadRequest | InvalidRequestError
+  /**
+   * Not found
+   */
+  404: NotFoundError
+  /**
+   * Conflict
+   */
+  409: EffectHttpApiErrorConflict
+}
+
+export type PermissionSavedUpdateError = PermissionSavedUpdateErrors[keyof PermissionSavedUpdateErrors]
+
+export type PermissionSavedUpdateResponses = {
+  /**
+   * Updated permission rule
+   */
+  200: PermissionSavedInfo
+}
+
+export type PermissionSavedUpdateResponse = PermissionSavedUpdateResponses[keyof PermissionSavedUpdateResponses]
+
 export type ProviderListData = {
   body?: never
   path?: never
@@ -9720,6 +10320,116 @@ export type SessionTodoResponses = {
 }
 
 export type SessionTodoResponse = SessionTodoResponses[keyof SessionTodoResponses]
+
+export type SessionGoalData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/session/{sessionID}/goal"
+}
+
+export type SessionGoalErrors = {
+  /**
+   * BadRequest | InvalidRequestError
+   */
+  400: EffectHttpApiErrorBadRequest | InvalidRequestError
+  /**
+   * NotFoundError
+   */
+  404: NotFoundError
+}
+
+export type SessionGoalError = SessionGoalErrors[keyof SessionGoalErrors]
+
+export type SessionGoalResponses = {
+  /**
+   * Goal state, or null when no goal is set
+   */
+  200: GoalState
+}
+
+export type SessionGoalResponse = SessionGoalResponses[keyof SessionGoalResponses]
+
+export type SessionGoalSetData = {
+  body?: {
+    objective: string
+  }
+  path: {
+    sessionID: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/session/{sessionID}/goal"
+}
+
+export type SessionGoalSetErrors = {
+  /**
+   * BadRequest | InvalidRequestError
+   */
+  400: EffectHttpApiErrorBadRequest | InvalidRequestError
+  /**
+   * NotFoundError
+   */
+  404: NotFoundError
+}
+
+export type SessionGoalSetError = SessionGoalSetErrors[keyof SessionGoalSetErrors]
+
+export type SessionGoalSetResponses = {
+  /**
+   * The newly set goal
+   */
+  200: GoalState
+}
+
+export type SessionGoalSetResponse = SessionGoalSetResponses[keyof SessionGoalSetResponses]
+
+export type SessionGenerateData = {
+  body?: {
+    prompt: string
+  }
+  path: {
+    sessionID: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/session/{sessionID}/generate"
+}
+
+export type SessionGenerateErrors = {
+  /**
+   * BadRequest | InvalidRequestError
+   */
+  400: EffectHttpApiErrorBadRequest | InvalidRequestError
+  /**
+   * NotFoundError
+   */
+  404: NotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type SessionGenerateError = SessionGenerateErrors[keyof SessionGenerateErrors]
+
+export type SessionGenerateResponses = {
+  /**
+   * The side question answer
+   */
+  200: string
+}
+
+export type SessionGenerateResponse = SessionGenerateResponses[keyof SessionGenerateResponses]
 
 export type SessionDiffData = {
   body?: never
@@ -10475,6 +11185,174 @@ export type PartUpdateResponses = {
 }
 
 export type PartUpdateResponse = PartUpdateResponses[keyof PartUpdateResponses]
+
+export type ScheduleListData = {
+  body?: never
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+    sessionID?: string
+  }
+  url: "/schedule"
+}
+
+export type ScheduleListErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+}
+
+export type ScheduleListError = ScheduleListErrors[keyof ScheduleListErrors]
+
+export type ScheduleListResponses = {
+  /**
+   * Schedules, newest updates first
+   */
+  200: Array<ScheduleInfo>
+}
+
+export type ScheduleListResponse = ScheduleListResponses[keyof ScheduleListResponses]
+
+export type ScheduleCreateData = {
+  body?: {
+    sessionID: string
+    name?: string
+    when: ScheduleWhenInput
+    ends?: ScheduleEndsInput
+    /**
+     * The message the session receives when the schedule wakes.
+     */
+    prompt: string
+  }
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/schedule"
+}
+
+export type ScheduleCreateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+}
+
+export type ScheduleCreateError = ScheduleCreateErrors[keyof ScheduleCreateErrors]
+
+export type ScheduleCreateResponses = {
+  /**
+   * The created schedule
+   */
+  200: ScheduleInfo
+}
+
+export type ScheduleCreateResponse = ScheduleCreateResponses[keyof ScheduleCreateResponses]
+
+export type SchedulePauseData = {
+  body?: never
+  path: {
+    scheduleID: ScheduleId
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/schedule/{scheduleID}/pause"
+}
+
+export type SchedulePauseErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+  /**
+   * ScheduleNotFoundError
+   */
+  404: ScheduleNotFoundError
+}
+
+export type SchedulePauseError = SchedulePauseErrors[keyof SchedulePauseErrors]
+
+export type SchedulePauseResponses = {
+  /**
+   * The paused schedule
+   */
+  200: ScheduleInfo
+}
+
+export type SchedulePauseResponse = SchedulePauseResponses[keyof SchedulePauseResponses]
+
+export type ScheduleResumeData = {
+  body?: never
+  path: {
+    scheduleID: ScheduleId
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/schedule/{scheduleID}/resume"
+}
+
+export type ScheduleResumeErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+  /**
+   * ScheduleNotFoundError
+   */
+  404: ScheduleNotFoundError
+}
+
+export type ScheduleResumeError = ScheduleResumeErrors[keyof ScheduleResumeErrors]
+
+export type ScheduleResumeResponses = {
+  /**
+   * The resumed schedule
+   */
+  200: ScheduleInfo
+}
+
+export type ScheduleResumeResponse = ScheduleResumeResponses[keyof ScheduleResumeResponses]
+
+export type ScheduleRemoveData = {
+  body?: never
+  path: {
+    scheduleID: ScheduleId
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/schedule/{scheduleID}"
+}
+
+export type ScheduleRemoveErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+  /**
+   * ScheduleNotFoundError
+   */
+  404: ScheduleNotFoundError
+}
+
+export type ScheduleRemoveError = ScheduleRemoveErrors[keyof ScheduleRemoveErrors]
+
+export type ScheduleRemoveResponses = {
+  /**
+   * Whether the schedule was removed
+   */
+  200: boolean
+}
+
+export type ScheduleRemoveResponse = ScheduleRemoveResponses[keyof ScheduleRemoveResponses]
 
 export type SyncStartData = {
   body?: never
@@ -11258,6 +12136,42 @@ export type V2HealthGetResponses = {
 
 export type V2HealthGetResponse = V2HealthGetResponses[keyof V2HealthGetResponses]
 
+export type V2DebugHeapDumpData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/api/debug/heap-dump"
+}
+
+export type V2DebugHeapDumpErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * UnknownError
+   */
+  500: UnknownError1
+}
+
+export type V2DebugHeapDumpError = V2DebugHeapDumpErrors[keyof V2DebugHeapDumpErrors]
+
+export type V2DebugHeapDumpResponses = {
+  /**
+   * Success
+   */
+  200: {
+    path: string
+    pid: number
+  }
+}
+
+export type V2DebugHeapDumpResponse = V2DebugHeapDumpResponses[keyof V2DebugHeapDumpResponses]
+
 export type V2LocationGetData = {
   body?: never
   path?: never
@@ -11291,6 +12205,40 @@ export type V2LocationGetResponses = {
 }
 
 export type V2LocationGetResponse = V2LocationGetResponses[keyof V2LocationGetResponses]
+
+export type V2LocationReloadData = {
+  body?: never
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/location/reload"
+}
+
+export type V2LocationReloadErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2LocationReloadError = V2LocationReloadErrors[keyof V2LocationReloadErrors]
+
+export type V2LocationReloadResponses = {
+  /**
+   * LocationReloadOutput
+   */
+  200: LocationReloadOutput
+}
+
+export type V2LocationReloadResponse = V2LocationReloadResponses[keyof V2LocationReloadResponses]
 
 export type V2AgentListData = {
   body?: never
@@ -11438,6 +12386,41 @@ export type V2SessionActiveResponses = {
 }
 
 export type V2SessionActiveResponse = V2SessionActiveResponses[keyof V2SessionActiveResponses]
+
+export type V2SessionRemoveData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}"
+}
+
+export type V2SessionRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type V2SessionRemoveError = V2SessionRemoveErrors[keyof V2SessionRemoveErrors]
+
+export type V2SessionRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2SessionRemoveResponse = V2SessionRemoveResponses[keyof V2SessionRemoveResponses]
 
 export type V2SessionGetData = {
   body?: never
@@ -11984,6 +12967,92 @@ export type V2SessionMessageResponses = {
 }
 
 export type V2SessionMessageResponse = V2SessionMessageResponses[keyof V2SessionMessageResponses]
+
+export type V2SessionImportData = {
+  body: {
+    info: SessionV2Info
+    messages: Array<SessionMessage>
+    location?: LocationRef
+  }
+  path?: never
+  query?: never
+  url: "/api/session/import"
+}
+
+export type V2SessionImportErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ConflictError
+   */
+  409: ConflictError
+  /**
+   * UnknownError
+   */
+  500: UnknownError1
+}
+
+export type V2SessionImportError = V2SessionImportErrors[keyof V2SessionImportErrors]
+
+export type V2SessionImportResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: SessionV2Info
+  }
+}
+
+export type V2SessionImportResponse = V2SessionImportResponses[keyof V2SessionImportResponses]
+
+export type V2SessionExportData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: {
+    sanitize?: string
+  }
+  url: "/api/session/{sessionID}/export"
+}
+
+export type V2SessionExportErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+  /**
+   * UnknownError
+   */
+  500: UnknownError1
+}
+
+export type V2SessionExportError = V2SessionExportErrors[keyof V2SessionExportErrors]
+
+export type V2SessionExportResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: SessionTransferData
+  }
+}
+
+export type V2SessionExportResponse = V2SessionExportResponses[keyof V2SessionExportResponses]
 
 export type V2SessionMessagesData = {
   body?: never
@@ -13584,6 +14653,43 @@ export type V2ProjectCopyRefreshResponses = {
 }
 
 export type V2ProjectCopyRefreshResponse = V2ProjectCopyRefreshResponses[keyof V2ProjectCopyRefreshResponses]
+
+export type V2SessionStatsData = {
+  body?: never
+  path?: never
+  query?: {
+    from?: string
+    to?: string
+    project?: string
+    timezone?: string
+    tools?: "none" | "summary" | "detail"
+  }
+  url: "/api/stats"
+}
+
+export type V2SessionStatsErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2SessionStatsError = V2SessionStatsErrors[keyof V2SessionStatsErrors]
+
+export type V2SessionStatsResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: SessionStatsInfo
+  }
+}
+
+export type V2SessionStatsResponse = V2SessionStatsResponses[keyof V2SessionStatsResponses]
 
 export type PtyConnectData = {
   body?: never

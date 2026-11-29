@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CoderRupee Remote</title>
+    <meta name="description" content="Drive CoderRupee sessions from your phone." />
+    <link rel="manifest" href="/remote.webmanifest" />
+    <meta name="theme-color" content="#141713" />
+    <style>
+      :root {
+        --carbon-forest: #141713;
+        --signal-lime: #d7ff64;
+        --studio-ivory: #f5f5ee;
+        --raised: #252a22;
+        --border: #3a4035;
+        --secondary: #adb3a5;
+        --danger: #ff7a7a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--carbon-forest);
+        color: var(--studio-ivory);
+        font-family: Inter, system-ui, sans-serif;
+        font-size: 16px;
+        padding: 16px;
+        max-width: 560px;
+        margin-inline: auto;
+      }
+      h1 { font-size: 20px; display: flex; align-items: center; gap: 10px; }
+      .emblem { width: 28px; height: 28px; }
+      fieldset {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        margin: 12px 0;
+        display: grid;
+        gap: 8px;
+      }
+      legend { color: var(--signal-lime); font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; }
+      input, textarea, button {
+        font: inherit;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--raised);
+        color: var(--studio-ivory);
+        padding: 10px 12px;
+        width: 100%;
+      }
+      textarea { min-height: 72px; resize: vertical; }
+      button.primary { background: var(--signal-lime); color: var(--carbon-forest); border: none; font-weight: 600; }
+      button.link { background: none; border: 1px solid var(--border); color: var(--studio-ivory); padding: 8px 10px; }
+      .status { color: var(--secondary); font-size: 13px; min-height: 18px; }
+      .status.error { color: var(--danger); }
+      ul.sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      li.session {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: grid;
+        gap: 4px;
+      }
+      li.session .title { font-weight: 600; }
+      li.session .meta { color: var(--secondary); font-size: 12px; }
+      li.session.running .title::after { content: " •"; color: var(--signal-lime); }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1><img class="emblem" src="/emblem.svg" alt="" /> CoderRupee Remote</h1>
+    <p class="status" id="status"></p>
+
+    <fieldset id="connect">
+      <legend>Connect to a team server</legend>
+      <input id="serverUrl" type="url" placeholder="https://team.example.com" autocomplete="url" />
+      <input id="token" type="password" placeholder="attach token (user:password)" autocomplete="off" />
+      <button class="primary" id="connectBtn">Connect</button>
+      <span class="status">The token stays in this browser and is sent as HTTP basic auth.</span>
+    </fieldset>
+
+    <fieldset id="startPane" class="hidden">
+      <legend>Start a session</legend>
+      <textarea id="prompt" placeholder="What should the agent work on?"></textarea>
+      <button class="primary" id="startBtn">Start</button>
+    </fieldset>
+
+    <fieldset id="sessionsPane" class="hidden">
+      <legend>Sessions</legend>
+      <ul class="sessions" id="sessions"></ul>
+    </fieldset>
+
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const store = JSON.parse(localStorage.getItem("coderrupee.remote") || "{}")
+      const status = (text, error) => {
+        const el = $("status")
+        el.textContent = text
+        el.classList.toggle("error", Boolean(error))
+      }
+
+      const headers = () => {
+        if (!store.token) return {}
+        return { Authorization: "Basic " + btoa(store.token) }
+      }
+
+      async function api(path, init) {
+        const response = await fetch(store.server.replace(/\/$/, "") + path, {
+          ...init,
+          headers: { ...headers(), ...(init && init.body ? { "Content-Type": "application/json" } : {}) },
+        })
+        if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+        return response.json()
+      }
+
+      function show(connected) {
+        $("connect").classList.toggle("hidden", connected)
+        $("startPane").classList.toggle("hidden", !connected)
+        $("sessionsPane").classList.toggle("hidden", !connected)
+      }
+
+      async function poll() {
+        if (!store.server) return
+        try {
+          const body = await api("/api/session?limit=20")
+          const sessions = body.data ?? []
+          $("sessions").innerHTML = ""
+          for (const session of sessions.slice(0, 20)) {
+            const li = document.createElement("li")
+            li.className = "session" + (session.revert && !session.revert.time ? "" : "")
+            li.innerHTML = `<span class="title"></span><span class="meta"></span>`
+            li.querySelector(".title").textContent = session.title
+            li.querySelector(".meta").textContent = new Date(session.time.updated).toLocaleString()
+            $("sessions").appendChild(li)
+          }
+          status(`${sessions.length} recent sessions · connected to ${store.server}`)
+        } catch (error) {
+          status(`could not reach the server: ${error.message}`, true)
+        }
+      }
+
+      $("connectBtn").addEventListener("click", async () => {
+        const url = $("serverUrl").value.trim()
+        const token = $("token").value.trim()
+        if (!url) {
+          status("enter the server url first", true)
+          return
+        }
+        store.server = url
+        store.token = token
+        localStorage.setItem("coderrupee.remote", JSON.stringify(store))
+        show(true)
+        await poll()
+      })
+
+      $("startBtn").addEventListener("click", async () => {
+        const prompt = $("prompt").value.trim()
+        if (!prompt) {
+          status("write a prompt first", true)
+          return
+        }
+        try {
+          const created = await api("/api/session", { method: "POST", body: JSON.stringify({}) })
+          const session = created.data
+          await api(`/api/session/${session.id}/prompt`, {
+            method: "POST",
+            body: JSON.stringify({ prompt }),
+          })
+          $("prompt").value = ""
+          status("session started")
+          await poll()
+        } catch (error) {
+          status(`start failed: ${error.message}`, true)
+        }
+      })
+
+      if (store.server) {
+        $("serverUrl").value = store.server
+        show(true)
+        poll()
+        setInterval(poll, 10_000)
+      }
+
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {})
+    </script>
+  </body>
+</html>

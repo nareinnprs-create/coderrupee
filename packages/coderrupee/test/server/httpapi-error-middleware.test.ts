@@ -3,7 +3,7 @@ import { NamedError } from "@coderrupee/core/util/error"
 import { describe, expect } from "bun:test"
 import { ConfigErrorV1 } from "@coderrupee/core/v1/config/error"
 import { Effect, Layer } from "effect"
-import { HttpClient, HttpClientRequest, HttpRouter } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest, HttpRouter } from "effect/http"
 import { errorLayer } from "../../src/server/routes/instance/httpapi/middleware/error"
 import { NotFoundError } from "../../src/storage/storage"
 import { testEffect } from "../lib/effect"
@@ -80,6 +80,27 @@ describe("HttpApi error middleware", () => {
       })
       expect(serialized).toContain("/tmp/coderrupee.json")
       expect(serialized).toContain("anthropic")
+    }),
+  )
+
+  it.live("returns remote auth defects as structured client errors", () =>
+    Effect.gen(function* () {
+      const configError = new ConfigErrorV1.RemoteAuthError({
+        url: "https://example.com",
+        remote: "https://config.example.com/opencode.json",
+      })
+
+      yield* HttpRouter.add("GET", "/remote-auth-error", Effect.die(configError)).pipe(
+        Layer.provide(errorLayer),
+        HttpRouter.serve,
+        Layer.build,
+      )
+
+      const response = yield* HttpClientRequest.get("/remote-auth-error").pipe(HttpClient.execute)
+      const body = yield* response.json
+
+      expect(response.status).toBe(400)
+      expect(body).toEqual(configError.toObject())
     }),
   )
 

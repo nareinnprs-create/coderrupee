@@ -2,17 +2,15 @@ import { Database } from "bun:sqlite"
 import { drizzle } from "drizzle-orm/bun-sqlite"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import * as Fiber from "effect/Fiber"
 import { identity } from "effect/Function"
 import * as Layer from "effect/Layer"
-import * as Scope from "effect/Scope"
 import * as Semaphore from "effect/Semaphore"
 import * as Stream from "effect/Stream"
-import * as Reactivity from "effect/unstable/reactivity/Reactivity"
-import * as Client from "effect/unstable/sql/SqlClient"
-import type { Connection } from "effect/unstable/sql/SqlConnection"
-import { classifySqliteError, SqlError } from "effect/unstable/sql/SqlError"
-import * as Statement from "effect/unstable/sql/Statement"
+import * as Reactivity from "effect/reactivity/Reactivity"
+import * as Client from "effect/sql/SqlClient"
+import type { Connection } from "effect/sql/SqlConnection"
+import { classifySqliteError, SqlError } from "effect/sql/SqlError"
+import * as Statement from "effect/sql/Statement"
 import { Sqlite } from "./sqlite"
 
 const ATTR_DB_SYSTEM_NAME = "db.system.name"
@@ -95,11 +93,18 @@ const make = (options: Config) =>
       executeValues(query, params) {
         return runValues(query, params)
       },
+      executeValuesUnprepared(query, params) {
+        return runValues(query, params)
+      },
       executeUnprepared(query, params, transformRows) {
         return this.execute(query, params, transformRows)
       },
-      executeStream() {
-        return Stream.die("executeStream not implemented")
+      executeStream(query, params, transformRows) {
+        // bun:sqlite materializes statements synchronously, so the stream is the full
+        // result set from the shared `run` helper drained row by row.
+        return Stream.unwrap(
+          Effect.map(run(query, params), (rows) => Stream.fromIterable(transformRows ? transformRows(rows) : rows)),
+        )
       },
       export: Effect.try({
         try: () => native.serialize(),
@@ -120,19 +125,23 @@ const make = (options: Config) =>
 
     const semaphore = yield* Semaphore.make(1)
     const acquirer = semaphore.withPermits(1)(Effect.succeed(connection))
-    const transactionAcquirer = Effect.uninterruptibleMask((restore) => {
-      const fiber = Fiber.getCurrent()!
-      const scope = Context.getUnsafe(fiber.context, Scope.Scope)
-      return Effect.as(
-        Effect.tap(restore(semaphore.take(1)), () => Scope.addFinalizer(scope, semaphore.release(1))),
+    // Fully uninterruptible acquisition: the scheduler can park the fiber between
+    // the semaphore grant and the finalizer registration, and an interrupt landing
+    // in that window would leak the permit and lock up every later query. A parked
+    // uninterruptible fiber always resumes to completion; the recorded interrupt
+    // fires afterwards, when the scope already owns the release.
+    const transactionAcquirer = Effect.uninterruptible(
+      Effect.as(
+        Effect.tap(semaphore.take(1), () => Effect.addFinalizer(() => semaphore.release(1))),
         connection,
-      )
-    })
+      ),
+    )
 
     const client = Object.assign(
       (yield* Client.make({
         acquirer,
         compiler,
+        driver: "sqlite-node",
         transactionAcquirer,
         spanAttributes: [
           ...(options.spanAttributes ? Object.entries(options.spanAttributes) : []),
@@ -155,6 +164,7 @@ const nativeLayer = (config: Config) =>
   Layer.effect(
     Sqlite.Native,
     Effect.gen(function* () {
+      Sqlite.restrictToOwner(config.filename, (config.create ?? true) && config.readonly !== true)
       const native = new Database(config.filename, {
         readonly: config.readonly,
         readwrite: config.readwrite ?? true,
@@ -181,3 +191,5 @@ export const layer = (config: Config) => {
     Layer.provide(Reactivity.layer),
   )
 }
+
+export * as SqliteBun from "./sqlite.bun"

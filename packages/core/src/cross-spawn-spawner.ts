@@ -1,8 +1,7 @@
 import type * as Arr from "effect/Array"
-import { NodeFileSystem, NodeSink, NodeStream } from "@effect/platform-node"
-import * as NodePath from "@effect/platform-node/NodePath"
+import { NodeSink, NodeStream } from "@effect/platform-node"
 import * as Deferred from "effect/Deferred"
-import * as Effect from "effect/Effect"
+import { Effect, Redacted } from "effect"
 import * as Exit from "effect/Exit"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
@@ -12,15 +11,15 @@ import * as Predicate from "effect/Predicate"
 import type * as Scope from "effect/Scope"
 import * as Sink from "effect/Sink"
 import * as Stream from "effect/Stream"
-import * as ChildProcess from "effect/unstable/process/ChildProcess"
-import type { ChildProcessHandle } from "effect/unstable/process/ChildProcessSpawner"
+import * as ChildProcess from "effect/process/ChildProcess"
+import type { ChildProcessHandle } from "effect/process/ChildProcessSpawner"
 import {
   ChildProcessSpawner,
   ExitCode,
   make as makeSpawner,
   makeHandle,
   ProcessId,
-} from "effect/unstable/process/ChildProcessSpawner"
+} from "effect/process/ChildProcessSpawner"
 import * as NodeChildProcess from "node:child_process"
 import { PassThrough } from "node:stream"
 import launch from "cross-spawn"
@@ -76,6 +75,15 @@ const flatten = (command: ChildProcess.Command) => {
   }
 }
 
+export class KilledBySignal extends Error {
+  readonly signal: NodeJS.Signals
+
+  constructor(signal: NodeJS.Signals) {
+    super(`Process interrupted due to receipt of signal: '${signal}'`)
+    this.signal = signal
+  }
+}
+
 const toPlatformError = (
   method: string,
   err: NodeJS.ErrnoException,
@@ -106,8 +114,17 @@ export const make = Effect.gen(function* () {
     return path.resolve(opts.cwd)
   })
 
-  const env = (opts: ChildProcess.CommandOptions) =>
-    opts.extendEnv ? { ...globalThis.process.env, ...opts.env } : opts.env
+  const env = (opts: ChildProcess.CommandOptions) => {
+    const merged = opts.extendEnv ? { ...globalThis.process.env, ...opts.env } : opts.env
+    if (merged === undefined) return undefined
+    // Node spawn needs plain strings; unwrap redacted values.
+    return Object.fromEntries(
+      Object.entries(merged).map(([key, value]) => [
+        key,
+        typeof value === "string" ? value : value === undefined ? undefined : Redacted.value(value),
+      ]),
+    )
+  }
 
   const input = (x: ChildProcess.CommandInput | undefined): NodeChildProcess.IOType | undefined =>
     Stream.isStream(x) ? "pipe" : x
@@ -154,7 +171,11 @@ export const make = Effect.gen(function* () {
     const pipe = (x: NodeChildProcess.IOType | undefined) =>
       process.platform === "win32" && x === "pipe" ? "overlapped" : x
     const arr: Array<NodeChildProcess.IOType | undefined> = [
-      pipe(input(sin.stream)),
+      // stdin must stay a plain pipe on Windows: "overlapped" stdin silently
+      // never delivers written data to children that read stdin (e.g. the
+      // keyring's PowerShell [Console]::In.ReadToEnd()), hanging them until
+      // their timeout. Only stdout/stderr benefit from "overlapped".
+      input(sin.stream),
       pipe(output(sout.stream)),
       pipe(output(serr.stream)),
     ]
@@ -267,7 +288,11 @@ export const make = Effect.gen(function* () {
   const spawn = (command: ChildProcess.StandardCommand, opts: NodeChildProcess.SpawnOptions) =>
     Effect.callback<readonly [NodeChildProcess.ChildProcess, ExitSignal], PlatformError.PlatformError>((resume) => {
       const signal = Deferred.makeUnsafe<readonly [code: number | null, signal: NodeJS.Signals | null]>()
-      const proc = launch(command.command, command.args, opts)
+      const proc = launch(
+        command.command,
+        command.args.map((arg) => (typeof arg === "string" ? arg : Redacted.value(arg))),
+        opts,
+      )
       let end = false
       let exit: readonly [code: number | null, signal: NodeJS.Signals | null] | undefined
       proc.on("error", (err) => {
@@ -416,13 +441,8 @@ export const make = Effect.gen(function* () {
             isRunning: Effect.map(Deferred.isDone(signal), (done) => !done),
             exitCode: Effect.flatMap(Deferred.await(signal), ([code, signal]) => {
               if (Predicate.isNotNull(code)) return Effect.succeed(ExitCode(code))
-              return Effect.fail(
-                toPlatformError(
-                  "exitCode",
-                  new Error(`Process interrupted due to receipt of signal: '${signal}'`),
-                  command,
-                ),
-              )
+              // Node reports a signal whenever the exit code is null.
+              return Effect.fail(toPlatformError("exitCode", new KilledBySignal(signal!), command))
             }),
             kill: (opts?: ChildProcess.KillOptions) => {
               const sig = opts?.killSignal ?? "SIGTERM"

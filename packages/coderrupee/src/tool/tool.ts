@@ -7,6 +7,7 @@ import type { Permission } from "../permission"
 import type { SessionID, MessageID } from "../session/schema"
 import * as Truncate from "./truncate"
 import { Agent } from "@/agent/agent"
+import { auditTool } from "@/server/team"
 
 interface Metadata {
   [key: string]: any
@@ -21,7 +22,7 @@ export type DynamicDescription = (agent: Agent.Info) => Effect.Effect<string>
  * error class makes it matchable upstream, and its `message` getter produces
  * the model-facing prose that the AI SDK feeds back as the tool result.
  */
-export class InvalidArgumentsError extends Schema.TaggedErrorClass<InvalidArgumentsError>()(
+export class InvalidArgumentsError extends Schema.TaggedError<InvalidArgumentsError>()(
   "ToolInvalidArgumentsError",
   {
     tool: Schema.String,
@@ -128,6 +129,7 @@ function wrap<Parameters extends Schema.Decoder<unknown>, Result extends Metadat
             ),
           )
           const result = yield* execute(decoded as Schema.Schema.Type<Parameters>, ctx)
+          yield* Effect.sync(() => auditTool(ctx.sessionID, id)).pipe(Effect.catchCause(() => Effect.void))
           if (result.metadata.truncated !== undefined) {
             return result
           }

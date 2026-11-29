@@ -21,6 +21,8 @@ type CommandEntry =
   | (PanelEntry & { action: "variant.cycle" })
   | (PanelEntry & { action: "variant.list" })
   | (PanelEntry & { action: "slash"; name: string })
+  | (PanelEntry & { action: "btw" })
+  | (PanelEntry & { action: "fork" })
   | (PanelEntry & { action: "exit" })
 
 type ModelEntry = PanelEntry & {
@@ -348,6 +350,8 @@ export function RunCommandMenuBody(props: {
   onVariantCycle: () => void
   onCommand: (name: string) => void
   onNew: () => void
+  onBtw: () => void
+  onFork: () => void
   onExit: () => void
 }) {
   let field: InputRenderable | undefined
@@ -355,7 +359,7 @@ export function RunCommandMenuBody(props: {
   const skills = createMemo(() => (props.commands() ?? []).filter((item) => item.source === "skill"))
   const activeSubagentCount = createMemo(() => props.subagents().filter((item) => item.status === "running").length)
   const entries = createMemo<CommandEntry[]>(() => {
-    const builtins = ["editor", "new"]
+    const builtins = ["editor", "new", "fork"]
     const session: CommandEntry[] = [
       {
         action: "editor",
@@ -386,6 +390,20 @@ export function RunCommandMenuBody(props: {
         display: "New session",
         footer: "/new",
         keywords: "new session clear",
+      },
+      {
+        action: "btw",
+        category: "Session",
+        display: "Ask a side question",
+        footer: "/btw",
+        keywords: "btw side question quick ask without tools",
+      },
+      {
+        action: "fork",
+        category: "Session",
+        display: "Fork session",
+        footer: "/fork",
+        keywords: "fork branch rewind last message edit prompt",
       },
     ]
     const prompt: CommandEntry[] =
@@ -501,6 +519,16 @@ export function RunCommandMenuBody(props: {
 
     if (item.action === "variant.list") {
       props.onVariant()
+      return
+    }
+
+    if (item.action === "btw") {
+      props.onBtw()
+      return
+    }
+
+    if (item.action === "fork") {
+      props.onFork()
       return
     }
 
@@ -680,6 +708,7 @@ export function RunQueuedPromptSelectBody(props: {
   prompts: Accessor<FooterQueuedPrompt[]>
   onClose: () => void
   onEdit: (prompt: FooterQueuedPrompt) => void | Promise<void>
+  onUndo: (prompt: FooterQueuedPrompt) => void | Promise<void>
   onDelete: (prompt: FooterQueuedPrompt) => void | Promise<void>
   onRows?: (rows: number) => void
 }) {
@@ -689,7 +718,7 @@ export function RunQueuedPromptSelectBody(props: {
     props.prompts().map((prompt) => ({
       category: "",
       display: prompt.prompt.text.replaceAll("\n", " "),
-      footer: "queued · ctrl+e edit · ctrl+d remove",
+      footer: "queued · ctrl+e edit · ctrl+d remove · ctrl+u undo",
       keywords: prompt.prompt.text,
       prompt,
     })),
@@ -717,6 +746,12 @@ export function RunQueuedPromptSelectBody(props: {
     if (item && (event.name === "delete" || (ctrl && event.name === "d"))) {
       event.preventDefault()
       props.onDelete(item.prompt)
+      return
+    }
+
+    if (item && ctrl && event.name === "u") {
+      event.preventDefault()
+      props.onUndo(item.prompt)
       return
     }
 

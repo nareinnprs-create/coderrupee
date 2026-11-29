@@ -350,4 +350,28 @@ describe("CatalogV2", () => {
       expect(yield* catalog.provider.get(providerID)).toBeUndefined()
     }),
   )
+
+  it.effect("removes a denied model but keeps its provider", () =>
+    Effect.gen(function* () {
+      const catalog = yield* Catalog.Service
+      const policy = yield* Policy.Service
+      const providerID = ProviderV2.ID.make("team")
+      const blocked = ModelV2.ID.make("blocked-model")
+      const allowed = ModelV2.ID.make("allowed-model")
+      yield* policy.load([
+        new Policy.Info({ effect: "deny", action: "model.use", resource: `team/${blocked}` }),
+      ])
+      yield* catalog.transform((catalog) => {
+        catalog.provider.update(providerID, (provider) => {
+          provider.name = "Team"
+          provider.api = { type: "aisdk", package: "@ai-sdk/anthropic" }
+        })
+        catalog.model.update(providerID, blocked, () => {})
+        catalog.model.update(providerID, allowed, () => {})
+      })
+
+      expect(yield* catalog.provider.get(providerID)).toBeDefined()
+      expect((yield* catalog.model.all()).map((model) => model.id)).toEqual([allowed])
+    }),
+  )
 })

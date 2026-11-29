@@ -582,4 +582,40 @@ description: A skill in the .coderrupee/skills directory.
       { git: true },
     ),
   )
+
+  it.live("discovers skills from the bundled skills directory", () =>
+    provideTmpdirInstance(
+      (dir) =>
+        Effect.gen(function* () {
+          const bundled = path.join(dir, "bundled-skills")
+          yield* Effect.promise(() =>
+            Bun.write(
+              path.join(bundled, "graphify", "SKILL.md"),
+              `---
+name: graphify
+description: Bundled graph skill.
+---
+
+# Graphify
+`,
+            ),
+          )
+
+          const previous = process.env.CODERRUPEE_BUNDLED_SKILLS
+          process.env.CODERRUPEE_BUNDLED_SKILLS = bundled
+          yield* Effect.addFinalizer(() =>
+            Effect.sync(() => {
+              if (previous === undefined) delete process.env.CODERRUPEE_BUNDLED_SKILLS
+              else process.env.CODERRUPEE_BUNDLED_SKILLS = previous
+            }),
+          )
+
+          const skill = yield* Skill.Service
+          const list = (yield* skill.all()).filter((s) => s.location !== "<built-in>")
+          expect(list.some((s) => s.name === "graphify")).toBe(true)
+        }),
+      { git: true },
+    ),
+    { timeout: 60_000 },
+  )
 })

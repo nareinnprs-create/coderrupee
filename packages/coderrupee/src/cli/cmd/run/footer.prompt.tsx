@@ -17,8 +17,11 @@ import {
   createPromptHistory,
   displayCharAt,
   displaySlice,
+  isDocsCommand,
   isExitCommand,
+  isTeamCommandsCommand,
   mentionTriggerIndex,
+  isForkCommand,
   isNewCommand,
   movePromptHistory,
   pushPromptHistory,
@@ -75,6 +78,8 @@ type PromptInput = {
   onInputClear: () => void
   onExitRequest?: () => boolean
   onExit: () => void
+  onFork?: () => void
+  onLocalCommand?: (text: string) => void
   onSkillMenu: () => void
   onRows: (rows: number) => void
   onStatus: (text: string) => void
@@ -94,8 +99,9 @@ export type PromptState = {
   openEditor: (input?: { value?: string }) => Promise<void>
   onKeyDown: (event: KeyEvent) => void
   onContentChange: () => void
+  current: () => RunPrompt
   replaceDraft: (text: string) => void
-  replacePrompt: (prompt: RunPrompt) => void
+  replacePrompt: (prompt: RunPrompt, cursor?: number) => void
   bind: (area?: TextareaRenderable) => void
 }
 
@@ -417,7 +423,15 @@ export function createPromptState(input: PromptInput): PromptState {
         description: "compose in your external editor",
       } satisfies SlashOption,
       { kind: "slash", name: "new", display: "/new", description: "start a new session" } satisfies SlashOption,
+      { kind: "slash", name: "fork", display: "/fork", description: "fork from the last message" } satisfies SlashOption,
       { kind: "slash", name: "exit", display: "/exit", description: "close CoderRupee" } satisfies SlashOption,
+      { kind: "slash", name: "docs", display: "/docs", description: "open the documentation" } satisfies SlashOption,
+      {
+        kind: "slash",
+        name: "team-commands",
+        display: "/team-commands",
+        description: "list commands shared by your team",
+      } satisfies SlashOption,
     ]
     const hidden = new Set(builtins.map((item) => item.name))
     const showSkillMenu = !shell() && skillCommands().length > 0 && !hasSkillsCommand()
@@ -861,7 +875,7 @@ export function createPromptState(input: PromptInput): PromptState {
 
       const cursor = area.cursorOffset
       const head = slashHead(area.plainText)
-      const local = !shell() && (next.name === "new" || next.name === "exit")
+      const local = !shell() && (next.name === "new" || next.name === "fork" || next.name === "exit")
       const separator = !shell() && !local && head && /\s/.test(area.plainText[head.end] ?? "") ? "" : " "
       const text = `/${next.name}${separator}`
 
@@ -1007,6 +1021,23 @@ export function createPromptState(input: PromptInput): PromptState {
       },
     ],
     bindings: input.tuiConfig.keybinds.get("session.interrupt"),
+  }))
+
+  useBindings(() => ({
+    mode: CODERRUPEE_BASE_MODE,
+    enabled: input.prompt() && !visible(),
+    commands: [
+      {
+        name: "prompt.queue",
+        title: "Queue prompt",
+        category: "Prompt",
+        run() {
+          syncDraft()
+          submitPrompt(clonePrompt(draft), "queue")
+        },
+      },
+    ],
+    bindings: input.tuiConfig.keybinds.get("prompt.queue"),
   }))
 
   useBindings(() => ({
@@ -1160,7 +1191,7 @@ export function createPromptState(input: PromptInput): PromptState {
     }
   }
 
-  const submitPrompt = (next: RunPrompt) => {
+  const submitPrompt = (next: RunPrompt, delivery: "steer" | "queue" = "steer") => {
     if (!area || area.isDestroyed) {
       draft = clonePrompt(next)
     }
@@ -1180,8 +1211,23 @@ export function createPromptState(input: PromptInput): PromptState {
     }
 
     const command = next.mode === "shell" ? undefined : selectedCommand(next.text, next.command)
+    if (!command && next.mode !== "shell" && (isDocsCommand(next.text) || isTeamCommandsCommand(next.text))) {
+      input.onLocalCommand?.(next.text)
+      return
+    }
+    if (
+      delivery === "queue" &&
+      (next.mode === "shell" || command || isNewCommand(next.text) || isExitCommand(next.text) || isForkCommand(next.text))
+    ) {
+      input.onStatus("this prompt cannot be queued")
+      return
+    }
     if (!command && next.mode !== "shell" && isExitCommand(next.text)) {
       input.onExit()
+      return
+    }
+    if (!command && next.mode !== "shell" && isForkCommand(next.text)) {
+      input.onFork?.()
       return
     }
 
@@ -1195,10 +1241,10 @@ export function createPromptState(input: PromptInput): PromptState {
     }
 
     const submit = command
-      ? { ...next, command }
+      ? { ...next, command, delivery }
       : parsed?.type === "command"
-        ? { ...next, command: parsed.command }
-        : next
+        ? { ...next, command: parsed.command, delivery }
+        : { ...next, delivery }
     const shellMode = next.mode === "shell"
 
     resetDraft()
@@ -1298,6 +1344,10 @@ export function createPromptState(input: PromptInput): PromptState {
       syncDraft()
       refresh()
       scheduleRows()
+    },
+    current: () => {
+      syncDraft()
+      return clonePrompt(draft)
     },
     replaceDraft,
     replacePrompt: restore,

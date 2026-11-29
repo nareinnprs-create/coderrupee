@@ -1,4 +1,4 @@
-import type { TuiDialogSelectOption, TuiPluginApi, TuiSlotProps } from "@coderrupee/plugin/tui"
+import type { TuiDialogSelectOption, TuiPluginApi, TuiSlotProps } from "@coderrupee/plugin/tui/legacy"
 import type { TuiConfig } from "../config"
 import type { useEvent } from "../context/event"
 import type { useRoute } from "../context/route"
@@ -6,7 +6,7 @@ import type { useSDK } from "../context/sdk"
 import type { useSync } from "../context/sync"
 import type { useTheme } from "../context/theme"
 import { Dialog as DialogUI, type useDialog } from "../ui/dialog"
-import type { useOpencodeKeymap } from "../keymap"
+import type { useCoderrupeeKeymap } from "../keymap"
 import type { useKV } from "../context/kv"
 import { DialogAlert } from "../ui/dialog-alert"
 import { DialogConfirm } from "../ui/dialog-confirm"
@@ -24,7 +24,7 @@ type Input = {
   version: string
   tuiConfig: TuiConfig.Resolved
   dialog: ReturnType<typeof useDialog>
-  keymap: ReturnType<typeof useOpencodeKeymap>
+  keymap: ReturnType<typeof useCoderrupeeKeymap>
   kv: ReturnType<typeof useKV>
   route: ReturnType<typeof useRoute>
   routes: PluginRoutes
@@ -35,6 +35,7 @@ type Input = {
   toast: ReturnType<typeof useToast>
   renderer: TuiPluginApi["renderer"]
   attention: TuiPluginApi["attention"]
+  markdown: TuiPluginApi["markdown"]
   Slot: TuiPluginApi["ui"]["Slot"]
 }
 
@@ -131,6 +132,9 @@ function stateApi(sync: ReturnType<typeof useSync>): TuiPluginApi["state"] {
       todo(sessionID) {
         return sync.data.todo[sessionID] ?? []
       },
+      goal(sessionID) {
+        return sync.data.goal[sessionID]
+      },
       messages(sessionID) {
         return sync.data.message[sessionID] ?? []
       },
@@ -187,10 +191,10 @@ export function createTuiApiAdapters(input: Input): Omit<TuiPluginApi, "lifecycl
     keymap: input.keymap,
     mode: {
       current() {
-        return Keymap.getOpencodeModeStack(input.keymap).current()
+        return Keymap.getCoderrupeeModeStack(input.keymap).current()
       },
       push(mode) {
-        return Keymap.getOpencodeModeStack(input.keymap).push(mode)
+        return Keymap.getCoderrupeeModeStack(input.keymap).push(mode)
       },
     },
     route: {
@@ -303,6 +307,7 @@ export function createTuiApiAdapters(input: Input): Omit<TuiPluginApi, "lifecycl
     },
     event: input.event,
     renderer: input.renderer,
+    markdown: input.markdown,
     slots: {
       register() {
         throw new Error("slots.register is only available in plugin context")
@@ -316,6 +321,9 @@ export function createTuiApiAdapters(input: Input): Omit<TuiPluginApi, "lifecycl
         return false
       },
       async deactivate() {
+        return false
+      },
+      async reload() {
         return false
       },
       async add() {

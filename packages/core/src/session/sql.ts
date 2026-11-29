@@ -12,7 +12,6 @@ import type { MessageID, PartID, SessionV1 } from "../v1/session"
 import { WorkspaceV2 } from "../workspace"
 import { Timestamps } from "../database/schema.sql"
 import type { SystemContext } from "../system-context/index"
-import { AgentV2 } from "../agent"
 import type { Revert } from "@coderrupee/schema/revert"
 
 type SessionMessageData = Omit<(typeof SessionMessage.Message)["Encoded"], "type" | "id">
@@ -115,6 +114,24 @@ export const TodoTable = sqliteTable(
     index("todo_session_idx").on(table.session_id),
   ],
 )
+
+export const GoalTable = sqliteTable("goal", {
+  session_id: text()
+    .$type<SessionSchema.ID>()
+    .notNull()
+    .primaryKey()
+    .references(() => SessionTable.id, { onDelete: "cascade" }),
+  id: text().notNull(),
+  objective: text().notNull(),
+  status: text().notNull(),
+  reason: text(),
+  rounds: integer().notNull().default(0),
+  max_rounds: integer().notNull(),
+  stalls: integer(),
+  boot: text().notNull(),
+  updated_at: integer().notNull(),
+  ...Timestamps,
+})
 
 export const SessionMessageTable = sqliteTable(
   "session_message",

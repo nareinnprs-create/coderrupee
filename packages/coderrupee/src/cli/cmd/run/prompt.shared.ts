@@ -7,7 +7,8 @@
 // the current browse position. When the user arrows up at cursor offset 0,
 // the current draft is saved and history begins. Arrowing past the end
 // restores the draft.
-export { displayCharAt, displaySlice, mentionTriggerIndex } from "../prompt-display"
+export { displayCharAt, displaySlice, mentionTriggerIndex, promptOffsetWidth } from "../prompt-display"
+import { promptOffsetWidth } from "../prompt-display"
 import type { RunPrompt } from "./types"
 
 const HISTORY_LIMIT = 200
@@ -43,6 +44,30 @@ export function promptSame(a: RunPrompt, b: RunPrompt): boolean {
   )
 }
 
+// Part ranges are textarea offsets, so shift by display width rather than string length.
+export function promptAppend(prompt: RunPrompt, following: RunPrompt): RunPrompt {
+  const text = prompt.text ? `${prompt.text}\n\n` : ""
+  const offset = promptOffsetWidth(text)
+  const shift = <T extends { start: number; end: number }>(range: T) => ({
+    ...range,
+    start: range.start + offset,
+    end: range.end + offset,
+  })
+  const command = prompt.text ? prompt.command : following.command
+  return {
+    text: text + following.text,
+    parts: [
+      ...structuredClone(prompt.parts),
+      ...structuredClone(following.parts).map((part) => {
+        if (!("source" in part) || !part.source) return part
+        if (part.type === "file") return { ...part, source: { ...part.source, text: shift(part.source.text) } }
+        return { ...part, source: shift(part.source) }
+      }),
+    ],
+    ...(command ? { command } : {}),
+  }
+}
+
 export function isExitCommand(input: string): boolean {
   const text = input.trim().toLowerCase()
   return text === "/exit" || text === "/quit" || text === ":q"
@@ -50,6 +75,40 @@ export function isExitCommand(input: string): boolean {
 
 export function isNewCommand(input: string): boolean {
   return input.trim().toLowerCase() === "/new"
+}
+
+export function isForkCommand(input: string): boolean {
+  return input.trim().toLowerCase() === "/fork"
+}
+
+export function isBtwCommand(input: string): boolean {
+  const text = input.trim().toLowerCase()
+  return text === "/btw" || text.startsWith("/btw ")
+}
+
+export function btwQuestion(input: string): string {
+  return input.trim().replace(/^\/btw\b\s*/i, "")
+}
+
+const DOCS_URL = "https://coderrupee.opraiz.com/docs"
+
+export function isDocsCommand(input: string): boolean {
+  return input.trim().toLowerCase() === "/docs"
+}
+
+export function isTeamCommandsCommand(input: string): boolean {
+  return input.trim().toLowerCase() === "/team-commands"
+}
+
+// Status text printed for the local-only help commands; the docs command points at the
+// site, the team command tells the user where the shared list lives.
+export function localCommandStatus(input: string, commands: string[]): string | undefined {
+  if (isDocsCommand(input)) return `Docs: ${DOCS_URL}`
+  if (isTeamCommandsCommand(input)) {
+    if (commands.length === 0) return "No team commands are configured. Add them under `command` in your config."
+    return `Team commands: ${commands.map((name) => `/${name}`).join(", ")}`
+  }
+  return undefined
 }
 
 export function createPromptHistory(items?: RunPrompt[]): PromptHistoryState {

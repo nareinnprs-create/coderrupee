@@ -20,7 +20,7 @@ import { migrateLegacySessionStateKeys, ServerScope, SessionStateKey } from "@/u
 import { createSessionKeyReader, ensureSessionKey, pruneSessionKeys } from "./layout-helpers"
 import { requireServerKey } from "@/utils/session-route"
 import { type DraftTab, useTabs } from "./tabs"
-import { closeSessionTab, openSessionTab, previewSessionTab, type SessionTabs } from "./layout-tabs"
+import { closeSessionTab, closeSessionTabsToRight, openSessionTab, previewSessionTab, type SessionTabs } from "./layout-tabs"
 
 export { createSessionKeyReader, ensureSessionKey, pruneSessionKeys }
 
@@ -1057,6 +1057,15 @@ export const { use: useLayout, provider: LayoutProvider } = createSimpleContext(
             apply(
               session,
               closeSessionTab({ tabs: current, preview: ephemeral.sessionTabPreview[session] }, normalize(tab)),
+            )
+          },
+          closeToRight(tab: string) {
+            const session = key()
+            const current = store.sessionTabs[session]
+            if (!current) return
+            apply(
+              session,
+              closeSessionTabsToRight({ tabs: current, preview: ephemeral.sessionTabPreview[session] }, normalize(tab)),
             )
           },
           move(tab: string, to: number) {

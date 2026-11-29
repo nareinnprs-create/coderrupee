@@ -1,8 +1,9 @@
-import { createEffect, on, type Accessor } from "solid-js"
+import { createEffect, createSignal, on, type Accessor } from "solid-js"
 import { createStore, reconcile } from "solid-js/store"
 import { useFilteredList } from "@coderrupee/ui/hooks"
 import { createPromptInputV2Attachments, type PromptInputV2AttachmentConfig } from "./attachments"
 import { createPromptInputV2Store, type PromptInputV2StoreInput } from "./store"
+import { isCommentItem } from "./types"
 import type {
   PromptInputV2Attachment,
   PromptInputV2Comment,
@@ -10,6 +11,7 @@ import type {
   PromptInputV2HistoryEntry,
   PromptInputV2Option,
   PromptInputV2PersistedState,
+  PromptInputV2QuoteComment,
   PromptInputV2Suggestion,
 } from "./types"
 import {
@@ -64,6 +66,8 @@ export function createPromptInputV2Controller(input: {
   openAttachment?: (attachment: PromptInputV2Attachment) => void
   openContext?: (key: string) => void
   onContextRemove?: (item: PromptInputV2Comment) => void
+  onQuoteComment?: (item: PromptInputV2QuoteComment, comment: string) => void
+  quoteComment?: { key: Accessor<string | undefined>; set: (key?: string) => void }
   onEditor?: (element: HTMLElement) => void
   onSuggestionSelect?: (item: PromptInputV2Suggestion) => (() => void) | void
   view: PromptInputV2ViewConfig
@@ -72,6 +76,8 @@ export function createPromptInputV2Controller(input: {
   let editor: HTMLElement | undefined
   let fileInput: HTMLInputElement | undefined
   const draft = createPromptInputV2Store(input.store)
+  const [localQuoteComment, setLocalQuoteComment] = createSignal<string>()
+  const quoteComment = input.quoteComment ?? { key: localQuoteComment, set: setLocalQuoteComment }
   const [state, setState] = input.state ?? createPromptInputV2State()
   if (input.identity) {
     createEffect(on(input.identity, () => setState(reconcile(createPromptInputV2InteractionState())), { defer: true }))
@@ -306,7 +312,7 @@ export function createPromptInputV2Controller(input: {
       return draft.state.context.items.find((item) => item.key === id)
     },
     comments() {
-      return draft.state.context.items.filter((item) => !!item.comment?.trim())
+      return draft.state.context.items.filter(isCommentItem)
     },
     attachments(): PromptInputV2Attachment[] {
       return draft.state.prompt.filter((part): part is PromptInputV2Attachment => part.type === "image")
@@ -314,6 +320,16 @@ export function createPromptInputV2Controller(input: {
     toggleContext(id: string) {
       dispatch({ type: "context.active", id })
       input.openContext?.(id)
+    },
+    editingQuote: () => quoteComment.key(),
+    editQuote: (key?: string) => quoteComment.set(key),
+    commentQuote(id: string, comment: string) {
+      const item = draft.state.context.items.find((entry) => entry.key === id)
+
+      if (item?.type === "quote") input.onQuoteComment?.(item, comment)
+    },
+    async searchPaths(query: string) {
+      return (await input.searchContextFiles(query)).flatMap((item) => (item.path ? [item.path] : []))
     },
     removeContext(id: string) {
       const item = draft.state.context.items.find((entry) => entry.key === id)
@@ -330,7 +346,7 @@ export function createPromptInputV2Controller(input: {
     canSubmit() {
       const persisted = draft.state
       if (persisted.prompt.some((part) => part.type === "image")) return true
-      if (persisted.context.items.some((item) => !!item.comment?.trim())) return true
+      if (persisted.context.items.some(isCommentItem)) return true
       return persisted.prompt.some((part) => "content" in part && !!part.content.trim())
     },
     setEditor(element: HTMLElement) {

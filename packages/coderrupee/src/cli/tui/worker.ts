@@ -10,15 +10,12 @@ import { Heap } from "@/cli/heap"
 import { AppRuntime } from "@/effect/app-runtime"
 import { Effect } from "effect"
 import { disposeAllInstancesAndEmitGlobalDisposed } from "@/server/global-lifecycle"
+import { installCrashReporting } from "@/crash"
 
 Heap.start()
 
-const onUnhandledRejection = (_error: unknown) => {}
-
-const onUncaughtException = (_error: Error) => {}
-
-process.on("unhandledRejection", onUnhandledRejection)
-process.on("uncaughtException", onUncaughtException)
+// This worker deliberately keeps running after a failure; reporting must not exit it.
+const disposeCrashReporting = installCrashReporting()
 
 // Subscribe to global events and forward them via RPC
 GlobalBus.on("event", (event) => {
@@ -58,7 +55,7 @@ export const rpc = {
   },
   async checkUpgrade(input: { directory: string }) {
     await InstanceRuntime.load({ directory: input.directory })
-    await upgrade().catch(() => {})
+    return upgrade().catch(() => undefined)
   },
   async reload() {
     await AppRuntime.runPromise(
@@ -72,8 +69,7 @@ export const rpc = {
   async shutdown() {
     await InstanceRuntime.disposeAllInstances()
     if (server) await server.stop(true)
-    process.off("unhandledRejection", onUnhandledRejection)
-    process.off("uncaughtException", onUncaughtException)
+    disposeCrashReporting()
   },
 }
 

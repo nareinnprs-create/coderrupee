@@ -147,6 +147,28 @@ export async function setupTimeline(
       localStorage.setItem("coderrupee.global.dat:language", JSON.stringify({ locale }))
     }, input.locale)
   }
+  // The v2 app routes sessions under their server key; seed the server registry and the open tab
+  // so a deep link to /server/<key>/session/<id> resolves instead of throwing "Unrecognised route".
+  await page.addInitScript(
+    ({ directory, server, sessionId }) => {
+      localStorage.setItem(
+        "coderrupee.global.dat:server",
+        JSON.stringify({
+          projects: { local: [{ worktree: directory, expanded: true }] },
+          lastProject: { local: directory },
+        }),
+      )
+      localStorage.setItem(
+        "coderrupee.window.browser.dat:tabs",
+        JSON.stringify([{ type: "session", server, sessionId }]),
+      )
+    },
+    {
+      directory,
+      server: `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`,
+      sessionId: sessionID,
+    },
+  )
   if (input.reducedMotion) await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize(input.viewport ?? { width: 1400, height: 900 })
   if (input.deviceScaleFactor) {
@@ -159,7 +181,9 @@ export async function setupTimeline(
       mobile: false,
     })
   }
-  await page.goto(`/${base64Encode(directory)}/session/${sessionID}`)
+  await page.goto(
+    `/server/${base64Encode(`http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`)}/session/${sessionID}`,
+  )
   await transport.waitForConnection()
   await expectSessionTitle(page, title)
   if (input.cpuRate && input.cpuRate > 1) {

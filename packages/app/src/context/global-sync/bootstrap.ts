@@ -1,8 +1,9 @@
 import type {
   Config,
-  OpencodeClient,
+  CoderrupeeClient,
   Path,
   PermissionRequest,
+  PermissionV2Request,
   Project,
   ProviderAuthResponse,
   QuestionRequest,
@@ -18,10 +19,8 @@ import type {
   CommandListOutput,
   ProjectCurrentInput,
   ProjectCurrentOutput,
-  ProjectListOutput,
   ReferenceListInput,
   ReferenceListOutput,
-  SessionApi,
 } from "@coderrupee/client/promise"
 import { showToast } from "@/utils/toast"
 import { getFilename } from "@coderrupee/core/util/path"
@@ -44,7 +43,7 @@ import { NormalizedProviderListResponse } from "@coderrupee/session-ui/context"
 import { ScopedKey, type ServerScope } from "@/utils/server-scope"
 import { normalizeSessionInfo } from "@/utils/session"
 import type { ServerProtocol } from "@/utils/server-protocol"
-import type { ServerApi } from "@/utils/server"
+import type { CompatibleApi } from "@/utils/server-compat"
 
 type GlobalStore = {
   ready: boolean
@@ -105,7 +104,7 @@ function showErrors(input: {
   })
 }
 
-export const loadGlobalConfigQuery = (scope: ServerScope, sdk: OpencodeClient, protocol?: Promise<ServerProtocol>) =>
+export const loadGlobalConfigQuery = (scope: ServerScope, sdk: CoderrupeeClient, protocol?: Promise<ServerProtocol>) =>
   queryOptions({
     queryKey: [scope, "config"],
     queryFn: async () => {
@@ -115,14 +114,9 @@ export const loadGlobalConfigQuery = (scope: ServerScope, sdk: OpencodeClient, p
   })
 
 type ProjectApi = {
-  readonly list: () => Promise<ProjectListOutput>
+  readonly list: () => Promise<Project[]>
   readonly current: (input?: ProjectCurrentInput) => Promise<ProjectCurrentOutput>
 }
-
-type McpApi = ServerApi["mcp"]
-type PermissionApi = ServerApi["permission"]
-type QuestionApi = ServerApi["question"]
-type VcsApi = ServerApi["vcs"]
 
 export const loadProjectsQuery = (scope: ServerScope, api: ProjectApi) =>
   queryOptions({
@@ -141,7 +135,7 @@ export const loadProjectsQuery = (scope: ServerScope, api: ProjectApi) =>
   })
 
 export async function bootstrapGlobal(input: {
-  serverSDK: OpencodeClient
+  serverSDK: CoderrupeeClient
   serverAPI: CatalogApi & { readonly project: ProjectApi }
   protocol?: Promise<ServerProtocol>
   scope: ServerScope
@@ -204,7 +198,7 @@ function warmSessions(input: {
   ids: string[]
   store: Store<State>
   setStore: SetStoreFunction<State>
-  api: SessionApi
+  api: Pick<CompatibleApi["session"], "get">
 }) {
   const known = new Set(input.store.session.map((item) => item.id))
   const ids = [...new Set(input.ids)].filter((id) => !!id && !known.has(id))
@@ -222,7 +216,7 @@ export const loadProvidersQuery = (
   scope: ServerScope,
   directory: string | null,
   sdk: CatalogApi,
-  legacy?: OpencodeClient,
+  legacy?: CoderrupeeClient,
   protocol?: Promise<ServerProtocol>,
 ) =>
   queryOptions({
@@ -259,7 +253,7 @@ export const loadAgentsQuery = (
   scope: ServerScope,
   directory: string,
   sdk: AgentListApi,
-  legacy?: OpencodeClient,
+  legacy?: CoderrupeeClient,
   protocol?: Promise<ServerProtocol>,
 ) =>
   queryOptions({
@@ -274,7 +268,7 @@ export const loadAgentsQuery = (
 export const loadCommands = (
   directory: string,
   api: CommandListApi,
-  legacy?: OpencodeClient,
+  legacy?: CoderrupeeClient,
   protocol?: Promise<ServerProtocol>,
 ): Promise<CommandInfo[]> =>
   retry(async () => {
@@ -298,7 +292,7 @@ export const loadCommands = (
 export const loadPathQuery = (
   scope: ServerScope,
   directory: string | null,
-  sdk: OpencodeClient,
+  sdk: CoderrupeeClient,
   protocol?: Promise<ServerProtocol>,
 ) =>
   queryOptions<Path>({
@@ -314,7 +308,7 @@ export const loadReferencesQuery = (
   scope: ServerScope,
   directory: string,
   api: ReferenceListApi,
-  legacy?: OpencodeClient,
+  legacy?: CoderrupeeClient,
   protocol?: Promise<ServerProtocol>,
 ) =>
   queryOptions<ReferenceInfo[]>({
@@ -331,18 +325,8 @@ export async function bootstrapDirectory(input: {
   directory: string
   scope: ServerScope
   mcp: boolean
-  sdk: OpencodeClient
-  api: CatalogApi & {
-    readonly agent: AgentListApi
-    readonly command: CommandListApi
-    readonly mcp: McpApi
-    readonly permission: PermissionApi
-    readonly project: ProjectApi
-    readonly question: QuestionApi
-    readonly reference: ReferenceListApi
-    readonly session: SessionApi
-    readonly vcs: VcsApi
-  }
+  sdk: CoderrupeeClient
+  api: CatalogApi & CompatibleApi
   store: Store<State>
   setStore: SetStoreFunction<State>
   vcsCache: VcsCache
@@ -447,7 +431,8 @@ export async function bootstrapDirectory(input: {
             if ((await input.protocol) === "v1") return (await input.sdk.permission.list()).data ?? []
             return input.api.permission.request
               .list({ location: { directory: input.directory } })
-              .then((result) => result.data.map(normalizePermissionRequest))
+              // The promise client's v2 permission shape is the fork's PermissionV2Request modulo naming drift.
+              .then((result) => (result.data as PermissionV2Request[]).map(normalizePermissionRequest))
           })().then((permissions) => {
             const ids = permissions.map((permission) => permission.sessionID)
             const grouped = groupBySession(

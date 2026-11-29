@@ -25,7 +25,7 @@ import { Auth } from "@/auth"
 import { EffectBridge } from "@/effect/bridge"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 import * as Option from "effect/Option"
-import * as OtelTracer from "@effect/opentelemetry/Tracer"
+import * as OtelTracer from "@effect/opentelemetry/OtelTracer"
 import { LLMAISDK } from "./llm/ai-sdk"
 import { LLMNativeRuntime } from "./llm/native-runtime"
 import { LLMRequestPrep } from "./llm/request"
@@ -215,6 +215,9 @@ const live: Layer.Layer<
               return (...args: Parameters<typeof target.startSpan>) => {
                 const span = target.startSpan(...args)
                 span.setAttribute("session.id", input.sessionID)
+                span.setAttribute("model.id", input.model.id)
+                span.setAttribute("model.provider", input.model.providerID)
+                span.setAttribute("agent.name", input.agent.name)
                 return span
               }
             },
@@ -279,6 +282,7 @@ const live: Layer.Layer<
         type: "ai-sdk" as const,
         result: streamText({
           onError(error) {
+            const detail = (error as { error?: { responseBody?: string; url?: string } }).error
             bridge.fork(
               Effect.logError("stream error", {
                 providerID: input.model.providerID,
@@ -288,8 +292,11 @@ const live: Layer.Layer<
                 agent: input.agent.name,
                 mode: input.agent.mode,
                 error,
+                ...(detail?.responseBody ? { responseBody: String(detail.responseBody).slice(0, 2000) } : {}),
+                ...(detail?.url ? { url: detail.url } : {}),
               }),
             )
+            console.error("[stream-error]", input.model.providerID, input.model.id, detail?.responseBody ?? error)
           },
           // Copilot returns the authoritative billed amount only in provider-specific response fields.
           includeRawChunks: input.model.providerID.includes("github-copilot"),
@@ -329,6 +336,8 @@ const live: Layer.Layer<
                 specificationVersion: "v3" as const,
                 async transformParams(args) {
                   if (args.type === "stream") {
+                    // The middleware types prompt as LanguageModelV3Prompt; ProviderTransform.message
+                    // returns the equivalent ModelMessage shape the SDK serializes back to that prompt.
                     // @ts-expect-error
                     args.params.prompt = ProviderTransform.message(
                       args.params.prompt,

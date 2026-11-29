@@ -3,6 +3,7 @@ import { UI } from "@/cli/ui"
 import { errorMessage } from "@coderrupee/tui/util/error"
 import { validateSession } from "../tui/validate-session"
 import { ServerAuth } from "@/server/auth"
+import { ATTACH_TOKEN_HEADER } from "@/server/shared/attach"
 
 export const AttachCommand = cmd({
   command: "attach <url>",
@@ -36,6 +37,10 @@ export const AttachCommand = cmd({
         alias: ["p"],
         type: "string",
         describe: "basic auth password (defaults to CODERRUPEE_SERVER_PASSWORD)",
+      })
+      .option("token", {
+        type: "string",
+        describe: "per-user attach token from `coderrupee account-keys attach` (team servers)",
       })
       .option("username", {
         alias: ["u"],
@@ -85,6 +90,7 @@ export const AttachCommand = cmd({
         directory,
         password: args.password,
         username: args.username,
+        token: args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN,
         continue: args.continue,
         session: args.session,
         fork: args.fork,
@@ -111,7 +117,12 @@ export const AttachCommand = cmd({
       return
     }
 
-    const headers = ServerAuth.headers({ password: args.password, username: args.username })
+    const headers = {
+      ...ServerAuth.headers({ password: args.password, username: args.username }),
+      ...(args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN
+        ? { [ATTACH_TOKEN_HEADER]: args.token ?? process.env.CODERRUPEE_ATTACH_TOKEN }
+        : {}),
+    }
     const config = await TuiConfig.get()
 
     try {

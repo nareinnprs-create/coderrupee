@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   publish:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
         with:
@@ -24,7 +24,7 @@ jobs:
 
       - name: Publish
         run: |
-          git config --global user.email "coderrupee@sst.dev"
-          git config --global user.name "coderrupee"
+          git config --global user.email "narein.nprs@gmail.com"
+          git config --global user.name "Narein Rao"
           ./script/publish
         working-directory: ./github

@@ -1,8 +1,9 @@
 {
   "name": "@coderrupee/web",
+  "description": "CoderRupee docs site",
   "type": "module",
   "license": "MIT",
-  "version": "1.18.29",
+  "version": "2.0.0",
   "scripts": {
     "dev": "astro dev",
     "dev:remote": "VITE_API_URL=https://api.coderrupee.ai astro dev",

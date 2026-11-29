@@ -1,4 +1,4 @@
-import { createOpencodeClient } from "@coderrupee/sdk/v2"
+import { createCoderrupeeClient } from "@coderrupee/sdk/v2"
 import { RGBA, type CliRenderer } from "@opentui/core"
 import type { HostPluginApi } from "@coderrupee/tui/plugin/slots"
 import { createTuiResolvedConfig } from "./tui-runtime"
@@ -127,7 +127,7 @@ export function createTuiPluginApi(opts: Opts = {}): HostPluginApi {
   const kv: Record<string, unknown> = {}
   const count = opts.count
   const ctrl = new AbortController()
-  const own = createOpencodeClient({
+  const own = createCoderrupeeClient({
     baseUrl: "http://localhost:4096",
   })
   const fallback = () => own
@@ -190,6 +190,11 @@ export function createTuiPluginApi(opts: Opts = {}): HostPluginApi {
         return opts.app?.version ?? "0.0.0-test"
       },
     },
+    markdown: {
+      registerCodeBlockRenderer() {
+        return () => {}
+      },
+    },
     attention: {
       async notify(input) {
         return opts.attention?.notify?.(input) ?? { ok: false, notification: false, sound: false }
@@ -225,6 +230,7 @@ export function createTuiPluginApi(opts: Opts = {}): HostPluginApi {
       list: () => [],
       activate: async () => false,
       deactivate: async () => false,
+      reload: async () => false,
       add: async () => false,
       install: async () => ({
         ok: false,
@@ -317,6 +323,7 @@ export function createTuiPluginApi(opts: Opts = {}): HostPluginApi {
         get: opts.state?.session?.get ?? (() => undefined),
         diff: opts.state?.session?.diff ?? (() => []),
         todo: opts.state?.session?.todo ?? (() => []),
+        goal: opts.state?.session?.goal ?? (() => undefined),
         messages: opts.state?.session?.messages ?? (() => []),
         status: opts.state?.session?.status ?? (() => undefined),
         permission: opts.state?.session?.permission ?? (() => []),

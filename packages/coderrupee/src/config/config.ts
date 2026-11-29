@@ -19,7 +19,7 @@ import type { ConsoleState } from "@coderrupee/core/v1/config/console-state"
 import { FSUtil } from "@coderrupee/core/fs-util"
 import { InstanceState } from "@/effect/instance-state"
 import { Context, Duration, Effect, Exit, Fiber, Layer, Option, Schema } from "effect"
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/unstable/http"
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http"
 import { EffectFlock } from "@coderrupee/core/util/effect-flock"
 import { containsPath, type InstanceContext } from "../project/instance-context"
 import { ConfigV1 } from "@coderrupee/core/v1/config/config"
@@ -243,8 +243,8 @@ const layer = Layer.effect(
 
       yield* Effect.promise(() => resolveLoadedPlugins(data, options.path))
       if (!data.$schema) {
-        data.$schema = "https://coderrupee.ai/config.json"
-        const updated = text.replace(/^\s*\{/, '{\n  "$schema": "https://coderrupee.ai/config.json",')
+        data.$schema = "https://coderrupee.opraiz.com/config.json"
+        const updated = text.replace(/^\s*\{/, '{\n  "$schema": "https://coderrupee.opraiz.com/config.json",')
         yield* fs.writeFileString(options.path, updated).pipe(Effect.catch(() => Effect.void))
       }
       return data
@@ -265,7 +265,7 @@ const layer = Layer.effect(
         const file = globalConfigFile()
         if (!existsSync(file)) {
           yield* fs
-            .writeWithDirs(file, JSON.stringify({ $schema: "https://coderrupee.ai/config.json" }, null, 2))
+            .writeWithDirs(file, JSON.stringify({ $schema: "https://coderrupee.opraiz.com/config.json" }, null, 2))
             .pipe(Effect.catch(() => Effect.void))
         }
       }
@@ -280,7 +280,7 @@ const layer = Layer.effect(
             .then(async (mod) => {
               const { provider, model, ...rest } = mod.default
               if (provider && model) result.model = `${provider}/${model}`
-              result["$schema"] = "https://coderrupee.ai/config.json"
+              result["$schema"] = "https://coderrupee.opraiz.com/config.json"
               result = mergeConfig(result, rest)
               await fsNode.writeFile(path.join(Global.Path.config, "config.json"), JSON.stringify(result, null, 2))
               await fsNode.unlink(legacy)
@@ -329,6 +329,20 @@ const layer = Layer.effect(
       function* (ctx: InstanceContext) {
         const auth = yield* authSvc.all().pipe(Effect.orDie)
 
+        // A machine points at the team config with one env var; the remote layer merges as global scope,
+        // so a staff machine reads it and local files still win.
+        const teamConfig = process.env.CODERRUPEE_TEAM_CONFIG?.trim().replace(/\/+$/, "")
+        const sources = teamConfig
+          ? {
+              ...auth,
+              [teamConfig]: new Auth.WellKnown({
+                type: "wellknown",
+                key: "CODERRUPEE_TEAM_TOKEN",
+                token: process.env.CODERRUPEE_TEAM_TOKEN ?? "",
+              }),
+            }
+          : auth
+
         let result: Info = {}
         const authEnv: Record<string, string> = {}
         const consoleManagedProviders = new Set<string>()
@@ -367,7 +381,7 @@ const layer = Layer.effect(
           return mergePluginOrigins(source, next.plugin, kind)
         }
 
-        for (const [key, value] of Object.entries(auth)) {
+        for (const [key, value] of Object.entries(sources)) {
           if (value.type === "wellknown") {
             const url = key.replace(/\/+$/, "")
             authEnv[value.key] = value.token
@@ -394,7 +408,7 @@ const layer = Layer.effect(
                 })
               : {}
             const remoteConfig = mergeConfig(isRecord(wellknown.config) ? wellknown.config : {}, fetchedConfig)
-            if (!remoteConfig.$schema) remoteConfig.$schema = "https://coderrupee.ai/config.json"
+            if (!remoteConfig.$schema) remoteConfig.$schema = "https://coderrupee.opraiz.com/config.json"
             const source = wellknownURL
             const next = yield* loadConfig(
               JSON.stringify(remoteConfig),

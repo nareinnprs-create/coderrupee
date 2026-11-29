@@ -4,7 +4,7 @@ import type { FileSelection } from "@/context/file"
 import { encodeFilePath } from "@/context/file/path"
 import type { AgentPart, FileAttachmentPart, ImageAttachmentPart, Prompt } from "@/context/prompt"
 import { Identifier } from "@/utils/id"
-import { createCommentMetadata, formatCommentNote } from "@/utils/comment-note"
+import { createCommentMetadata, createQuoteMetadata, formatCommentNote, formatQuoteComment } from "@/utils/comment-note"
 
 type PromptRequestPart = (TextPartInput | FilePartInput | AgentPartInput) & { id: string }
 
@@ -19,9 +19,18 @@ type ContextFile = {
   preview?: string
 }
 
+type ContextQuote = {
+  key: string
+  type: "quote"
+  text: string
+  comment?: string
+  commentID?: string
+  source?: { label: string; icon: string; subject: string }
+}
+
 type BuildRequestPartsInput = {
   prompt: Prompt
-  context: ContextFile[]
+  context: (ContextFile | ContextQuote)[]
   images: (Omit<ImageAttachmentPart, "blob"> & { dataUrl: string })[]
   text: string
   messageID: string
@@ -143,7 +152,36 @@ export function buildRequestParts(input: BuildRequestPartsInput) {
   })
 
   const used = new Set(files.map((part) => part.url))
-  const context = input.context.flatMap((item) => {
+  const context = input.context.flatMap((item): PromptRequestPart[] => {
+    if (item.type === "quote") {
+      const comment = item.comment?.trim()
+      const mentions = (comment ? parseCommentMentions(comment) : []).flatMap((path) => {
+        const url = `file://${encodeFilePath(absolute(input.sessionDirectory, path))}`
+        if (used.has(url)) return []
+        used.add(url)
+        return [
+          {
+            id: Identifier.ascending("part"),
+            type: "file",
+            mime: "text/plain",
+            url,
+            filename: getFilename(path),
+          } satisfies PromptRequestPart,
+        ]
+      })
+
+      return [
+        {
+          id: Identifier.ascending("part"),
+          type: "text",
+          text: formatQuoteComment({ type: "quote", text: item.text, comment, source: item.source }),
+          synthetic: true,
+          metadata: createQuoteMetadata({ type: "quote", text: item.text, comment, source: item.source }),
+        } satisfies PromptRequestPart,
+        ...mentions,
+      ]
+    }
+
     const path = absolute(input.sessionDirectory, item.path)
     const url = `file://${encodeFilePath(path)}${fileQuery(item.selection)}`
     const comment = item.comment?.trim()

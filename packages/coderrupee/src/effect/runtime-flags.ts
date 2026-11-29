@@ -1,15 +1,15 @@
 import { Config, ConfigProvider, Context, Effect, Layer, Option } from "effect"
 import { ConfigService } from "@/effect/config-service"
 
-const bool = (name: string) => Config.boolean(name).pipe(Config.withDefault(false))
+const bool = (name: string) => Config.Boolean(name).pipe(Config.withDefault(false))
 const positiveInteger = (name: string) =>
-  Config.number(name).pipe(
+  Config.Number(name).pipe(
     Config.map((value) => (Number.isInteger(value) && value > 0 ? value : undefined)),
     Config.orElse(() => Config.succeed(undefined)),
   )
 const experimental = bool("CODERRUPEE_EXPERIMENTAL")
 const enabledByExperimental = (name: string) =>
-  Config.all({ experimental, enabled: Config.boolean(name).pipe(Config.option) }).pipe(
+  Config.all({ experimental, enabled: Config.Boolean(name).pipe(Config.option) }).pipe(
     Config.map((flags) => Option.getOrElse(flags.enabled, () => flags.experimental)),
   )
 
@@ -49,11 +49,12 @@ export class Service extends ConfigService.Service<Service>()("@coderrupee/Runti
   experimentalEventSystem: enabledByExperimental("CODERRUPEE_EXPERIMENTAL_EVENT_SYSTEM"),
   experimentalWorkspaces: enabledByExperimental("CODERRUPEE_EXPERIMENTAL_WORKSPACES"),
   experimentalIconDiscovery: enabledByExperimental("CODERRUPEE_EXPERIMENTAL_ICON_DISCOVERY"),
+  experimentalAutonomyTiers: bool("CODERRUPEE_EXPERIMENTAL_AUTONOMY_TIERS"),
   outputTokenMax: positiveInteger("CODERRUPEE_EXPERIMENTAL_OUTPUT_TOKEN_MAX"),
   bashDefaultTimeoutMs: positiveInteger("CODERRUPEE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS"),
   experimentalNativeLlm: bool("CODERRUPEE_EXPERIMENTAL_NATIVE_LLM"),
   experimentalWebSockets: bool("CODERRUPEE_EXPERIMENTAL_WEBSOCKETS"),
-  client: Config.string("CODERRUPEE_CLIENT").pipe(Config.withDefault("cli")),
+  client: Config.String("CODERRUPEE_CLIENT").pipe(Config.withDefault("cli")),
 }) {}
 
 export type Info = Context.Service.Shape<typeof Service>

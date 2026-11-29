@@ -140,7 +140,12 @@ function SessionTabEntry(props: {
   createEffect(() => {
     const value = session()
     if (!value) return
-    tabs.rememberSessionInfo(props.tab, value)
+    const ctx = props.serverCtx()
+    tabs.rememberSessionInfo(
+      props.tab,
+      value,
+      ctx?.sync.session.data.message[value.id]?.some((message) => message.role === "user") ?? false,
+    )
     const current = sdk()
     if (!current) return
     createTabPromptState(tabs, props.tab, current.scope, {

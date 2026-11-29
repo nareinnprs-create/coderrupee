@@ -5,11 +5,13 @@ import { EventV2 } from "@coderrupee/core/event"
 import { Installation } from "@/installation"
 import { disposeAllInstancesAndEmitGlobalDisposed } from "@/server/global-lifecycle"
 import { InstallationVersion } from "@coderrupee/core/installation/version"
+import { UpdateHistory } from "@/installation/update-history"
+import { Doctor } from "@/doctor"
 import { Effect, Queue } from "effect"
 import * as Stream from "effect/Stream"
-import { HttpServerResponse } from "effect/unstable/http"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
-import * as Sse from "effect/unstable/encoding/Sse"
+import { HttpServerResponse } from "effect/http"
+import { HttpApiBuilder } from "effect/http-api"
+import * as Sse from "effect/encoding/Sse"
 import { RootHttpApi } from "../api"
 import { GlobalUpgradeInput } from "../groups/global"
 
@@ -105,6 +107,11 @@ export const globalHandlers = HttpApiBuilder.group(RootHttpApi, "global", (handl
         ),
       )
       if (!result.success) return HttpServerResponse.jsonUnsafe(result, { status: 500 })
+      UpdateHistory.record({
+        fromVersion: InstallationVersion,
+        toVersion: target,
+        channel: UpdateHistory.currentChannel(),
+      })
       GlobalBus.emit("event", {
         directory: "global",
         payload: {
@@ -115,6 +122,49 @@ export const globalHandlers = HttpApiBuilder.group(RootHttpApi, "global", (handl
       return HttpServerResponse.jsonUnsafe(result)
     })
 
+    const diagnostics = Effect.fn("GlobalHttpApi.diagnostics")(function* () {
+      const keyring = yield* Effect.promise(() => Doctor.defaultKeyring())
+      const doctor = yield* Effect.promise(() => Doctor.runChecks({
+        context: { ...Doctor.defaultContext(), keyring },
+      }))
+      const credentials = keyring ? yield* Effect.promise(() => keyring.list().catch(() => ({}))) : {}
+      const entries = yield* Effect.sync(() => UpdateHistory.read())
+      return {
+        version: InstallationVersion,
+        channel: UpdateHistory.currentChannel(),
+        keyring: { backend: keyring?.backend ?? "none", credentials: Object.keys(credentials).length },
+        doctor: { checks: doctor.checks, ok: doctor.ok },
+        history: entries,
+      }
+    })
+
+    const rollback = Effect.fn("GlobalHttpApi.rollback")(function* () {
+      const entry = UpdateHistory.last(UpdateHistory.read())
+      if (!entry) return { success: false as const, error: "No update is available to roll back" }
+      if (entry.fromVersion === InstallationVersion)
+        return { success: false as const, error: `Version ${InstallationVersion} is already installed` }
+      const method = yield* installation.method()
+      if (method === "unknown") return { success: false as const, error: "Unknown installation method" }
+      const result = yield* installation.upgrade(method, entry.fromVersion).pipe(
+        Effect.as({ success: true as const, version: entry.fromVersion }),
+        Effect.catch((err) => Effect.succeed({ success: false as const, error: err instanceof Error ? err.message : String(err) })),
+      )
+      if (!result.success) return result
+      UpdateHistory.record({
+        fromVersion: InstallationVersion,
+        toVersion: result.version,
+        channel: UpdateHistory.currentChannel(),
+      })
+      GlobalBus.emit("event", {
+        directory: "global",
+        payload: {
+          type: Installation.Event.Updated.type,
+          properties: { version: result.version },
+        },
+      })
+      return result
+    })
+
     return handlers
       .handle("health", health)
       .handleRaw("event", event)
@@ -122,5 +172,7 @@ export const globalHandlers = HttpApiBuilder.group(RootHttpApi, "global", (handl
       .handle("configUpdate", configUpdate)
       .handle("dispose", dispose)
       .handle("upgrade", upgrade)
+      .handle("diagnostics", diagnostics)
+      .handle("rollback", rollback)
   }),
 )

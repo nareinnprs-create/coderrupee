@@ -293,7 +293,9 @@ describe("HttpApi Server.listen", () => {
       return true
     }) as typeof process.stderr.write
     try {
-      const response = await Server.Default().app.request("/status")
+      // /status no longer exists; an unknown path falls through the UI catch-all
+      // and proxies to the hosted web app, so exercise a real in-process route.
+      const response = await Server.Default().app.request("/global/config")
       expect(response.status).toBe(200)
     } finally {
       process.stderr.write = original
@@ -443,6 +445,47 @@ describe("HttpApi Server.listen", () => {
       ws.close(1000)
     } finally {
       await stop(listener, "timed out cleaning up no-auth listener").catch(() => undefined)
+    }
+  })
+
+  test("POST /api/debug/heap-dump writes a heap snapshot and returns its path", async () => {
+    const listener = await startListener()
+    try {
+      const response = await fetch(new URL("/api/debug/heap-dump", listener.url), {
+        method: "POST",
+        headers: { authorization: authorization() },
+      })
+      expect(response.status).toBe(200)
+      const snapshot = (await response.json()) as { path: string; pid: number }
+      expect(snapshot.pid).toBe(process.pid)
+      expect(snapshot.path).toMatch(/\.heapsnapshot$/)
+      expect(await Bun.file(snapshot.path).exists()).toBe(true)
+    } finally {
+      await stop(listener, "timed out cleaning up heap-dump listener").catch(() => undefined)
+    }
+  }, 60_000)
+
+  test("POST /api/location/reload returns 200 and the location still resolves", async () => {
+    await using tmp = await tmpdir({ config: { formatter: false, lsp: false } })
+    const listener = await startListener()
+    try {
+      const headers = { authorization: authorization(), "x-coderrupee-directory": tmp.path }
+      const before = await fetch(new URL("/api/location", listener.url), { headers })
+      expect(before.status).toBe(200)
+      expect(((await before.json()) as { directory: string }).directory).toBe(tmp.path)
+
+      const reloaded = await fetch(new URL("/api/location/reload", listener.url), {
+        method: "POST",
+        headers,
+      })
+      expect(reloaded.status).toBe(200)
+      expect(await reloaded.json()).toEqual({})
+
+      const after = await fetch(new URL("/api/location", listener.url), { headers })
+      expect(after.status).toBe(200)
+      expect(((await after.json()) as { directory: string }).directory).toBe(tmp.path)
+    } finally {
+      await stop(listener, "timed out cleaning up reload listener").catch(() => undefined)
     }
   })
 })

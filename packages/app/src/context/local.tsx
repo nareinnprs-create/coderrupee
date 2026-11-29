@@ -277,10 +277,13 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
 
     const recent = createMemo(() => models.recent.list().map(models.find).filter(Boolean))
 
+    const favorite = createMemo(() => models.favorite.list().map(models.find).filter(Boolean))
+
     const model = {
       ready: models.ready,
       current,
       recent,
+      favorite: { list: favorite, toggle: models.favorite.toggle },
       list: models.list,
       cycle(direction: 1 | -1) {
         const items = recent()

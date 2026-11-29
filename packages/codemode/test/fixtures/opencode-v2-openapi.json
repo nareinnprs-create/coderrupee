@@ -2634,7 +2634,7 @@
                   "errorSchema": {
                     "not": {}
                   },
-                  "failureEvent": "effect/httpapi/stream/failure"
+                  "failureEvent": "effect/http-api/stream/failure"
                 }
               }
             }
@@ -6763,7 +6763,7 @@
                   "errorSchema": {
                     "not": {}
                   },
-                  "failureEvent": "effect/httpapi/stream/failure"
+                  "failureEvent": "effect/http-api/stream/failure"
                 }
               }
             }
@@ -6886,7 +6886,7 @@
                   "errorSchema": {
                     "not": {}
                   },
-                  "failureEvent": "effect/httpapi/stream/failure"
+                  "failureEvent": "effect/http-api/stream/failure"
                 }
               }
             }

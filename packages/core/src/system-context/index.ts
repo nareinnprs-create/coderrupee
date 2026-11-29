@@ -19,9 +19,9 @@ import { Effect, Option, Schema } from "effect"
  */
 
 /** Stable namespaced identity for one independently refreshable context source. */
-export const Key = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._/-]*$/)).pipe(
-  Schema.brand("SystemContext.Key"),
-)
+const KEY_PATTERN = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._/-]*$/
+
+export const Key = Schema.String.check(Schema.isPattern(KEY_PATTERN)).pipe(Schema.brand("SystemContext.Key"))
 export type Key = typeof Key.Type
 
 /** Indicates that a source could not be observed without treating it as removed. */
@@ -53,7 +53,16 @@ export const SourceSnapshot = Schema.Struct({
 export type SourceSnapshot = typeof SourceSnapshot.Type
 
 /** Durable structured comparison state for one active context generation. */
-export const Snapshot = Schema.Record(Key, SourceSnapshot)
+export const Snapshot = Schema.Record(Schema.String, SourceSnapshot).pipe(
+  // 4.1.0 records with filtered keys drop mismatches instead of failing; enforce the key namespace explicitly.
+  Schema.check(
+    Schema.makeFilter((snapshot: Record<string, SourceSnapshot>) =>
+      Object.keys(snapshot).every((key) => KEY_PATTERN.test(key))
+        ? undefined
+        : { path: [], issue: `Snapshot keys must match ${KEY_PATTERN.source}` },
+    ),
+  ),
+)
 export type Snapshot = Readonly<Record<string, SourceSnapshot>>
 
 export interface Generation {
@@ -79,7 +88,7 @@ export interface ReplacementBlocked {
 export type ReplacementResult = ReplacementReady | ReplacementBlocked
 export type ReconcileResult = { readonly _tag: "Unchanged" } | Updated | ReplacementResult
 
-export class InitializationBlocked extends Schema.TaggedErrorClass<InitializationBlocked>()(
+export class InitializationBlocked extends Schema.TaggedError<InitializationBlocked>()(
   "SystemContext.InitializationBlocked",
   { keys: Schema.Array(Key) },
 ) {
@@ -88,7 +97,7 @@ export class InitializationBlocked extends Schema.TaggedErrorClass<Initializatio
   }
 }
 
-export class DuplicateKeyError extends Schema.TaggedErrorClass<DuplicateKeyError>()("SystemContext.DuplicateKeyError", {
+export class DuplicateKeyError extends Schema.TaggedError<DuplicateKeyError>()("SystemContext.DuplicateKeyError", {
   key: Key,
 }) {
   override get message() {

@@ -1,4 +1,8 @@
 import { makeGlobalNode } from "@coderrupee/core/effect/app-node"
+import { AbsolutePath } from "@coderrupee/core/schema"
+import { FSUtil } from "@coderrupee/core/fs-util"
+import { ProjectDirectories } from "@coderrupee/core/project/directories"
+import { FileMutationAdapter } from "../tool/file-mutation-adapter"
 import { Plugin } from "../plugin"
 import { Format } from "../format"
 import { LSP } from "@/lsp/lsp"
@@ -8,6 +12,7 @@ import * as Vcs from "./vcs"
 import { InstanceState } from "@/effect/instance-state"
 import { ShareNext } from "@/share/share-next"
 import { Effect, Layer } from "effect"
+import path from "path"
 import { Config } from "@/config/config"
 import { Service } from "./bootstrap-service"
 
@@ -23,17 +28,35 @@ const layer = Layer.effect(
     const config = yield* Config.Service
     const format = yield* Format.Service
     const lsp = yield* LSP.Service
+    yield* FileMutationAdapter.registerFileMutationAdapter(format, lsp)
     const plugin = yield* Plugin.Service
     const project = yield* Project.Service
     const shareNext = yield* ShareNext.Service
     const snapshot = yield* Snapshot.Service
     const vcs = yield* Vcs.Service
+    const projectDirectories = yield* ProjectDirectories.Service
 
     const run = Effect.gen(function* () {
       const ctx = yield* InstanceState.context
       yield* Effect.logInfo("bootstrapping", { directory: ctx.directory })
       // everything depends on config so eager load it for nice traces
-      yield* config.get()
+      const cfg = yield* config.get()
+      // Multi-repo workspaces: register the configured sibling repos as part of this
+      // project so membership checks and project APIs treat them as one workspace.
+      if ((cfg.workspaces?.length ?? 0) > 0) {
+        const root = FSUtil.resolve(ctx.worktree)
+        yield* Effect.forEach(cfg.workspaces ?? [], (workspace) =>
+          projectDirectories
+            .create({
+              projectID: ctx.project.id,
+              directory: AbsolutePath.make(
+                path.isAbsolute(workspace) ? FSUtil.resolve(workspace) : path.join(root, workspace),
+              ),
+              behavior: "ignore",
+            })
+            .pipe(Effect.catchCause((cause) => Effect.logWarning("workspace registration failed", { workspace, cause }))),
+        )
+      }
       // Plugin can mutate config so it has to be initialized before anything else.
       yield* plugin.init()
       // Each service self-manages its own slow work via Effect.forkScoped against
@@ -52,7 +75,17 @@ const layer = Layer.effect(
 export const node = makeGlobalNode({
   service: Service,
   layer: layer,
-  deps: [Config.node, Format.node, LSP.node, Plugin.node, Project.node, ShareNext.node, Snapshot.node, Vcs.node],
+  deps: [
+    Config.node,
+    Format.node,
+    LSP.node,
+    Plugin.node,
+    Project.node,
+    ShareNext.node,
+    Snapshot.node,
+    Vcs.node,
+    ProjectDirectories.node,
+  ],
 })
 
 export * as InstanceBootstrap from "./bootstrap"

@@ -1,11 +1,12 @@
 import type {
   AgentPart,
-  OpencodeClient,
+  CoderrupeeClient,
   Event,
   FilePart,
   LspStatus,
   McpStatus,
   Todo,
+  GoalState,
   Message,
   Part,
   Provider,
@@ -16,7 +17,7 @@ import type {
   TextPart,
   Config as SdkConfig,
 } from "@coderrupee/sdk/v2"
-import type { CliRenderer, KeyEvent, RGBA, Renderable, SlotMode } from "@opentui/core"
+import type { CliRenderer, KeyEvent, MarkdownCodeBlockRenderer, RGBA, Renderable, SlotMode } from "@opentui/core"
 import type { Binding, Keymap } from "@opentui/keymap"
 import {
   createBindingLookup as createKeymapBindingLookup,
@@ -28,7 +29,7 @@ import {
 import type { JSX, SolidPlugin } from "@opentui/solid"
 import type { Config as PluginConfig, PluginOptions } from "./index.js"
 
-export type { CliRenderer, KeyEvent, Renderable, SlotMode } from "@opentui/core"
+export type { CliRenderer, KeyEvent, MarkdownCodeBlockRenderer, Renderable, SlotMode } from "@opentui/core"
 export { stringifyKeySequence, stringifyKeyStroke } from "@opentui/keymap"
 export type { Binding, KeyLike, KeySequencePart, KeyStringifyInput, StringifyOptions } from "@opentui/keymap"
 export { formatCommandBindings, formatKeySequence } from "@opentui/keymap/extras"
@@ -388,6 +389,7 @@ export type TuiState = {
     get: (sessionID: string) => Session | undefined
     diff: (sessionID: string) => ReadonlyArray<TuiSidebarFileItem>
     todo: (sessionID: string) => ReadonlyArray<TuiSidebarTodoItem>
+    goal: (sessionID: string) => GoalState | undefined
     messages: (sessionID: string) => ReadonlyArray<Message>
     status: (sessionID: string) => SessionStatus | undefined
     permission: (sessionID: string) => ReadonlyArray<PermissionRequest>
@@ -611,7 +613,10 @@ export type TuiPluginApi = {
   kv: TuiKV
   state: TuiState
   theme: TuiTheme
-  client: OpencodeClient
+  markdown: {
+    registerCodeBlockRenderer(language: string, render: MarkdownCodeBlockRenderer): () => void
+  }
+  client: CoderrupeeClient
   event: TuiEventBus
   renderer: CliRenderer
   slots: TuiSlots
@@ -619,6 +624,8 @@ export type TuiPluginApi = {
     list: () => ReadonlyArray<TuiPluginStatus>
     activate: (id: string) => Promise<boolean>
     deactivate: (id: string) => Promise<boolean>
+    /** Re-import and re-run a local file-sourced plugin; npm and internal plugins cannot reload. */
+    reload: (id: string) => Promise<boolean>
     add: (spec: string) => Promise<boolean>
     install: (spec: string, options?: TuiPluginInstallOptions) => Promise<TuiPluginInstallResult>
   }

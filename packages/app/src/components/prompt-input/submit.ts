@@ -10,7 +10,7 @@ import { useLanguage } from "@/context/language"
 import { useLayout } from "@/context/layout"
 import { useLocal, type ModelSelection } from "@/context/local"
 import { usePermission } from "@/context/permission"
-import { type ContextItem, type ImageAttachmentPart, type Prompt, type usePrompt } from "@/context/prompt"
+import { isCommentItem, type ContextItem, type ImageAttachmentPart, type Prompt, type usePrompt } from "@/context/prompt"
 import { useSDK, type DirectorySDK } from "@/context/sdk"
 import { useSync, type DirectorySync } from "@/context/sync"
 import { Identifier } from "@/utils/id"
@@ -282,6 +282,16 @@ export function createPromptSubmit(input: PromptSubmitInput) {
     items: (ContextItem & { key: string })[],
   ) => {
     for (const item of items) {
+      if (item.type === "quote") {
+        target.context.add({
+          type: "quote",
+          text: item.text,
+          comment: item.comment,
+          source: item.source ? { ...item.source } : undefined,
+          commentID: item.commentID,
+        })
+        continue
+      }
       target.context.add({
         type: "file",
         path: item.path,
@@ -544,7 +554,7 @@ export function createPromptSubmit(input: PromptSubmitInput) {
       }
     }
 
-    const commentItems = context.filter((item) => item.type === "file" && !!item.comment?.trim())
+    const commentItems = context.filter(isCommentItem)
     const messageID = Identifier.ascending("message")
 
     const removeOptimisticMessage = () => {

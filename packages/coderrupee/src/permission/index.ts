@@ -2,10 +2,12 @@ import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { ConfigPermissionV1 } from "@coderrupee/core/v1/config/permission"
 import { InstanceState } from "@/effect/instance-state"
 import { Wildcard } from "@coderrupee/core/util/wildcard"
-import { Deferred, Effect, Layer, Context } from "effect"
+import { Deferred, Effect, Layer, Context, Option } from "effect"
 import os from "os"
 import { PermissionV1 } from "@coderrupee/core/v1/permission"
 import { EventV2Bridge } from "@/event-v2-bridge"
+import { RuntimeFlags } from "@/effect/runtime-flags"
+import { PermissionTier } from "./tier"
 
 export const Event = PermissionV1.Event
 
@@ -43,6 +45,7 @@ const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const events = yield* EventV2Bridge.Service
+    const flags = yield* RuntimeFlags.Service
     const state = yield* InstanceState.make<State>(
       Effect.fn("Permission.state")(function* (ctx) {
         void ctx
@@ -70,7 +73,10 @@ const layer = Layer.effect(
       let needsAsk = false
 
       for (const pattern of request.patterns) {
-        const rule = evaluate(request.permission, pattern, ruleset, approved)
+        const matched = evaluate(request.permission, pattern, ruleset, approved)
+        const rule = flags.experimentalAutonomyTiers
+          ? { ...matched, action: PermissionTier.applyTierFloor(matched.action, request.permission) }
+          : matched
         yield* Effect.logInfo("evaluated", { permission: request.permission, pattern, action: rule })
         if (rule.action === "deny") {
           return yield* new PermissionV1.DeniedError({
@@ -84,6 +90,25 @@ const layer = Layer.effect(
       if (!needsAsk) return
 
       const id = request.id ?? PermissionV1.ID.ascending()
+
+      // Plugin review hook (0fd719067d): let plugins re-classify the evaluated effect and attach a
+      // reason before the request goes to the user.
+      const review: { status: "ask" | "deny" | "allow"; message?: string } = { status: "ask" }
+      // Plugin.Service is resolved lazily from the fiber context: the plugin host depends on this
+      // layer, so requiring it at layer level would cycle. The app runtime always has it in scope.
+      const { Plugin } = yield* Effect.promise(() => import("@/plugin"))
+      const pluginsOpt = yield* Effect.serviceOption(Plugin.Service)
+      if (Option.isSome(pluginsOpt)) {
+        yield* pluginsOpt.value.trigger("permission.ask", { ...request }, review)
+      }
+      if (review.message) request.metadata = { ...(request.metadata ?? {}), reason: review.message }
+      if (review.status === "deny") {
+        return yield* new PermissionV1.DeniedError({
+          ruleset: ruleset.filter((rule) => Wildcard.match(request.permission, rule.permission)),
+        })
+      }
+      if (review.status === "allow") return
+
       const info: PermissionV1.Request = {
         id,
         sessionID: request.sessionID,
@@ -218,6 +243,6 @@ export function visibleTools<T>(tools: Record<string, T>, ruleset: PermissionV1.
   return Object.fromEntries(Object.entries(tools).filter(([name]) => !hidden.has(name)))
 }
 
-export const node = LayerNode.make({ service: Service, layer: layer, deps: [EventV2Bridge.node] })
+export const node = LayerNode.make({ service: Service, layer: layer, deps: [EventV2Bridge.node, RuntimeFlags.node] })
 
 export * as Permission from "."

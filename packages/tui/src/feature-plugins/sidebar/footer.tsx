@@ -1,4 +1,4 @@
-import type { TuiPlugin, TuiPluginApi } from "@coderrupee/plugin/tui"
+import type { TuiPlugin, TuiPluginApi } from "@coderrupee/plugin/tui/legacy"
 import type { BuiltinTuiPlugin } from "../builtins"
 import { createMemo, Show } from "solid-js"
 import { abbreviateHome } from "../../runtime"
@@ -69,10 +69,7 @@ function View(props: { api: TuiPluginApi; sessionID: string }) {
         <span style={{ fg: theme().text }}>{path().name}</span>
       </text>
       <text fg={theme().textMuted}>
-        <span style={{ fg: theme().success }}>•</span> <b>Open</b>
-        <span style={{ fg: theme().text }}>
-          <b>Code</b>
-        </span>{" "}
+        <span style={{ fg: theme().success }}>•</span> <b>CoderRupee</b>{" "}
         <span>{props.api.app.version}</span>
       </text>
     </box>

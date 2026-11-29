@@ -12,10 +12,8 @@ import {
   createDraftStore,
   ServerConnection,
   useCommand,
-  useWslServers,
   useLanguage,
 } from "@coderrupee/app"
-import type { UpdaterState } from "@coderrupee/app/updater"
 import * as Sentry from "@sentry/solid"
 import type { AsyncStorage } from "@solid-primitives/storage"
 import { createMemoryHistory, MemoryRouter, type BaseRouterProps } from "@solidjs/router"
@@ -27,7 +25,6 @@ import { initializationData } from "./initialization"
 import { DesktopFirstLaunchOnboarding } from "./onboarding"
 import { resetZoom, setPinchZoomEnabled, webviewZoom, zoomIn, zoomOut } from "./webview-zoom"
 import { windowFullscreen } from "./window-fullscreen"
-import { availableStartupServer, readyWslConnections } from "./wsl/connections"
 import "./styles.css"
 import { Splash } from "@coderrupee/ui/logo"
 import { useTheme } from "@coderrupee/ui/theme/context"
@@ -59,9 +56,6 @@ if (import.meta.env.VITE_SENTRY_DSN) {
     },
   })
 }
-
-const [updaterState, setUpdaterState] = createSignal<UpdaterState>({ status: "disabled" })
-void window.api.updater.subscribe(setUpdaterState)
 
 const deepLinkEvent = "coderrupee:deep-link"
 
@@ -133,7 +127,7 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
         return
     }
 
-    return window.api.runDesktopMenuAction(action)
+    return window.api.runDesktopMenuAction(action as Parameters<typeof window.api.runDesktopMenuAction>[0])
   }
 
   const storage = (() => {
@@ -163,13 +157,11 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
     }
   })()
 
-  const wslServersApi = os === "windows" ? window.api.wslServers : undefined
-
   return {
     platform: "desktop",
     os,
     version: pkg.version,
-    windowID: windowState.id,
+    windowID: windowState.id ?? "browser",
 
     async openDirectoryPickerDialog(opts) {
       return window.api.openDirectoryPicker({
@@ -201,13 +193,6 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
       return attachmentPaths.get(file) ?? window.api.getPathForFile(file)
     },
 
-    async saveFilePickerDialog(opts) {
-      return window.api.saveFilePicker({
-        title: opts?.title,
-        defaultPath: opts?.defaultPath,
-      })
-    },
-
     openExternal(url: string) {
       window.api.openExternal(url)
     },
@@ -228,17 +213,11 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
     storage,
     draftStore: createDraftStore({
       get: window.api.draftGet,
-      set: window.api.draftSet,
+      set: (key, value) => window.api.draftSet(key, value).then(() => []),
       remove: window.api.draftDelete,
       putBlob: (blob) => blob.arrayBuffer().then(window.api.draftBlobPut),
       getBlob: (id) => window.api.draftBlobGet(id).then((data) => data && new Blob([data])),
     }),
-
-    updater: {
-      state: updaterState,
-      check: () => window.api.updater.check(),
-      install: () => window.api.updater.install(),
-    },
 
     exportDebugLogs: () => window.api.exportDebugLogs(),
 
@@ -252,12 +231,12 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
     },
 
     notify: async (title, description, onClick) => {
-      const focused = await window.api.getWindowFocused().catch(() => document.hasFocus())
-      if (focused) return
-
+      // Route through the main-process Notification so OS notification
+      // permission and the Windows app user model ID are honored; click
+      // focus-and-routing uses the coderrupee://session deep link.
       const notification = new Notification(title, {
         body: description ?? "",
-        icon: "https://coderrupee.ai/favicon-96x96-v3.png",
+        icon: "https://coderrupee.opraiz.com/favicon-96x96-v3.png",
       })
       notification.onclick = () => {
         void window.api.showWindow()
@@ -272,26 +251,6 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
       return fetch(input, init)
     },
 
-    getDefaultServer: async () => {
-      const url = await window.api.getDefaultServerUrl().catch(() => null)
-      if (!url) return null
-      return ServerConnection.Key.make(url)
-    },
-
-    setDefaultServer: async (url: string | null) => {
-      await window.api.setDefaultServerUrl(url)
-    },
-
-    wslServers: wslServersApi,
-
-    getDisplayBackend: async () => {
-      return window.api.getDisplayBackend().catch(() => null)
-    },
-
-    setDisplayBackend: async (backend) => {
-      await window.api.setDisplayBackend(backend)
-    },
-
     webviewZoom,
 
     windowFullscreen,
@@ -299,6 +258,10 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
     getPinchZoomEnabled: () => window.api.getPinchZoomEnabled(),
 
     setPinchZoomEnabled,
+
+    getCrashReportsEnabled: () => window.api.getCrashReportsEnabled(),
+
+    setCrashReportsEnabled: (enabled: boolean) => window.api.setCrashReportsEnabled(enabled),
 
     runDesktopMenuAction,
 
@@ -348,12 +311,10 @@ function DesktopRoot(props: { windowState: DesktopWindowState }) {
   // Fetch sidecar credentials (available immediately, before health check)
   const [sidecar] = createResource(() => window.api.awaitInitialization())
 
-  const [defaultServer] = createResource(() => platform.getDefaultServer?.())
   const [locale] = createResource(loadLocale)
   const router = (props: BaseRouterProps) => (
     <DesktopMemoryRouter {...props} windowID={platform.windowID ?? "browser"} />
   )
-  const onboarding = Promise.withResolvers<void>()
 
   function Inner() {
     const cmd = useCommand()
@@ -374,11 +335,8 @@ function DesktopRoot(props: { windowState: DesktopWindowState }) {
   }
 
   function App() {
-    const wslServers = useWslServers()
     const language = useLanguage()
-    const ready = createMemo(
-      () => !defaultServer.loading && !sidecar.loading && !locale.loading && !wslServers.isLoading,
-    )
+    const ready = createMemo(() => !sidecar.loading && !locale.loading)
     const servers = createMemo(() => {
       const data = initializationData(sidecar)
       const list: ServerConnection.Any[] = []
@@ -389,34 +347,23 @@ function DesktopRoot(props: { windowState: DesktopWindowState }) {
           variant: "base",
           http: {
             url: data.url,
-            username: data.username ?? undefined,
             password: data.password ?? undefined,
           },
         })
       }
-      list.push(...readyWslConnections(wslServers.data, language.t("wsl.server.label")))
       return list
     })
-    const effectiveDefaultServer = createMemo(() =>
-      ServerConnection.Key.make(availableStartupServer(defaultServer.latest, wslServers.data)),
-    )
+    const effectiveDefaultServer = createMemo(() => ServerConnection.Key.make("sidecar"))
     return (
       <Show when={ready()} fallback={<LoadingSplash />}>
         <Show when={effectiveDefaultServer()} keyed>
           {(key) => (
-            <AppInterface
-              defaultServer={key}
-              servers={servers()}
-              router={router}
-              startup={onboarding.promise}
-              serverScoped={
-                <DesktopFirstLaunchOnboarding
-                  initialUrl={getLastActiveUrl(platform.windowID ?? "browser")}
-                  onLoaded={onboarding.resolve}
-                />
-              }
-            >
+            <AppInterface canonicalLocalServer={key} servers={servers()} router={router}>
               <Inner />
+              <DesktopFirstLaunchOnboarding
+                initialUrl={getLastActiveUrl(platform.windowID ?? "browser")}
+                onLoaded={() => undefined}
+              />
             </AppInterface>
           )}
         </Show>
@@ -426,10 +373,9 @@ function DesktopRoot(props: { windowState: DesktopWindowState }) {
 
   return (
     <PlatformProvider value={platform}>
-      <AppBaseProviders
-        locale={locale.latest}
-        onNativeTranslations={(bundle) => void window.api.setNativeTranslations(bundle).catch(() => undefined)}
-      >
+      {/* shortcut: native menu translations stay off until the fork and upstream desktop-native key sets are
+          unified (110 vs 75 keys); the main process rejects either bundle today. */}
+      <AppBaseProviders locale={locale.latest}>
         <Show when={true}>{(_) => <App />}</Show>
       </AppBaseProviders>
     </PlatformProvider>

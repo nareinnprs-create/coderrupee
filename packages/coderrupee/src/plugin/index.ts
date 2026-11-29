@@ -7,15 +7,17 @@ import type {
   WorkspaceAdapter as PluginWorkspaceAdapter,
 } from "@coderrupee/plugin"
 import { Config } from "@/config/config"
-import { createOpencodeClient } from "@coderrupee/sdk"
+import { Permission } from "@/permission"
+import type { SessionID } from "@/session/schema"
+import { createCoderrupeeClient } from "@coderrupee/sdk"
 import { ServerAuth } from "@/server/auth"
 import { CodexAuthPlugin } from "./openai/codex"
 import { Session } from "@/session/session"
 import { NamedError } from "@coderrupee/core/util/error"
 import { CopilotAuthPlugin } from "./github-copilot/copilot"
 import { ModalPlugin } from "./modal/modal"
-import { gitlabAuthPlugin as GitlabAuthPlugin } from "opencode-gitlab-auth"
-import { PoeAuthPlugin } from "opencode-poe-auth"
+import { gitlabAuthPlugin } from "./gitlab/index.js"
+import { PoeAuthPlugin } from "./poe/index.js"
 import { CloudflareAIGatewayAuthPlugin, CloudflareWorkersAuthPlugin } from "./cloudflare"
 import { AzureAuthPlugin } from "./azure"
 import { DigitalOceanAuthPlugin } from "./digitalocean"
@@ -59,21 +61,25 @@ export interface Interface {
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/Plugin") {}
 
+// WebSocket transport rollout policy by release channel: pre-release channels get it by
+// default to gather signal before a stable release; stable releases keep it opt-in via
+// the experimentalWebSockets runtime flag until a full release cycle validates it.
+const webSocketDefaultChannels = ["local", "dev", "beta"]
+
 export function experimentalWebSocketsEnabled(input: { enabled: boolean; channel?: string }) {
-  return input.enabled || ["local", "dev", "beta"].includes(input.channel ?? InstallationChannel)
+  return input.enabled || webSocketDefaultChannels.includes(input.channel ?? InstallationChannel)
 }
 
 // Built-in plugins that are directly imported (not installed from npm)
 function internalPlugins(flags: RuntimeFlags.Info): PluginInstance[] {
   return [
-    // Temporary rollout: pre-release builds use WebSockets by default; releases require explicit opt-in.
     (input) =>
       CodexAuthPlugin(input, {
         experimentalWebSockets: experimentalWebSocketsEnabled({ enabled: flags.experimentalWebSockets }),
       }),
     CopilotAuthPlugin,
     ModalPlugin,
-    GitlabAuthPlugin as unknown as PluginInstance,
+    gitlabAuthPlugin as unknown as PluginInstance,
     PoeAuthPlugin as unknown as PluginInstance,
     CloudflareWorkersAuthPlugin,
     CloudflareAIGatewayAuthPlugin,
@@ -131,6 +137,7 @@ const layer = Layer.effect(
     const config = yield* Config.Service
     const flags = yield* RuntimeFlags.Service
 
+    const permission = yield* Permission.Service
     const state = yield* InstanceState.make<State>(
       Effect.fn("Plugin.state")(function* (ctx) {
         const hooks: Hooks[] = []
@@ -143,7 +150,7 @@ const layer = Layer.effect(
         const { Server } = yield* Effect.promise(() => import("../server/server"))
 
         const serverUrl = Server.url
-        const client = createOpencodeClient({
+        const client = createCoderrupeeClient({
           baseUrl: serverUrl?.toString() ?? "http://localhost:4096",
           directory: ctx.directory,
           headers: ServerAuth.headers(),
@@ -163,8 +170,39 @@ const layer = Layer.effect(
           get serverUrl(): URL {
             return Server.url ?? new URL("http://localhost:4096")
           },
+          // Bun.$ is only defined on the Bun runtime; under Node it stays undefined and
+          // bun-types' Shell declaration is structurally but not nominally BunShell.
           // @ts-expect-error
           $: typeof Bun === "undefined" ? undefined : Bun.$,
+          permission: {
+            // Plugins can require approval for actions they take outside the normal tool flow
+            // (6a7cedcbf1). Denials surface as errors carrying the reason; a plain rejection
+            // propagates and ends the caller's step, matching built-in tool semantics.
+            assert: (req: {
+              sessionID: string
+              permission: string
+              patterns?: Array<string>
+              metadata?: Record<string, unknown>
+            }) =>
+              bridge.promise(
+                permission
+                  .ask({
+                    sessionID: req.sessionID as SessionID,
+                    permission: req.permission,
+                    patterns: req.patterns ?? ["*"],
+                    metadata: req.metadata ?? {},
+                    always: ["*"],
+                    ruleset: [],
+                  })
+                  .pipe(
+                    Effect.mapError((error) =>
+                      new Error(
+                        error instanceof Error && error.message ? error.message : "Permission denied",
+                      ),
+                    ),
+                  ),
+              ),
+          },
         }
 
         for (const plugin of flags.disableDefaultPlugins ? [] : internalPlugins(flags)) {
@@ -229,13 +267,8 @@ const layer = Layer.effect(
             },
           }).pipe(
             Effect.tapError((error) => Effect.logError("failed to load plugin", { path: load.spec, error })),
-            Effect.catch(() => {
-              // TODO: make proper events for this
-              // events.publish(Session.Event.Error, {
-              //   error: new NamedError.Unknown({
-              //     message: `Failed to load plugin ${load.spec}: ${message}`,
-              //   }).toObject(),
-              // })
+            Effect.catch((message) => {
+              publishPluginError(`Failed to load plugin ${load.spec}: ${message}`)
               return Effect.void
             }),
           )
@@ -312,7 +345,7 @@ const layer = Layer.effect(
 export const node = LayerNode.make({
   service: Service,
   layer: layer,
-  deps: [EventV2Bridge.node, Config.node, RuntimeFlags.node],
+  deps: [EventV2Bridge.node, Config.node, RuntimeFlags.node, Permission.node],
 })
 
 export * as Plugin from "."

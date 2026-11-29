@@ -10,7 +10,7 @@
 /** @jsxImportSource @opentui/solid */
 import { useTerminalDimensions } from "@opentui/solid"
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, onCleanup } from "solid-js"
-import { registerOpencodeSpinner } from "@coderrupee/tui/component/register-spinner"
+import { registerCoderrupeeSpinner } from "@coderrupee/tui/component/register-spinner"
 import { createColors, createFrames } from "@coderrupee/tui/ui/spinner"
 import {
   RUN_SUBAGENT_PANEL_ROWS,
@@ -24,6 +24,8 @@ import {
 import { FOOTER_MENU_ROWS, RunFooterMenu } from "./footer.menu"
 import { RunFooterSubagentBody } from "./footer.subagent"
 import { RunPromptBody, createPromptState } from "./footer.prompt"
+import { promptAppend } from "./prompt.shared"
+import { promptOffsetWidth } from "../prompt-display"
 import { RunPermissionBody } from "./footer.permission"
 import { RunQuestionBody } from "./footer.question"
 import { footerWidthPolicy } from "./footer.width"
@@ -56,7 +58,7 @@ import type {
 import type { RunTheme } from "./theme"
 import { modelInfo } from "./variant.shared"
 
-registerOpencodeSpinner()
+registerCoderrupeeSpinner()
 
 const EMPTY_BORDER = {
   topLeft: "",
@@ -104,6 +106,7 @@ type RunFooterViewProps = {
   onExitRequest?: () => boolean
   onRequestExit?: (fn: (() => boolean) | undefined) => void
   onExit: () => void
+  onFork?: () => Promise<RunPrompt | undefined> | undefined
   onModelSelect: (model: NonNullable<RunInput["model"]>) => void
   onVariantSelect: (variant: string | undefined) => void
   onRows: (rows: number) => void
@@ -376,10 +379,28 @@ export function RunFooterView(props: RunFooterViewProps) {
     onInputClear: props.onInputClear,
     onExitRequest: props.onExitRequest,
     onExit: props.onExit,
+    onFork: () => forkSession(),
     onSkillMenu: openSkillMenu,
     onRows: props.onRows,
     onStatus: props.onStatus,
   })
+  const forkSession = () => {
+    if (props.state().phase === "running") {
+      props.onStatus("cannot fork while a response is streaming")
+      return
+    }
+
+    const restored = props.onFork?.()
+    if (!restored) {
+      return
+    }
+
+    void restored.then((prompt) => {
+      if (prompt) {
+        composer.replacePrompt(prompt)
+      }
+    })
+  }
   const shell = createMemo(() => prompt() && composer.shell())
   const menu = createMemo(() => prompt() && composer.visible())
   const stateStatus = createMemo(() => props.state().status.trim())
@@ -699,6 +720,19 @@ export function RunFooterView(props: RunFooterViewProps) {
                               closePanel()
                               queueMicrotask(() => composer.replacePrompt(item.prompt))
                             }}
+                            onUndo={async (item) => {
+                              const current = composer.current()
+                              if (current.mode === "shell" && current.text) {
+                                props.onStatus("leave shell mode before undoing a queued prompt")
+                                return
+                              }
+                              if (!(await props.onQueuedRemove(item.messageID))) return
+                              closePanel()
+                              queueMicrotask(() => {
+                                const next = promptAppend(composer.current(), item.prompt)
+                                composer.replacePrompt(next, promptOffsetWidth(next.text))
+                              })
+                            }}
                             onRows={setSubagentMenuRows}
                           />
                         </Match>
@@ -730,6 +764,14 @@ export function RunFooterView(props: RunFooterViewProps) {
                             }}
                             onNew={() => {
                               composer.submitText("/new")
+                              closePanel()
+                            }}
+                            onBtw={() => {
+                              composer.replacePrompt({ text: "/btw ", parts: [] })
+                              closePanel()
+                            }}
+                            onFork={() => {
+                              forkSession()
                               closePanel()
                             }}
                             onExit={props.onExit}

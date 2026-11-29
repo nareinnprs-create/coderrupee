@@ -1,6 +1,6 @@
 import { Component, createMemo, Show } from "solid-js"
 import { useSync } from "@/context/sync"
-import { Dialog } from "@coderrupee/ui/dialog"
+import { Dialog } from "@coderrupee/ui/dialog-compat"
 import { List } from "@coderrupee/ui/list"
 import { Switch } from "@coderrupee/ui/switch"
 import { useLanguage } from "@/context/language"
@@ -57,7 +57,10 @@ export const DialogSelectMcp: Component = () => {
           }
           const error = () => {
             const s = mcpStatus()
-            if (s?.status === "failed" || s?.status === "needs_client_registration") return s.error
+            if (!s) return
+            // The fork server also sends "needs_client_registration", which carries an error like "failed" does.
+            if (s.status === "failed" || (s.status as string) === "needs_client_registration")
+              return (s as { error: string }).error
           }
           const enabled = () => status() === "connected"
           return (

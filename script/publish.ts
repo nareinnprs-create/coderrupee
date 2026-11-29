@@ -33,22 +33,25 @@ if (Script.release && !Script.preview) {
   await $`git switch --detach`
 }
 
-await prepareReleaseFiles()
+if (!Script.preview) {
+  await prepareReleaseFiles()
 
-console.log("\n=== cli ===\n")
-await $`bun ./packages/coderrupee/script/publish.ts`
+  console.log("\n=== cli ===\n")
+  await $`bun ./packages/coderrupee/script/publish.ts`
 
-console.log("\n=== sdk ===\n")
-await $`bun ./packages/sdk/js/script/publish.ts`
+  console.log("\n=== sdk ===\n")
+  await $`bun ./packages/sdk/js/script/publish.ts`
 
-console.log("\n=== plugin ===\n")
-await $`bun ./packages/plugin/script/publish.ts`
+  console.log("\n=== plugin ===\n")
+  await $`bun ./packages/plugin/script/publish.ts`
 
-console.log("\n=== ui ===\n")
-await $`bun ./packages/ui/script/publish.ts`
+  console.log("\n=== ui ===\n")
+  await $`bun ./packages/ui/script/publish.ts`
+}
 
-if (Script.release) {
-  await $`bun ./packages/desktop/scripts/finalize-latest-json.ts`
+if (Script.release && !Script.preview) {
+  if (process.env.TAURI_SIGNING_PRIVATE_KEY) await $`bun ./packages/desktop/scripts/finalize-latest-json.ts`
+  else console.log("TAURI_SIGNING_PRIVATE_KEY not set, skipping latest.json finalize")
   await $`bun ./packages/desktop/scripts/finalize-latest-yml.ts`
 }
 
@@ -66,5 +69,7 @@ if (Script.release && !Script.preview) {
 }
 
 if (Script.release) {
-  await $`gh release edit ${tag} --draft=false --repo ${process.env.GH_REPO}`
+  // CoderRupee clients resolve updates through GitHub's Latest release, so keep it on 1.x explicitly.
+  if (Script.preview) await $`gh release edit ${tag} --draft=false --prerelease --repo ${process.env.GH_REPO}`
+  else await $`gh release edit ${tag} --draft=false --latest --repo ${process.env.GH_REPO}`
 }

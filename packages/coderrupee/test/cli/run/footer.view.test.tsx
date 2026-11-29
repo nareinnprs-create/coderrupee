@@ -5,7 +5,7 @@ import { testRender, useRenderer } from "@opentui/solid"
 import { createSignal } from "solid-js"
 import { createDefaultOpenTuiKeymap } from "@opentui/keymap/opentui"
 import type { QuestionRequest } from "@coderrupee/sdk/v2"
-import { OpencodeKeymapProvider, registerOpencodeKeymap } from "@coderrupee/tui/keymap"
+import { CoderrupeeKeymapProvider, registerCoderrupeeKeymap } from "@coderrupee/tui/keymap"
 import {
   RUN_COMMAND_PANEL_ROWS,
   RUN_SUBAGENT_PANEL_ROWS,
@@ -59,7 +59,7 @@ function model(input: {
     providerID: "coderrupee",
     api: {
       id: "coderrupee",
-      url: "https://coderrupee.ai",
+      url: "https://coderrupee.opraiz.com",
       npm: "@ai-sdk/openai-compatible",
     },
     name: input.name,
@@ -179,10 +179,10 @@ async function renderFooter(
   function Harness() {
     const renderer = useRenderer()
     const keymap = createDefaultOpenTuiKeymap(renderer)
-    offKeymap = registerOpencodeKeymap(keymap, renderer, config)
+    offKeymap = registerCoderrupeeKeymap(keymap, renderer, config)
 
     return (
-      <OpencodeKeymapProvider keymap={keymap}>
+      <CoderrupeeKeymapProvider keymap={keymap}>
         <RunFooterView
           directory="/tmp"
           findFiles={async () => []}
@@ -216,7 +216,7 @@ async function renderFooter(
           onStatus={() => {}}
           onQueuedRemove={async () => true}
         />
-      </OpencodeKeymapProvider>
+      </CoderrupeeKeymapProvider>
     )
   }
 
@@ -385,6 +385,8 @@ test("direct command panel renders grouped command palette", async () => {
           onVariantCycle={() => {}}
           onCommand={() => {}}
           onNew={() => {}}
+          onBtw={() => {}}
+          onFork={() => {}}
           onExit={() => {}}
         />
       </box>
@@ -406,7 +408,8 @@ test("direct command panel renders grouped command palette", async () => {
     expect(frame).toContain("Prompt")
     expect(frame).toContain("Open editor")
     expect(frame).toContain("/editor")
-    expect(frame).toContain("Switch model")
+    expect(frame).toContain("Fork session")
+    expect(frame).toContain("/fork")
     expect(frame).toContain("Skills")
     expect(frame).toContain("/skills")
     expect(frame.match(/\bAgent\b/g)?.length).toBe(1)
@@ -526,6 +529,8 @@ test("direct command panel shows subagent entry when available", async () => {
           onVariantCycle={() => {}}
           onCommand={() => {}}
           onNew={() => {}}
+          onBtw={() => {}}
+          onFork={() => {}}
           onExit={() => {}}
         />
       </box>
@@ -574,6 +579,8 @@ test("direct command panel keeps completed subagents available", async () => {
           onVariantCycle={() => {}}
           onCommand={() => {}}
           onNew={() => {}}
+          onBtw={() => {}}
+          onFork={() => {}}
           onExit={() => {}}
         />
       </box>
@@ -691,6 +698,7 @@ test("direct queued prompt panel renders pending prompt actions", async () => {
           prompts={prompts}
           onClose={() => {}}
           onEdit={() => {}}
+          onUndo={() => {}}
           onDelete={() => {}}
         />
       </box>
@@ -706,6 +714,7 @@ test("direct queued prompt panel renders pending prompt actions", async () => {
     expect(frame).toContain("Queued prompts")
     expect(frame).toContain("fix the auth test")
     expect(frame).toContain("queued")
+    expect(frame).toContain("ctrl+u undo")
     expect(frame).not.toContain("┌")
     expect(frame).not.toContain("┃")
     expectPaletteList(list, 0)
@@ -829,11 +838,11 @@ test("direct footer submits slash autocomplete selections without dispatching sh
     await app.renderOnce()
 
     expect(submits).toEqual([
-      { text: "/review ", parts: [], command: { name: "review", arguments: "" } },
-      { text: "/review ", parts: [], command: { name: "review", arguments: "" } },
-      { text: "/review branch", parts: [], command: { name: "review", arguments: "branch" } },
-      { text: "/new ", parts: [] },
-      { text: "/new ", parts: [] },
+      { text: "/review ", parts: [], delivery: "steer", command: { name: "review", arguments: "" } },
+      { text: "/review ", parts: [], delivery: "steer", command: { name: "review", arguments: "" } },
+      { text: "/review branch", parts: [], delivery: "steer", command: { name: "review", arguments: "branch" } },
+      { text: "/new ", parts: [], delivery: "steer" },
+      { text: "/new ", parts: [], delivery: "steer" },
     ])
     expect(app.captureCharFrame()).toContain("/review")
   } finally {
@@ -861,7 +870,7 @@ test("direct footer slash autocomplete keeps a real skills command", async () =>
     app.mockInput.pressEnter()
     await app.renderOnce()
 
-    expect(submits).toEqual([{ text: "/skills ", parts: [], command: { name: "skills", arguments: "" } }])
+    expect(submits).toEqual([{ text: "/skills ", parts: [], delivery: "steer", command: { name: "skills", arguments: "" } }])
     expect(app.captureCharFrame()).not.toContain("Apply formatter fixes")
   } finally {
     app.cleanup()
@@ -962,10 +971,10 @@ test("direct footer shows editable prompts and additional queued work while runn
   function Harness() {
     const renderer = useRenderer()
     const keymap = createDefaultOpenTuiKeymap(renderer)
-    offKeymap = registerOpencodeKeymap(keymap, renderer, tuiConfig)
+    offKeymap = registerCoderrupeeKeymap(keymap, renderer, tuiConfig)
 
     return (
-      <OpencodeKeymapProvider keymap={keymap}>
+      <CoderrupeeKeymapProvider keymap={keymap}>
         <RunFooterView
           directory="/tmp"
           findFiles={async () => []}
@@ -1005,7 +1014,7 @@ test("direct footer shows editable prompts and additional queued work while runn
           onStatus={() => {}}
           onQueuedRemove={async () => true}
         />
-      </OpencodeKeymapProvider>
+      </CoderrupeeKeymapProvider>
     )
   }
 
@@ -1232,10 +1241,10 @@ test.skip("direct custom answer submits through keymap return binding", async ()
   function Harness() {
     const renderer = useRenderer()
     const keymap = createDefaultOpenTuiKeymap(renderer)
-    off = registerOpencodeKeymap(keymap, renderer, tuiConfig)
+    off = registerCoderrupeeKeymap(keymap, renderer, tuiConfig)
 
     return (
-      <OpencodeKeymapProvider keymap={keymap}>
+      <CoderrupeeKeymapProvider keymap={keymap}>
         <RunQuestionBody
           request={question}
           theme={RUN_THEME_FALLBACK.footer}
@@ -1244,7 +1253,7 @@ test.skip("direct custom answer submits through keymap return binding", async ()
           }}
           onReject={() => {}}
         />
-      </OpencodeKeymapProvider>
+      </CoderrupeeKeymapProvider>
     )
   }
 
@@ -1282,10 +1291,10 @@ test("direct permission rejection submits through keymap return binding", async 
   function Harness() {
     const renderer = useRenderer()
     const keymap = createDefaultOpenTuiKeymap(renderer)
-    off = registerOpencodeKeymap(keymap, renderer, tuiConfig)
+    off = registerCoderrupeeKeymap(keymap, renderer, tuiConfig)
 
     return (
-      <OpencodeKeymapProvider keymap={keymap}>
+      <CoderrupeeKeymapProvider keymap={keymap}>
         <RejectField
           theme={RUN_THEME_FALLBACK.footer}
           text=""
@@ -1298,7 +1307,7 @@ test("direct permission rejection submits through keymap return binding", async 
           }}
           onCancel={() => {}}
         />
-      </OpencodeKeymapProvider>
+      </CoderrupeeKeymapProvider>
     )
   }
 

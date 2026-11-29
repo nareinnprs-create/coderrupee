@@ -1,17 +1,17 @@
-export * as SessionEvent from "./session-event"
+export * as SessionEvent from "./session-event.js"
 
 import { Schema } from "effect"
-import { optional } from "./schema"
-import { Event } from "./event"
-import { ProviderMetadata, ToolContent } from "./llm"
-import { Delivery } from "./session-delivery"
-import { Model } from "./model"
-import { DateTimeUtcFromMillis, NonNegativeInt, RelativePath } from "./schema"
-import { FileAttachment, Prompt } from "./prompt"
-import { SessionID } from "./session-id"
-import { Location } from "./location"
-import { SessionMessage } from "./session-message"
-import { Revert } from "./revert"
+import { optional } from "./schema.js"
+import { Event } from "./event.js"
+import { ProviderMetadata, ToolContent } from "./llm.js"
+import { Delivery } from "./session-delivery.js"
+import { Model } from "./model.js"
+import { DateTimeUtcFromMillis, NonNegativeInt, RelativePath } from "./schema.js"
+import { FileAttachment, Prompt } from "./prompt.js"
+import { SessionID } from "./session-id.js"
+import { Location } from "./location.js"
+import { SessionMessage } from "./session-message.js"
+import { Revert } from "./revert.js"
 
 export { FileAttachment }
 
@@ -158,6 +158,17 @@ export namespace Step {
     },
   })
   export type Started = typeof Started.Type
+
+  /** Records the provider response-body boundary independently of tool settlement. */
+  export const Streamed = Event.define({
+    type: "session.next.step.streamed",
+    ...options,
+    schema: {
+      ...Base,
+      assistantMessageID: SessionMessage.ID,
+    },
+  })
+  export type Streamed = typeof Streamed.Type
 
   export const Ended = Event.define({
     type: "session.next.step.ended",
@@ -456,6 +467,7 @@ export const DurableDefinitions = Event.inventory(
   Shell.Started,
   Shell.Ended,
   Step.Started,
+  Step.Streamed,
   Step.Ended,
   Step.Failed,
   Text.Started,
@@ -487,6 +499,7 @@ export const Definitions = Event.inventory(
   Shell.Started,
   Shell.Ended,
   Step.Started,
+  Step.Streamed,
   Step.Ended,
   Step.Failed,
   Text.Started,

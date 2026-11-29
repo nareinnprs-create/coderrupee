@@ -33,7 +33,7 @@ permissions:
 
 jobs:
   version:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     if: github.repository == 'nareinnprs-create/coderrupee'
     steps:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
@@ -41,12 +41,6 @@ jobs:
           fetch-depth: 0
 
       - uses: ./.github/actions/setup-bun
-
-
-
-      - name: Install CoderRupee
-        if: inputs.bump || inputs.version
-        run: bun i -g coderrupee-ai
 
       - id: version
         run: |
@@ -56,16 +50,26 @@ jobs:
           CODERRUPEE_BUMP: ${{ inputs.bump }}
           CODERRUPEE_VERSION: ${{ inputs.version }}
           CODERRUPEE_API_KEY: ${{ secrets.CODERRUPEE_API_KEY }}
-          GH_REPO: ${{ (github.ref_name == 'beta' && 'nareinnprs-create/coderrupee-beta') || github.repository }}
+          GH_REPO: ${{ github.repository }}
+
+      - id: signing
+        env:
+          HAS_APPLE_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
+          HAS_AZURE_CERT: ${{ secrets.AZURE_CLIENT_ID != '' }}
+        run: |
+          echo "apple=$HAS_APPLE_CERT" >> "$GITHUB_OUTPUT"
+          echo "azure=$HAS_AZURE_CERT" >> "$GITHUB_OUTPUT"
     outputs:
       version: ${{ steps.version.outputs.version }}
       release: ${{ steps.version.outputs.release }}
       tag: ${{ steps.version.outputs.tag }}
       repo: ${{ steps.version.outputs.repo }}
+      has-apple-cert: ${{ steps.signing.outputs.apple }}
+      has-azure-cert: ${{ steps.signing.outputs.azure }}
 
   build-cli:
     needs: version
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     if: github.repository == 'nareinnprs-create/coderrupee'
     steps:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
@@ -79,8 +83,8 @@ jobs:
       - name: Build
         id: build
         run: |
-          ./packages/coderrupee/script/build.ts ${{ (github.ref_name == 'beta' && '--sourcemaps') || '' }}
-          ./packages/cli/script/build.ts ${{ (github.ref_name == 'beta' && '--sourcemaps') || '' }}
+          bun ./packages/coderrupee/script/build.ts ${{ (github.ref_name == 'beta' && '--sourcemaps') || '' }}
+          bun ./packages/cli/script/build.ts ${{ (github.ref_name == 'beta' && '--sourcemaps') || '' }}
         env:
           CODERRUPEE_VERSION: ${{ needs.version.outputs.version }}
           CODERRUPEE_RELEASE: ${{ needs.version.outputs.release }}
@@ -111,8 +115,8 @@ jobs:
     needs:
       - build-cli
       - version
-    runs-on: blacksmith-4vcpu-windows-2025
-    if: github.repository == 'nareinnprs-create/coderrupee'
+    runs-on: windows-2025
+    if: github.repository == 'nareinnprs-create/coderrupee' && github.ref_name != 'beta'
     env:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
@@ -131,6 +135,7 @@ jobs:
 
 
       - name: Azure login
+        if: env.AZURE_CLIENT_ID != ''
         uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
         with:
           client-id: ${{ env.AZURE_CLIENT_ID }}
@@ -138,6 +143,7 @@ jobs:
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
 
       - uses: azure/artifact-signing-action@b443cf8ea4124818d2ea9f043cba29fc3ec47b16 # v1.2.0
+        if: env.AZURE_CLIENT_ID != ''
         with:
           endpoint: ${{ env.AZURE_TRUSTED_SIGNING_ENDPOINT }}
           signing-account-name: ${{ env.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME }}
@@ -158,6 +164,7 @@ jobs:
           exclude-interactive-browser-credential: true
 
       - name: Verify Windows CLI signatures
+        if: env.AZURE_CLIENT_ID != ''
         shell: pwsh
         run: |
           $files = @(
@@ -174,6 +181,7 @@ jobs:
           }
 
       - name: Repack Windows CLI archives
+        if: env.AZURE_CLIENT_ID != ''
         working-directory: packages/coderrupee/dist
         shell: pwsh
         run: |
@@ -182,7 +190,7 @@ jobs:
           Compress-Archive -Path "coderrupee-windows-x64-baseline\bin\*" -DestinationPath "coderrupee-windows-x64-baseline.zip" -Force
 
       - name: Upload signed Windows CLI release assets
-        if: needs.version.outputs.release != ''
+        if: needs.version.outputs.release != '' && env.AZURE_CLIENT_ID != ''
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
@@ -195,6 +203,7 @@ jobs:
             --repo "${{ needs.version.outputs.repo }}"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: env.AZURE_CLIENT_ID != ''
         with:
           name: coderrupee-cli-signed-windows
           path: |
@@ -205,7 +214,7 @@ jobs:
   build-electron:
     needs:
       - version
-    if: github.repository == 'nareinnprs-create/coderrupee'
+    if: github.repository == 'nareinnprs-create/coderrupee' && github.ref_name != 'beta'
     continue-on-error: false
     env:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -230,13 +239,13 @@ jobs:
           - host: "windows-2025"
             target: aarch64-pc-windows-msvc
             platform_flag: --win --arm64
-          - host: "blacksmith-4vcpu-windows-2025"
+          - host: "windows-2025"
             target: x86_64-pc-windows-msvc
             platform_flag: --win
-          - host: "blacksmith-4vcpu-ubuntu-2404"
+          - host: "ubuntu-24.04"
             target: x86_64-unknown-linux-gnu
             platform_flag: --linux
-          - host: "blacksmith-4vcpu-ubuntu-2404-arm"
+          - host: "ubuntu-24.04-arm"
             target: aarch64-unknown-linux-gnu
             platform_flag: --linux --arm64
     runs-on: ${{ matrix.settings.host }}
@@ -244,14 +253,14 @@ jobs:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
 
       - uses: apple-actions/import-codesign-certs@8f3fb608891dd2244cdab3d69cd68c0d37a7fe93 # v2.0.0
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && needs.version.outputs.has-apple-cert == 'true'
         with:
           keychain: build
           p12-file-base64: ${{ secrets.APPLE_CERTIFICATE }}
           p12-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
 
       - name: Setup Apple API Key
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && needs.version.outputs.has-apple-cert == 'true'
         run: echo "${{ secrets.APPLE_API_KEY_PATH }}" > $RUNNER_TEMP/apple-api-key.p8
 
       - uses: ./.github/actions/setup-bun
@@ -259,7 +268,7 @@ jobs:
           install-flags: ${{ matrix.settings.bun_install_flags }}
 
       - name: Azure login
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && needs.version.outputs.has-azure-cert == 'true'
         uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
         with:
           client-id: ${{ env.AZURE_CLIENT_ID }}
@@ -304,6 +313,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
           CODERRUPEE_VERSION: ${{ needs.version.outputs.version }}
           CODERRUPEE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
+          CODERRUPEE_UNSIGNED: ${{ ((runner.os == 'macOS' && secrets.APPLE_CERTIFICATE == '') || (runner.os == 'Windows' && secrets.AZURE_CLIENT_ID == '')) && '1' || '' }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.WEB_SENTRY_PROJECT }}
@@ -319,6 +329,7 @@ jobs:
         timeout-minutes: 60
         env:
           CODERRUPEE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
+          CODERRUPEE_UNSIGNED: ${{ ((runner.os == 'macOS' && secrets.APPLE_CERTIFICATE == '') || (runner.os == 'Windows' && secrets.AZURE_CLIENT_ID == '')) && '1' || '' }}
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
           CSC_KEYCHAIN: build.keychain
           APPLE_API_KEY: ${{ runner.temp }}/apple-api-key.p8
@@ -332,6 +343,19 @@ jobs:
         timeout-minutes: 60
         env:
           CODERRUPEE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
+          CODERRUPEE_UNSIGNED: ${{ ((runner.os == 'macOS' && secrets.APPLE_CERTIFICATE == '') || (runner.os == 'Windows' && secrets.AZURE_CLIENT_ID == '')) && '1' || '' }}
+
+      - name: Smoke packaged app (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a bun ./scripts/smoke.ts
+        working-directory: packages/desktop
+        timeout-minutes: 10
+
+      - name: Smoke packaged app
+        if: runner.os != 'Linux'
+        run: bun ./scripts/smoke.ts
+        working-directory: packages/desktop
+        timeout-minutes: 10
 
       - name: Create macOS .app.tar.gz
         if: runner.os == 'macOS' && needs.version.outputs.release
@@ -355,7 +379,7 @@ jobs:
           tar -czf "$OUT_NAME" -C "$(dirname "$APP_PATH")" "$(basename "$APP_PATH")"
 
       - name: Verify signed Windows Electron artifacts
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && needs.version.outputs.has-azure-cert == 'true'
         shell: pwsh
         run: |
           $files = @()
@@ -381,14 +405,45 @@ jobs:
           name: latest-yml-${{ matrix.settings.target }}
           path: packages/desktop/dist/latest*.yml
 
+  security:
+    needs: version
+    # Release gate: a validated finding blocks publishing. Requires vars.STRIX_LLM and secrets.STRIX_LLM_API_KEY.
+    if: github.repository == 'nareinnprs-create/coderrupee' && needs.version.outputs.release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+
+      - name: Install pipx
+        run: sudo apt-get update && sudo apt-get install -y pipx
+
+      - name: Scan the app
+        env:
+          STRIX_LLM: ${{ vars.STRIX_LLM }}
+          LLM_API_KEY: ${{ secrets.STRIX_LLM_API_KEY }}
+        run: pipx run strix-agent --target ./packages/app
+
+      - name: Scan the server
+        env:
+          STRIX_LLM: ${{ vars.STRIX_LLM }}
+          LLM_API_KEY: ${{ secrets.STRIX_LLM_API_KEY }}
+        run: pipx run strix-agent --target ./packages/coderrupee/src
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: strix-report
+          path: strix_runs
+
   publish:
     needs:
       - version
       - build-cli
       - sign-cli-windows
       - build-electron
+      - security
     if: always() && !failure() && !cancelled()
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
 
@@ -423,6 +478,7 @@ jobs:
           path: packages/coderrupee/dist
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: github.ref_name != 'beta' && needs.version.outputs.has-azure-cert == 'true'
         with:
           name: coderrupee-cli-signed-windows
           path: packages/coderrupee/dist
@@ -433,13 +489,13 @@ jobs:
           path: packages/cli/dist
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: needs.version.outputs.release
+        if: needs.version.outputs.release && github.ref_name != 'beta'
         with:
           pattern: latest-yml-*
           path: /tmp/latest-yml
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: needs.version.outputs.release
+        if: needs.version.outputs.release && github.ref_name != 'beta'
         with:
           pattern: coderrupee-desktop-*
           path: /tmp/desktop
@@ -456,18 +512,19 @@ jobs:
             ${{ runner.os }}-apt-aur-
 
       - name: Setup SSH for AUR
+        if: github.ref_name != 'beta'
         run: |
           sudo apt-get update
           sudo apt-get install -y pacman-package-manager
           mkdir -p ~/.ssh
           echo "${{ secrets.AUR_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          git config --global user.email "coderrupee@sst.dev"
-          git config --global user.name "coderrupee"
+          git config --global user.email "narein.nprs@gmail.com"
+          git config --global user.name "Narein Rao"
           ssh-keyscan -H aur.archlinux.org >> ~/.ssh/known_hosts || true
 
       - name: Upload desktop release assets
-        if: needs.version.outputs.release
+        if: needs.version.outputs.release && github.ref_name != 'beta'
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
@@ -483,9 +540,11 @@ jobs:
         env:
           CODERRUPEE_VERSION: ${{ needs.version.outputs.version }}
           CODERRUPEE_RELEASE: ${{ needs.version.outputs.release }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           AUR_KEY: ${{ secrets.AUR_KEY }}
           GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
           GH_REPO: ${{ needs.version.outputs.repo }}
+          CODERRUPEE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'latest' }}
           NPM_CONFIG_PROVENANCE: false
           LATEST_YML_DIR: /tmp/latest-yml
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

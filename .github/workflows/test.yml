@@ -28,9 +28,9 @@ jobs:
       matrix:
         settings:
           - name: linux
-            host: blacksmith-4vcpu-ubuntu-2404
+            host: ubuntu-24.04
           - name: windows
-            host: blacksmith-4vcpu-windows-2025
+            host: windows-2025
     runs-on: ${{ matrix.settings.host }}
     defaults:
       run:
@@ -64,10 +64,16 @@ jobs:
             turbo-${{ runner.os }}-
 
       - name: Run unit tests
-        timeout-minutes: 20
-        run: GITHUB_ACTIONS=false bun turbo test
+        timeout-minutes: 30
+        run: GITHUB_ACTIONS=false bun turbo test --concurrency=1
         env:
           CODERRUPEE_EXPERIMENTAL_DISABLE_FILEWATCHER: ${{ runner.os == 'Windows' && 'true' || 'false' }}
+          # Isolate each job's global config/data so concurrent package test processes
+          # cannot clobber each other's coderrupee.json (keyring/auth tests).
+          XDG_CONFIG_HOME: ${{ runner.temp }}/xdg-config
+          XDG_DATA_HOME: ${{ runner.temp }}/xdg-data
+          XDG_CACHE_HOME: ${{ runner.temp }}/xdg-cache
+          XDG_STATE_HOME: ${{ runner.temp }}/xdg-state
 
       - name: Check generated client
         if: runner.os == 'Linux'
@@ -79,6 +85,31 @@ jobs:
         working-directory: packages/coderrupee
         run: bun run test:httpapi
 
+  desktop:
+    name: desktop
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Run desktop tests
+        working-directory: packages/desktop
+        run: bun test
+
+      - name: Build desktop package
+        working-directory: packages/desktop
+        run: bun run build
+        env:
+          # Dev builds download an unpublished local sidecar. CI validates the
+          # production-style bundle instead, which has no external sidecar dependency.
+          CODERRUPEE_CHANNEL: beta
+
   e2e:
     name: e2e (${{ matrix.settings.name }})
     strategy:
@@ -86,9 +117,9 @@ jobs:
       matrix:
         settings:
           - name: linux
-            host: blacksmith-4vcpu-ubuntu-2404
+            host: ubuntu-24.04
           - name: windows
-            host: blacksmith-4vcpu-windows-2025
+            host: windows-2025
     runs-on: ${{ matrix.settings.host }}
     env:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers

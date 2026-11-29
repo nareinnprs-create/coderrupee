@@ -1,4 +1,5 @@
 import path from "node:path"
+import os from "node:os"
 import { pathToFileURL } from "node:url"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { ConfigV1 } from "@coderrupee/core/v1/config/config"
@@ -8,6 +9,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js"
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js"
+import { TemporarilyUnavailableError } from "@modelcontextprotocol/sdk/server/auth/errors.js"
 import {
   ListRootsRequestSchema,
   type LoggingMessageNotification,
@@ -29,7 +31,7 @@ import { TuiEvent } from "@/server/tui-event"
 import { Cause, Effect, Exit, Layer, Context, Schema, Stream } from "effect"
 import { EffectBridge } from "@/effect/bridge"
 import { InstanceState } from "@/effect/instance-state"
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process"
+import { ChildProcess, ChildProcessSpawner } from "effect/process"
 import { CrossSpawnSpawner } from "@coderrupee/core/cross-spawn-spawner"
 import { McpCatalog } from "./catalog"
 import { McpEvent } from "@coderrupee/schema/mcp-event"
@@ -66,11 +68,19 @@ export const Failed = NamedError.create("MCPFailed", {
   name: Schema.String,
 })
 
-export class NotFoundError extends Schema.TaggedErrorClass<NotFoundError>()("MCP.NotFoundError", {
+export class NotFoundError extends Schema.TaggedError<NotFoundError>()("MCP.NotFoundError", {
   name: Schema.String,
 }) {}
 
 type MCPClient = Client
+
+/** `~` in a configured cwd means the user's home, not a literal directory name (922994ac1e). */
+export function expandTilde(input: string): string {
+  const home = os.homedir()
+  if (input === "~") return home
+  if (input.startsWith("~/") || input.startsWith("~\\")) return path.join(home, input.slice(2))
+  return input
+}
 
 function createClient(directory: string) {
   const client = new Client({ name: "coderrupee", version: InstallationVersion }, CLIENT_OPTIONS)
@@ -272,6 +282,7 @@ const layer = Layer.effect(
           transport: new StreamableHTTPClientTransport(url, {
             authProvider,
             requestInit: mcp.headers ? { headers: mcp.headers } : undefined,
+            fetch: authProvider?.refreshFetch(),
           }),
         },
         {
@@ -279,6 +290,7 @@ const layer = Layer.effect(
           transport: new SSEClientTransport(url, {
             authProvider,
             requestInit: mcp.headers ? { headers: mcp.headers } : undefined,
+            fetch: authProvider?.refreshFetch(),
           }),
         },
       ]
@@ -291,8 +303,11 @@ const layer = Layer.effect(
           Effect.map((client) => ({ client, transportName: name })),
           Effect.catch((error) => {
             const lastError = error instanceof Error ? error : new Error(String(error))
+            // A temporarily-unavailable refresh is a transient failure, not a lost login: fail the connection
+            // so the next attempt retries instead of reporting needs_auth for a credential that is still good.
             const isAuthError =
-              error instanceof UnauthorizedError || (authProvider && lastError.message.includes("OAuth"))
+              !(error instanceof TemporarilyUnavailableError) &&
+              (error instanceof UnauthorizedError || (authProvider && lastError.message.includes("OAuth")))
 
             if (isAuthError) {
               if (lastError.message.includes("registration") || lastError.message.includes("client_id")) {
@@ -343,7 +358,7 @@ const layer = Layer.effect(
     ) {
       const [cmd, ...args] = mcp.command
       const baseDir = yield* InstanceState.directory
-      const cwd = mcp.cwd ? path.resolve(baseDir, mcp.cwd) : baseDir
+      const cwd = mcp.cwd ? path.resolve(baseDir, expandTilde(mcp.cwd)) : baseDir
       const transport = new StdioClientTransport({
         stderr: "pipe",
         command: cmd,
@@ -400,7 +415,12 @@ const layer = Layer.effect(
           } satisfies CreateResult
         }).pipe(
           Effect.catchCause((cause) =>
-            Effect.tryPromise(() => mcpClient.close()).pipe(Effect.ignore, Effect.andThen(Effect.failCause(cause))),
+            // Finish the connection cleanup even when the caller is interrupted (88cc1e71af), or the
+            // transport's stdio child process outlives the request.
+            Effect.tryPromise(() => mcpClient.close()).pipe(
+              Effect.ignore,
+              Effect.andThen(Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.failCause(cause)),
+            ),
           ),
         )
       },

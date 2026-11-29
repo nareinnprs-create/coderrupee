@@ -1,16 +1,22 @@
 import { execFile } from "node:child_process"
 import { stat } from "node:fs/promises"
 import { basename, join } from "node:path"
-import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from "electron"
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, shell } from "electron"
 import type { IpcMainEvent, IpcMainInvokeEvent } from "electron"
 import type { DesktopMenuAction } from "@coderrupee/app/desktop-menu"
 import { parseDesktopNativeBundle, type DesktopNativeBundle } from "@coderrupee/app/i18n/desktop-native"
+import { buildSessionDeepLink, type DesktopNotificationRequest, type DesktopNotificationResult } from "@coderrupee/app/notification-decision"
 
 import type { FatalRendererError, ServerReadyData, TitlebarTheme } from "../preload/types"
+import { sanitizeAppName } from "./app-name"
 import { runDesktopMenuAction } from "./desktop-menu-actions"
 import { setForceFocus } from "./debug"
+import { isTrustedSender, UntrustedSenderError } from "./renderer-origin"
+import { write as writeLog } from "./logging"
 import { assertAttachmentBudget, createPickedFileAuthorizations } from "./attachment-picker"
 import { getStore, removeStoreFileIfEmpty } from "./store"
+import { createCrashReportsSetting } from "./crash-reports"
+import { parseNotificationRequest } from "./notifications"
 import {
   getPinchZoomEnabled,
   getWindowID,
@@ -20,9 +26,10 @@ import {
   setTitlebar,
   updateTitlebar,
 } from "./windows"
+import { getCloseToTrayEnabled, setCloseToTrayEnabled } from "./tray"
 import type { UpdaterController } from "./updater-controller"
 import { createUpdaterSubscriptions } from "./updater-subscriptions"
-import { createDesktopDraftStore } from "./draft-store"
+import { openDesktopDraftStore } from "./draft-store"
 import { nativeT } from "./native-translations"
 
 const pickerFilters = (ext?: string[]) => {
@@ -54,8 +61,66 @@ type Deps = {
   setNativeTranslations: (bundle: DesktopNativeBundle) => void
 }
 
-export function registerIpcHandlers(deps: Deps) {
-  const drafts = createDesktopDraftStore(join(app.getPath("userData"), "drafts.sqlite"))
+// Renderer-supplied app names drive path lookups; an invalid name resolves
+// to "not found" (the handlers' negative result) instead of throwing so
+// renderer callers keep their existing contracts.
+function sanitizedAppName(channel: string, appName: string) {
+  try {
+    return sanitizeAppName(appName)
+  } catch (error) {
+    writeLog("ipc", "rejected app name", { channel, appName, error: String(error) }, "warn")
+    return null
+  }
+}
+
+// State-changing handlers only accept senders on the app's own origin
+// (packaged coderrupee://renderer or the dev server). Read-only handlers stay open.
+function requireTrustedSender(channel: string, event: IpcMainInvokeEvent) {
+  if (isTrustedSender(event, { devUrl: process.env.ELECTRON_RENDERER_URL })) return
+  writeLog("ipc", "blocked untrusted sender", { channel, url: event.senderFrame?.url }, "warn")
+  throw new UntrustedSenderError(channel)
+}
+
+// Native notifications come from the main process so they honor the OS
+// notification permission and the Windows app user model ID (set in index.ts
+// before any window exists). Click-through reuses the deep-link channel: the
+// renderer already routes coderrupee://session links to the exact session.
+async function showDesktopNotification(
+  win: BrowserWindow,
+  request: DesktopNotificationRequest,
+): Promise<DesktopNotificationResult> {
+  if (!Notification.isSupported()) {
+    writeLog("notify", "notification suppressed", { reason: "unsupported", title: request.title }, "warn")
+    return { shown: false }
+  }
+  // Electron only reports the static permission on darwin/win32; honor it when
+  // present so an OS-denied state suppresses instead of silently no-oping.
+  const permission = (Notification as typeof Notification & { permission?: string }).permission
+  if (permission === "denied") {
+    writeLog("notify", "notification suppressed", { reason: "permission", title: request.title }, "warn")
+    return { shown: false }
+  }
+
+  const notification = new Notification({
+    title: request.title,
+    body: request.body ?? "",
+    ...(request.urgency ? { urgency: request.urgency } : {}),
+  })
+  notification.on("click", () => {
+    notification.close()
+    if (win.isDestroyed()) return
+    win.show()
+    win.focus()
+    if (request.directory) {
+      sendDeepLinks(win, [buildSessionDeepLink(request.directory, request.sessionID)])
+    }
+  })
+  notification.show()
+  return { shown: true }
+}
+
+export async function registerIpcHandlers(deps: Deps) {
+  const drafts = await openDesktopDraftStore(join(app.getPath("userData"), "drafts.sqlite"))
   const updaterSubscriptions = createUpdaterSubscriptions()
   app.once("will-quit", updaterSubscriptions.clear)
   app.on("before-quit", () => drafts.flush())
@@ -66,20 +131,30 @@ export function registerIpcHandlers(deps: Deps) {
   ipcMain.handle("await-initialization", () => deps.awaitInitialization())
   ipcMain.handle("consume-initial-deep-links", () => deps.consumeInitialDeepLinks())
   ipcMain.handle("get-default-server-url", () => deps.getDefaultServerUrl())
-  ipcMain.handle("set-default-server-url", (_event: IpcMainInvokeEvent, url: string | null) =>
-    deps.setDefaultServerUrl(url),
-  )
+  ipcMain.handle("set-default-server-url", (event: IpcMainInvokeEvent, url: string | null) => {
+    requireTrustedSender("set-default-server-url", event)
+    return deps.setDefaultServerUrl(url)
+  })
   ipcMain.handle("is-first-launch-onboarding-pending", () => deps.isFirstLaunchOnboardingPending())
   ipcMain.handle("finish-first-launch-onboarding", (_event: IpcMainInvokeEvent, createDefaultProject: boolean) =>
     deps.finishFirstLaunchOnboarding(createDefaultProject),
   )
   ipcMain.handle("is-old-layout-eligible", () => deps.isOldLayoutEligible())
   ipcMain.handle("get-display-backend", () => deps.getDisplayBackend())
-  ipcMain.handle("set-display-backend", (_event: IpcMainInvokeEvent, backend: string | null) =>
-    deps.setDisplayBackend(backend),
-  )
-  ipcMain.handle("check-app-exists", (_event: IpcMainInvokeEvent, appName: string) => deps.checkAppExists(appName))
-  ipcMain.handle("resolve-app-path", (_event: IpcMainInvokeEvent, appName: string) => deps.resolveAppPath(appName))
+  ipcMain.handle("set-display-backend", (event: IpcMainInvokeEvent, backend: string | null) => {
+    requireTrustedSender("set-display-backend", event)
+    return deps.setDisplayBackend(backend)
+  })
+  ipcMain.handle("check-app-exists", (event: IpcMainInvokeEvent, appName: string) => {
+    const name = sanitizedAppName("check-app-exists", appName)
+    if (name === null) return false
+    return deps.checkAppExists(name)
+  })
+  ipcMain.handle("resolve-app-path", async (event: IpcMainInvokeEvent, appName: string) => {
+    const name = sanitizedAppName("resolve-app-path", appName)
+    if (name === null) return null
+    return deps.resolveAppPath(name)
+  })
   ipcMain.handle("updater-subscribe", (event) => {
     const id = event.sender.id
     updaterSubscriptions.set(
@@ -92,13 +167,33 @@ export function registerIpcHandlers(deps: Deps) {
     event.sender.once("destroyed", () => updaterSubscriptions.delete(id))
   })
   ipcMain.handle("updater-unsubscribe", (event) => updaterSubscriptions.delete(event.sender.id))
-  ipcMain.handle("updater-check", () => deps.updater.check())
-  ipcMain.handle("updater-install", () => deps.updater.install())
-  ipcMain.handle("set-background-color", (_event: IpcMainInvokeEvent, color: string) => deps.setBackgroundColor(color))
-  ipcMain.handle("export-debug-logs", () => deps.exportDebugLogs())
-  ipcMain.handle("set-force-focus", (event: IpcMainInvokeEvent, enabled: boolean) =>
-    setForceFocus(event.sender, enabled),
-  )
+  ipcMain.handle("updater-check", (event: IpcMainInvokeEvent) => {
+    requireTrustedSender("updater-check", event)
+    return deps.updater.check()
+  })
+  ipcMain.handle("updater-install", (event: IpcMainInvokeEvent) => {
+    requireTrustedSender("updater-install", event)
+    return deps.updater.install()
+  })
+  ipcMain.handle("set-background-color", (event: IpcMainInvokeEvent, color: string) => {
+    requireTrustedSender("set-background-color", event)
+    deps.setBackgroundColor(color)
+  })
+  ipcMain.handle("export-debug-logs", (event: IpcMainInvokeEvent) => {
+    requireTrustedSender("export-debug-logs", event)
+    return deps.exportDebugLogs()
+  })
+  ipcMain.handle("set-force-focus", (event: IpcMainInvokeEvent, enabled: boolean) => {
+    requireTrustedSender("set-force-focus", event)
+    return setForceFocus(event.sender, enabled)
+  })
+  ipcMain.handle("notify", async (event: IpcMainInvokeEvent, value: unknown): Promise<DesktopNotificationResult> => {
+    requireTrustedSender("notify", event)
+    const request = parseNotificationRequest(value)
+    const win = request ? BrowserWindow.fromWebContents(event.sender) : null
+    if (!request || !win) return { shown: false }
+    return showDesktopNotification(win, request)
+  })
   ipcMain.handle("record-fatal-renderer-error", (_event: IpcMainInvokeEvent, error: FatalRendererError) =>
     deps.recordFatalRendererError(error),
   )
@@ -285,6 +380,20 @@ export function registerIpcHandlers(deps: Deps) {
   ipcMain.handle("get-pinch-zoom-enabled", () => getPinchZoomEnabled())
   ipcMain.handle("set-pinch-zoom-enabled", (_event: IpcMainInvokeEvent, enabled: boolean) => {
     setPinchZoomEnabled(enabled)
+  })
+  ipcMain.handle("get-close-to-tray-enabled", () => getCloseToTrayEnabled())
+  ipcMain.handle("set-close-to-tray-enabled", (event: IpcMainInvokeEvent, enabled: boolean) => {
+    requireTrustedSender("set-close-to-tray-enabled", event)
+    setCloseToTrayEnabled(enabled)
+  })
+  const crashReports = createCrashReportsSetting({
+    get: (key) => getStore().get(key),
+    set: (key, value) => getStore().set(key, value),
+  })
+  ipcMain.handle("get-crash-reports-enabled", () => crashReports.get())
+  ipcMain.handle("set-crash-reports-enabled", (event: IpcMainInvokeEvent, enabled: boolean) => {
+    requireTrustedSender("set-crash-reports-enabled", event)
+    crashReports.set(enabled)
   })
   ipcMain.handle("set-titlebar", (event: IpcMainInvokeEvent, theme: TitlebarTheme) => {
     const win = BrowserWindow.fromWebContents(event.sender)

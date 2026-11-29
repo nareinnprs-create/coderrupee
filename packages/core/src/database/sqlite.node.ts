@@ -1,18 +1,16 @@
-import { DatabaseSync, type SQLInputValue } from "node:sqlite"
+import type { DatabaseSync, SQLInputValue } from "node:sqlite"
 import { drizzle } from "drizzle-orm/node-sqlite"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import * as Fiber from "effect/Fiber"
 import { identity } from "effect/Function"
 import * as Layer from "effect/Layer"
-import * as Scope from "effect/Scope"
 import * as Semaphore from "effect/Semaphore"
 import * as Stream from "effect/Stream"
-import * as Reactivity from "effect/unstable/reactivity/Reactivity"
-import * as Client from "effect/unstable/sql/SqlClient"
-import type { Connection } from "effect/unstable/sql/SqlConnection"
-import { classifySqliteError, SqlError } from "effect/unstable/sql/SqlError"
-import * as Statement from "effect/unstable/sql/Statement"
+import * as Reactivity from "effect/reactivity/Reactivity"
+import * as Client from "effect/sql/SqlClient"
+import type { Connection } from "effect/sql/SqlConnection"
+import { classifySqliteError, SqlError } from "effect/sql/SqlError"
+import * as Statement from "effect/sql/Statement"
 import { Sqlite } from "./sqlite"
 
 const ATTR_DB_SYSTEM_NAME = "db.system.name"
@@ -72,11 +70,27 @@ const make = (options: Config) =>
       Effect.withFiber<ReadonlyArray<ReadonlyArray<unknown>>, SqlError>((fiber) => {
         const statement = native.prepare(query)
         statement.setReadBigInts(Context.get(fiber.context, Client.SafeIntegers))
-        statement.setReturnArrays(true)
+        // node:sqlite gained setReturnArrays in Node 24; Electron's bundled Node
+        // (22.x) lacks it, so reshape object rows via column order there.
+        if (typeof statement.setReturnArrays === "function") {
+          statement.setReturnArrays(true)
+          try {
+            return Effect.succeed(
+              statement.all(...(params as SQLInputValue[])) as unknown as ReadonlyArray<ReadonlyArray<unknown>>,
+            )
+          } catch (cause) {
+            return Effect.fail(
+              new SqlError({
+                reason: classifySqliteError(cause, { message: "Failed to execute statement", operation: "execute" }),
+              }),
+            )
+          }
+        }
         try {
-          return Effect.succeed(
-            statement.all(...(params as SQLInputValue[])) as unknown as ReadonlyArray<ReadonlyArray<unknown>>,
-          )
+          // Object keys arrive in SELECT column order, so Object.values is
+          // already positional; no metadata API needed on older Node.
+          const rows = statement.all(...(params as SQLInputValue[])) as Array<Record<string, unknown>>
+          return Effect.succeed(rows.map((row) => Object.values(row)))
         } catch (cause) {
           return Effect.fail(
             new SqlError({
@@ -96,11 +110,18 @@ const make = (options: Config) =>
       executeValues(query, params) {
         return runValues(query, params)
       },
+      executeValuesUnprepared(query, params) {
+        return runValues(query, params)
+      },
       executeUnprepared(query, params, transformRows) {
         return this.execute(query, params, transformRows)
       },
-      executeStream() {
-        return Stream.die("executeStream not implemented")
+      executeStream(query, params, transformRows) {
+        // node:sqlite has no cursor API, so the stream is the full result set from the
+        // shared `run` helper drained row by row.
+        return Stream.unwrap(
+          Effect.map(run(query, params), (rows) => Stream.fromIterable(transformRows ? transformRows(rows) : rows)),
+        )
       },
       loadExtension: (path) =>
         Effect.try({
@@ -114,19 +135,23 @@ const make = (options: Config) =>
 
     const semaphore = yield* Semaphore.make(1)
     const acquirer = semaphore.withPermits(1)(Effect.succeed(connection))
-    const transactionAcquirer = Effect.uninterruptibleMask((restore) => {
-      const fiber = Fiber.getCurrent()!
-      const scope = Context.getUnsafe(fiber.context, Scope.Scope)
-      return Effect.as(
-        Effect.tap(restore(semaphore.take(1)), () => Scope.addFinalizer(scope, semaphore.release(1))),
+    // Fully uninterruptible acquisition: the scheduler can park the fiber between
+    // the semaphore grant and the finalizer registration, and an interrupt landing
+    // in that window would leak the permit and lock up every later query. A parked
+    // uninterruptible fiber always resumes to completion; the recorded interrupt
+    // fires afterwards, when the scope already owns the release.
+    const transactionAcquirer = Effect.uninterruptible(
+      Effect.as(
+        Effect.tap(semaphore.take(1), () => Effect.addFinalizer(() => semaphore.release(1))),
         connection,
-      )
-    })
+      ),
+    )
 
     const client = Object.assign(
       (yield* Client.make({
         acquirer,
         compiler,
+        driver: "sqlite-node",
         transactionAcquirer,
         spanAttributes: [
           ...(options.spanAttributes ? Object.entries(options.spanAttributes) : []),
@@ -148,7 +173,13 @@ const nativeLayer = (config: Config) =>
   Layer.effect(
     Sqlite.Native,
     Effect.gen(function* () {
-      const native = new DatabaseSync(config.filename, {
+      // Lazy: older Bun releases ship no `node:sqlite` builtin; the computed specifier
+      // keeps the transpiler from resolving the builtin while collecting this module.
+      const { DatabaseSync: DatabaseSyncCtor } = yield* Effect.promise(
+        () => import("node" + ":sqlite") as Promise<{ DatabaseSync: DatabaseSyncCtor }>,
+      )
+      Sqlite.restrictToOwner(config.filename, (config.create ?? true) && config.readonly !== true)
+      const native = new DatabaseSyncCtor(config.filename, {
         readOnly: config.readonly,
         timeout: config.timeout,
         allowExtension: config.allowExtension,
@@ -166,9 +197,26 @@ const sqliteLayer = (config: Config) => Layer.effect(Client.SqlClient, make(conf
 const drizzleLayer = Layer.effect(
   Sqlite.Drizzle,
   Effect.gen(function* () {
+    // Same lazy/computed treatment: drizzle's node-sqlite driver statically imports
+    // node:sqlite, which older Bun releases do not ship.
+    const { drizzle } = yield* Effect.promise(() => import("drizzle-orm/node-sqlite"))
     return drizzle({ client: (yield* Sqlite.Native) as DatabaseSync }) as unknown as Sqlite.DrizzleClient
   }),
 )
+
+// bun-types declares node:sqlite's DatabaseSync without a construct signature.
+interface DatabaseSyncCtor {
+  new (
+    filename: string,
+    options?: {
+      readonly readOnly?: boolean
+      readonly timeout?: number
+      readonly allowExtension?: boolean
+      readonly enableForeignKeyConstraints?: boolean
+      readonly open?: boolean
+    },
+  ): DatabaseSync
+}
 
 export const layer = (config: Config) => {
   const native = nativeLayer(config)
@@ -176,3 +224,5 @@ export const layer = (config: Config) => {
     Layer.provide(Reactivity.layer),
   )
 }
+
+export * as SqliteNode from "./sqlite.node"

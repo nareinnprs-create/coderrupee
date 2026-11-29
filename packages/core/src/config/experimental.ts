@@ -15,4 +15,10 @@ export class Policy extends Schema.Class<Policy>("ConfigV2.Experimental.Policy")
 
 export class Experimental extends Schema.Class<Experimental>("ConfigV2.Experimental")({
   policies: Policy.pipe(Schema.Array, Schema.optional),
+  flags: Schema.Record(Schema.String, Schema.Boolean).pipe(Schema.optional).annotate({
+    description: "Local overrides for remotely configured feature flags",
+  }),
+  crash_reports: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Upload crash and session error reports to the control plane (default: off)",
+  }),
 }) {}

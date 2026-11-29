@@ -1,6 +1,6 @@
 import { makeDefaultApi } from "@coderrupee/protocol/api"
 import { InvalidRequestError, SessionNotFoundError } from "@coderrupee/protocol/errors"
-import { HttpApiMiddleware } from "effect/unstable/httpapi"
+import { HttpApiMiddleware } from "effect/http-api"
 
 class LocationMiddleware extends HttpApiMiddleware.Service<LocationMiddleware>()(
   "@coderrupee/client/LocationMiddleware",
@@ -18,6 +18,7 @@ export const ClientApi = makeDefaultApi({
 
 export const groupNames = {
   "server.health": "health",
+  "server.debug": "debug",
   "server.location": "location",
   "server.agent": "agents",
   "server.session": "sessions",
@@ -35,6 +36,7 @@ export const groupNames = {
   "server.question": "questions",
   "server.reference": "references",
   "server.projectCopy": "projectCopies",
+  "server.stats": "stats",
 } as const
 
 export const endpointNames = {

@@ -225,7 +225,7 @@ describe("worktree endpoint reproduction", () => {
   )
 
   worktreeTest(
-    "direct HttpApi worktree create rejects explicit null payload",
+    "direct HttpApi worktree create treats an explicit null payload as empty",
     () =>
       Effect.gen(function* () {
         const test = yield* TestInstance
@@ -241,7 +241,11 @@ describe("worktree endpoint reproduction", () => {
           },
         )
 
-        expect(response.status).toBe(400)
+        // Effect 4.1 decodes JSON null against the NoContent arm of the payload
+        // union, so null is the same request as an absent body. The regression
+        // this guards is the hang, not the status code.
+        expect(response.status).toBe(200)
+        expect(yield* json(response)).toMatchObject({ directory: expect.any(String) })
       }),
     { git: true },
   )

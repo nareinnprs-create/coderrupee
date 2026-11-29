@@ -6,6 +6,7 @@ import os from "os"
 import { SessionID, MessageID, PartID } from "./schema"
 import { MessageV2 } from "./message-v2"
 import { SessionRevert } from "./revert"
+import { SessionSecrets } from "./secrets"
 import { Session } from "./session"
 import { Agent } from "../agent/agent"
 import { Provider } from "@/provider/provider"
@@ -13,6 +14,8 @@ import { Provider } from "@/provider/provider"
 import { type Tool as AITool, tool, jsonSchema } from "ai"
 import type { JSONSchema7 } from "@ai-sdk/provider"
 import { SessionCompaction } from "./compaction"
+import { pickCheapest, routerNeed, routerUsesTools } from "./router"
+import { runGate, SessionVerify } from "./verify"
 import { SystemPrompt } from "./system"
 import { Instruction } from "./instruction"
 import { Plugin } from "../plugin"
@@ -21,7 +24,7 @@ import { ToolRegistry } from "@/tool/registry"
 import { MCP } from "../mcp"
 import { LSP } from "@/lsp/lsp"
 import { ulid } from "ulid"
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process"
+import { ChildProcess, ChildProcessSpawner } from "effect/process"
 import { CrossSpawnSpawner } from "@coderrupee/core/cross-spawn-spawner"
 import * as Stream from "effect/Stream"
 import { Command } from "../command"
@@ -34,7 +37,9 @@ import { SessionProcessor } from "./processor"
 import { Tool } from "@/tool/tool"
 import { Permission } from "@/permission"
 import { SessionStatus } from "./status"
+import { SessionCheckpoint } from "./checkpoint"
 import { LLM } from "./llm"
+import { Goal } from "./goal"
 import { Shell } from "@coderrupee/core/shell"
 import { ShellID } from "@/tool/shell/id"
 import { FSUtil } from "@coderrupee/core/fs-util"
@@ -55,9 +60,8 @@ import { eq } from "drizzle-orm"
 import { SessionTable } from "@coderrupee/core/session/sql"
 import { SessionReminders } from "./reminders"
 import { SessionTools } from "./tools"
-import { LLMEvent } from "@coderrupee/llm"
+import { isContextOverflowFailure, LLMEvent } from "@coderrupee/llm"
 
-// @ts-ignore
 globalThis.AI_SDK_LOG_WARNINGS = false
 
 const decodeMessageInfo = Schema.decodeUnknownExit(SessionV1.Info)
@@ -105,16 +109,32 @@ export interface Interface {
   readonly loop: (input: LoopInput) => Effect.Effect<SessionV1.WithParts>
   readonly shell: (input: ShellInput) => Effect.Effect<SessionV1.WithParts, Session.BusyError>
   readonly command: (input: CommandInput) => Effect.Effect<SessionV1.WithParts, Image.Error>
+  readonly generate: (input: GenerateInput) => Effect.Effect<string, GenerateError>
   readonly resolvePromptParts: (template: string) => Effect.Effect<PromptInput["parts"]>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/SessionPrompt") {}
+
+export type GenerateInput = {
+  sessionID: SessionID
+  prompt: string
+}
+
+export class GenerateError extends Schema.TaggedError<GenerateError>()("SessionPromptGenerateError", {
+  message: Schema.String,
+  overflow: Schema.optional(Schema.Boolean),
+}) {}
+
+// Shared prefix for one-shot side questions: answer from what the conversation already established, never act.
+const BTW_INSTRUCTION =
+  "The user is asking a quick side question about the conversation so far. Answer directly and concisely in markdown from what you already know. Do not call any tools and do not take any actions."
 
 const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const status = yield* SessionStatus.Service
     const sessions = yield* Session.Service
+    const checkpoints = yield* SessionCheckpoint.Service
     const agents = yield* Agent.Service
     const provider = yield* Provider.Service
     const processor = yield* SessionProcessor.Service
@@ -137,6 +157,7 @@ const layer = Layer.effect(
     const summary = yield* SessionSummary.Service
     const sys = yield* SystemPrompt.Service
     const llm = yield* LLM.Service
+    const goal = yield* Goal.Service
     const events = yield* EventV2Bridge.Service
     const flags = yield* RuntimeFlags.Service
     const database = yield* Database.Service
@@ -222,7 +243,11 @@ const layer = Layer.effect(
       const msgs = onlySubtasks
         ? [{ role: "user" as const, content: subtasks.map((p) => p.prompt).join("\n") }]
         : yield* MessageV2.toModelMessagesEffect(context, mdl)
-      const text = yield* llm
+      // Responses can classify a text block only when it ends; filter commentary after the stream completes.
+      const metadataKey = mdl.providerID
+      const chunks: Array<{ id: string; text: string }> = []
+      const commentary = new Set<string>()
+      yield* llm
         .stream({
           agent: ag,
           user: firstInfo,
@@ -235,11 +260,21 @@ const layer = Layer.effect(
           messages: [{ role: "user", content: "Generate a title for this conversation:\n" }, ...msgs],
         })
         .pipe(
-          Stream.filter(LLMEvent.is.textDelta),
-          Stream.map((e) => e.text),
-          Stream.mkString,
+          Stream.runForEach((event) => {
+            if (LLMEvent.is.textStart(event) || LLMEvent.is.textDelta(event) || LLMEvent.is.textEnd(event)) {
+              const phase = event.providerMetadata?.[metadataKey]?.phase
+              if (phase === "commentary") commentary.add(event.id)
+              if (phase === "final_answer" || phase === null) commentary.delete(event.id)
+            }
+            if (LLMEvent.is.textDelta(event)) chunks.push({ id: event.id, text: event.text })
+            return Effect.void
+          }),
           Effect.orDie,
         )
+      const text = chunks
+        .filter((chunk) => !commentary.has(chunk.id))
+        .map((chunk) => chunk.text)
+        .join("")
       const cleaned = text
         .replace(/<think>[\s\S]*?<\/think>\s*/g, "")
         .split("\n")
@@ -632,6 +667,74 @@ const layer = Layer.effect(
       return yield* provider.defaultModel().pipe(Effect.orDie)
     })
 
+    // One-shot side question: reads history, never writes to the session, no tools. Same bare-LLM pattern as the
+    // goal reviewer (goal.ts judge).
+    const generate = Effect.fn("SessionPrompt.generate")(function* (input: GenerateInput) {
+      const history = yield* sessions.messages({ sessionID: input.sessionID }).pipe(Effect.orDie)
+      const last = history.findLast((message) => message.info.role === "user")
+      const lastUser = last && last.info.role === "user" ? last.info : undefined
+      const ag = lastUser ? yield* agents.get(lastUser.agent) : yield* agents.defaultInfo()
+      if (!ag) return yield* Effect.die(`Agent not found: "${lastUser?.agent}"`)
+      const modelRef = lastUser?.model ?? (yield* currentModel(input.sessionID))
+      const model = yield* getModel(modelRef.providerID, modelRef.modelID, input.sessionID)
+      const user: SessionV1.User =
+        lastUser ?? {
+          id: MessageID.ascending(),
+          role: "user",
+          sessionID: input.sessionID,
+          time: { created: Date.now() },
+          agent: ag.name,
+          model: { providerID: modelRef.providerID, modelID: modelRef.modelID, variant: undefined },
+        }
+      const msgs = yield* MessageV2.toModelMessagesEffect(history, model)
+      const answer = yield* llm
+        .stream({
+          agent: ag,
+          user,
+          sessionID: input.sessionID,
+          model,
+          system: [],
+          tools: {},
+          toolChoice: "none",
+          messages: [...msgs, { role: "user" as const, content: `${BTW_INSTRUCTION}\n\n${input.prompt}` }],
+        })
+        .pipe(
+          Stream.filter(LLMEvent.is.textDelta),
+          Stream.map((event) => event.text),
+          Stream.mkString,
+          Effect.catch((error) =>
+            Effect.fail(
+              isContextOverflowFailure(error)
+                ? new GenerateError({
+                    message: "The conversation history is too large for the current model to answer a side question",
+                    overflow: true,
+                  })
+                : new GenerateError({ message: error instanceof Error ? error.message : String(error) }),
+            ),
+          ),
+        )
+      return answer
+    })
+
+    /**
+     * The routed model for a turn, or nothing when routing is off. Cheapest connected model that carries the turn's
+     * tools, modalities and request size; a model named by the request or its agent always wins over it.
+     *
+     * shortcut: the context need is the request's own size, not the whole transcript, so a long session can route to a
+     * model the history overflows. Upgrade when the session row carries a token total.
+     */
+    const routed = Effect.fnUntraced(function* (input: PromptInput) {
+      const cfg = yield* config.get()
+      if (cfg.router !== "rupee-auto") return undefined
+
+      const listed = yield* provider.list()
+      const models = Object.values(listed).flatMap((info) => Object.values(info.models))
+
+      const model = pickCheapest(models, routerNeed({ parts: input.parts, tools: routerUsesTools(input.tools) }))
+
+      return model && { providerID: model.providerID, modelID: model.id }
+    })
+
     const createUserMessage = Effect.fn("SessionPrompt.createUserMessage")(function* (input: PromptInput) {
       const agentName = input.agent
       const ag = agentName ? yield* agents.get(agentName) : yield* agents.defaultInfo()
@@ -643,7 +746,7 @@ const layer = Layer.effect(
         throw error
       }
 
-      const model = input.model ?? ag.model ?? (yield* currentModel(input.sessionID))
+      const model = input.model ?? ag.model ?? (yield* routed(input)) ?? (yield* currentModel(input.sessionID))
       const same = ag.model && model.providerID === ag.model.providerID && model.modelID === ag.model.modelID
       const full =
         !input.variant && ag.variant && same
@@ -996,6 +1099,18 @@ const layer = Layer.effect(
         Effect.map((x) => x.flat().map(assign)),
       )
 
+      // Secrets Shield: redact token-shaped secrets from every text part before the
+      // message is stored or sent. Originals land in the local secret store and each
+      // block is audit-logged; best-effort, redaction itself never fails the prompt.
+      const shielded = resolvedParts.map((part) => {
+        if (part.type !== "text") return part
+        const { text, findings } = SessionSecrets.redact(part.text)
+        if (findings.length === 0) return part
+        SessionSecrets.store(findings, input.sessionID).catch(() => {})
+        SessionSecrets.audit(findings, input.sessionID).catch(() => {})
+        return { ...part, text }
+      })
+
       yield* plugin.trigger(
         "chat.message",
         {
@@ -1005,10 +1120,10 @@ const layer = Layer.effect(
           messageID: input.messageID,
           variant: input.variant,
         },
-        { message: info, parts: resolvedParts },
+        { message: info, parts: shielded },
       )
 
-      const parts = yield* Effect.forEach(resolvedParts, (part) =>
+      const parts = yield* Effect.forEach(shielded, (part) =>
         part.type === "file" && part.mime.startsWith("image/")
           ? image.normalize(part).pipe(
               Effect.catchIf(
@@ -1019,7 +1134,7 @@ const layer = Layer.effect(
           : Effect.succeed(part),
       )
 
-      const parsed = decodeMessageInfo(info, { errors: "all", propertyOrder: "original" })
+      const parsed = decodeMessageInfo(info, { errors: "all" })
       if (Exit.isFailure(parsed)) {
         yield* Effect.logError("invalid user message before save", {
           sessionID: input.sessionID,
@@ -1030,7 +1145,7 @@ const layer = Layer.effect(
         })
       }
       for (const [index, part] of parts.entries()) {
-        const p = decodeMessagePart(part, { errors: "all", propertyOrder: "original" })
+        const p = decodeMessagePart(part, { errors: "all" })
         if (Exit.isSuccess(p)) continue
         yield* Effect.logError("invalid user part before save", {
           sessionID: input.sessionID,
@@ -1055,6 +1170,7 @@ const layer = Layer.effect(
       const session = yield* sessions.get(input.sessionID).pipe(Effect.orDie)
       yield* revert.cleanup(session)
       const message = yield* createUserMessage(input)
+      yield* checkpoints.create({ sessionID: input.sessionID, messageID: message.info.id }).pipe(Effect.ignore)
       yield* sessions.touch(input.sessionID)
 
       const permissions: PermissionV1.Rule[] = []
@@ -1085,7 +1201,10 @@ const layer = Layer.effect(
         let step = 0
         const session = yield* sessions.get(sessionID).pipe(Effect.orDie)
 
-        while (true) {
+        // A gate that keeps failing must not loop forever.
+  let gateRetries = 0
+
+  while (true) {
           yield* status.set(sessionID, { type: "busy" })
           yield* Effect.logInfo("loop", { "session.id": sessionID, step })
 
@@ -1126,7 +1245,75 @@ const layer = Layer.effect(
               })
             }
             yield* Effect.logInfo("exiting loop", { "session.id": sessionID })
-            break
+            // A goal turns this natural idle into another round instead of ending the loop.
+            const activeGoal = yield* goal.get(sessionID).pipe(Effect.catchCause(() => Effect.succeed(undefined)))
+            if (activeGoal?.status !== "active") break
+            // Only resolve model and agent when a goal is actually driving the session.
+            const idleModel = yield* getModel(lastUser.model.providerID, lastUser.model.modelID, sessionID)
+            const idleAgent = yield* agents.get(lastUser.agent)
+            if (!idleAgent) {
+              yield* Effect.logWarning("goal continuation skipped, agent missing", {
+                "session.id": sessionID,
+                agent: lastUser.agent,
+              })
+              break
+            }
+            const decision = yield* goal
+              .onIdle({
+                sessionID,
+                history: msgs,
+                model: idleModel,
+                agent: idleAgent,
+                lastUser,
+              })
+              .pipe(
+                Effect.catchCause((cause) =>
+                  Cause.hasInterruptsOnly(cause)
+                    ? Effect.interrupt
+                    : Effect.gen(function* () {
+                        yield* Effect.logError("goal continuation failed", {
+                          "session.id": sessionID,
+                          cause: Cause.pretty(cause),
+                        })
+                        yield* goal.pauseActive(sessionID, "The goal stopped after an error").pipe(Effect.orDie)
+                        return undefined
+                      }),
+                ),
+              )
+            if (!decision) break
+            if (decision.action === "compact") {
+              yield* compaction.create({
+                sessionID,
+                agent: lastUser.agent,
+                model: lastUser.model,
+                auto: true,
+                overflow: true,
+              })
+              continue
+            }
+            const continuationUser: SessionV1.User = {
+              id: MessageID.ascending(),
+              role: "user",
+              sessionID,
+              time: { created: Date.now() },
+              agent: lastUser.agent,
+              model: {
+                providerID: lastUser.model.providerID,
+                modelID: lastUser.model.modelID,
+                variant: lastUser.model.variant,
+              },
+            }
+            yield* sessions.updateMessage(continuationUser)
+            yield* sessions.updatePart({
+              id: PartID.ascending(),
+              messageID: continuationUser.id,
+              sessionID,
+              type: "text",
+              synthetic: true,
+              text: decision.text,
+              metadata: { source: "goal", goalID: decision.goalID },
+            })
+            continue
           }
 
           step++
@@ -1182,6 +1369,23 @@ const layer = Layer.effect(
             Effect.provideService(FSUtil.Service, fsys),
             Effect.provideService(Session.Service, sessions),
           )
+
+          // In-memory only: the goal reminder rides along with this turn's history without persisting a part.
+          const goalReminder = yield* goal
+            .reminder({ sessionID, history: msgs })
+            .pipe(Effect.catchCause(() => Effect.succeed(undefined)))
+          if (goalReminder) {
+            const lastUserMsg = msgs.findLast((m) => m.info.role === "user")
+            if (lastUserMsg)
+              lastUserMsg.parts.push({
+                id: PartID.ascending(),
+                messageID: lastUserMsg.info.id,
+                sessionID,
+                type: "text",
+                synthetic: true,
+                text: goalReminder,
+              })
+          }
 
           const msg: SessionV1.Assistant = {
             id: MessageID.ascending(),
@@ -1254,11 +1458,12 @@ const layer = Layer.effect(
 
             yield* plugin.trigger("experimental.chat.messages.transform", {}, { messages: msgs })
 
-            const [skills, env, instructions, mcpInstructions, modelMsgs] = yield* Effect.all([
+            const [skills, env, instructions, mcpInstructions, repoMap, modelMsgs] = yield* Effect.all([
               sys.skills(agent),
               sys.environment(model),
               instruction.system().pipe(Effect.orDie),
               sys.mcp(agent, session.permission),
+              sys.repoMap(),
               MessageV2.toModelMessagesEffect(msgs, model),
             ])
             const system = [
@@ -1266,6 +1471,7 @@ const layer = Layer.effect(
               ...instructions,
               ...(mcpInstructions ? [mcpInstructions] : []),
               ...(skills ? [skills] : []),
+              ...(repoMap ? [repoMap] : []),
             ]
             const format = lastUser.format ?? { type: "text" as const }
             if (format.type === "json_schema") system.push(STRUCTURED_OUTPUT_SYSTEM_PROMPT)
@@ -1316,7 +1522,61 @@ const layer = Layer.effect(
               }
             }
 
-            if (result === "stop") return "break" as const
+            if (result === "stop") {
+              // The verification gate runs where the turn would end: a failure the project wants enforced goes back to
+              // the model as a user message and the loop continues instead of going idle.
+              const gate = SessionVerify.resolve((yield* config.get()).verification)
+
+              if (gate) {
+                const cwd = (yield* sessions.get(sessionID).pipe(Effect.orDie)).directory
+                const failures = yield* Effect.promise(() =>
+                  runGate({ commands: gate.commands, cwd, timeoutMs: gate.timeoutMs }),
+                )
+
+                if (failures.length > 0) {
+                  const report = failures
+                    .map((failure) => `$ ${failure.command}\nexit ${failure.code}\n${failure.output}`)
+                    .join("\n\n")
+
+                  if (gate.action === "warn") {
+                    yield* Effect.logWarning("verification failed (warn-only)", { "session.id": sessionID, report })
+                  } else {
+                    const messageID = MessageID.ascending()
+
+                    yield* sessions.updateMessage({
+                      id: messageID,
+                      role: "user",
+                      sessionID,
+                      time: { created: Date.now() },
+                      agent: lastUser.agent,
+                      model: { providerID: lastUser.model.providerID, modelID: lastUser.model.modelID },
+                    })
+                    if (gateRetries >= 3) {
+                      yield* Effect.logWarning("verification gate kept failing; stopping the run", {
+                        "session.id": sessionID,
+                        report,
+                      })
+
+                      return "break" as const
+                    }
+
+                    gateRetries += 1
+
+                    yield* sessions.updatePart({
+                      id: PartID.ascending(),
+                      messageID,
+                      sessionID,
+                      type: "text",
+                      text: `Verification failed. Fix these before the change counts as done:\n\n${report}`,
+                    })
+
+                    return "continue" as const
+                  }
+                }
+              }
+
+              return "break" as const
+            }
             if (result === "compact") {
               yield* compaction.create({
                 sessionID,
@@ -1353,12 +1613,130 @@ const layer = Layer.effect(
       return yield* state.startShell(input.sessionID, lastAssistant(input.sessionID), shellImpl(input, ready), ready)
     })
 
+    const goalCommand = Effect.fn("SessionPrompt.goalCommand")(function* (input: CommandInput) {
+      const ag = input.agent ? yield* agents.get(input.agent) : yield* agents.defaultInfo()
+      if (!ag) {
+        const available = (yield* agents.list()).filter((a) => !a.hidden).map((a) => a.name)
+        const hint = available.length ? ` Available agents: ${available.join(", ")}` : ""
+        const error = new NamedError.Unknown({ message: `Agent not found: "${input.agent}".${hint}` })
+        yield* events.publish(Session.Event.Error, { sessionID: input.sessionID, error: error.toObject() })
+        throw error
+      }
+      const mdl: { providerID: ProviderV2.ID; modelID: ModelV2.ID; variant?: string } = input.model
+        ? { ...Provider.parseModel(input.model), variant: input.variant }
+        : ag.model
+          ? { ...ag.model, variant: ag.variant }
+          : yield* currentModel(input.sessionID)
+      const goalError = Effect.fn("SessionPrompt.goalError")(function* (message: string) {
+        const error = new NamedError.Unknown({ message })
+        yield* events.publish(Session.Event.Error, { sessionID: input.sessionID, error: error.toObject() })
+        throw error
+      })
+      // Commands must return a message even though pause/clear only write goal state.
+      const settleResult = Effect.fn("SessionPrompt.goalSettleResult")(function* () {
+        const msgs = yield* MessageV2.filterCompactedEffect(input.sessionID).pipe(
+          Effect.provideService(Database.Service, database),
+        )
+        const last = msgs[msgs.length - 1]
+        if (last) return last
+        return {
+          info: {
+            id: MessageID.ascending(),
+            role: "user" as const,
+            sessionID: input.sessionID,
+            time: { created: Date.now() },
+            agent: ag.name,
+            model: { providerID: mdl.providerID, modelID: mdl.modelID },
+          },
+          parts: [],
+        }
+      })
+      // A synthetic message carries the kickoff or continuation into the loop; timelines hide it.
+      const goalRun = Effect.fn("SessionPrompt.goalRun")(function* (run: {
+        text: string
+        metadata: Record<string, string>
+      }) {
+        const user: SessionV1.User = {
+          id: input.messageID ?? MessageID.ascending(),
+          role: "user",
+          sessionID: input.sessionID,
+          time: { created: Date.now() },
+          agent: ag.name,
+          model: {
+            providerID: mdl.providerID,
+            modelID: mdl.modelID,
+            variant: mdl.variant,
+          },
+        }
+        yield* sessions.updateMessage(user)
+        yield* sessions.updatePart({
+          id: PartID.ascending(),
+          messageID: user.id,
+          sessionID: input.sessionID,
+          type: "text",
+          synthetic: true,
+          text: run.text,
+          metadata: run.metadata,
+        })
+        yield* sessions.touch(input.sessionID)
+        return yield* loop({ sessionID: input.sessionID })
+      })
+
+      const text = Goal.unquote(input.arguments.trim())
+      const control = text.toLowerCase()
+      const current = yield* goal.get(input.sessionID)
+      if (text === "")
+        return yield* goalError(current ? `${Goal.describe(current)}\n${Goal.USAGE}` : Goal.USAGE)
+      if (control === "pause") {
+        if (current?.status !== "active") return yield* goalError("No active goal to pause.")
+        // The user's command wins over the loop, so this writes without the loop's guard.
+        yield* goal.pause(input.sessionID, "Paused by the user")
+        return yield* settleResult()
+      }
+      if (control === "resume") {
+        if (current?.status !== "paused") return yield* goalError("No paused goal to resume.")
+        const resumed = yield* goal.resume(input.sessionID)
+        if (!resumed) return yield* settleResult()
+        return yield* goalRun({
+          text: Goal.continuation(resumed, ["The user resumed the goal."]),
+          metadata: { source: "goal", goalID: resumed.id },
+        })
+      }
+      if (control === "clear") {
+        if (!current) return yield* goalError("No goal is set.")
+        yield* goal.clear(input.sessionID)
+        return yield* settleResult()
+      }
+      if (text.length > Goal.MAX_OBJECTIVE)
+        return yield* goalError(
+          `A goal objective is limited to ${Goal.MAX_OBJECTIVE} characters (got ${text.length}).`,
+        )
+      const created = yield* goal.set(input.sessionID, text)
+      const session = yield* sessions.get(input.sessionID).pipe(Effect.orDie)
+      // Titles come from the first user message, and the kickoff is synthetic, so name the session here.
+      if (Session.isDefaultTitle(session.title))
+        yield* sessions.setTitle({ sessionID: input.sessionID, title: Goal.truncate(text, 60) })
+      const metadata = { source: "goal", goalID: created.id }
+      // Attachments can only ride on a prompt, so an attached kickoff goes through as the user's visible message.
+      if ((input.parts?.length ?? 0) > 0)
+        return yield* prompt({
+          sessionID: input.sessionID,
+          messageID: input.messageID,
+          model: { providerID: mdl.providerID, modelID: mdl.modelID },
+          agent: ag.name,
+          variant: input.variant,
+          parts: [{ type: "text", text: Goal.kickoff(created.objective), metadata }, ...(input.parts ?? [])],
+        })
+      return yield* goalRun({ text: Goal.kickoff(created.objective), metadata })
+    })
+
     const command = Effect.fn("SessionPrompt.command")(function* (input: CommandInput) {
       yield* Effect.logInfo("command", {
         "session.id": input.sessionID,
         command: input.command,
         agent: input.agent,
       })
+      if (input.command === "goal") return yield* goalCommand(input)
       const cmd = yield* commands.get(input.command)
       if (!cmd) {
         const available = (yield* commands.list()).map((c) => c.name)
@@ -1486,6 +1864,7 @@ const layer = Layer.effect(
       loop,
       shell,
       command,
+      generate,
       resolvePromptParts,
     })
   }),
@@ -1601,6 +1980,7 @@ export const node = LayerNode.make({
   deps: [
     SessionStatus.node,
     Session.node,
+    SessionCheckpoint.node,
     Agent.node,
     Provider.node,
     SessionProcessor.node,
@@ -1622,6 +2002,7 @@ export const node = LayerNode.make({
     SessionSummary.node,
     SystemPrompt.node,
     LLM.node,
+    Goal.node,
     EventV2Bridge.node,
     RuntimeFlags.node,
     Database.node,

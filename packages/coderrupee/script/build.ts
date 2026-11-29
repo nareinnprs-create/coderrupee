@@ -137,6 +137,7 @@ const targets = singleFlag
 await $`rm -rf dist`
 
 const binaries: Record<string, string> = {}
+const distDirs: Record<string, string> = {}
 if (!skipInstall) {
   await $`bun install --os="*" --cpu="*" @opentui/core@${pkg.dependencies["@opentui/core"]}`
   await $`bun install --os="*" --cpu="*" @parcel/watcher@${pkg.dependencies["@parcel/watcher"]}`
@@ -168,7 +169,7 @@ for (const item of targets) {
     format: "esm",
     minify: true,
     sourcemap: sourcemapsFlag ? "linked" : "none",
-    splitting: true,
+    splitting: false,
     compile: {
       autoloadBunfig: false,
       autoloadDotenv: false,
@@ -201,6 +202,12 @@ for (const item of targets) {
     },
   })
 
+  // Embedding the bundle invalidates the linker's ad-hoc signature, and macOS 27+
+  // SIGKILLs binaries with invalid pages. Re-sign ad-hoc; release CI re-signs with Developer ID.
+  if (item.os === "darwin" && process.platform === "darwin") {
+    await $`codesign --force --sign - dist/${name}/bin/coderrupee`
+  }
+
   // Smoke test: only run if binary is for current platform
   if (item.os === process.platform && item.arch === process.arch && !item.abi) {
     const binaryPath = `dist/${name}/bin/coderrupee`
@@ -218,7 +225,9 @@ for (const item of targets) {
   await Bun.file(`dist/${name}/package.json`).write(
     JSON.stringify(
       {
-        name,
+        // npm name is scoped so the org granular token can publish it; the
+        // dist directory and release zip names keep the unscoped form.
+        name: `@coderrupee/${name}`,
         version: Script.version,
         preferUnplugged: true,
         os: [item.os],
@@ -229,15 +238,17 @@ for (const item of targets) {
       2,
     ),
   )
-  binaries[name] = Script.version
+  binaries[`@coderrupee/${name}`] = Script.version
+  // npm key -> dist directory/zip base (release assets keep unscoped names)
+  distDirs[`@coderrupee/${name}`] = name
 }
 
 if (Script.release) {
-  for (const key of Object.keys(binaries)) {
-    if (key.includes("linux")) {
-      await $`tar -czf ../../${key}.tar.gz *`.cwd(`dist/${key}/bin`)
+  for (const [, dirName] of Object.entries(distDirs)) {
+    if (dirName.includes("linux")) {
+      await $`tar -czf ../../${dirName}.tar.gz *`.cwd(`dist/${dirName}/bin`)
     } else {
-      await $`zip -r ../../${key}.zip *`.cwd(`dist/${key}/bin`)
+      await $`zip -r ../../${dirName}.zip *`.cwd(`dist/${dirName}/bin`)
     }
   }
   await $`gh release upload v${Script.version} ./dist/*.zip ./dist/*.tar.gz --clobber --repo ${process.env.GH_REPO}`

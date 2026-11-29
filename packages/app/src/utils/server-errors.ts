@@ -16,6 +16,12 @@ export type ProviderModelNotFoundError = {
   }
 }
 
+// Rehomed from the retired fork `pages/error.tsx` (server-sync init failures only need the shape).
+export type InitError = {
+  name: string
+  data: Record<string, unknown>
+}
+
 type Translator = (key: string, vars?: Record<string, string | number>) => string
 
 function tr(translator: Translator | undefined, key: string, text: string, vars?: Record<string, string | number>) {

@@ -1,9 +1,14 @@
 import { bundledLanguagesInfo } from "shiki"
 import { getFilename } from "@coderrupee/core/util/path"
 import type { FilePart } from "@coderrupee/sdk/v2"
+import type { PromptFileAttachment } from "@coderrupee/client/promise"
 
-export function attached(part: FilePart) {
-  return part.url.startsWith("data:") && !inline(part)
+// Parts flow as TUI content parts (url-based) or message attachments (data-based).
+// A file: URI without a mention is a file reference (context chip), not an attachment.
+export function attached(part: FilePart | PromptFileAttachment) {
+  if (!("data" in part)) return part.url.startsWith("data:") && !inline(part)
+  if (part.mention) return false
+  return part.source.type === "inline" || !part.source.uri.startsWith("file:")
 }
 
 export function inline(part: FilePart) {
@@ -31,4 +36,32 @@ export function typeLabel(filename: string, mime: string, fallback: string) {
   const suffix = idx <= 0 ? "" : base.slice(idx + 1).toLowerCase()
   if (!suffix) return fallback
   return LANGUAGE_NAMES.get(suffix) ?? suffix.toUpperCase()
+}
+
+
+// Upstream 2.2.7 additions (image attachment placeholders) — kept alongside the fork API
+// (attached/inline/kind) that fork-only surfaces (message-part, prompt-input) import.
+export const MIN_IMAGE_PLACEHOLDER_PX = 96
+
+export function imageAttachmentPlaceholderStyle(input: {
+  readonly width?: number
+  readonly height?: number
+  readonly loaded: boolean
+}) {
+  if (input.width && input.height && input.loaded) return { "aspect-ratio": `${input.width} / ${input.height}` }
+
+  if (input.width && input.height) {
+    return {
+      "aspect-ratio": `${input.width} / ${input.height}`,
+      "min-width": `${Math.min(input.width, MIN_IMAGE_PLACEHOLDER_PX)}px`,
+      "min-height": `${Math.min(input.height, MIN_IMAGE_PLACEHOLDER_PX)}px`,
+    }
+  }
+
+  return input.loaded
+    ? undefined
+    : {
+        "min-width": `${MIN_IMAGE_PLACEHOLDER_PX}px`,
+        "min-height": `${MIN_IMAGE_PLACEHOLDER_PX}px`,
+      }
 }

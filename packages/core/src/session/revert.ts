@@ -11,7 +11,7 @@ import { SessionMessage } from "./message"
 import { SessionSchema } from "./schema"
 import { SessionMessageTable } from "./sql"
 
-export class MessageNotFoundError extends Schema.TaggedErrorClass<MessageNotFoundError>()(
+export class MessageNotFoundError extends Schema.TaggedError<MessageNotFoundError>()(
   "Session.MessageNotFoundError",
   {
     sessionID: SessionSchema.ID,
@@ -116,6 +116,18 @@ export const commit = Effect.fn("SessionRevert.commit")(function* (session: Sess
   yield* events.publish(SessionEvent.RevertEvent.Committed, {
     sessionID: session.id,
     messageID: session.revert.messageID,
+    timestamp: yield* DateTime.now,
+  })
+})
+
+export const truncate = Effect.fn("SessionRevert.truncate")(function* (input: {
+  readonly sessionID: SessionSchema.ID
+  readonly messageID: SessionMessage.ID
+}) {
+  const events = yield* EventV2.Service
+  yield* events.publish(SessionEvent.RevertEvent.Committed, {
+    sessionID: input.sessionID,
+    messageID: input.messageID,
     timestamp: yield* DateTime.now,
   })
 })
