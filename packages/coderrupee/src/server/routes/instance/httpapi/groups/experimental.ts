@@ -187,7 +187,7 @@ export const ExperimentalApi = HttpApi.make("experimental")
         HttpApiEndpoint.post("worktreeCreate", ExperimentalPaths.worktree, {
           disableCodecs: true,
           query: WorkspaceRoutingQueryFields,
-          payload: [HttpApiSchema.NoContent, Worktree.CreateInput],
+          payload: [Worktree.CreateInput, HttpApiSchema.NoContent],
           success: described(Worktree.Info, "Worktree created"),
           error: WorktreeApiError,
         }).annotateMerge(
