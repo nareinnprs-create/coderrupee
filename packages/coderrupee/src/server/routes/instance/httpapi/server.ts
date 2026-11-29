@@ -78,7 +78,7 @@ import { ServerAuth } from "@/server/auth"
 import { Team } from "@/server/team"
 import { isLoopbackHost } from "@/server/shared/attach"
 import { InstanceHttpApi, RootHttpApi } from "./api"
-import { Api } from "@coderrupee/server/api"
+import { ServerApi as Api } from "./api"
 import { PublicApi } from "./public"
 import {
   authorizationLayer,
@@ -100,6 +100,8 @@ import { instanceHandlers } from "./handlers/instance"
 import { mcpHandlers } from "./handlers/mcp"
 import { permissionHandlers } from "./handlers/permission"
 import { projectHandlers } from "./handlers/project"
+import { projectV2Handlers } from "./handlers/project-v2"
+import { vcsV2Handlers } from "./handlers/vcs-v2"
 import { projectCopyHandlers } from "./handlers/project-copy"
 import { providerHandlers } from "./handlers/provider"
 import { ptyConnectHandlers, ptyHandlers } from "./handlers/pty"
@@ -294,7 +296,7 @@ export function createRoutes(
 
   // The v2 API gets the same per-user gate as the v1 routes; its own layer only knows the shared password.
   const serverRoutes = HttpApiBuilder.layer(Api).pipe(
-    Layer.provide(handlers),
+    Layer.provide([handlers, projectV2Handlers, vcsV2Handlers]),
     Layer.provide(PluginPtyEnvironment.layer),
     Layer.provide([serverHttpApiAuthLayer, v2SchemaErrorLayer]),
     Layer.provide(authorizationRouterMiddleware.layer.pipe(Layer.provide(ServerAuth.Config.layer))),

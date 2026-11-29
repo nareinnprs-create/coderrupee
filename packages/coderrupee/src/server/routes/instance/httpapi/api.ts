@@ -16,6 +16,8 @@ import { FileApi } from "./groups/file"
 import { InstanceApi } from "./groups/instance"
 import { McpApi } from "./groups/mcp"
 import { PermissionApi } from "./groups/permission"
+import { ProjectGroup } from "@coderrupee/protocol/groups/project"
+import { VcsGroup } from "@coderrupee/protocol/groups/vcs"
 import { ProjectApi } from "./groups/project"
 import { ProjectCopyApi } from "./groups/project-copy"
 import { ProviderApi } from "./groups/provider"
@@ -51,6 +53,9 @@ export const ServerApi = makeApi({
   locationMiddleware: LocationMiddleware,
   sessionLocationMiddleware: SessionLocationMiddleware,
 })
+  // Groups whose handlers need services that live in this package (project list/update, VCS info).
+  .add(ProjectGroup)
+  .add(VcsGroup.middleware(LocationMiddleware))
 
 export const RootHttpApi = HttpApi.make("coderrupee-root")
   .addHttpApi(ControlApi)

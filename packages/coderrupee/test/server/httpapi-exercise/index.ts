@@ -676,6 +676,17 @@ const scenarios: Scenario[] = [
   }),
   http.protected.get("/api/location", "v2.location.get").json(200, object),
   http.protected.get("/api/agent", "v2.agent.list").json(200, locationData(array)),
+  http.protected.get("/api/project", "v2.project.list").json(200, array),
+  http.protected.get("/api/vcs", "v2.vcs.get").json(200, locationData(object)),
+  http.protected.get("/api/vcs/status", "v2.vcs.status").json(200, locationData(array)),
+  http.protected
+    .patch("/api/project/{projectID}", "v2.project.update")
+    .at((ctx) => ({
+      path: route("/api/project/{projectID}", { projectID: "missing" }),
+      headers: ctx.headers(),
+      body: { name: "Renamed" },
+    }))
+    .status(404),
   http.protected.get("/api/model", "v2.model.list").json(200, locationData(array)),
   http.protected.get("/api/provider", "v2.provider.list").json(200, locationData(array)),
   http.protected.get("/api/integration", "v2.integration.list").json(200, locationData(array)),
