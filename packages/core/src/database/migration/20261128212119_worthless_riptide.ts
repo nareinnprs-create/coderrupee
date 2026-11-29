@@ -6,7 +6,7 @@ export default {
   up(tx) {
     return Effect.gen(function* () {
       yield* tx.run(`
-        CREATE TABLE \`schedule\` (
+        CREATE TABLE IF NOT EXISTS \`schedule\` (
           \`id\` text PRIMARY KEY,
           \`session_id\` text,
           \`name\` text,
@@ -32,7 +32,7 @@ export default {
         );
       `)
       yield* tx.run(`
-        CREATE TABLE \`goal\` (
+        CREATE TABLE IF NOT EXISTS \`goal\` (
           \`session_id\` text PRIMARY KEY,
           \`id\` text NOT NULL,
           \`objective\` text NOT NULL,
@@ -48,9 +48,11 @@ export default {
           CONSTRAINT \`fk_goal_session_id_session_id_fk\` FOREIGN KEY (\`session_id\`) REFERENCES \`session\`(\`id\`) ON DELETE CASCADE
         );
       `)
-      yield* tx.run(`CREATE INDEX \`schedule_session_idx\` ON \`schedule\` (\`session_id\`);`)
+      // IF NOT EXISTS: databases created before this migration already carry these
+      // tables from the declared-schema path, and re-creating them aborts the boot.
+      yield* tx.run(`CREATE INDEX IF NOT EXISTS \`schedule_session_idx\` ON \`schedule\` (\`session_id\`);`)
       yield* tx.run(
-        `CREATE INDEX \`schedule_due_idx\` ON \`schedule\` (\`next_due_at\`) WHERE "schedule"."status" = 'active' and "schedule"."next_due_at" is not null;`,
+        `CREATE INDEX IF NOT EXISTS \`schedule_due_idx\` ON \`schedule\` (\`next_due_at\`) WHERE "schedule"."status" = 'active' and "schedule"."next_due_at" is not null;`,
       )
     })
   },
