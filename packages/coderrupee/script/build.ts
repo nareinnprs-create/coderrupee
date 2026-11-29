@@ -23,6 +23,27 @@ const sourcemapsFlag = process.argv.includes("--sourcemaps")
 const plugin = createSolidTransformPlugin()
 const skipEmbedWebUi = process.argv.includes("--skip-embed-web-ui")
 
+// @effect/platform-node-shared/dist/NodeWS.js is literally `export * from "ws"`.
+// Bun emits a side-effect-only `import "ws"` plus `__reExport(exports, wsN)` and
+// never declares `wsN`, so every compiled binary died at boot with
+// `ReferenceError: wsN is not defined`. The graph only uses WebSocketServer from it.
+const wsReexport = {
+  name: "coderrupee:node-ws-reexport",
+  setup(build: Parameters<typeof Bun.plugin>[0]["setup"] extends never ? never : any) {
+    build.onLoad({ filter: /platform-node-shared[\\/]dist[\\/]NodeWS\.js$/ }, () => ({
+      contents:
+        'import ws from "ws"\n' +
+        "export default ws\n" +
+        "export const WebSocket = ws.WebSocket\n" +
+        "export const WebSocketServer = ws.WebSocketServer\n" +
+        "export const createWebSocketStream = ws.createWebSocketStream\n" +
+        "export const Receiver = ws.Receiver\n" +
+        "export const Sender = ws.Sender\n",
+      loader: "js",
+    }))
+  },
+}
+
 const createEmbeddedWebUIBundle = async () => {
   console.log(`Building Web UI to embed in the binary`)
   const appDir = path.join(import.meta.dirname, "../../app")
@@ -164,7 +185,7 @@ for (const item of targets) {
   await Bun.build({
     conditions: ["bun", "node"],
     tsconfig: "./tsconfig.json",
-    plugins: [plugin],
+    plugins: [plugin, wsReexport],
     external: ["node-gyp"],
     format: "esm",
     minify: true,

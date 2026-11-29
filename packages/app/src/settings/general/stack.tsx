@@ -1,9 +1,11 @@
-import { For, createResource, createSignal, type Component } from "solid-js"
+import { For, Show, createMemo, createResource, createSignal, type Component } from "solid-js"
 import { Switch } from "@coderrupee/ui/switch"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
 import { useLanguage } from "@/runtime/i18n/language"
-import { useServerSDK } from "@/runtime/server/client"
+import { useServers } from "@/runtime/server/registry"
+import { useServerCtx } from "@/runtime/server/runtime"
+import type { ServerConnection } from "@/runtime/server/registry"
 
 type StackKey = "ponytail" | "caveman" | "rtk" | "graphify"
 type Stack = Partial<Record<StackKey, boolean>>
@@ -16,13 +18,21 @@ const ROWS: ReadonlyArray<{ key: StackKey; title: string; description: string }>
 ]
 
 // Every switch is off until the user turns it on; the write sends the whole object so one toggle never clears another.
+// Settings > General is a client tab, so there is no ServerProvider above it: resolve the local server through the
+// registry instead of useServerSDK(), and render nothing until its controller exists.
 export const StackSection: Component = () => {
   const language = useLanguage()
-  const sdk = useServerSDK()
+  const servers = useServers()
+  // The desktop's own server is a sidecar connection; anything else falls back to the first known server.
+  const local = createMemo(
+    () => servers.list.find((server: ServerConnection.Any) => server.type === "sidecar") ?? servers.list[0],
+  )
+  const ctx = useServerCtx(local)
+  const sdk = () => ctx()?.sdk
   const [stack, setStack] = createSignal<Stack>({})
 
-  createResource(async () => {
-    const entries = await sdk.api.config.get().catch(() => [])
+  createResource(sdk, async (client) => {
+    const entries = await client.api.config.get().catch(() => [])
     // shortcut: the generated client types lag the config schema (the SDK generator fails on an unrelated
     // missing `V2Event` $ref), so read `stack` through a local shape until codegen is fixed.
     const stored = entries.flatMap((entry) =>
@@ -35,23 +45,25 @@ export const StackSection: Component = () => {
   const write = async (key: StackKey, value: boolean) => {
     const next = { ...stack(), [key]: value }
     setStack(next)
-    await sdk.api.experimental.config.update({ stack: next } as never).catch(() => undefined)
+    await sdk()?.api.experimental.config.update({ stack: next } as never).catch(() => undefined)
   }
 
   return (
-    <section class="settings-section" aria-label={language.t("settings.stack.title")}>
-      <h3 class="settings-section-title">{language.t("settings.stack.title")}</h3>
-      <SettingsList>
-        <For each={ROWS}>
-          {(row) => (
-            <SettingsRow title={language.t(row.title)} description={language.t(row.description)}>
-              <div data-action={`settings-stack-${row.key}`}>
-                <Switch checked={stack()[row.key] ?? false} onChange={(checked) => void write(row.key, checked)} />
-              </div>
-            </SettingsRow>
-          )}
-        </For>
-      </SettingsList>
-    </section>
+    <Show when={sdk()}>
+      <section class="settings-section" aria-label={language.t("settings.stack.title")}>
+        <h3 class="settings-section-title">{language.t("settings.stack.title")}</h3>
+        <SettingsList>
+          <For each={ROWS}>
+            {(row) => (
+              <SettingsRow title={language.t(row.title)} description={language.t(row.description)}>
+                <div data-action={`settings-stack-${row.key}`}>
+                  <Switch checked={stack()[row.key] ?? false} onChange={(checked) => void write(row.key, checked)} />
+                </div>
+              </SettingsRow>
+            )}
+          </For>
+        </SettingsList>
+      </section>
+    </Show>
   )
 }
