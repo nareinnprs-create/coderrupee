@@ -1,12 +1,24 @@
 name: storybook
 
-# Manual only: the preview build does not pass on this tree. Docgen appends
-# `default.__docgenInfo = {...}` to packages/gui-plugins/src/btw/panel.tsx (reached
-# transitively from an app story) and the Solid transform rejects it
-# ("Unexpected token (246:0)"). The workflow previously targeted a Blacksmith
-# runner label this repo has no installation for, so it had never run. Fix the
-# docgen/solid interaction first, then restore the push/pull_request triggers.
 on:
+  push:
+    branches: [dev]
+    paths:
+      - ".github/workflows/storybook.yml"
+      - "package.json"
+      - "bun.lock"
+      - "packages/storybook/**"
+      - "packages/ui/**"
+      - "packages/session-ui/**"
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/storybook.yml"
+      - "package.json"
+      - "bun.lock"
+      - "packages/storybook/**"
+      - "packages/ui/**"
+      - "packages/session-ui/**"
   workflow_dispatch:
 
 concurrency:
@@ -25,8 +37,8 @@ jobs:
         uses: ./.github/actions/setup-bun
 
       - name: Build Storybook
-        # The full ui + session-ui story set needs more than node's ~4GB default
-        # heap; the GitHub-hosted runner has 16GB.
+        # The preview build transforms 5k+ modules and needs well over node's ~4GB
+        # default heap; the GitHub-hosted runner has 16GB.
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: bun --cwd packages/storybook build
