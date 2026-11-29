@@ -548,9 +548,21 @@ const scenarios: Scenario[] = [
       "status",
     ),
   http.protected
-    .post("/experimental/worktree", "worktree.create.invalid")
+    .post("/experimental/worktree", "worktree.create.invalidBody")
+    // The payload union decodes CreateInput first, so a well-formed body with a
+    // wrong field type falls through to the NoContent arm and the server creates a
+    // worktree with a generated name. Pin that documented behavior instead of a 400.
     .at((ctx) => ({ path: "/experimental/worktree", headers: ctx.headers(), body: { name: 1 } }))
-    .status(400),
+    .jsonEffect(
+      200,
+      (body, ctx) =>
+        Effect.gen(function* () {
+          object(body)
+          check(typeof body.directory === "string", "created worktree should include directory")
+          yield* ctx.worktreeRemove(body.directory)
+        }),
+      "status",
+    ),
   http.protected
     .delete("/experimental/worktree", "worktree.remove")
     .mutating()

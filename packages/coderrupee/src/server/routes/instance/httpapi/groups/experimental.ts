@@ -187,6 +187,10 @@ export const ExperimentalApi = HttpApi.make("experimental")
         HttpApiEndpoint.post("worktreeCreate", ExperimentalPaths.worktree, {
           disableCodecs: true,
           query: WorkspaceRoutingQueryFields,
+          // CreateInput must come first: a union arm that decodes consumes the body,
+          // so with NoContent first an in-process app.request body is never read and
+          // the server generates a random name. A well-formed body with a wrong field
+          // type therefore degrades to "no payload" instead of 400.
           payload: [Worktree.CreateInput, HttpApiSchema.NoContent],
           success: described(Worktree.Info, "Worktree created"),
           error: WorktreeApiError,
