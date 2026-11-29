@@ -160,22 +160,11 @@ await $`rm -rf dist`
 const binaries: Record<string, string> = {}
 const distDirs: Record<string, string> = {}
 
-// `--os="*" --cpu="*"` needs a concrete version: `catalog:` is not a registry
-// spec, so passing it through installs nothing and the cross-platform binaries
-// (musl, arm64) are missing at bundle time. Fall back to the resolved version in
-// bun.lock, which is what the workspace actually builds against.
-const resolveVersion = async (name: string) => {
-  const declared = pkg.dependencies[name as keyof typeof pkg.dependencies] as string | undefined
-  if (declared && !declared.startsWith("catalog:")) return declared
-  const lock = await Bun.file(path.join(dir, "../../bun.lock")).text()
-  const match = lock.match(new RegExp(`"${name}": \\["${name}@([^"]+)"`))
-  if (!match?.[1]) throw new Error(`cannot resolve a version for ${name}`)
-  return match[1]
-}
+// One workspace-wide install fetches every platform's optional binary (musl,
+// arm64, baseline). Installing a named package instead rewrites package.json and
+// bun.lock, and passing the `catalog:` reference through installs nothing.
 if (!skipInstall) {
-  await $`bun install --os="*" --cpu="*" @opentui/core@${await resolveVersion("@opentui/core")}`
-  await $`bun install --os="*" --cpu="*" @parcel/watcher@${await resolveVersion("@parcel/watcher")}`
-  await $`bun install --os="*" --cpu="*" @ff-labs/fff-bun@${await resolveVersion("@ff-labs/fff-bun")}`
+  await $`bun install --os="*" --cpu="*"`
 }
 for (const item of targets) {
   const name = [

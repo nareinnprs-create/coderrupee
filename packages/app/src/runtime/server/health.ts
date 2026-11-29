@@ -119,22 +119,23 @@ export async function checkServerHealth(
   }
 
   const attempt = async (count: number): Promise<ServerProbeResult> => {
-    const current = await OpenCode.make({
-      baseUrl: server.url,
-      fetch,
-      headers,
-    })
-      .server.info({ signal })
-      .then((status) => ({
-        data: { type: "healthy" as const, version: status.version, hostname: status.hostname },
-      }))
+    // /api/info is not part of the v2 protocol (the /api surface answers 401 for
+    // unknown routes), so probing it marked every server unauthorized. /global/health
+    // exists and carries the version the UI shows.
+    const current = await fetch(new URL("/global/health", server.url), { headers, signal })
+      .then(async (response) => {
+        if (response.status === 401 || response.status === 403) return { unauthorized: true as const }
+        if (!response.ok) return { error: new Error(`health probe failed: ${response.status}`) }
+        const body = (await response.json()) as { version?: string; hostname?: string }
+        return { data: { type: "healthy" as const, version: body.version, hostname: body.hostname } }
+      })
       .catch((error) => ({ error }))
 
-    if ("data" in current) return current.data
+    if ("data" in current && current.data) return current.data
 
     if (signal?.aborted) return unreachable
 
-    if (isUnauthorizedError(current.error)) return { type: "unauthorized" }
+    if ("unauthorized" in current) return { type: "unauthorized" }
 
     return next(count, retryable(current.error, signal))
   }

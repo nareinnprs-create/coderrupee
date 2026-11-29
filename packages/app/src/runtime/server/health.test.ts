@@ -30,7 +30,7 @@ function abortFromInput(input: RequestInfo | URL, init?: RequestInit) {
 }
 
 describe("checkServerHealth", () => {
-  test.each([undefined, "secret"])("reads /api/info authenticating with only the password (%s)", async (password) => {
+  test.each([undefined, "secret"])("reads /global/health authenticating with only the password (%s)", async (password) => {
     const requests: { path: string; authorization: string | null }[] = []
 
     const fetch = fakeFetch(async (input, init) => {
@@ -42,7 +42,7 @@ describe("checkServerHealth", () => {
 
     expect(await checkServerHealth({ ...server, password }, fetch)).toEqual({ type: "healthy", version: "2.0.0" })
     expect(requests).toEqual([
-      { path: "/api/info", authorization: password ? `Basic ${btoa(`opencode:${password}`)}` : null },
+      { path: "/global/health", authorization: password ? `Basic ${btoa(`coderrupee:${password}`)}` : null },
     ])
   })
 

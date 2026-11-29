@@ -3,7 +3,8 @@ import type { ServerConnection } from "@/runtime/server/registry"
 import { decode64 } from "@/runtime/persistence/base64"
 
 export function authTokenFromCredentials(input: { password: string }) {
-  return btoa(`opencode:${input.password}`)
+  // The server compares this username literally; it is `coderrupee`, not upstream's `opencode`.
+  return btoa(`coderrupee:${input.password}`)
 }
 
 export function authFromToken(token: string | null) {
