@@ -237,7 +237,11 @@ describe("coderrupee run (non-interactive subprocess)", () => {
         expect(types.slice(0, 4)).toEqual(["step_start", "text", "tool_use", "step_finish"])
         expect(events[1]?.part).toEqual(expect.objectContaining({ type: "text", text: "partial json" }))
         // The recovery turn lands after the retry and finishes normally.
-        expect(events.some((event) => event.type === "text" && event.part?.text === "recovered")).toBe(true)
+        expect(
+          events.some(
+            (event) => event.type === "text" && (event.part as { text?: string } | undefined)?.text === "recovered",
+          ),
+        ).toBe(true)
         expect(events.at(-1)?.type).toBe("step_finish")
         expect(events.at(-1)?.part).toEqual(expect.objectContaining({ type: "step-finish", reason: "stop" }))
         // Platform-independent contract: how many retry attempts emit a step is
