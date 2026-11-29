@@ -80,7 +80,10 @@ describe("merge coach", () => {
       yield* Effect.promise(() => $`git checkout -b feature`.cwd(repo.path).quiet())
       yield* Effect.promise(() => Bun.write(path.join(repo.path, "feature.txt"), "feature"))
       yield* Effect.promise(() => $`git add -A && git commit -m feature`.cwd(repo.path).quiet())
-      yield* Effect.promise(() => $`git checkout ${branch}`.cwd(repo.path).quiet())
+      // -f: the intent is "leave the feature branch", not "leave it only if the
+      // working tree is clean. Windows runners intermittently report feature.txt
+      // as modified here and abort the switch.
+      yield* Effect.promise(() => $`git checkout -f ${branch}`.cwd(repo.path).quiet())
       const before = yield* head(repo.path)
 
       const git = yield* Git.Service

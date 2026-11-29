@@ -18,7 +18,9 @@ jobs:
         uses: ./.github/actions/setup-bun
 
       - name: Run typecheck
-        run: bun typecheck
+        # tsgo on the big packages is memory-hungry; running all 40 at once gets
+        # the job OOM-killed (exit 137) on a 4-vCPU runner.
+        run: bun turbo typecheck --concurrency=2
 
   desktop:
     name: desktop
