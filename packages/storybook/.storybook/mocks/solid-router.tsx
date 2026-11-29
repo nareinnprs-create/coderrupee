@@ -23,10 +23,30 @@ export function useLocation() {
   }
 }
 
+export function useIsRouting() {
+  return () => false
+}
+
 export function MemoryRouter(props: ParentProps) {
+  return props.children
+}
+
+export function Router(props: ParentProps) {
   return props.children
 }
 
 export function Route(props: ParentProps) {
   return props.children
+}
+
+export function Navigate() {
+  return null
+}
+
+export function createMemoryHistory() {
+  return {
+    get: () => "/",
+    set: () => undefined,
+    listen: () => () => undefined,
+  }
 }
