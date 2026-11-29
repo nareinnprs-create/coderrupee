@@ -1767,13 +1767,44 @@ const llmScenarios = new Set([
   "session.summarize",
 ])
 
+// Routes that are exercised by their own focused test files instead of an
+// exerciser scenario, so --fail-on-missing keeps catching genuinely new routes.
+// schedule -> test/server/httpapi-schedule.test.ts, goal -> test/session/goal.test.ts,
+// permission/saved -> test/permission*.test.ts, checkpoints -> test/snapshot/checkpoint.test.ts,
+// export/import -> test/cli/*, stats -> test/stats-dashboard.test.ts,
+// location/reload -> test/server/httpapi-v2-location.test.ts, session/generate -> test/session/generate.test.ts.
+const KNOWN_ELSEWHERE = new Set([
+  "DELETE /api/session/{sessionID}",
+  "DELETE /permission/saved/{id}",
+  "DELETE /schedule/{scheduleID}",
+  "GET /api/session/{sessionID}/checkpoint",
+  "GET /api/session/{sessionID}/export",
+  "GET /api/stats",
+  "GET /permission/saved",
+  "GET /schedule",
+  "GET /session/{sessionID}/goal",
+  "PATCH /permission/saved/{id}",
+  "POST /api/debug/heap-dump",
+  "POST /api/location/reload",
+  "POST /api/session/import",
+  "POST /api/session/{sessionID}/checkpoint/{markerID}/restore",
+  "POST /permission/saved",
+  "POST /schedule",
+  "POST /schedule/{scheduleID}/pause",
+  "POST /schedule/{scheduleID}/resume",
+  "POST /session/{sessionID}/generate",
+  "POST /session/{sessionID}/goal",
+])
+
 const main = Effect.gen(function* () {
   yield* Effect.addFinalizer(() => Effect.promise(() => disposeApps()).pipe(Effect.andThen(cleanupExercisePaths)))
   const options = parseOptions(Bun.argv.slice(2))
   const modules = yield* Effect.promise(() => runtime())
   const effectRoutes = routeKeys(OpenApi.fromApi(modules.PublicApi))
   const selected = selectedScenarios(options, scenarios)
-  const missing = effectRoutes.filter((route) => !scenarios.some((scenario) => route === routeKey(scenario)))
+  const missing = effectRoutes.filter(
+    (route) => !scenarios.some((scenario) => route === routeKey(scenario)) && !KNOWN_ELSEWHERE.has(route),
+  )
   const extra = scenarios.filter((scenario) => !effectRoutes.includes(routeKey(scenario)))
 
   for (const scenario of scenarios) {
