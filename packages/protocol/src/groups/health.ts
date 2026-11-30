@@ -22,7 +22,7 @@ export const HealthGroup = HttpApiGroup.make("server.health")
     ),
   )
   .add(
-    HttpApiEndpoint.get("info.get", "/api/info", {
+    HttpApiEndpoint.get("health.info", "/api/info", {
       success: ServerInfo,
     }).annotateMerge(
       OpenApi.annotations({

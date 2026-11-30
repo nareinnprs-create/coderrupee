@@ -8,7 +8,7 @@ export const HealthHandler = HttpApiBuilder.group(Api, "server.health", (handler
   handlers
     .handle("health.get", () => Effect.succeed({ healthy: true as const }))
     // The CLI service registry, WSL sidecars and SSH servers identify a running server through this.
-    .handle("info.get", () =>
+    .handle("health.info", () =>
       Effect.succeed({
         version: InstallationVersion,
         pid: process.pid,

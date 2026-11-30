@@ -41,6 +41,7 @@ export const groupNames = {
 
 export const endpointNames = {
   "session.messages": "list",
+  "session.inbox.list": "inbox.list",
   "integration.connect.key": "connectKey",
   "integration.connect.oauth": "connectOauth",
   "integration.attempt.status": "attemptStatus",

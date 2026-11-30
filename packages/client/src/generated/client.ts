@@ -1,5 +1,6 @@
 import type {
   HealthGetOutput,
+  HealthInfoOutput,
   DebugHeapDumpOutput,
   LocationGetInput,
   LocationGetOutput,
@@ -14,6 +15,8 @@ import type {
   SessionsActiveOutput,
   SessionsGetInput,
   SessionsGetOutput,
+  SessionsInboxListInput,
+  SessionsInboxListOutput,
   SessionsSwitchAgentInput,
   SessionsSwitchAgentOutput,
   SessionsSwitchModelInput,
@@ -268,6 +271,11 @@ export function make(options: ClientOptions) {
           { method: "GET", path: `/api/health`, successStatus: 200, declaredStatuses: [401, 400], empty: false },
           requestOptions,
         ),
+      info: (requestOptions?: RequestOptions) =>
+        request<HealthInfoOutput>(
+          { method: "GET", path: `/api/info`, successStatus: 200, declaredStatuses: [401, 400], empty: false },
+          requestOptions,
+        ),
     },
     debug: {
       heapDump: (requestOptions?: RequestOptions) =>
@@ -377,6 +385,17 @@ export function make(options: ClientOptions) {
           {
             method: "GET",
             path: `/api/session/${encodeURIComponent(input.sessionID)}`,
+            successStatus: 200,
+            declaredStatuses: [404, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      "inbox.list": (input: SessionsInboxListInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsInboxListOutput }>(
+          {
+            method: "GET",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/inbox`,
             successStatus: 200,
             declaredStatuses: [404, 400, 401],
             empty: false,

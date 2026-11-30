@@ -103,6 +103,14 @@ export const isProjectCopyError = (value: unknown): value is ProjectCopyError =>
 
 export type HealthGetOutput = { readonly healthy: true }
 
+export type HealthInfoOutput = {
+  readonly version: string
+  readonly pid: number
+  readonly hostname?: string | undefined
+  readonly urls: ReadonlyArray<string>
+  readonly paths: { readonly tmp: string }
+}
+
 export type DebugHeapDumpOutput = { readonly path: string; readonly pid: number }
 
 export type LocationGetInput = {
@@ -373,6 +381,51 @@ export type SessionsGetOutput = {
       }>
     }
   }
+}["data"]
+
+export type SessionsInboxListInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+
+export type SessionsInboxListOutput = {
+  readonly data: ReadonlyArray<
+    | {
+        readonly type: "user"
+        readonly payload: {
+          readonly text: string
+          readonly files?: ReadonlyArray<{
+            readonly uri: string
+            readonly mime: string
+            readonly name?: string
+            readonly description?: string
+            readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly agents?: ReadonlyArray<{
+            readonly name: string
+            readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly metadata?: { readonly [x: string]: JsonValue }
+        }
+        readonly delivery: "steer" | "queue"
+      }
+    | {
+        readonly type: "synthetic"
+        readonly payload: {
+          readonly text: string
+          readonly description?: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+        }
+        readonly delivery: "steer" | "queue"
+      }
+    | { readonly type: "compaction"; readonly payload: {}; readonly delivery: "steer" | "queue" }
+    | {
+        readonly type: "move"
+        readonly payload: {
+          readonly location: { readonly directory: string; readonly workspaceID?: string }
+          readonly projectID: string
+          readonly subpath?: string
+        }
+        readonly delivery: "steer" | "queue"
+      }
+  >
 }["data"]
 
 export type SessionsSwitchAgentInput = {
