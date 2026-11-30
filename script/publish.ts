@@ -20,6 +20,9 @@ async function prepareReleaseFiles() {
   for (const file of pkgjsons) {
     let pkg = await Bun.file(file).text()
     pkg = pkg.replaceAll(/"version": "[^"]+"/g, `"version": "${Script.version}"`)
+    // Internal-only packages (client, protocol, schema, script, httpapi-codegen) carry no
+    // version, and `bun pm pack` cannot resolve `workspace:*` deps without one.
+    if (!/"version":/.test(pkg)) pkg = pkg.replace(/("name":\s*"[^"]+",)/, `$1\n  "version": "${Script.version}",`)
     console.log("updated:", file)
     await Bun.file(file).write(pkg)
   }
