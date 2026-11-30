@@ -681,6 +681,8 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
   http.protected.get("/api/location", "v2.location.get").json(200, object),
   http.protected.get("/api/agent", "v2.agent.list").json(200, locationData(array)),
   http.protected.get("/api/project", "v2.project.list").json(200, array),
+  http.protected.get("/api/mcp", "v2.mcp.list").json(200, locationData(array)),
+  http.protected.get("/api/mcp/resource", "v2.mcp.resource.catalog").json(200, locationData(object)),
   http.protected
     .get("/api/session/{sessionID}/inbox", "v2.session.inbox.list")
     .at((ctx) => ({
