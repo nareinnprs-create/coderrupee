@@ -20,6 +20,27 @@ const skipInstall = process.argv.includes("--skip-install")
 const sourcemapsFlag = process.argv.includes("--sourcemaps")
 const plugin = createSolidTransformPlugin()
 
+// @opentui/core picks its native asset with `await import(...)` behind runtime checks, and
+// Bun resolves dynamic imports at bundle time, so cross-compiling dies on the musl packages
+// the install step never fetches. They are unreachable for every target we build, so they
+// resolve to an empty module instead.
+const muslStub = {
+  name: "coderrupee:musl-stub",
+  setup(build: any) {
+    build.onResolve({ filter: /^@opentui\/core-linux-(x64|arm64)-musl$/ }, (args: { path: string }) => ({
+      path: args.path,
+      namespace: "musl-stub",
+    }))
+    build.onLoad({ filter: /.*/, namespace: "musl-stub" }, () => ({
+      contents: "export default {}\n",
+      loader: "js",
+    }))
+  },
+}
+
+// The musl platform binaries are not fetched by the install step; opt in with --musl once they are.
+const muslFlag = process.argv.includes("--musl")
+
 const allTargets: {
   os: string
   arch: "arm64" | "x64"
@@ -40,15 +61,19 @@ const allTargets: {
   { os: "win32", arch: "x64", avx2: false },
 ]
 
+const selected = allTargets.filter((item) => (muslFlag ? true : item.abi !== "musl"))
+
 const targets = singleFlag
-  ? allTargets.filter((item) => {
+  ? selected.filter((item) => {
       if (item.os !== process.platform || item.arch !== process.arch) return false
       if (item.avx2 === false) return baselineFlag
       return item.abi === undefined
     })
-  : allTargets
+  : selected
 
-if (!skipInstall) await $`bun install --os="*" --cpu="*" @opentui/core@${pkg.dependencies["@opentui/core"]}`
+// One workspace-wide install fetches every platform binary; naming the package rewrites the
+// manifest and a `catalog:` reference installs nothing.
+if (!skipInstall) await $`bun install --os="*" --cpu="*"`
 
 for (const item of targets) {
   const target = [
@@ -65,7 +90,7 @@ for (const item of targets) {
   const result = await Bun.build({
     entrypoints: ["./src/index.ts"],
     tsconfig: "./tsconfig.json",
-    plugins: [plugin],
+    plugins: [plugin, muslStub],
     external: ["node-gyp"],
     format: "esm",
     minify: true,
