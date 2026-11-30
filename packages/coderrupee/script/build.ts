@@ -193,7 +193,10 @@ for (const item of targets) {
     conditions: ["bun", "node"],
     tsconfig: "./tsconfig.json",
     plugins: [plugin, wsReexport],
-    external: ["node-gyp"],
+    // @opentui/core dynamic-imports every platform binary behind runtime checks, so Bun
+    // tries to resolve the musl packages even for glibc/darwin/windows targets. They are
+    // unreachable on those platforms and not installed, so leave the specifiers alone.
+    external: ["node-gyp", "@opentui/core-linux-x64-musl", "@opentui/core-linux-arm64-musl"],
     format: "esm",
     minify: true,
     sourcemap: sourcemapsFlag ? "linked" : "none",

@@ -27,7 +27,7 @@ describe("merge coach", () => {
       yield* Effect.promise(() => $`git checkout -b feature`.cwd(repo.path).quiet())
       yield* Effect.promise(() => Bun.write(path.join(repo.path, "feature.txt"), "feature"))
       yield* Effect.promise(() => $`git add -A && git commit -m feature`.cwd(repo.path).quiet())
-      yield* Effect.promise(() => $`git checkout ${branch}`.cwd(repo.path).quiet())
+      yield* Effect.promise(() => $`git checkout -f ${branch}`.cwd(repo.path).quiet())
       yield* Effect.promise(() => Bun.write(path.join(repo.path, "main.txt"), "main"))
       yield* Effect.promise(() => $`git add -A && git commit -m main`.cwd(repo.path).quiet())
       const before = yield* head(repo.path)
@@ -55,7 +55,7 @@ describe("merge coach", () => {
       yield* Effect.promise(() => $`git checkout -b feature`.cwd(repo.path).quiet())
       yield* Effect.promise(() => Bun.write(path.join(repo.path, "same.txt"), "feature"))
       yield* Effect.promise(() => $`git commit -am feature`.cwd(repo.path).quiet())
-      yield* Effect.promise(() => $`git checkout ${branch}`.cwd(repo.path).quiet())
+      yield* Effect.promise(() => $`git checkout -f ${branch}`.cwd(repo.path).quiet())
       yield* Effect.promise(() => Bun.write(path.join(repo.path, "same.txt"), "main"))
       yield* Effect.promise(() => $`git commit -am main`.cwd(repo.path).quiet())
 
