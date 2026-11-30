@@ -30,6 +30,24 @@ const skipEmbedWebUi = process.argv.includes("--skip-embed-web-ui")
 // Bun emits a side-effect-only `import "ws"` plus `__reExport(exports, wsN)` and
 // never declares `wsN`, so every compiled binary died at boot with
 // `ReferenceError: wsN is not defined`. The graph only uses WebSocketServer from it.
+// @opentui/core picks its native asset with `await import(...)` behind runtime checks, and
+// Bun resolves dynamic imports at bundle time, so cross-compiling dies on the musl packages
+// the install step never fetches. They are unreachable for every target we build, so they
+// resolve to an empty module instead.
+const muslStub = {
+  name: "coderrupee:musl-stub",
+  setup(build: any) {
+    build.onResolve({ filter: /^@opentui\/core-linux-(x64|arm64)-musl$/ }, (args: { path: string }) => ({
+      path: args.path,
+      namespace: "musl-stub",
+    }))
+    build.onLoad({ filter: /.*/, namespace: "musl-stub" }, () => ({
+      contents: "export default {}\n",
+      loader: "js",
+    }))
+  },
+}
+
 const wsReexport = {
   name: "coderrupee:node-ws-reexport",
   setup(build: Parameters<typeof Bun.plugin>[0]["setup"] extends never ? never : any) {
@@ -192,11 +210,8 @@ for (const item of targets) {
   await Bun.build({
     conditions: ["bun", "node"],
     tsconfig: "./tsconfig.json",
-    plugins: [plugin, wsReexport],
-    // @opentui/core dynamic-imports every platform binary behind runtime checks, so Bun
-    // tries to resolve the musl packages even for glibc/darwin/windows targets. They are
-    // unreachable on those platforms and not installed, so leave the specifiers alone.
-    external: ["node-gyp", "@opentui/core-linux-x64-musl", "@opentui/core-linux-arm64-musl"],
+    plugins: [plugin, wsReexport, muslStub],
+    external: ["node-gyp"],
     format: "esm",
     minify: true,
     sourcemap: sourcemapsFlag ? "linked" : "none",
