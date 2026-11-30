@@ -15,12 +15,14 @@ const originalText = await Bun.file("package.json").text()
 const pkg = JSON.parse(originalText) as {
   name: string
   version: string
-  exports: Record<string, string>
+  exports: Record<string, string | null>
 }
 if (await published(pkg.name, pkg.version)) {
   console.log(`already published ${pkg.name}@${pkg.version}`)
 } else {
   for (const [key, value] of Object.entries(pkg.exports)) {
+    // `null` marks a deliberately blocked subpath (e.g. "./gui/*"), not a file to rewrite.
+    if (value === null) continue
     const file = value.replace("./src/", "./dist/").replace(".ts", "")
     // @ts-ignore
     pkg.exports[key] = {
