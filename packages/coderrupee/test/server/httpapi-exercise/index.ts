@@ -670,13 +670,24 @@ const scenarios: Scenario[] = [
         check(auth.test === undefined, "auth remove should delete provider from isolated auth file")
       }),
     ),
-  http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
+  http.protected.get("/api/info", "v2.info.get").json(200, (body) => {
+  object(body)
+  check(typeof body.version === "string", "server info should report a version")
+}),
+http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
     object(body)
     check(body.healthy === true, "v2 server should report healthy")
   }),
   http.protected.get("/api/location", "v2.location.get").json(200, object),
   http.protected.get("/api/agent", "v2.agent.list").json(200, locationData(array)),
   http.protected.get("/api/project", "v2.project.list").json(200, array),
+  http.protected
+    .get("/api/session/{sessionID}/inbox", "v2.session.inbox.list")
+    .at((ctx) => ({
+      path: route("/api/session/{sessionID}/inbox", { sessionID: "ses_httpapi_missing" }),
+      headers: ctx.headers(),
+    }))
+    .status(404),
   http.protected.get("/api/vcs", "v2.vcs.get").json(200, locationData(object)),
   http.protected.get("/api/vcs/status", "v2.vcs.status").json(200, locationData(array)),
   http.protected

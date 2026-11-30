@@ -1,6 +1,7 @@
 import { SessionMessage } from "@coderrupee/schema/session-message"
 import { SessionTransfer } from "@coderrupee/schema/session-transfer"
 import { SessionInput } from "@coderrupee/schema/session-input"
+import { SessionInbox } from "@coderrupee/schema/session-inbox"
 import { PromptInput } from "@coderrupee/schema/prompt-input"
 import { Session } from "@coderrupee/schema/session"
 import { Project } from "@coderrupee/schema/project"
@@ -176,6 +177,21 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S>(sessionLo
             identifier: "v2.session.get",
             summary: "Get session",
             description: "Retrieve a session by ID.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("session.inbox.list", "/api/session/:sessionID/inbox", {
+        params: { sessionID: Session.ID },
+        success: Schema.Struct({ data: Schema.Array(SessionInbox.Item) }),
+        error: SessionNotFoundError,
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.inbox.list",
+            summary: "List queued prompts",
+            description: "Admitted prompts that have not been promoted into the transcript yet, oldest first.",
           }),
         ),
     )

@@ -305,6 +305,8 @@ const run = Effect.fn("Cli.export.body")(function* (args: { sessionID?: string; 
   process.stderr.write(`Exporting session: ${sessionID ?? "latest"}\n`)
 
   if (!sessionID) {
+    // Without a terminal the picker waits for input that never comes; fail fast instead.
+    if (!process.stdin.isTTY) return yield* fail("Pass a session id: coderrupee export <sessionID>")
     UI.empty()
     prompts.intro("Export session", { output: process.stderr })
 

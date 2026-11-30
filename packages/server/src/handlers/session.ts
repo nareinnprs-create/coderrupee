@@ -2,6 +2,7 @@ import { SessionV2 } from "@coderrupee/core/session"
 import { SessionTransfer } from "@coderrupee/core/session/transfer"
 import { SessionMessage } from "@coderrupee/core/session/message"
 import { Database } from "@coderrupee/core/database/database"
+import { SessionInput } from "@coderrupee/core/session/input"
 import { SessionTable } from "@coderrupee/core/session/sql"
 import { eq } from "drizzle-orm"
 import { DateTime, Effect, Stream } from "effect"
@@ -44,6 +45,7 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
   Effect.gen(function* () {
     const session = yield* SessionV2.Service
     const transfer = yield* SessionTransfer.Service
+    const database = yield* Database.Service
 
     return handlers
       .handle(
@@ -192,6 +194,23 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
                   }),
               ),
             ),
+          }
+        }),
+      )
+      .handle(
+        "session.inbox.list",
+        Effect.fn(function* (ctx) {
+          const sessionID = ctx.params.sessionID
+          const pending = yield* SessionInput.pending(database.db, sessionID)
+          return {
+            data: pending.map((item) => ({
+              id: item.id,
+              sessionID: item.sessionID,
+              time: { created: DateTime.toEpochMillis(item.timeCreated) },
+              type: "user" as const,
+              payload: item.prompt,
+              delivery: item.delivery,
+            })),
           }
         }),
       )
