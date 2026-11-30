@@ -3,6 +3,7 @@ import { Vcs } from "@coderrupee/schema/vcs"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
 import { LocationQuery, locationQueryOpenApi } from "./location"
+import { Authorization } from "../middleware/authorization"
 
 export const VcsGroup = HttpApiGroup.make("server.vcs")
   .add(
@@ -33,3 +34,5 @@ export const VcsGroup = HttpApiGroup.make("server.vcs")
         }),
       ),
   )
+  // Groups added after makeApi() do not inherit the API-level middleware.
+  .middleware(Authorization)

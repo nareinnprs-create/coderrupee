@@ -1,7 +1,9 @@
 import { Project } from "@coderrupee/schema/project"
 import { AbsolutePath } from "@coderrupee/schema/schema"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiError, HttpApiGroup, OpenApi } from "effect/http-api"
+import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
+import { Authorization } from "../middleware/authorization"
+import { ProjectNotFoundError } from "../errors"
 
 export const ProjectListQuery = Schema.Struct({
   archived: Schema.optional(Schema.Boolean),
@@ -33,7 +35,7 @@ export const ProjectGroup = HttpApiGroup.make("server.project")
       params: Schema.Struct({ projectID: Project.ID }),
       payload: ProjectUpdateInput,
       success: Project.Info,
-      error: HttpApiError.NotFound,
+      error: ProjectNotFoundError,
     }).annotateMerge(
       OpenApi.annotations({
         identifier: "v2.project.update",
@@ -42,3 +44,6 @@ export const ProjectGroup = HttpApiGroup.make("server.project")
       }),
     ),
   )
+  // Groups added after makeApi() do not inherit the API-level middleware, so the
+  // auth response has to be declared here for the OpenAPI contract.
+  .middleware(Authorization)

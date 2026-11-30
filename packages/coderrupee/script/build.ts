@@ -19,6 +19,9 @@ import pkg from "../package.json"
 const singleFlag = process.argv.includes("--single")
 const baselineFlag = process.argv.includes("--baseline")
 const skipInstall = process.argv.includes("--skip-install")
+// The musl platform binaries (@opentui/core-*-musl) are not fetched by the install step, so
+// cross-compiling those targets fails at bundle time. Opt in once the install can supply them.
+const muslFlag = process.argv.includes("--musl")
 const sourcemapsFlag = process.argv.includes("--sourcemaps")
 const plugin = createSolidTransformPlugin()
 const skipEmbedWebUi = process.argv.includes("--skip-embed-web-ui")
@@ -134,8 +137,10 @@ const allTargets: {
   },
 ]
 
+const selected = allTargets.filter((item) => (muslFlag ? true : item.abi !== "musl"))
+
 const targets = singleFlag
-  ? allTargets.filter((item) => {
+  ? selected.filter((item) => {
       if (item.os !== process.platform || item.arch !== process.arch) {
         return false
       }
@@ -153,7 +158,7 @@ const targets = singleFlag
 
       return true
     })
-  : allTargets
+  : selected
 
 await $`rm -rf dist`
 

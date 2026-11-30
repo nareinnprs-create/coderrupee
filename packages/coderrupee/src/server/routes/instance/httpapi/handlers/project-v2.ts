@@ -1,7 +1,8 @@
 import { ProjectV2 } from "@coderrupee/core/project"
 import { Project } from "@/project/project"
 import { Effect } from "effect"
-import { HttpApiBuilder, HttpApiError } from "effect/http-api"
+import { HttpApiBuilder } from "effect/http-api"
+import { ProjectNotFoundError } from "@coderrupee/protocol/errors"
 import { ServerApi as Api } from "../api"
 
 // The v2 project routes are implemented here rather than in @coderrupee/server because the
@@ -20,7 +21,16 @@ export const projectV2Handlers = HttpApiBuilder.group(Api, "server.project", (ha
             icon: ctx.payload.icon,
             commands: ctx.payload.commands,
           })
-          .pipe(Effect.catchTag("Project.NotFoundError", () => Effect.fail(new HttpApiError.NotFound({})))),
+          .pipe(
+            Effect.catchTag("Project.NotFoundError", (error) =>
+              Effect.fail(
+                new ProjectNotFoundError({
+                  projectID: error.projectID,
+                  message: `Project not found: ${error.projectID}`,
+                }),
+              ),
+            ),
+          ),
       )
   }),
 )
