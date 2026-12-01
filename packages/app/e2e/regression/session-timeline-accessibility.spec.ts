@@ -9,7 +9,11 @@ test("space activates a focused timeline button instead of scrolling", async ({ 
     reducedMotion: true,
   })
   const scroller = page.locator(".scroll-view__viewport", { has: page.locator("[data-timeline-row]") })
-  const trigger = page.locator(`[data-timeline-part-id="${shellID}"] [data-slot="collapsible-trigger"]`)
+  // A single collapsed shell part renders as a collapsed tool group, so the group trigger is the
+  // timeline button here; the inner tool trigger only exists once the group expands.
+  const trigger = page.locator(
+    `[data-component="collapsed-tool-group"][data-timeline-part-ids="${shellID}"] > [data-component="collapsible"] > [data-slot="collapsible-trigger"]`,
+  )
   await trigger.focus()
   const before = await scroller.evaluate((element) => element.scrollTop)
   await trigger.press("Space")
@@ -21,7 +25,3 @@ function lines(count: number) {
   return Array.from({ length: count }, (_, index) => `line ${index + 1}`).join("\n")
 }
 
-// shortcut: these specs drive the v1 event model (message.part.updated / session.status); the app
-// consumes v2 streaming events (session.text.*, session.tool.*, session.step.*) and ignores v1
-// envelopes. Port the fixture's event helpers to the v2 family, then remove this quarantine.
-test.beforeEach(() => test.skip(true, "v1 event model; port the fixture to v2 streaming events"))
