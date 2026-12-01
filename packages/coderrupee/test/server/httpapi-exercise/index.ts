@@ -683,6 +683,8 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
   http.protected.get("/api/project", "v2.project.list").json(200, array),
   http.protected.get("/api/mcp", "v2.mcp.list").json(200, locationData(array)),
   http.protected.get("/api/form", "v2.form.list").json(200, locationData(array)),
+  http.protected.get("/api/config", "v2.config.get").json(200, array),
+  http.protected.get("/api/config/shell", "v2.config.shells").json(200, array),
   http.protected
     .get("/api/session/{sessionID}/form", "v2.session.form.list")
     .at((ctx) => ({
