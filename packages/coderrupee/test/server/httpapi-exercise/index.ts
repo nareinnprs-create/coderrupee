@@ -682,6 +682,29 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
   http.protected.get("/api/agent", "v2.agent.list").json(200, locationData(array)),
   http.protected.get("/api/project", "v2.project.list").json(200, array),
   http.protected.get("/api/mcp", "v2.mcp.list").json(200, locationData(array)),
+  http.protected.get("/api/form", "v2.form.list").json(200, locationData(array)),
+  http.protected
+    .get("/api/session/{sessionID}/form", "v2.session.form.list")
+    .at((ctx) => ({
+      path: route("/api/session/{sessionID}/form", { sessionID: "ses_httpapi_missing" }),
+      headers: ctx.headers(),
+    }))
+    .json(200, array),
+  http.protected
+    .post("/api/session/{sessionID}/form/{formID}/reply", "v2.session.form.reply")
+    .at((ctx) => ({
+      path: route("/api/session/{sessionID}/form/{formID}/reply", { sessionID: "ses_httpapi_missing", formID: "que_missing" }),
+      headers: ctx.headers(),
+      body: { answer: {} },
+    }))
+    .status(404),
+  http.protected
+    .delete("/api/session/{sessionID}/form/{formID}", "v2.session.form.cancel")
+    .at((ctx) => ({
+      path: route("/api/session/{sessionID}/form/{formID}", { sessionID: "ses_httpapi_missing", formID: "que_missing" }),
+      headers: ctx.headers(),
+    }))
+    .status(404),
   http.protected.get("/api/mcp/resource", "v2.mcp.resource.catalog").json(200, locationData(object)),
   http.protected
     .get("/api/session/{sessionID}/inbox", "v2.session.inbox.list")
