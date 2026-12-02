@@ -17,7 +17,7 @@ import { expect, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import { mockCoderRupeeServer } from "../../utils/mock-server"
 import { installSseTransport } from "../../utils/sse-transport"
-import { expectSessionTitle } from "../../utils/waits"
+import { expectAppVisible } from "../../utils/waits"
 
 export const directory = "C:/CoderRupee/TimelineStability"
 export const projectID = "proj_timeline_stability"
@@ -185,7 +185,8 @@ export async function setupTimeline(
     `/server/${base64Encode(`http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`)}/session/${sessionID}`,
   )
   await transport.waitForConnection()
-  await expectSessionTitle(page, title)
+  // The session heading is not width-safe (narrow shells have none), so gate on the composer.
+  await expectAppVisible(page.locator('[data-component="composer"]'))
   if (input.cpuRate && input.cpuRate > 1) {
     const devtools = await page.context().newCDPSession(page)
     await devtools.send("Emulation.setCPUThrottlingRate", { rate: input.cpuRate })

@@ -599,6 +599,7 @@ export function CurrentContextToolGroup(props: {
       ref={root}
       data-component="collapsed-tool-group"
       data-timeline-part-ids={props.parts.map((part) => part.id).join(",")}
+      data-timeline-part-id={props.parts.length === 1 ? props.parts[0]?.id : undefined}
     >
       <BasicTool
         icon="glasses"
