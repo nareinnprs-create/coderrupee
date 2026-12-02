@@ -119,3 +119,48 @@ Two specs are un-quarantined and green: `session-timeline-accessibility` and
 `session-timeline-file-projection`. The other 15 keep the quarantine with the corrected
 cause. A completed `write` still renders no diff body for an added file; that gap is
 real and unresolved, so the write test asserts the created-file card instead of hiding it.
+
+## Packaged-build smoke (2026-12-03, first run against a fresh unsigned build)
+
+Build: `packages/desktop` typecheck clean, `bun run build` clean, `package:internal:win` clean
+(`dist/win-unpacked/CoderRupee.exe`, installer `dist/coderrupee-desktop-win-x64.exe`, 147 MB).
+
+Functional smoke (`_electron.launch` on the packaged exe, fresh prod profile):
+
+| Step | Result |
+|---|---|
+| launch | PASS |
+| home (projects + New session) | PASS |
+| session UI (Prompt textbox) | PASS |
+| message submitted | PASS |
+| assistant response | FAIL - composer shows "Select model", no provider connected |
+| tab title updated | PASS |
+
+The response FAIL is profile state, not a defect: the prod channel uses its own userData
+directory, so the build starts with no connected provider. A real round-trip needs the
+acceptance-smoke profile from `specs/v2-parity-baseline.md` step 2.
+
+### Missing v2 routes the renderer calls (real gap, found by the smoke)
+
+The smoke captured four requests the server answers with the unknown-route 401:
+
+- `GET /api/worktree?projectID=global`
+- `POST /api/worktree/refresh`
+- `GET /api/shell?location[directory]=/` (twice)
+
+The server serves `/experimental/worktree` (v1) and `/api/config/shell`, but not the v2
+`worktree` or `shell` groups. Both exist upstream at the fork's own base tag v2.2.7
+(`packages/protocol/src/groups/{shell,worktree}.ts`, `packages/server/src/handlers/{shell,worktree}.ts`),
+so this is a dropped-at-re-base port, not a 2.4.2 feature.
+
+Backend state:
+
+- `shell`: the fork keeps `core/src/shell.ts` plus `parse`/`scan` but dropped `result`/`select`,
+  so the v2 shell group (list/create/get/output, file-pageable command output) has no service.
+- `worktree`: the fork has `packages/coderrupee/src/worktree/index.ts` with
+  `list()`/`create`/`remove`/`reset` but no `refresh`, and it is instance-scoped rather than
+  upstream's project-based `list({ projectID })` with SQL-reconciled discovery.
+
+Impact today: the new-session location dialog's worktree list and the composer's shell list
+silently degrade; nothing crashes. Closing it is a two-part port (protocol group + handler per
+feature), with `refresh` needing upstream's discovery layer rather than the fork's git-only service.
