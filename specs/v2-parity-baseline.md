@@ -164,3 +164,16 @@ Backend state:
 Impact today: the new-session location dialog's worktree list and the composer's shell list
 silently degrade; nothing crashes. Closing it is a two-part port (protocol group + handler per
 feature), with `refresh` needing upstream's discovery layer rather than the fork's git-only service.
+
+### Packaging metadata and boot (2026-12-03, after the fix)
+
+The unsigned path used `signAndEditExecutable: false`, which also skipped resource editing, so
+the packaged exe reported `ProductName=Electron`, `FileVersion=42.3.3`, `Company=GitHub, Inc.`.
+Switching that branch to `signExecutable: false` keeps rcedit and skips only signing.
+
+Re-packaged and verified on `dist/win-unpacked/CoderRupee.exe`:
+
+- `ProductName=CoderRupee`, `FileVersion=2.0.0`, `ProductVersion=2.0.0.0`, `Company=CoderRupee`
+- installer `dist/coderrupee-desktop-win-x64.exe` rebuilt with the same metadata
+- launch check: `app.getVersion()=2.0.0`, window title `CoderRupee`, `0` page errors,
+  titlebar rendered (the app restored its last tab, so a home-only assertion is the wrong gate)
