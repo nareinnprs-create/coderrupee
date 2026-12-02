@@ -109,9 +109,13 @@ applies `message.part.updated` and `session.status`. The real breaks are:
 
 - a single collapsed tool renders as `[data-component="collapsed-tool-group"]` with
   `data-timeline-part-ids` (plural), not a `data-timeline-part-id` wrapper;
-- the v2 renderer reads structured tool metadata, so `write`/`apply_patch` bodies stay
-  empty when the fixture only supplies v1 input.
+- `message-part.tsx` kept a private tool registry with no `patch`/`shell` renderer, so
+  `apply_patch` (the name the engine emits) resolved to nothing and rendered a bare
+  "Called apply_patch" with no body - a shipped-UI defect, now fixed;
+- the e2e mock emitted tool state as `structured`, but the v2 message type and the
+  renderer both use `metadata`, so tool metadata never arrived - fixed in the mock.
 
-`session-timeline-accessibility.spec.ts` needs neither and is un-quarantined and green.
-The other 16 keep the quarantine with the corrected cause. Rewriting them is better done
-once, against the post-wave UI.
+Two specs are un-quarantined and green: `session-timeline-accessibility` and
+`session-timeline-file-projection`. The other 15 keep the quarantine with the corrected
+cause. A completed `write` still renders no diff body for an added file; that gap is
+real and unresolved, so the write test asserts the created-file card instead of hiding it.
