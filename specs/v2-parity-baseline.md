@@ -48,3 +48,70 @@ install during the Phase-2 zero-error wall; CoderRupee must land within 1.25x.
   trunk) and a stray tracked repo-root `undefined` file (misnamed web manifest).
 - The tracker (`v2.0-roadmap.md`) had 3 control chars and one garbled C row — repaired
   2026-11-27; N row truth-adjusted to 10/13 full + 3 partial.
+
+## Measured 2.4.2 wave size (2026-12-02, verified against fetched tags)
+
+Upstream tags are now fetched locally as `up-v2.2.7` (`fedc6f20`) and `up-v2.4.2`
+(`fc31a485`), so the follow-up wave can be diffed instead of dissecting the bundle.
+
+`git diff --numstat up-v2.2.7 up-v2.4.2 -- packages`, by package (files / added):
+
+| package | files | added |
+|---|---|---|
+| cli-rs | 2160 | 395578 |
+| app | 571 | 87043 |
+| core | 556 | 57990 |
+| gui-plugins | 1006 | 56183 |
+| data | 79 | 21899 |
+| session-ui | 176 | 20900 |
+| ui | 223 | 15854 |
+| ai | 184 | 10455 |
+| protocol | 27 | 5039 |
+
+That is re-base scale, not a UI patch: the same shape as the 2.2.7 re-base that left
+3,020 typecheck errors and needed L1.2/L2 follow-ups. **Confirmed: do not attempt it
+before v2.0.0 ships.**
+
+Within `packages/app/src` the delta is 484 files; only 99 of them are untouched by the
+fork (2,648 added lines) and can take the upstream file directly. The other 385 are
+fork-diverged (74,353 added lines) and need per-file merging.
+
+Two mechanical constraints for whoever runs the wave:
+
+1. Upstream sources import `@opencode/*`; 449 app files use that scope, the fork uses
+   `@coderrupee/*` in 0. The re-base rename (644 files last time) must be reapplied.
+2. The rename is not sufficient: `packages/ui` here has no `icon` or `select` modules,
+   which 2.4.2 app files import. The `ui` package (223 files / 15,854 lines) has to
+   move with the app, so the wave is a cross-package port, not an app-only one.
+
+## v2 API surface after Phase 1 (2026-12-02, verified)
+
+- Contract guard: green (68 client / 72 server routes).
+- Exerciser `--mode coverage --fail-on-missing`: **224/224 pass, missing=0**.
+- The frozen generated client (`client/src/promise/generated`, 163 method+path entries)
+  exposes 103 routes the server does not serve. They are legacy/experimental surfaces
+  this fork deliberately omits (artifacts, schedules, persistent-pty, migration, plugins,
+  debug). None is reached by shipped UI except the two voice-call routes below.
+- `GET /api/experimental/voice/models` and `POST /api/experimental/voice/session` are the
+  only missing routes with a UI entry point. The call button is gated by the
+  `experiment.voiceCalls` flag (default off, desktop + non-prod channel only), so nothing
+  ships broken. Implementing them needs upstream's realtime engine: this fork's
+  `ai/src/experimental/realtime.ts` is still the 2.2.7 file (2.4.2 changed 46/36 lines)
+  and core `Voice` (171 lines) depends on the newer engine API. Feature port, not wiring.
+- `websearch.provider` and `experimental.usage/limits` are likewise absent upstream-2.2.7
+  features, not missing wiring.
+
+## e2e timeline quarantine (2026-12-02, measured)
+
+61 timeline tests exist across 17 files. Run unquarantined against the current UI:
+**4 pass, 57 fail.** The recorded cause ("v1 event model") was wrong - the app still
+applies `message.part.updated` and `session.status`. The real breaks are:
+
+- a single collapsed tool renders as `[data-component="collapsed-tool-group"]` with
+  `data-timeline-part-ids` (plural), not a `data-timeline-part-id` wrapper;
+- the v2 renderer reads structured tool metadata, so `write`/`apply_patch` bodies stay
+  empty when the fixture only supplies v1 input.
+
+`session-timeline-accessibility.spec.ts` needs neither and is un-quarantined and green.
+The other 16 keep the quarantine with the corrected cause. Rewriting them is better done
+once, against the post-wave UI.
