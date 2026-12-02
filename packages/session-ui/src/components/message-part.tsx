@@ -63,6 +63,7 @@ import { patchFiles } from "./apply-patch-file"
 import { durationParts } from "./duration"
 import { latestTaskActivity } from "./task-activity"
 import { partDefaultOpen } from "./part-default-open"
+import { renderTool } from "../tools/tool-renderer"
 import { animate } from "motion"
 import { attached, inline, kind, typeLabel } from "./message-file"
 import { readPartText } from "./message-part-text"
@@ -1507,8 +1508,11 @@ export function registerTool(input: { name: string; render?: ToolComponent }) {
   return input
 }
 
+// `apply_patch` and `bash` resolve to the `patch`/`shell` renderers, which live in the shared
+// registry. Without the fallback every apply_patch call rendered as a bare "Called `apply_patch`".
 export function getTool(name: string) {
-  return state[name === "apply_patch" ? "patch" : name === "bash" ? "shell" : name]?.render
+  const key = name === "apply_patch" ? "patch" : name === "bash" ? "shell" : name
+  return state[key]?.render ?? renderTool(key)
 }
 
 export const ToolRegistry = {

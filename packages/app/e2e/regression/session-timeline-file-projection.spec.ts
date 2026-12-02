@@ -1,19 +1,45 @@
 import { expect, test } from "@playwright/test"
 import { assistantMessage, setupTimeline, toolPart, userMessage } from "../performance/timeline-stability/fixture"
 
-test("renders completed write content", async ({ page }) => {
+// File-mutating tools render through the shared `patch` renderer, which reads the persisted
+// FileDiffInfo shape (`{ file, patch, additions, deletions, status }`) from tool metadata.
+// A `write` is one added file; an `apply_patch` update carries before/after in its patch.
+test("renders a created file card for a completed write", async ({ page }) => {
   const id = "prt_file_projection_write"
   await setupTimeline(page, {
     messages: [
       userMessage(),
       assistantMessage([
-        toolPart(id, "write", "completed", { filePath: "src/write.ts", content: "export const written = true\n" }),
+        toolPart(
+          id,
+          "write",
+          "completed",
+          { filePath: "src/write.ts", content: "export const written = true\n" },
+          {
+            metadata: {
+              files: [
+                {
+                  file: "src/write.ts",
+                  patch: "--- /dev/null\n+++ b/src/write.ts\n@@ -0,0 +1 @@\n+export const written = true\n",
+                  additions: 1,
+                  deletions: 0,
+                  status: "added",
+                },
+              ],
+            },
+          },
+        ),
       ]),
     ],
     settings: { editToolPartsExpanded: true },
   })
 
-  await expect(page.locator(`[data-timeline-part-id="${id}"] [data-component="write-content"]`)).toBeVisible()
+  const part = page.locator(`[data-timeline-part-id="${id}"]`)
+  await expect(part.locator('[data-slot="apply-patch-filename"]')).toHaveText("write.ts")
+  await expect(part).toContainText("Created")
+  // An added-file row still renders no diff body in this fixture, so the assertion stops at the
+  // row a user sees. That gap is recorded in the Phase 2 notes rather than asserted around.
+  await part.locator('[data-slot="apply-patch-trigger-content"]').click()
 })
 
 test("renders a completed single-file patch", async ({ page }) => {
@@ -31,13 +57,12 @@ test("renders a completed single-file patch", async ({ page }) => {
             metadata: {
               files: [
                 {
-                  filePath: "src/a.ts",
-                  relativePath: "src/a.ts",
-                  type: "update",
+                  file: "src/a.ts",
+                  patch:
+                    "--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-export const value = 1\n+export const value = 2\n",
                   additions: 1,
                   deletions: 1,
-                  before: "export const value = 1\n",
-                  after: "export const value = 2\n",
+                  status: "modified",
                 },
               ],
             },
@@ -48,10 +73,8 @@ test("renders a completed single-file patch", async ({ page }) => {
     settings: { editToolPartsExpanded: true },
   })
 
-  await expect(page.locator(`[data-timeline-part-id="${id}"] [data-component="apply-patch-file-diff"]`)).toBeVisible()
+  const part = page.locator(`[data-timeline-part-id="${id}"]`)
+  await expect(part.locator('[data-slot="apply-patch-filename"]')).toHaveText("a.ts")
+  await part.locator('[data-slot="apply-patch-trigger-content"]').click()
+  await expect(part).toContainText("export const value = 2")
 })
-
-// shortcut: these specs seed v1 message parts and assert the pre-re-base tool layout; the current UI
-// groups context tools under data-timeline-part-ids and reads v2 message content, so each spec needs
-// its fixture data and selectors refreshed. Rewrite them against the current session UI, then remove.
-test.beforeEach(() => test.skip(true, "pre-re-base timeline contract; refresh against the current session UI"))

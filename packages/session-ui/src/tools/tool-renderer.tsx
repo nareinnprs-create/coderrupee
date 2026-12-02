@@ -1171,8 +1171,10 @@ function registerTool(input: { name: string; render?: ToolComponent }) {
   return input
 }
 
+export const renderTool = (name: string) => getTool(name)
+
 function getTool(name: string) {
-  return state[name]?.render
+  return state[name === "apply_patch" ? "patch" : name === "bash" ? "shell" : name]?.render
 }
 
 export const ToolRegistry = {
