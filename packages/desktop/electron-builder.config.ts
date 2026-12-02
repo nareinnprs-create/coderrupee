@@ -163,7 +163,10 @@ const getBase = (appId: string): Configuration => ({
   win: {
     icon: `resources/icons/icon.ico`,
     ...(unsigned
-      ? { signAndEditExecutable: false }
+      ? // Skip signing only: rcedit still stamps the icon, product name and 2.0.0 version
+        // metadata onto the exe. `signAndEditExecutable: false` also skipped that, which left
+        // the binary reporting Electron's own name and version in Windows properties.
+        { signExecutable: false }
       : {
           signtoolOptions: {
             certificateSubjectName: "Opraiz Technology Pvt Ltd",
