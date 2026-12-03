@@ -177,3 +177,32 @@ Re-packaged and verified on `dist/win-unpacked/CoderRupee.exe`:
 - installer `dist/coderrupee-desktop-win-x64.exe` rebuilt with the same metadata
 - launch check: `app.getVersion()=2.0.0`, window title `CoderRupee`, `0` page errors,
   titlebar rendered (the app restored its last tab, so a home-only assertion is the wrong gate)
+
+### Closed 2026-12-03: v2 shell and worktree routes now served
+
+Both groups are implemented and exercised, so the renderer no longer falls into the
+unknown-route 401 for them.
+
+| route | backend |
+|---|---|
+| `GET /api/shell` | `@/shell/service` (new), per-directory running commands |
+| `POST /api/shell` | same service, spawns a non-interactive command, captures combined output to a file |
+| `GET /api/shell/:id` | same service |
+| `GET /api/shell/:id/output` | pages the capture file by absolute byte cursor |
+| `DELETE /api/shell/:id` | kills the process and removes its capture file |
+| `GET /api/worktree` | wraps this package's `Worktree` service for the requested project |
+| `POST /api/worktree` | same |
+| `DELETE /api/worktree` | same |
+| `POST /api/worktree/refresh` | re-reads the inventory through `list`; the fork keeps no SQL inventory to reconcile |
+
+Deliberate differences from upstream v2.2.7's shell service, which is not portable here because
+its dependencies (`core/bus`, `core/environment`, `core/file-retention`, `core/plugin/hooks`,
+`core/session/environment`, `shell/select`) do not exist in this fork:
+
+- command state is process-local and keyed by directory, not persisted in the database;
+- no file-retention sweep and no plugin hook around command creation;
+- `timeout` kills the process and marks the entry `timeout` rather than reporting a partial exit.
+
+Proof: `packages/coderrupee/test/shell/service.test.ts` runs a real command, waits for exit,
+pages its output, lists it per directory and removes it. The exerciser covers all nine routes
+(`pass=233 missing=0`) and each new scenario passes in effect mode.
