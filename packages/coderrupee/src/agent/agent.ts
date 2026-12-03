@@ -35,7 +35,6 @@ import { AbsolutePath, type DeepMutable } from "@coderrupee/core/schema"
 import { ProviderV2 } from "@coderrupee/core/provider"
 import { ModelV2 } from "@coderrupee/core/model"
 import { LocationServiceMap, locationServiceMapLayer } from "@coderrupee/core/location-services"
-import { AgentV2 } from "@coderrupee/core/agent"
 import { Reference } from "@coderrupee/core/reference"
 import { Location } from "@coderrupee/core/location"
 import { PluginV2 } from "@coderrupee/core/plugin"
@@ -102,7 +101,6 @@ const layer = Layer.effect(
     const skill = yield* Skill.Service
     const provider = yield* Provider.Service
     const locations = yield* LocationServiceMap.Service
-    const agentsV2 = yield* AgentV2.Service
 
     const state = yield* InstanceState.make<State>(
       Effect.fn("Agent.state")(function* (ctx) {
@@ -559,31 +557,7 @@ const layer = Layer.effect(
         return yield* InstanceState.useEffect(state, (s) => s.get(agent))
       }),
       list: Effect.fn("Agent.list")(function* () {
-        const list = yield* InstanceState.useEffect(state, (s) => s.list())
-        // The v2 API and the desktop composer read AgentV2; nothing else seeds it, so mirror the
-        // runtime agents once per location or the composer never resolves a model.
-        const existing = yield* agentsV2.all()
-        if (existing.length === 0) {
-          yield* Effect.scoped(agentsV2.transform((draft) => {
-            for (const item of list) {
-              draft.update(AgentV2.ID.make(item.name), (agent) => {
-                agent.model = item.model ? { id: item.model.modelID, providerID: item.model.providerID } : undefined
-                agent.description = item.description
-                agent.mode = item.mode
-                agent.hidden = item.hidden ?? false
-                agent.color = item.color
-                agent.system = item.prompt
-                if (item.steps !== undefined) agent.steps = Math.max(1, Math.round(item.steps))
-                agent.permissions = item.permission.map((rule) => ({
-                  action: rule.permission,
-                  resource: rule.pattern,
-                  effect: rule.action,
-                }))
-              })
-            }
-          }))
-        }
-        return list
+        return yield* InstanceState.useEffect(state, (s) => s.list())
       }),
       defaultInfo: Effect.fn("Agent.defaultInfo")(function* () {
         return yield* InstanceState.useEffect(state, (s) => s.defaultInfo())
@@ -674,7 +648,7 @@ const locationServiceMapNode = LayerNode.make({
 export const node = LayerNode.make({
   service: Service,
   layer: layer,
-  deps: [Config.node, Auth.node, Plugin.node, Skill.node, Provider.node, locationServiceMapNode, AgentV2.node],
+  deps: [Config.node, Auth.node, Plugin.node, Skill.node, Provider.node, locationServiceMapNode],
 })
 
 export * as Agent from "./agent"
