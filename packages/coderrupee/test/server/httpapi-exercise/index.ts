@@ -679,7 +679,14 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
     check(body.healthy === true, "v2 server should report healthy")
   }),
   http.protected.get("/api/location", "v2.location.get").json(200, object),
-  http.protected.get("/api/agent", "v2.agent.list").json(200, locationData(array)),
+  // The built-in agents must be present; an empty list left the desktop composer unable to resolve a model.
+  http.protected.get("/api/agent", "v2.agent.list").json(
+    200,
+    locationData((value: any) => {
+      array(value)
+      if (value.length === 0) throw new Error("agent list is empty")
+    }),
+  ),
   http.protected.get("/api/project", "v2.project.list").json(200, array),
   http.protected.get("/api/mcp", "v2.mcp.list").json(200, locationData(array)),
   http.protected.get("/api/form", "v2.form.list").json(200, locationData(array)),

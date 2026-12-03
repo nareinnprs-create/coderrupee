@@ -14,6 +14,7 @@ import { ShareNext } from "@/share/share-next"
 import { Effect, Layer } from "effect"
 import path from "path"
 import { Config } from "@/config/config"
+import { Agent } from "@/agent/agent"
 import { Service } from "./bootstrap-service"
 
 export { Service } from "./bootstrap-service"
@@ -26,6 +27,7 @@ const layer = Layer.effect(
     // InstanceStore imports only the lightweight tag from bootstrap-service.ts,
     // so it can depend on bootstrap without importing this implementation graph.
     const config = yield* Config.Service
+    const agent = yield* Agent.Service
     const format = yield* Format.Service
     const lsp = yield* LSP.Service
     yield* FileMutationAdapter.registerFileMutationAdapter(format, lsp)
@@ -59,6 +61,8 @@ const layer = Layer.effect(
       }
       // Plugin can mutate config so it has to be initialized before anything else.
       yield* plugin.init()
+      // Reading the runtime agents seeds the v2 agent service the desktop composer reads.
+      yield* agent.list().pipe(Effect.catchCause((cause) => Effect.logWarning("agent seed failed", { cause })))
       // Each service self-manages its own slow work via Effect.forkScoped against
       // its per-instance state scope. We just await materialization here.
       yield* Effect.forEach(
@@ -77,6 +81,7 @@ export const node = makeGlobalNode({
   layer: layer,
   deps: [
     Config.node,
+    Agent.node,
     Format.node,
     LSP.node,
     Plugin.node,
