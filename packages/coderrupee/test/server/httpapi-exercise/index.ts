@@ -685,6 +685,55 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
   http.protected.get("/api/form", "v2.form.list").json(200, locationData(array)),
   http.protected.get("/api/config", "v2.config.get").json(200, array),
   http.protected.get("/api/config/shell", "v2.config.shells").json(200, array),
+  http.protected.get("/api/shell", "v2.shell.list").json(200, locationData(array)),
+  http.protected
+    .post("/api/shell", "v2.shell.create")
+    .mutating()
+    .at((ctx) => ({ path: "/api/shell", headers: ctx.headers(), body: { command: "echo httpapi" } }))
+    .json(200, locationData(object)),
+  http.protected
+    .get("/api/shell/{id}", "v2.shell.get.missing")
+    .at((ctx) => ({ path: route("/api/shell/{id}", { id: "sh_httpapi_missing" }), headers: ctx.headers() }))
+    .status(404),
+  http.protected
+    .get("/api/shell/{id}/output", "v2.shell.output.missing")
+    .at((ctx) => ({ path: route("/api/shell/{id}/output", { id: "sh_httpapi_missing" }), headers: ctx.headers() }))
+    .status(404),
+  http.protected
+    .delete("/api/shell/{id}", "v2.shell.remove.missing")
+    .mutating()
+    .at((ctx) => ({ path: route("/api/shell/{id}", { id: "sh_httpapi_missing" }), headers: ctx.headers() }))
+    .status(404),
+  http.protected
+    .get("/api/worktree", "v2.worktree.list.missing")
+    .at((ctx) => ({
+      path: `/api/worktree?${new URLSearchParams({ projectID: "project_httpapi_missing" })}`,
+      headers: ctx.headers(),
+    }))
+    .status(404),
+  http.protected
+    .post("/api/worktree", "v2.worktree.create.missing")
+    .mutating()
+    .at((ctx) => ({ path: "/api/worktree", headers: ctx.headers(), body: { projectID: "project_httpapi_missing" } }))
+    .status(404),
+  http.protected
+    .delete("/api/worktree", "v2.worktree.remove.missing")
+    .mutating()
+    .at((ctx) => ({
+      path: "/api/worktree",
+      headers: ctx.headers(),
+      body: { projectID: "project_httpapi_missing", directory: "C:/httpapi-missing", force: true },
+    }))
+    .status(404),
+  http.protected
+    .post("/api/worktree/refresh", "v2.worktree.refresh.missing")
+    .mutating()
+    .at((ctx) => ({
+      path: "/api/worktree/refresh",
+      headers: ctx.headers(),
+      body: { projectID: "project_httpapi_missing" },
+    }))
+    .status(404),
   http.protected
     .get("/api/session/{sessionID}/form", "v2.session.form.list")
     .at((ctx) => ({

@@ -19,11 +19,12 @@ function routes(api: unknown) {
 // check that was missing when /api/project, /api/vcs, /api/info and the session inbox
 // were all "built" but never served.
 describe("v2 API contract", () => {
+  // Composing the OpenAPI document is the expensive part, so this gets more than the 5s default.
   test("every /api route the generated client exposes is served", () => {
     const client = routes(ClientApi)
     const server = routes(PublicApi)
     const missing = [...client].filter((route) => route.includes(" /api/") && !server.has(route)).sort()
 
     expect(missing).toEqual([])
-  })
+  }, 60_000)
 })

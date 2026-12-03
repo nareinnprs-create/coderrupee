@@ -21,6 +21,8 @@ import { makeFormGroup } from "@coderrupee/protocol/groups/form"
 import { McpGroup } from "@coderrupee/protocol/groups/mcp"
 import { ProjectGroup } from "@coderrupee/protocol/groups/project"
 import { VcsGroup } from "@coderrupee/protocol/groups/vcs"
+import { ShellGroup } from "@coderrupee/protocol/groups/shell"
+import { WorktreeGroup } from "@coderrupee/protocol/groups/worktree"
 import { ProjectApi } from "./groups/project"
 import { ProjectCopyApi } from "./groups/project-copy"
 import { ProviderApi } from "./groups/provider"
@@ -62,6 +64,8 @@ export const ServerApi = makeApi({
   .add(McpGroup.middleware(LocationMiddleware))
   .add(makeConfigGroup(LocationMiddleware))
   .add(makeFormGroup(LocationMiddleware))
+  .add(WorktreeGroup)
+  .add(ShellGroup.middleware(LocationMiddleware))
 
 export const RootHttpApi = HttpApi.make("coderrupee-root")
   .addHttpApi(ControlApi)

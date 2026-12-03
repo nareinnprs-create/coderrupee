@@ -103,6 +103,9 @@ import { projectHandlers } from "./handlers/project"
 import { configV2Handlers } from "./handlers/config-v2"
 import { formV2Handlers } from "./handlers/form-v2"
 import { mcpV2Handlers } from "./handlers/mcp-v2"
+import { ShellService } from "@/shell/service"
+import { shellV2Handlers } from "./handlers/shell-v2"
+import { worktreeV2Handlers } from "./handlers/worktree-v2"
 import { projectV2Handlers } from "./handlers/project-v2"
 import { vcsV2Handlers } from "./handlers/vcs-v2"
 import { projectCopyHandlers } from "./handlers/project-copy"
@@ -299,7 +302,8 @@ export function createRoutes(
 
   // The v2 API gets the same per-user gate as the v1 routes; its own layer only knows the shared password.
   const serverRoutes = HttpApiBuilder.layer(Api).pipe(
-    Layer.provide([handlers, projectV2Handlers, vcsV2Handlers, mcpV2Handlers, formV2Handlers, configV2Handlers]),
+    Layer.provide([handlers, projectV2Handlers, vcsV2Handlers, mcpV2Handlers, formV2Handlers, configV2Handlers, worktreeV2Handlers, shellV2Handlers]),
+    Layer.provideMerge(ShellService.defaultLayer),
     Layer.provide(PluginPtyEnvironment.layer),
     Layer.provide([serverHttpApiAuthLayer, v2SchemaErrorLayer]),
     Layer.provide(authorizationRouterMiddleware.layer.pipe(Layer.provide(ServerAuth.Config.layer))),
