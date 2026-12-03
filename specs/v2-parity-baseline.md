@@ -206,3 +206,18 @@ its dependencies (`core/bus`, `core/environment`, `core/file-retention`, `core/p
 Proof: `packages/coderrupee/test/shell/service.test.ts` runs a real command, waits for exit,
 pages its output, lists it per directory and removes it. The exerciser covers all nine routes
 (`pass=233 missing=0`) and each new scenario passes in effect mode.
+
+### Packaged smoke after the shell/worktree port (2026-12-03)
+
+Re-built and re-packaged, then ran the same functional smoke:
+
+| Step | Result |
+|---|---|
+| launch / home / session UI / message submitted / tab title | PASS |
+| assistant response | FAIL - fresh profile has no connected provider ("Select model") |
+| renderer HTTP errors | 6 -> 2, and both remaining are `404 /api/session/<id>` and `/inbox` for a session the run had just opened |
+
+The four unknown-route 401s (`/api/worktree`, `/api/worktree/refresh`, `/api/shell` x2) are gone.
+The remaining 404s are a session lookup miss, not a routing gap: the exerciser covers both routes
+(`v2.session.inbox.list` passes), so the id the renderer asked for did not exist yet. Worth one
+look in a real session before calling the open-new-session path clean.
