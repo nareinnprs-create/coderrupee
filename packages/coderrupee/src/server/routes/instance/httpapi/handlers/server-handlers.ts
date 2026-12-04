@@ -1,0 +1,47 @@
+import { Layer } from "effect"
+import { HealthHandler } from "@coderrupee/server/handlers/health"
+import { LocationHandler } from "@coderrupee/server/handlers/location"
+import { DebugHandler } from "@coderrupee/server/handlers/debug"
+import { SessionHandler } from "@coderrupee/server/handlers/session"
+import { StatsHandler } from "@coderrupee/server/handlers/stats"
+import { MessageHandler } from "@coderrupee/server/handlers/message"
+import { IntegrationHandler } from "@coderrupee/server/handlers/integration"
+import { CredentialHandler } from "@coderrupee/server/handlers/credential"
+import { PermissionHandler } from "@coderrupee/server/handlers/permission"
+import { FileSystemHandler } from "@coderrupee/server/handlers/fs"
+import { CommandHandler } from "@coderrupee/server/handlers/command"
+import { SkillHandler } from "@coderrupee/server/handlers/skill"
+import { EventHandler } from "@coderrupee/server/handlers/event"
+import { PtyHandler } from "@coderrupee/server/handlers/pty"
+import { QuestionHandler } from "@coderrupee/server/handlers/question"
+import { ReferenceHandler } from "@coderrupee/server/handlers/reference"
+import { ProjectCopyHandler } from "@coderrupee/server/handlers/project-copy"
+import { agentV2Handlers } from "./agent-v2"
+import { providerV2Handlers } from "./provider-v2"
+import { modelV2Handlers } from "./model-v2"
+
+// Agent, provider and model are served from this package's runtime services instead of the
+// catalog-backed handlers in @coderrupee/server, so configured providers, their models and the
+// built-in agents reach the v2 API the desktop reads.
+export const handlers = Layer.mergeAll(
+  HealthHandler,
+  LocationHandler,
+  DebugHandler,
+  SessionHandler,
+  StatsHandler,
+  MessageHandler,
+  IntegrationHandler,
+  CredentialHandler,
+  PermissionHandler,
+  FileSystemHandler,
+  CommandHandler,
+  SkillHandler,
+  EventHandler,
+  PtyHandler,
+  QuestionHandler,
+  ReferenceHandler,
+  ProjectCopyHandler,
+  agentV2Handlers,
+  providerV2Handlers,
+  modelV2Handlers,
+)
