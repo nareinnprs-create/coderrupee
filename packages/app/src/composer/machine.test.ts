@@ -356,3 +356,29 @@ describe("composer submit machine", () => {
     expect(late).toEqual({ state: settled.state, effects: [] })
   })
 })
+
+test("a held prompt goes through once its selection resolves", () => {
+  const start = transitionComposerSubmit(createComposerSubmitState(), {
+    type: "submit",
+    snapshot: snapshot({ selection: undefined, loading: true }),
+    done,
+  })
+  expect(start.state.type).toBe("held")
+
+  const attempt = start.state.type === "held" ? start.state.attempt : 0
+  const loaded = transitionComposerSubmit(start.state, {
+    type: "hold.loaded",
+    attempt,
+    selection,
+    commands: [],
+  })
+  // Loading retries the send with the resolved selection rather than starting it directly.
+  expect(loaded.effects.map((effect) => effect.type)).toContain("submit.retry")
+
+  const retried = transitionComposerSubmit(loaded.state, {
+    type: "submit",
+    snapshot: snapshot({ selection }),
+    done,
+  })
+  expect(retried.effects.map((effect) => effect.type)).toContain("session.start")
+})

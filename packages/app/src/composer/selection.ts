@@ -106,7 +106,9 @@ export function createComposerControls(input: { model?: ModelSelection } = {}) {
       agents: {
         available: normalizeAgentList(data.location.agent.list({ directory: sdk().directory }) ?? []),
         options: local.agent.list().map((agent) => agent.name),
-        current: local.agent.current()?.name ?? "",
+        // The composer needs an agent to build a selection; default to the first one available when
+        // the local store has not recorded a choice, or every send stalls on a missing agent.
+        current: local.agent.current()?.name ?? local.agent.list()[0]?.name ?? "",
         visible: local.agent.visible(),
         select: local.agent.set,
       },
