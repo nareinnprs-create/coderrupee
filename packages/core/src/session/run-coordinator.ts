@@ -19,19 +19,29 @@ type Entry<E> = {
   owner?: Fiber.Fiber<void, never>
   pendingWake: boolean
   stopping: boolean
+  startedAt: number
 }
+
+// A drain that never settles (a hung provider call) would otherwise swallow every later wake for
+// its Session, so a wake after this window interrupts it and starts the successor. The window is
+// long enough that a legitimate turn receiving a steer is never killed.
+const DEFAULT_STUCK_MS = 15 * 60_000
 
 export const make = <Key, E>(options: {
   readonly drain: (key: Key, force: boolean) => Effect.Effect<void, E>
+  readonly stuckMs?: number
 }): Effect.Effect<Coordinator<Key, E>, never, Scope.Scope> =>
   Effect.gen(function* () {
     const active = new Map<Key, Entry<E>>()
     const fork = yield* FiberSet.makeRuntime<never, void, never>()
 
+    const stuckMs = options.stuckMs ?? DEFAULT_STUCK_MS
+
     const makeEntry = (): Entry<E> => ({
       done: Deferred.makeUnsafe<void, E>(),
       pendingWake: false,
       stopping: false,
+      startedAt: Date.now(),
     })
 
     const start = (key: Key, entry: Entry<E>, force: boolean, successor = false) => {
@@ -79,10 +89,14 @@ export const make = <Key, E>(options: {
       })
 
     const wake = (key: Key) =>
-      Effect.sync(() => {
+      Effect.gen(function* () {
         const entry = active.get(key)
         if (entry !== undefined) {
           entry.pendingWake = true
+          if (entry.owner !== undefined && !entry.stopping && Date.now() - entry.startedAt > stuckMs) {
+            entry.stopping = true
+            yield* Fiber.interrupt(entry.owner)
+          }
           return
         }
 

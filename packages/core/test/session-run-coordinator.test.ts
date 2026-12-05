@@ -415,4 +415,28 @@ describe("SessionRunCoordinator", () => {
       }),
     ),
   )
+
+  it.effect("recovers a stuck drain when a later wake arrives", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const recovered = yield* Deferred.make<void>()
+        let runs = 0
+        const coordinator = yield* SessionRunCoordinator.make<string, never>({
+          stuckMs: -1,
+          drain: () => {
+            runs++
+            return runs === 1 ? Effect.never : Deferred.succeed(recovered, undefined)
+          },
+        })
+
+        yield* coordinator.wake("session")
+        yield* Effect.yieldNow
+        // The first drain never settles; the next wake interrupts it and starts the successor.
+        yield* coordinator.wake("session")
+        yield* Deferred.await(recovered)
+
+        expect(runs).toBe(2)
+      }),
+    ),
+  )
 })
