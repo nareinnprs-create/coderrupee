@@ -242,7 +242,10 @@ export function createComposerSubmit(input: ComposerSubmitInput) {
     if (!current.shown && JSON.stringify(input.adapter.state.current()) !== current.snapshot.serialized)
       return untrack(() => dispatch({ type: "hold.changed", attempt: current.attempt }))
 
-    if (!input.adapter.controls().model.loading)
+    // Release as soon as the model selection resolves. `loading` also waits on the provider catalog
+    // sync, which can stay pending while the configured model is already selectable, leaving the
+    // prompt held forever.
+    if (!input.adapter.controls().model.loading || input.adapter.controls().model.selection.ready())
       untrack(() =>
         dispatch({
           type: "hold.loaded",

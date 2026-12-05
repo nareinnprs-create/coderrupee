@@ -131,14 +131,21 @@ type Endpoint4_7Request = Parameters<RawClient["server.session"]["session.prompt
 type Endpoint4_7Input = {
   readonly sessionID: Endpoint4_7Request["params"]["sessionID"]
   readonly id?: Endpoint4_7Request["payload"]["id"]
-  readonly prompt: Endpoint4_7Request["payload"]["prompt"]
+  readonly prompt?: Endpoint4_7Request["payload"]["prompt"]
+  readonly text?: Endpoint4_7Request["payload"]["text"]
   readonly delivery?: Endpoint4_7Request["payload"]["delivery"]
   readonly resume?: Endpoint4_7Request["payload"]["resume"]
 }
 const Endpoint4_7 = (raw: RawClient["server.session"]) => (input: Endpoint4_7Input) =>
   raw["session.prompt"]({
     params: { sessionID: input["sessionID"] },
-    payload: { id: input["id"], prompt: input["prompt"], delivery: input["delivery"], resume: input["resume"] },
+    payload: {
+      id: input["id"],
+      prompt: input["prompt"],
+      text: input["text"],
+      delivery: input["delivery"],
+      resume: input["resume"],
+    },
   }).pipe(
     Effect.mapError(mapClientError),
     Effect.map((value) => value.data),

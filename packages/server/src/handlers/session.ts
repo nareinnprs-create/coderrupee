@@ -249,12 +249,14 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.prompt",
         Effect.fn(function* (ctx) {
+          if (ctx.payload.prompt === undefined && ctx.payload.text === undefined)
+            return yield* new InvalidRequestError({ message: "prompt or text is required" })
           return {
             data: yield* session
               .prompt({
                 sessionID: ctx.params.sessionID,
                 id: ctx.payload.id,
-                prompt: "text" in ctx.payload ? { text: ctx.payload.text } : ctx.payload.prompt,
+                prompt: ctx.payload.prompt ?? { text: ctx.payload.text! },
                 delivery: ctx.payload.delivery,
                 resume: ctx.payload.resume,
               })

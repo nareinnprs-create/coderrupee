@@ -448,7 +448,7 @@ export type SessionsPromptInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
   readonly id?: {
     readonly id?: string | null
-    readonly prompt: {
+    readonly prompt?: {
       readonly text: string
       readonly files?: ReadonlyArray<{
         readonly uri: string
@@ -464,13 +464,14 @@ export type SessionsPromptInput = {
         readonly id: string
         readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
       }>
-    }
+    } | null
+    readonly text?: string | null
     readonly delivery?: "steer" | "queue" | null
     readonly resume?: boolean | null
   }["id"]
-  readonly prompt: {
+  readonly prompt?: {
     readonly id?: string | null
-    readonly prompt: {
+    readonly prompt?: {
       readonly text: string
       readonly files?: ReadonlyArray<{
         readonly uri: string
@@ -486,13 +487,14 @@ export type SessionsPromptInput = {
         readonly id: string
         readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
       }>
-    }
+    } | null
+    readonly text?: string | null
     readonly delivery?: "steer" | "queue" | null
     readonly resume?: boolean | null
   }["prompt"]
-  readonly delivery?: {
+  readonly text?: {
     readonly id?: string | null
-    readonly prompt: {
+    readonly prompt?: {
       readonly text: string
       readonly files?: ReadonlyArray<{
         readonly uri: string
@@ -508,13 +510,37 @@ export type SessionsPromptInput = {
         readonly id: string
         readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
       }>
-    }
+    } | null
+    readonly text?: string | null
+    readonly delivery?: "steer" | "queue" | null
+    readonly resume?: boolean | null
+  }["text"]
+  readonly delivery?: {
+    readonly id?: string | null
+    readonly prompt?: {
+      readonly text: string
+      readonly files?: ReadonlyArray<{
+        readonly uri: string
+        readonly name?: string
+        readonly description?: string
+        readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+      }>
+      readonly agents?: ReadonlyArray<{
+        readonly name: string
+        readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+      }>
+      readonly skills?: ReadonlyArray<{
+        readonly id: string
+        readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+      }>
+    } | null
+    readonly text?: string | null
     readonly delivery?: "steer" | "queue" | null
     readonly resume?: boolean | null
   }["delivery"]
   readonly resume?: {
     readonly id?: string | null
-    readonly prompt: {
+    readonly prompt?: {
       readonly text: string
       readonly files?: ReadonlyArray<{
         readonly uri: string
@@ -530,7 +556,8 @@ export type SessionsPromptInput = {
         readonly id: string
         readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
       }>
-    }
+    } | null
+    readonly text?: string | null
     readonly delivery?: "steer" | "queue" | null
     readonly resume?: boolean | null
   }["resume"]
