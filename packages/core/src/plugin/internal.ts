@@ -113,13 +113,15 @@ const layer = Layer.effectDiscard(
         yield* add(AgentPlugin.Plugin)
         yield* add(CommandPlugin.Plugin)
         yield* add(SkillPlugin.Plugin)
-        yield* add(ModelsDevPlugin)
+        // Config providers first: they are local and must reach the catalog even when the
+        // models.dev fetch is slow or offline.
         yield* add(ConfigAgentPlugin.Plugin)
         yield* add(ConfigCommandPlugin.Plugin)
         yield* add(ConfigSkillPlugin.Plugin)
-        for (const item of ProviderPlugins) yield* add(item)
         yield* add(ConfigExternalPlugin.Plugin)
         yield* add(ConfigProviderPlugin.Plugin)
+        yield* add(ModelsDevPlugin)
+        for (const item of ProviderPlugins) yield* add(item)
         yield* add(VariantPlugin.Plugin)
       }),
     ).pipe(Effect.withSpan("PluginInternal.boot"), Effect.forkScoped({ startImmediately: true }))

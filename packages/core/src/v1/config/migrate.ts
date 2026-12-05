@@ -173,20 +173,21 @@ function providers(info?: Readonly<Record<string, ConfigProviderV1.Info>>) {
 }
 
 function migrateProvider(info: ConfigProviderV1.Info) {
-  const lowerer = ConfigProviderOptionsV1.get(info.npm)
+  // Custom providers usually omit npm; without a package the v2 catalog had no api at all, so the
+  // v2 session runner could not resolve the model even though the v1 path worked.
+  const npm = info.npm ?? "@ai-sdk/openai-compatible"
+  const lowerer = ConfigProviderOptionsV1.get(npm)
   const options = lowerer.provider(info.options ?? {})
   const url = info.api ?? options.url
   return {
     name: info.name,
     env: info.env,
-    api: info.npm
-      ? {
-          type: "aisdk" as const,
-          package: info.npm,
-          ...(url === undefined ? {} : { url }),
-          settings: options.settings ?? {},
-        }
-      : undefined,
+    api: {
+      type: "aisdk" as const,
+      package: npm,
+      ...(url === undefined ? {} : { url }),
+      settings: options.settings ?? {},
+    },
     request: info.options && { headers: options.headers, body: options.body },
     models:
       info.models &&
