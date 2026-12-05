@@ -2,6 +2,7 @@ import type {
   HealthGetOutput,
   HealthInfoOutput,
   DebugHeapDumpOutput,
+  DebugListOutput,
   LocationGetInput,
   LocationGetOutput,
   LocationReloadInput,
@@ -287,6 +288,11 @@ export function make(options: ClientOptions) {
             declaredStatuses: [500, 401, 400],
             empty: false,
           },
+          requestOptions,
+        ),
+      list: (requestOptions?: RequestOptions) =>
+        request<DebugListOutput>(
+          { method: "GET", path: `/api/crashes`, successStatus: 200, declaredStatuses: [401, 400], empty: false },
           requestOptions,
         ),
     },

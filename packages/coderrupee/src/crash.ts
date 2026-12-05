@@ -15,6 +15,7 @@ export function createReporter(input: { enabled: boolean; upload: (report: Crash
     const key = `${report.kind}\n${report.message}`
     if (reported.has(key)) return Promise.resolve()
     reported.add(key)
+    Crash.record(report)
     return input.upload(report).catch(() => undefined)
   }
 }

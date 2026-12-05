@@ -113,6 +113,15 @@ export type HealthInfoOutput = {
 
 export type DebugHeapDumpOutput = { readonly path: string; readonly pid: number }
 
+export type DebugListOutput = ReadonlyArray<{
+  readonly kind: string
+  readonly message: string
+  readonly stack?: string | undefined
+  readonly at: string
+  readonly app_version: string
+  readonly platform: string
+}>
+
 export type LocationGetInput = {
   readonly location?: {
     readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined

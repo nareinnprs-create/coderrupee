@@ -1,3 +1,4 @@
+import { Crash } from "@coderrupee/core/crash"
 import { Global } from "@coderrupee/core/global"
 import { HeapSnapshot } from "@coderrupee/core/util/heap-snapshot"
 import { UnknownError } from "@coderrupee/protocol/errors"
@@ -6,7 +7,11 @@ import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 
 export const DebugHandler = HttpApiBuilder.group(Api, "server.debug", (handlers) =>
-  handlers.handle(
+  handlers
+    .handle("crashes.list", Effect.fn("server.debug.crashes")(function* () {
+      return Crash.list()
+    }))
+    .handle(
     "debug.heapDump",
     Effect.fn("server.debug.heapDump")(function* () {
       return yield* HeapSnapshot.write(Global.Path.log).pipe(

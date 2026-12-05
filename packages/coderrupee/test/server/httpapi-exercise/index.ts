@@ -692,6 +692,7 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
   http.protected.get("/api/form", "v2.form.list").json(200, locationData(array)),
   http.protected.get("/api/config", "v2.config.get").json(200, array),
   http.protected.get("/api/config/shell", "v2.config.shells").json(200, array),
+  http.protected.get("/api/crashes", "v2.debug.crashes").json(200, array),
   http.protected.get("/api/shell", "v2.shell.list").json(200, locationData(array)),
   http.protected
     .post("/api/shell", "v2.shell.create")

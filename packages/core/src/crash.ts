@@ -1,6 +1,9 @@
 export * as Crash from "./crash"
 
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import path from "node:path"
 import { homedir } from "node:os"
+import { Global } from "./global"
 
 export interface Report {
   readonly kind: string
@@ -62,8 +65,47 @@ export async function upload(report: Report) {
   const response = await fetch(`${base}/api/crash`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: redact(JSON.stringify(owner ? { ...report, owner } : report)),
+    body: JSON.stringify(redacted(owner ? { ...report, owner } : report)),
     signal: AbortSignal.timeout(5000),
   })
   if (!response.ok) throw new Error(`crash upload failed: ${response.status}`)
+}
+
+const KEEP = 100
+
+// Redact the fields, not the serialized JSON: JSON escapes Windows separators, so a home path
+// would never match after stringify.
+function redacted(report: Report & { owner?: string }): Report & { owner?: string } {
+  return {
+    ...report,
+    message: redact(report.message),
+    ...(report.stack === undefined ? {} : { stack: redact(report.stack) }),
+  }
+}
+
+function store() {
+  return path.join(Global.Path.data, "crashes.jsonl")
+}
+
+/** Keeps the most recent reports on disk, redacted, so the local viewer has something to show. */
+export function record(report: Report, file = store()) {
+  try {
+    const lines = existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : []
+    lines.push(JSON.stringify(redacted(report)))
+    writeFileSync(file, lines.slice(-KEEP).join("\n") + "\n")
+  } catch {}
+}
+
+export function list(limit = 20, file = store()): Report[] {
+  try {
+    if (!existsSync(file)) return []
+    return readFileSync(file, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .slice(-limit)
+      .map((line) => JSON.parse(line) as Report)
+      .reverse()
+  } catch {
+    return []
+  }
 }

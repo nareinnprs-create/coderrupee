@@ -24,7 +24,10 @@ const adaptGroup0 = (raw: RawClient["server.health"]) => ({ get: Endpoint0_0(raw
 const Endpoint1_0 = (raw: RawClient["server.debug"]) => () =>
   raw["debug.heapDump"]({}).pipe(Effect.mapError(mapClientError))
 
-const adaptGroup1 = (raw: RawClient["server.debug"]) => ({ heapDump: Endpoint1_0(raw) })
+const Endpoint1_1 = (raw: RawClient["server.debug"]) => () =>
+  raw["crashes.list"]({}).pipe(Effect.mapError(mapClientError))
+
+const adaptGroup1 = (raw: RawClient["server.debug"]) => ({ heapDump: Endpoint1_0(raw), list: Endpoint1_1(raw) })
 
 type Endpoint2_0Request = Parameters<RawClient["server.location"]["location.get"]>[0]
 type Endpoint2_0Input = { readonly location?: Endpoint2_0Request["query"]["location"] }

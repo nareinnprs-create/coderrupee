@@ -15,3 +15,23 @@ export const DebugGroup = HttpApiGroup.make("server.debug").add(
     }),
   ),
 )
+  .add(
+    HttpApiEndpoint.get("crashes.list", "/api/crashes", {
+      success: Schema.Array(
+        Schema.Struct({
+          kind: Schema.String,
+          message: Schema.String,
+          stack: Schema.optional(Schema.String),
+          at: Schema.String,
+          app_version: Schema.String,
+          platform: Schema.String,
+        }),
+      ),
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "v2.debug.crashes",
+        summary: "List recent crash reports",
+        description: "Return the most recent redacted crash reports kept on this machine.",
+      }),
+    ),
+  )
