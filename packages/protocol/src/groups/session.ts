@@ -230,12 +230,21 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S>(sessionLo
     .add(
       HttpApiEndpoint.post("session.prompt", "/api/session/:sessionID/prompt", {
         params: { sessionID: Session.ID },
-        payload: Schema.Struct({
-          id: SessionMessage.ID.pipe(Schema.optional),
-          prompt: PromptInput.Prompt,
-          delivery: SessionInput.Delivery.pipe(Schema.optional),
-          resume: Schema.Boolean.pipe(Schema.optional),
-        }),
+        // The desktop client (upstream 2.4.x) names the prompt `text`; the engine calls it `prompt`.
+        payload: Schema.Union([
+          Schema.Struct({
+            id: SessionMessage.ID.pipe(Schema.optional),
+            prompt: PromptInput.Prompt,
+            delivery: SessionInput.Delivery.pipe(Schema.optional),
+            resume: Schema.Boolean.pipe(Schema.optional),
+          }),
+          Schema.Struct({
+            id: SessionMessage.ID.pipe(Schema.optional),
+            text: Schema.String,
+            delivery: SessionInput.Delivery.pipe(Schema.optional),
+            resume: Schema.Boolean.pipe(Schema.optional),
+          }),
+        ]),
         success: Schema.Struct({ data: SessionInput.Admitted }),
         error: [ConflictError, SessionNotFoundError],
       })

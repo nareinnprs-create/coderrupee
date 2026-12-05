@@ -20,14 +20,16 @@ export const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 export function normalizeAgentList(input: AgentListOutput["data"] | Agent[]): Agent[] {
   if (input.every((agent) => !("request" in agent))) return input as Agent[]
-  return (input as AgentListOutput["data"]).map((agent) => ({
+  return (input as AgentListOutput["data"]).map((agent) => {
+    // Older payloads carry no request.settings; read it defensively.
+    const settings = (agent.request as { settings?: Record<string, unknown> }).settings ?? {}
+    return {
     name: agent.id,
     description: agent.description,
     mode: agent.mode,
     hidden: agent.hidden,
-    temperature:
-      typeof agent.request.settings.temperature === "number" ? agent.request.settings.temperature : undefined,
-    topP: typeof agent.request.settings.topP === "number" ? agent.request.settings.topP : undefined,
+    temperature: typeof settings.temperature === "number" ? settings.temperature : undefined,
+    topP: typeof settings.topP === "number" ? settings.topP : undefined,
     color: agent.color,
     permission: agent.permissions.map((rule) => ({
       permission: rule.action,
@@ -37,9 +39,10 @@ export function normalizeAgentList(input: AgentListOutput["data"] | Agent[]): Ag
     model: agent.model && { providerID: agent.model.providerID, modelID: agent.model.id },
     variant: agent.model?.variant,
     prompt: agent.system,
-    options: agent.request.settings,
+    options: settings,
     steps: agent.steps,
-  }))
+    }
+  })
 }
 
 export function normalizePermissionRequest(

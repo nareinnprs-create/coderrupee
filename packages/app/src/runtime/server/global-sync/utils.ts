@@ -17,15 +17,17 @@ function isLegacyAgentList(input: AgentListOutput["data"] | Agent[]): input is A
 export function normalizeAgentList(input: AgentListOutput["data"] | Agent[]): Agent[] {
   if (isLegacyAgentList(input)) return input
 
-  return input.map((agent) => ({
+  return input.map((agent) => {
+    // The v2 request schema carries headers/body; older payloads (and this server) have no
+    // settings, so read it defensively or the whole app shell throws.
+    const settings = (agent.request as { settings?: Record<string, unknown> }).settings ?? {}
+    return {
     name: agent.id,
     description: agent.description,
     mode: agent.mode,
     hidden: agent.hidden,
-    temperature: Number.isFinite(agent.request.settings.temperature)
-      ? Number(agent.request.settings.temperature)
-      : undefined,
-    topP: Number.isFinite(agent.request.settings.topP) ? Number(agent.request.settings.topP) : undefined,
+    temperature: Number.isFinite(settings.temperature) ? Number(settings.temperature) : undefined,
+    topP: Number.isFinite(settings.topP) ? Number(settings.topP) : undefined,
     color: agent.color,
     permission: agent.permissions.map((rule) => ({
       permission: rule.action,
@@ -35,9 +37,10 @@ export function normalizeAgentList(input: AgentListOutput["data"] | Agent[]): Ag
     model: agent.model && { providerID: agent.model.providerID, modelID: agent.model.id },
     variant: agent.model?.variant,
     prompt: agent.system,
-    options: agent.request.settings,
+    options: settings,
     steps: agent.steps,
-  }))
+    }
+  })
 }
 
 export function normalizeProviderList(
