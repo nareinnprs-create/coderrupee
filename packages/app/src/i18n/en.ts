@@ -933,6 +933,9 @@ export const dict = {
   "settings.tab.general": "General",
   "settings.tab.shortcuts": "Shortcuts",
   "settings.tab.privacy": "Privacy",
+  "settings.privacy.row.recentCrashes.title": "Recent crash reports",
+  "settings.privacy.row.recentCrashes.description": "Kept on this machine, redacted before they are stored or sent.",
+  "settings.privacy.recentCrashes.empty": "No crash reports recorded.",
   "settings.privacy.row.crashReports.title": "Send crash reports",
   "settings.privacy.row.crashReports.description":
     "Only sent when enabled; paths and secrets are stripped before upload.",
