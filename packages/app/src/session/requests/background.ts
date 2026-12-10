@@ -29,6 +29,35 @@ const decodeString = Schema.decodeUnknownOption(Schema.String)
 // Tool input and metadata are open JSON, so a field of the wrong type reads as absent.
 const text = (value: JsonValue | undefined) => Option.getOrUndefined(decodeString(value))
 
+// The server names these tools `task` and `bash`; plugins and upstream name them `subagent` and `shell`.
+const SUBAGENT_TOOLS = new Set(["task", "subagent"])
+const SHELL_TOOLS = new Set(["bash", "shell"])
+const isSubagent = (name: string) => SUBAGENT_TOOLS.has(name)
+const isShell = (name: string) => SHELL_TOOLS.has(name)
+
+type Part = SessionMessageAssistant["content"][number]
+type ToolPart = Extract<Part, { type: "tool" }>
+type ToolState = Exclude<ToolPart["state"], { status: "streaming" }>
+
+// A streaming call has no input or metadata yet.
+const settled = (part: ToolPart): ToolState | undefined => (part.state.status === "streaming" ? undefined : part.state)
+
+const inputField = (part: ToolPart, name: string) => {
+  const input = part.state.input
+
+  return typeof input === "string" ? undefined : text(input[name])
+}
+
+// The task tool reports its child session as `sessionId`, the subagent tool as `sessionID`.
+const childSessionID = (part: ToolPart) => {
+  const state = settled(part)
+
+  return state ? (text(state.metadata?.sessionID) ?? text(state.metadata?.sessionId)) : undefined
+}
+
+// The task tool takes `subagent_type` where the subagent tool takes `agent`.
+const childAgent = (part: ToolPart) => inputField(part, "agent") ?? inputField(part, "subagent_type")
+
 export function createSessionBackground(input: {
   sessionID: () => string | undefined
   messages: (id: string) => SessionMessageInfo[]
@@ -44,13 +73,13 @@ export function createSessionBackground(input: {
     const assistant = (id ? input.messages(id) : []).reduce<SessionMessageAssistant | undefined>((latest, message) => {
       if (message.type !== "assistant") return latest
       message.content.forEach((part) => {
-        if (part.type !== "tool" || part.name !== "subagent" || part.state.status === "streaming") return
-        const sessionID = text(part.state.metadata?.sessionID)
+        if (part.type !== "tool" || !isSubagent(part.name) || part.state.status === "streaming") return
+        const sessionID = childSessionID(part)
 
         if (!sessionID) return
         calls.set(sessionID, {
           label: text(part.state.input.description),
-          agent: text(part.state.input.agent),
+          agent: childAgent(part),
           started: part.time.ran ?? part.time.created,
         })
       })
@@ -64,16 +93,16 @@ export function createSessionBackground(input: {
         assistant?.content.flatMap((part) => {
           if (part.type !== "tool" || part.state.status !== "running") return []
 
-          if (part.name !== "shell" && part.name !== "subagent") return []
-          const shell = part.name === "shell"
+          if (!isShell(part.name) && !isSubagent(part.name)) return []
+          const shell = isShell(part.name)
 
           return [
             {
               type: shell ? ("shell" as const) : ("subagent" as const),
               partID: part.id,
-              id: text(shell ? part.state.metadata.shellID : part.state.metadata.sessionID),
+              id: shell ? text(part.state.metadata.shellID) : childSessionID(part),
               label: text(shell ? part.state.input.command : part.state.input.description),
-              agent: shell ? undefined : text(part.state.input.agent),
+              agent: shell ? undefined : childAgent(part),
               started: part.time.ran ?? part.time.created,
             },
           ]
