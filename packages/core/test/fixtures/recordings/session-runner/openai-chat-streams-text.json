@@ -13,7 +13,7 @@
         "headers": {
           "content-type": "application/json"
         },
-        "body": "{\"model\":\"gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one short sentence.\"}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"max_tokens\":20,\"temperature\":0}"
+        "body": "{\"model\":\"gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one short sentence.\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"task\",\"description\":\"Delegate focused work to a specialized child agent, which runs in its own session.\\nA foreground call waits for the child's reply and returns it. A background call returns immediately and sends the result to this session when the child finishes.\\nUse it for work that is independent of what you do next: exploring a codebase, running a long search, or a task with its own context.\\n`subagent_type` is one of this project's subagent agents; an unknown one reports the agents it accepts.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"description\":{\"type\":\"string\",\"description\":\"A short (3-5 words) description of the task\"},\"prompt\":{\"type\":\"string\",\"description\":\"The task for the agent to perform\"},\"subagent_type\":{\"type\":\"string\",\"description\":\"The agent to run the task\"},\"background\":{\"description\":\"Return immediately and send the result to this session when the task finishes\",\"type\":\"boolean\"}},\"required\":[\"description\",\"prompt\",\"subagent_type\"],\"additionalProperties\":true}}}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"max_tokens\":20,\"temperature\":0}"
       },
       "response": {
         "status": 200,

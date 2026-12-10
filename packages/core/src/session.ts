@@ -1,7 +1,7 @@
 export * as SessionV2 from "./session"
 export * from "./session/schema"
 
-import { DateTime, Effect, Layer, Schema, Context, Stream } from "effect"
+import { DateTime, Effect, Layer, Schema, Context, Scope, Stream } from "effect"
 import { ListAnchor } from "@coderrupee/schema/session"
 import { and, asc, desc, eq, gt, like, lt, or, type SQL } from "drizzle-orm"
 import { ProjectV2 } from "./project"
@@ -18,6 +18,8 @@ import { SessionMessageTable, SessionTable } from "./session/sql"
 import { SessionSchema } from "./session/schema"
 import { AbsolutePath, PositiveInt, RelativePath } from "./schema"
 import { AgentV2 } from "./agent"
+import { ApplicationTools } from "./tool/application-tools"
+import { TaskTool } from "./tool/task"
 import { SessionV1 } from "./v1/session"
 import { InstallationVersion } from "./installation/version"
 import { Slug } from "./util/slug"
@@ -78,6 +80,8 @@ export type ListInput = typeof ListInput.Type
 
 type CreateInput = {
   id?: SessionSchema.ID
+  /** The Session that started this one, for a subagent's child Session. */
+  parentID?: SessionSchema.ID
   agent?: AgentV2.ID
   model?: ModelV2.Ref
   location: Location.Ref
@@ -220,6 +224,7 @@ const layer = Layer.effect(
         const now = Date.now()
         const info = SessionV1.SessionInfo.make({
           id: sessionID,
+          parentID: input.parentID,
           slug: Slug.create(),
           version: InstallationVersion,
           projectID: project.id,
@@ -496,6 +501,32 @@ const layer = Layer.effect(
       },
     })
 
+    // The task tool lives here, not in the Location built-ins: it needs this service, and a Location tool that imported
+    // this module would close a cycle through the Location service graph. Agents belong to the parent Session's Location,
+    // so they resolve through the Location service map at call time.
+    const tools = yield* ApplicationTools.Service
+    // The location context outlives one call, so it takes the layer's scope.
+    const scope = yield* Scope.Scope
+
+    const agentsAt = (location: Location.Ref) =>
+      locations
+        .contextEffect(location)
+        .pipe(Effect.provideService(Scope.Scope, scope), Effect.map((context) => Context.get(context, AgentV2.Service)))
+
+    yield* tools
+      .register({
+        task: TaskTool.make(
+          result,
+          (id, location) => agentsAt(location).pipe(Effect.flatMap((agents) => agents.get(id))),
+          (location) =>
+            agentsAt(location).pipe(
+              Effect.flatMap((agents) => agents.all()),
+              Effect.map((all) => all.filter((agent) => agent.mode !== "primary" && !agent.hidden)),
+            ),
+        ),
+      })
+      .pipe(Effect.orDie)
+
     return result
   }),
 )
@@ -525,5 +556,6 @@ export const node = makeGlobalNode({
     SessionStore.node,
     LocationServiceMap.node,
     SessionProjector.node,
+    ApplicationTools.node,
   ],
 })
