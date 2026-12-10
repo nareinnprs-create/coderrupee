@@ -12,6 +12,7 @@ import { PermissionV2 } from "../permission"
 import { ToolRegistry } from "./registry"
 import { Tool } from "./tool"
 import { Tools } from "./tools"
+import { ProjectDirectories } from "../project/directories"
 
 export const name = "glob"
 
@@ -41,6 +42,7 @@ const layer = Layer.effectDiscard(
     const ripgrep = yield* Ripgrep.Service
     const location = yield* Location.Service
     const permission = yield* PermissionV2.Service
+    const directories = yield* ProjectDirectories.Service
 
     yield* tools
       .register({
@@ -73,22 +75,43 @@ const layer = Layer.effectDiscard(
                 source: { type: "tool", messageID: context.assistantMessageID, callID: context.toolCallID },
               })
               const cwd = path.resolve(location.directory, input.path ?? ".")
-              return yield* ripgrep
-                .glob({
-                  cwd,
-                  pattern: input.pattern,
-                  limit: input.limit ?? Number.MAX_SAFE_INTEGER,
-                })
-                .pipe(
-                  Effect.map((result) =>
-                    result.map((entry) =>
-                      FileSystem.Entry.make({
-                        ...entry,
-                        path: RelativePath.make(path.relative(location.directory, path.resolve(cwd, entry.path))),
-                      }),
-                    ),
+              const limit = input.limit ?? Number.MAX_SAFE_INTEGER
+              const primary = yield* ripgrep.glob({ cwd, pattern: input.pattern, limit }).pipe(
+                Effect.map((result) =>
+                  result.map((entry) =>
+                    FileSystem.Entry.make({
+                      ...entry,
+                      path: RelativePath.make(path.relative(location.directory, path.resolve(cwd, entry.path))),
+                    }),
                   ),
-                )
+                ),
+              )
+              const roots = (yield* directories.list(location.project.id))
+                .map((item) => path.resolve(item.directory))
+                .filter((directory) => directory !== path.resolve(location.directory))
+                .map((directory) => ({
+                  directory,
+                  prefix: path.relative(location.directory, directory).split(path.sep).join("/"),
+                }))
+              const siblings = yield* Effect.forEach(
+                roots,
+                (root) =>
+                  ripgrep
+                    .glob({ cwd: path.resolve(root.directory, input.path ?? "."), pattern: input.pattern, limit })
+                    .pipe(
+                      Effect.map((result) =>
+                        result.map((entry) =>
+                          FileSystem.Entry.make({
+                            ...entry,
+                            path: RelativePath.make(`${root.prefix}/${entry.path.replaceAll("\\", "/")}`),
+                          }),
+                        ),
+                      ),
+                      Effect.catch(() => Effect.succeed([])),
+                    ),
+                { concurrency: "unbounded" },
+              )
+              return [...primary, ...siblings.flat()].slice(0, limit)
             }).pipe(
               Effect.mapError(() => new ToolFailure({ message: `Unable to find files matching ${input.pattern}` })),
             ),
@@ -101,5 +124,5 @@ const layer = Layer.effectDiscard(
 export const node = makeLocationNode({
   name: "tool/glob",
   layer,
-  deps: [ToolRegistry.node, Ripgrep.node, Location.node, PermissionV2.node],
+  deps: [ToolRegistry.node, Ripgrep.node, Location.node, PermissionV2.node, ProjectDirectories.node],
 })

@@ -13,6 +13,7 @@ import { RelativePath } from "../schema"
 import { ToolRegistry } from "./registry"
 import { Tool } from "./tool"
 import { Tools } from "./tools"
+import { ProjectDirectories } from "../project/directories"
 
 export const name = "grep"
 
@@ -57,6 +58,7 @@ const layer = Layer.effectDiscard(
     const ripgrep = yield* Ripgrep.Service
     const location = yield* Location.Service
     const permission = yield* PermissionV2.Service
+    const directories = yield* ProjectDirectories.Service
 
     yield* tools
       .register({
@@ -94,13 +96,14 @@ const layer = Layer.effectDiscard(
               })
               const target = path.resolve(location.directory, input.path ?? ".")
               const info = yield* fs.stat(target).pipe(Effect.catch(() => Effect.succeed(undefined)))
-              return yield* ripgrep
+              const limit = input.limit ?? Number.MAX_SAFE_INTEGER
+              const primary = yield* ripgrep
                 .grep({
                   cwd: info?.type === "Directory" ? target : path.dirname(target),
                   pattern: input.pattern,
                   file: info?.type === "File" ? path.basename(target) : undefined,
                   include: input.include,
-                  limit: input.limit ?? Number.MAX_SAFE_INTEGER,
+                  limit,
                 })
                 .pipe(
                   Effect.map((result) =>
@@ -123,6 +126,44 @@ const layer = Layer.effectDiscard(
                     ),
                   ),
                 )
+              const roots = (yield* directories.list(location.project.id))
+                .map((item) => path.resolve(item.directory))
+                .filter((directory) => directory !== path.resolve(location.directory))
+                .map((directory) => ({
+                  directory,
+                  prefix: path.relative(location.directory, directory).split(path.sep).join("/"),
+                }))
+              const siblings = yield* Effect.forEach(
+                roots,
+                (root) => {
+                  const siblingTarget = path.resolve(root.directory, input.path ?? ".")
+                  return ripgrep
+                    .grep({
+                      cwd: siblingTarget,
+                      pattern: input.pattern,
+                      include: input.include,
+                      limit,
+                    })
+                    .pipe(
+                      Effect.map((result) =>
+                        result.map((match) =>
+                          FileSystem.Match.make({
+                            ...match,
+                            entry: FileSystem.Entry.make({
+                              ...match.entry,
+                              path: RelativePath.make(
+                                `${root.prefix}/${path.relative(root.directory, path.resolve(siblingTarget, match.entry.path)).replaceAll("\\", "/")}`,
+                              ),
+                            }),
+                          }),
+                        ),
+                      ),
+                      Effect.catch(() => Effect.succeed([])),
+                    )
+                },
+                { concurrency: "unbounded" },
+              )
+              return [...primary, ...siblings.flat()].slice(0, limit)
             }).pipe(Effect.mapError(() => new ToolFailure({ message: `Unable to grep for ${input.pattern}` }))),
         }),
       })
@@ -133,5 +174,5 @@ const layer = Layer.effectDiscard(
 export const node = makeLocationNode({
   name: "tool/grep",
   layer,
-  deps: [ToolRegistry.node, FSUtil.node, Ripgrep.node, Location.node, PermissionV2.node],
+  deps: [ToolRegistry.node, FSUtil.node, Ripgrep.node, Location.node, PermissionV2.node, ProjectDirectories.node],
 })
