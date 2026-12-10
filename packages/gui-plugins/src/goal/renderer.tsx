@@ -159,7 +159,9 @@ const setup: Plugin.Setup<typeof GoalDefinition> = (ctx) => {
     () => {
       const session = ctx.sessions.current()
 
-      if (!session?.id || !session.server.connected) return
+      // A session whose location the server has not reported has no directory to query yet: the workspace location
+      // reads as "/" and booting location services there is wrong (and slow) on every platform.
+      if (!session?.id || !session.server.connected || !session.location) return
 
       return { key: session.key, serverID: session.server.id, sessionID: session.id, directory: session.directory }
     },
