@@ -61,6 +61,7 @@ export function createMountedSession(session: SessionModel) {
   const attachment = usePluginAttachment()
   // The composer region owns background tasks and is created after the view.
   const [background, setBackground] = createSignal<Accessor<readonly BackgroundTask[]>>()
+  const [subagents, setSubagents] = createSignal<Accessor<readonly BackgroundTask[]>>()
   // The screen's composer view, created after this object, says whether it takes quotes and focuses its prompt.
   const [prompt, setPrompt] = createSignal<{ quotable: Accessor<boolean>; focus: () => void; focused: () => boolean }>()
 
@@ -337,6 +338,9 @@ export function createMountedSession(session: SessionModel) {
       get background() {
         return mounted() === view ? (background()?.() ?? noTasks) : noTasks
       },
+      get subagents() {
+        return mounted() === view ? (subagents()?.() ?? noTasks) : noTasks
+      },
     })
 
     return view
@@ -391,7 +395,17 @@ export function createMountedSession(session: SessionModel) {
   return {
     screen,
     view: mounted,
-    bindBackground: (tasks: Accessor<readonly BackgroundTask[]>) => setBackground(() => tasks),
+    bindBackground: (value: {
+      tasks: Accessor<readonly BackgroundTask[]>
+      subagents: Accessor<readonly { id: string; type: "subagent"; label?: string; agent?: string; sessionID?: string }[]>
+    }) => {
+      setBackground(() => value.tasks)
+      setSubagents(() => () =>
+        value
+          .subagents()
+          .map((task) => ({ ...task, label: task.label ?? task.id, session: task.sessionID })),
+      )
+    },
     bindPrompt: (value: { quotable: Accessor<boolean>; focus: () => void; focused: () => boolean }) =>
       setPrompt(() => value),
   }

@@ -699,6 +699,8 @@ export interface BackgroundTask {
   label: string
   /** The subagent's name, for `subagent` tasks. */
   agent?: string
+  /** The subagent's own session, once the server created it; `subagent` tasks only. */
+  session?: string
 }
 
 /**
@@ -739,6 +741,11 @@ export interface MountedSession extends SessionRef {
   readonly local: boolean
   /** Shell commands and subagents the session moved to the background; empty once another session is routed. */
   readonly background: readonly BackgroundTask[]
+  /**
+   * Every subagent this session runs, including the ones whose call still blocks the run, in the order the app lists
+   * them; empty once another session is routed. Reactive.
+   */
+  readonly subagents: readonly BackgroundTask[]
 }
 
 /**

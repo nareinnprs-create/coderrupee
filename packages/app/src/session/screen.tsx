@@ -73,7 +73,10 @@ function SessionScreenContent(props: {
   /** One object per routed session; renders receive each through a reactive prop instead of remounting. */
   view: Accessor<MountedSession>
   screen: SessionScreen
-  bindBackground: (tasks: () => readonly BackgroundTask[]) => void
+  bindBackground: (value: {
+    tasks: () => readonly BackgroundTask[]
+    subagents: () => readonly { id: string; type: "subagent"; label?: string; agent?: string }[]
+  }) => void
   bindPrompt: (prompt: { quotable: () => boolean; focus: () => void; focused: () => boolean }) => void
 }) {
   const session = props.session
@@ -237,7 +240,10 @@ function SessionScreenContent(props: {
     visible: conversationVisible,
   })
 
-  props.bindBackground(composer.requests.background.tasks)
+  props.bindBackground({
+    tasks: composer.requests.background.tasks,
+    subagents: composer.requests.background.subagents,
+  })
   props.bindPrompt({ quotable: composer.quote.available, focus: composer.quote.focus, focused: composer.focused })
   useUsageExceededDialogs({
     selection: () => composer.active()?.composer.model.selection,
