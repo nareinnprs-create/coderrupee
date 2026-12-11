@@ -8,27 +8,55 @@ import { cmd } from "./cmd"
 import { effectCmd, fail } from "../effect-cmd"
 import { Voice } from "@/voice/voice"
 
+const transcribeArgs = (yargs: Argv) =>
+  yargs
+    .positional("file", { type: "string", demandOption: true, describe: "wav/opus/mp3 input file" })
+    .option("model", {
+      type: "string",
+      default: process.env.CODERRUPEE_WHISPER_MODEL ?? "models/ggml-base.bin",
+      describe: "whisper.cpp ggml model path",
+    })
+    .option("language", { type: "string", default: "auto", describe: "ISO language code, or auto to detect" })
+
+const transcribe = Effect.fn("Cli.transcribe")(function* (args: {
+  file: string
+  model: string
+  language: string
+}) {
+  if (!(yield* Effect.promise(() => fs.access(args.file).then(() => true, () => false)))) {
+    return yield* fail(`file not found: ${args.file}`)
+  }
+  const command = Voice.transcribeCommand(args)
+  const code = yield* Effect.promise(() =>
+    Process.spawn(command, { stdout: "inherit", stderr: "inherit" }).exited.catch(() => -1),
+  )
+  if (code === -1) {
+    return yield* fail(
+      `${command[0]} could not be run. Install whisper.cpp so whisper-cli is on PATH, or set CODERRUPEE_WHISPER_BIN to the binary.`,
+    )
+  }
+  if (code !== 0) return yield* fail(`whisper-cli exited with code ${code}`)
+  const output = yield* Effect.promise(() =>
+    fs.readFile(`${path.resolve(args.file)}.txt`, "utf8").catch(() => ""),
+  )
+  UI.println(output.trim() || "transcription written next to the input file")
+})
+
 export const TranscribeCommand = effectCmd({
   command: "transcribe <file>",
   describe: "transcribe an audio file with a local whisper.cpp CLI (~99 languages)",
   instance: false,
-  builder: (yargs: Argv) =>
-    yargs
-      .positional("file", { type: "string", demandOption: true, describe: "wav/opus/mp3 input file" })
-      .option("model", { type: "string", default: "models/ggml-base.bin", describe: "whisper.cpp ggml model path" })
-      .option("language", { type: "string", default: "auto", describe: "ISO language code, or auto to detect" }),
-  handler: Effect.fn("Cli.transcribe")(function* (args: { file: string; model: string; language: string }) {
-    if (!(yield* Effect.promise(() => fs.access(args.file).then(() => true, () => false)))) {
-      return yield* fail(`file not found: ${args.file}`)
-    }
-    const command = Voice.transcribeCommand(args)
-    const code = yield* Effect.promise(() => Process.spawn(command, { stdout: "inherit", stderr: "inherit" }).exited)
-    if (code !== 0) return yield* fail(`whisper-cli exited with code ${code}`)
-    const output = yield* Effect.promise(() =>
-      fs.readFile(`${path.resolve(args.file)}.txt`, "utf8").catch(() => ""),
-    )
-    UI.println(output.trim() || "transcription written next to the input file")
-  }),
+  builder: transcribeArgs,
+  handler: transcribe,
+})
+
+// The composer's `/voice <file>` template and the README call `coderrupee voice <file>` directly.
+const DefaultTranscribeCommand = effectCmd({
+  command: "$0 <file>",
+  describe: false,
+  instance: false,
+  builder: transcribeArgs,
+  handler: transcribe,
 })
 
 export const SayCommand = effectCmd({
@@ -58,6 +86,6 @@ export const SayCommand = effectCmd({
 export const VoiceCommand = cmd({
   command: "voice",
   describe: "multilingual voice input and output",
-  builder: (yargs: Argv) => yargs.command(TranscribeCommand).command(SayCommand).demandCommand(),
+  builder: (yargs: Argv) => yargs.command(TranscribeCommand).command(SayCommand).command(DefaultTranscribeCommand),
   async handler() {},
 })

@@ -7,6 +7,8 @@ export type TranscribeInput = {
   model: string
   /** BCP-47/ISO code, or "auto" to let Whisper detect the language. */
   language?: string
+  /** Binary override; defaults to `CODERRUPEE_WHISPER_BIN`, then `whisper-cli` on PATH. */
+  bin?: string
 }
 
 export type Transcript = {
@@ -17,7 +19,7 @@ export type Transcript = {
 // whisper.cpp writes `<file>.txt` next to the input when run with -otxt.
 export function transcribeCommand(input: TranscribeInput) {
   return [
-    "whisper-cli",
+    input.bin ?? process.env.CODERRUPEE_WHISPER_BIN ?? "whisper-cli",
     "-m",
     input.model,
     "-f",
