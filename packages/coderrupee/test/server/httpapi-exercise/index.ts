@@ -1254,6 +1254,15 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
     }))
     .status(400, undefined, "none"),
   http.protected
+    .post("/api/session/{sessionID}/command", "v2.session.command.unknown")
+    .seeded((ctx) => ctx.session({ title: "Unknown command owner" }))
+    .at((ctx) => ({
+      path: route("/api/session/{sessionID}/command", { sessionID: ctx.state.id }),
+      headers: ctx.headers(),
+      body: { name: "does-not-exist", text: "" },
+    }))
+    .status(400, undefined, "none"),
+  http.protected
     .post("/api/session/{sessionID}/compact", "v2.session.compact")
     .at((ctx) => ({
       path: route("/api/session/{sessionID}/compact", { sessionID: "ses_httpapi_missing" }),

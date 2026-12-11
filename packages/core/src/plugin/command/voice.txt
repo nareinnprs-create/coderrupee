@@ -1,0 +1,5 @@
+!`coderrupee voice $ARGUMENTS 2>&1`
+
+The text above is a local Whisper transcript of the audio file the user dictated. Treat it as the user's prompt
+and answer or act on it. If the text is an error instead of a transcript, report that error verbatim and stop.
+Do not mention the transcription step unless it failed.

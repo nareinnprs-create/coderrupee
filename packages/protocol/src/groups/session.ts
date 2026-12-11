@@ -3,6 +3,7 @@ import { SessionTransfer } from "@coderrupee/schema/session-transfer"
 import { SessionInput } from "@coderrupee/schema/session-input"
 import { SessionInbox } from "@coderrupee/schema/session-inbox"
 import { PromptInput } from "@coderrupee/schema/prompt-input"
+import { AgentAttachment } from "@coderrupee/schema/prompt"
 import { Session } from "@coderrupee/schema/session"
 import { Project } from "@coderrupee/schema/project"
 import { AbsolutePath, NonNegativeInt, PositiveInt, RelativePath, statics } from "@coderrupee/schema/schema"
@@ -248,6 +249,30 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S>(sessionLo
             identifier: "v2.session.prompt",
             summary: "Send message",
             description: "Durably admit one session input and schedule agent-loop execution unless resume is false.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("session.command", "/api/session/:sessionID/command", {
+        params: { sessionID: Session.ID },
+        payload: Schema.Struct({
+          name: Schema.String,
+          text: Schema.String,
+          files: Schema.Array(PromptInput.FileAttachment).pipe(Schema.optional),
+          agents: Schema.Array(AgentAttachment).pipe(Schema.optional),
+          skills: Schema.Array(PromptInput.SkillAttachment).pipe(Schema.optional),
+          delivery: SessionInput.Delivery.pipe(Schema.optional),
+        }),
+        success: HttpApiSchema.NoContent,
+        error: [InvalidRequestError, SessionNotFoundError, UnknownError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.command",
+            summary: "Run command",
+            description:
+              "Expand a registered command template and admit it as this session's next input. Shell blocks run in the session's directory.",
           }),
         ),
     )

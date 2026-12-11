@@ -19,6 +19,10 @@ import {
   UnknownError,
 } from "@coderrupee/protocol/errors"
 import { AbsolutePath } from "@coderrupee/core/schema"
+import { CommandV2 } from "@coderrupee/core/command"
+import { Location } from "@coderrupee/core/location"
+import { Shell } from "@coderrupee/core/shell"
+import { execFile } from "node:child_process"
 
 const DefaultSessionsLimit = 50
 const DefaultSessionHistoryLimit = 50
@@ -279,6 +283,60 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
                 ),
               ),
           }
+        }),
+      )
+      .handle(
+        "session.command",
+        Effect.fn(function* (ctx) {
+          const command = yield* CommandV2.Service.use((commands) => commands.get(ctx.payload.name))
+          if (!command)
+            return yield* new InvalidRequestError({
+              message: `Command not found: "${ctx.payload.name}"`,
+              field: "name",
+            })
+          const location = yield* Location.Service
+          const text = yield* CommandV2.expand({
+            template: command.template,
+            text: ctx.payload.text,
+            run: (shellCommand) => runShell(shellCommand, location.directory),
+          })
+          const notFound = (error: { sessionID: string }) =>
+            Effect.fail(
+              new SessionNotFoundError({
+                sessionID: error.sessionID,
+                message: `Session not found: ${error.sessionID}`,
+              }),
+            )
+          if (command.agent)
+            yield* session
+              .switchAgent({ sessionID: ctx.params.sessionID, agent: command.agent })
+              .pipe(Effect.catchTag("Session.NotFoundError", notFound))
+          if (command.model)
+            yield* session
+              .switchModel({ sessionID: ctx.params.sessionID, model: command.model })
+              .pipe(Effect.catchTag("Session.NotFoundError", notFound))
+          yield* session
+            .prompt({
+              sessionID: ctx.params.sessionID,
+              prompt: {
+                text,
+                files: ctx.payload.files,
+                agents: ctx.payload.agents,
+                skills: ctx.payload.skills,
+              },
+              delivery: ctx.payload.delivery,
+            })
+            .pipe(
+              Effect.catchTag("Session.NotFoundError", notFound),
+              Effect.catchTag("Session.PromptConflictError", (error) =>
+                Effect.fail(
+                  new InvalidRequestError({
+                    message: `Prompt message ID conflicts with an existing durable record: ${error.messageID}`,
+                  }),
+                ),
+              ),
+            )
+          return HttpApiSchema.NoContent.make()
         }),
       )
       .handle(
@@ -560,3 +618,19 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       )
   }),
 )
+
+// Command templates use `!`cmd`` blocks; the legacy engine runs them through the preferred shell and
+// substitutes stdout, so a failure surfaces as text the agent can report instead of an error.
+const ansi = /\u001b\[[0-9;]*m/g
+
+function runShell(command: string, cwd: string) {
+  const shell = Shell.preferred()
+  return new Promise<string>((resolve) => {
+    execFile(
+      shell,
+      Shell.args(shell, command, cwd),
+      { cwd, timeout: 60_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
+      (_error, stdout) => resolve((stdout ?? "").replace(ansi, "")),
+    )
+  })
+}
