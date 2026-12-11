@@ -2154,7 +2154,13 @@ export function createData(config: CreateDataInput) {
 
   onCleanup(
     config.event.listen(({ details }) => {
-      handleEvent(details)
+      // The re-based server speaks `session.next.*`; this layer still matches the fork-era `session.*` names, and the
+      // event payloads are the same.
+      handleEvent(
+        details.type.startsWith("session.next.")
+          ? ({ ...details, type: details.type.replace("session.next.", "session.") } as OpenCodeEvent)
+          : details,
+      )
     }),
   )
 
