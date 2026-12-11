@@ -177,6 +177,8 @@ function optimisticFiles(files: SessionPromptInput["files"]) {
 // Keeps an empty `data:<mime>;base64,` URI so the item still says what it was. It is built from `mime` because any
 // slice of the original URI is a V8 sliced string that keeps the whole payload alive.
 function omitFileData(content: [ToolContent, ...ToolContent[]]): [ToolContent, ...ToolContent[]] {
+  // A tool result may arrive with no content; the non-empty tuple is a type-level promise the wire can break.
+  if (content.length === 0) return content
   const omit = (item: ToolContent): ToolContent =>
     item.type === "file" && item.uri.startsWith("data:") ? { ...item, uri: `data:${item.mime};base64,` } : item
   return [omit(content[0]), ...content.slice(1).map(omit)]
@@ -1146,6 +1148,10 @@ export function createData(config: CreateDataInput) {
         message.editAssistant(event.data.sessionID, event.data.assistantMessageID, (assistant) => {
           assistant.retry = { attempt: event.data.attempt, at: event.data.at, error: event.data.error }
         })
+        return
+      case "session.status":
+        // The current runner reports its run boundary here; the fork-era execution events never arrive.
+        setSessionActive(event.data.sessionID, event.data.status.type === "idle" ? "idle" : "running")
         return
       case "session.execution.started":
         setSessionActive(event.data.sessionID, "running")

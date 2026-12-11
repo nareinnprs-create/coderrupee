@@ -47,6 +47,7 @@ export interface Sessions {
   >
   readonly create: (input: {
     readonly parentID?: SessionSchema.ID
+    readonly title?: string
     readonly location: Location.Ref
     readonly agent?: AgentV2.ID
     readonly model?: ModelV2.Ref
@@ -111,6 +112,7 @@ export const make = (
 
         const child = yield* sessions.create({
           parentID: parent.id,
+          title: input.description,
           location: parent.location,
           agent: agent.id,
           model: agent.model ?? parent.model,

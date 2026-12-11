@@ -1,4 +1,5 @@
 import { Effect } from "effect"
+import { readFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join } from "node:path"
 import type { CatalogDraft } from "@coderrupee/plugin/v2/effect/catalog"
@@ -21,9 +22,8 @@ export async function readCredentials(input: CredentialInput = {}): Promise<Cred
   if (token?.trim()) return { accessToken: token.trim() }
 
   const file = join(input.home ?? homedir(), ".claude", ".credentials.json")
-  const raw = await Bun.file(file)
-    .text()
-    .catch(() => undefined)
+  // `node:fs` rather than `Bun.file`: the desktop sidecar runs on Node, where `Bun` does not exist.
+  const raw = await readFile(file, "utf8").catch(() => undefined)
   if (!raw) return
 
   const parsed = (() => {

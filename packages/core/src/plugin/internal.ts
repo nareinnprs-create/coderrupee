@@ -107,24 +107,37 @@ const layer = Layer.effectDiscard(
       return plugin.add(PluginV2.ID.make(loaded.id), loaded.effect)
     }
 
+    // A plugin that fails (a slow or blocked network fetch, a bad config entry) must not roll back the batch: the
+    // agents, commands and catalog the other plugins contribute are still needed.
+    const boot = <R>(input: Plugin<R>) =>
+      add(input).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logError("PluginInternal.plugin failed", cause).pipe(Effect.annotateLogs({ plugin: input.id })),
+        ),
+      )
+
     yield* State.batch(
       Effect.gen(function* () {
-        yield* add(ConfigReferencePlugin.Plugin)
-        yield* add(AgentPlugin.Plugin)
-        yield* add(CommandPlugin.Plugin)
-        yield* add(SkillPlugin.Plugin)
+        yield* boot(ConfigReferencePlugin.Plugin)
+        yield* boot(AgentPlugin.Plugin)
+        yield* boot(CommandPlugin.Plugin)
+        yield* boot(SkillPlugin.Plugin)
         // Config providers first: they are local and must reach the catalog even when the
         // models.dev fetch is slow or offline.
-        yield* add(ConfigAgentPlugin.Plugin)
-        yield* add(ConfigCommandPlugin.Plugin)
-        yield* add(ConfigSkillPlugin.Plugin)
-        yield* add(ConfigExternalPlugin.Plugin)
-        yield* add(ConfigProviderPlugin.Plugin)
-        yield* add(ModelsDevPlugin)
-        for (const item of ProviderPlugins) yield* add(item)
-        yield* add(VariantPlugin.Plugin)
+        yield* boot(ConfigAgentPlugin.Plugin)
+        yield* boot(ConfigCommandPlugin.Plugin)
+        yield* boot(ConfigSkillPlugin.Plugin)
+        yield* boot(ConfigExternalPlugin.Plugin)
+        yield* boot(ConfigProviderPlugin.Plugin)
+        yield* boot(ModelsDevPlugin)
+        for (const item of ProviderPlugins) yield* boot(item)
+        yield* boot(VariantPlugin.Plugin)
       }),
-    ).pipe(Effect.withSpan("PluginInternal.boot"), Effect.forkScoped({ startImmediately: true }))
+    ).pipe(
+      Effect.withSpan("PluginInternal.boot"),
+      Effect.catchCause((cause) => Effect.logError("PluginInternal.boot failed", cause)),
+      Effect.forkScoped({ startImmediately: true }),
+    )
   }),
 )
 

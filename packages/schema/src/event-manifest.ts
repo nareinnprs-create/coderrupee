@@ -60,6 +60,8 @@ export const ServerDefinitions = Event.inventory(
   ...featureDefinitions,
   ...SessionTodo.Event.Definitions,
   ...Goal.Event.Definitions,
+  // The app's working indicator and subagent panels follow the runner's run boundary.
+  SessionStatusEvent.Status,
 )
 
 export const Definitions = Event.inventory(

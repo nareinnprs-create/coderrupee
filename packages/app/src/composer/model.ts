@@ -227,15 +227,15 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
   const context = createMemo<ComposerSuggestion[]>(() => [
     ...references(),
     ...skills().map((skill) => ({
-      id: `skill:${skill.id}`,
+      id: `skill:${skill.name}`,
       kind: "skill" as const,
-      label: `@${skill.id}`,
+      label: `@${skill.name}`,
       description: skill.description,
       mention: {
         type: "skill" as const,
-        id: Skill.ID.make(skill.id),
+        id: Skill.ID.make(skill.name),
         name: Skill.Name.make(skill.name),
-        content: `@${skill.id}`,
+        content: `@${skill.name}`,
         start: 0,
         end: 0,
       },
