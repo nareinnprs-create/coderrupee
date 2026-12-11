@@ -1,7 +1,7 @@
 export * as SessionV2 from "./session"
 export * from "./session/schema"
 
-import { DateTime, Effect, Layer, Schema, Context, Scope, Stream } from "effect"
+import { DateTime, Effect, Layer, Schema, Context, Stream } from "effect"
 import { ListAnchor } from "@coderrupee/schema/session"
 import { and, asc, desc, eq, gt, like, lt, or, type SQL } from "drizzle-orm"
 import { ProjectV2 } from "./project"
@@ -505,13 +505,13 @@ const layer = Layer.effect(
     // this module would close a cycle through the Location service graph. Agents belong to the parent Session's Location,
     // so they resolve through the Location service map at call time.
     const tools = yield* ApplicationTools.Service
-    // The location context outlives one call, so it takes the layer's scope.
-    const scope = yield* Scope.Scope
 
+    // Agents belong to the parent Session's Location. Providing the cached Location layer reuses the same service
+    // instance the runner resolved its own agent from.
     const agentsAt = (location: Location.Ref) =>
-      locations
-        .contextEffect(location)
-        .pipe(Effect.provideService(Scope.Scope, scope), Effect.map((context) => Context.get(context, AgentV2.Service)))
+      Effect.gen(function* () {
+        return yield* AgentV2.Service
+      }).pipe(Effect.provide(locations.get(location)))
 
     yield* tools
       .register({
