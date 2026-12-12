@@ -77,7 +77,10 @@ type Input = {
   readonly sessionID: SessionSchema.ID
   readonly entries: readonly Entry[]
   readonly model: Model
-  readonly request: LLMRequest
+  // Manual compaction only needs the transport and generation options; the auto path also reads the
+  // assembled request to decide whether the context overflows.
+  readonly request: Partial<Pick<LLMRequest, "system" | "messages" | "tools" | "http" | "generation">>
+  readonly reason?: "auto" | "manual"
 }
 
 const estimate = (value: unknown) => Token.estimate(JSON.stringify(value))
@@ -193,7 +196,7 @@ export const make = (dependencies: Dependencies) => {
       sessionID: input.sessionID,
       messageID,
       timestamp: yield* DateTime.now,
-      reason: "auto",
+      reason: input.reason ?? "auto",
     })
 
     const chunks: string[] = []
@@ -223,7 +226,7 @@ export const make = (dependencies: Dependencies) => {
       sessionID: input.sessionID,
       messageID,
       timestamp: yield* DateTime.now,
-      reason: "auto",
+      reason: input.reason ?? "auto",
       text: summary,
       recent: selected.recent,
     })
@@ -235,7 +238,11 @@ export const make = (dependencies: Dependencies) => {
     if (context === undefined || context <= 0) return false
     const output = input.request.generation?.maxTokens ?? input.model.route.defaults.limits?.output ?? 0
     if (
-      estimate({ system: input.request.system, messages: input.request.messages, tools: input.request.tools }) <=
+      estimate({
+        system: input.request.system ?? [],
+        messages: input.request.messages ?? [],
+        tools: input.request.tools ?? [],
+      }) <=
       context - Math.max(output, config.buffer)
     )
       return false

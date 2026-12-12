@@ -21,6 +21,7 @@ import {
 import { AbsolutePath } from "@coderrupee/core/schema"
 import { CommandV2 } from "@coderrupee/core/command"
 import { AgentV2 } from "@coderrupee/core/agent"
+import { SessionRunner } from "@coderrupee/core/session/runner"
 import { Location } from "@coderrupee/core/location"
 import { Shell } from "@coderrupee/core/shell"
 import { execFile } from "node:child_process"
@@ -410,7 +411,8 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.compact",
         Effect.fn(function* (ctx) {
-          yield* session.compact({ sessionID: ctx.params.sessionID }).pipe(
+          const sessionID = ctx.params.sessionID
+          yield* session.get(sessionID).pipe(
             Effect.catchTag("Session.NotFoundError", (error) =>
               Effect.fail(
                 new SessionNotFoundError({
@@ -419,13 +421,14 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
                 }),
               ),
             ),
-            Effect.catchTag("Session.OperationUnavailableError", (error) =>
-              Effect.fail(
+          )
+          yield* SessionRunner.Service.use((runner) => runner.compact(sessionID)).pipe(
+            Effect.mapError(
+              () =>
                 new ServiceUnavailableError({
-                  message: `Session ${error.operation} is not available yet`,
-                  service: `session.${error.operation}`,
+                  message: "Compaction is not available for this session",
+                  service: "session.compact",
                 }),
-              ),
             ),
           )
           return HttpApiSchema.NoContent.make()

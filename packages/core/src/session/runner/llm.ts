@@ -415,8 +415,16 @@ const layer = Layer.effect(
       }
     })
 
+    const compact = Effect.fn("SessionRunner.compact")(function* (sessionID: SessionSchema.ID) {
+      const session = yield* getSession(sessionID)
+      const entries = (yield* getContext(sessionID)).map((message, seq) => ({ seq, message }))
+      const model = yield* models.resolve(session)
+      yield* compaction.compactAfterOverflow({ sessionID, entries, model, request: {}, reason: "manual" })
+    })
+
     return Service.of({
       run,
+      compact,
     })
   }),
 )

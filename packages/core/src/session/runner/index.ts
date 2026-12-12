@@ -23,6 +23,8 @@ export interface Interface {
     readonly sessionID: SessionSchema.ID
     readonly force: boolean
   }) => Effect.Effect<void, RunError>
+  /** Summarizes the session now, regardless of whether its context overflows. */
+  readonly compact: (sessionID: SessionSchema.ID) => Effect.Effect<void, RunError>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/v2/SessionRunner") {}
