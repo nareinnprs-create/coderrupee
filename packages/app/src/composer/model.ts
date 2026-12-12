@@ -259,8 +259,17 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
     })),
   ])
 
+  const commandList = () => {
+    const location = { directory: sdk().directory }
+    const list = data.location.command.list(location)
+    // A slash command can be sent before the location sync finishes; start it on read so the
+    // submission machine sees the registry instead of treating the text as a prompt.
+    if (list === undefined) void data.location.command.sync(location)
+    return list
+  }
+
   const slashCommands = createMemo(() => [
-    ...(data.location.command.list({ directory: sdk().directory }) ?? []).map((item) => ({
+    ...(commandList() ?? []).map((item) => ({
       id: `custom.${item.name}`,
       trigger: item.name,
       title: item.name,
@@ -296,7 +305,7 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
   const submission = createComposerSubmit({
     adapter,
     mode,
-    commands: () => data.location.command.list({ directory: sdk().directory }),
+    commands: commandList,
     editor: () => editor,
     queueScroll: () => requestAnimationFrame(() => editor?.scrollIntoView({ block: "nearest" })),
     addToHistory: (value, mode) => controller.addHistory(value, mode),
