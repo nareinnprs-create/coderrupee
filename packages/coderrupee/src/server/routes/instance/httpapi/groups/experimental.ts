@@ -98,6 +98,7 @@ export const ExperimentalPaths = {
   worktreeReset: "/experimental/worktree/reset",
   session: "/experimental/session",
   sessionBackground: "/experimental/session/:sessionID/background",
+  sessionWait: "/experimental/session/:sessionID/wait",
   resource: "/experimental/resource",
 } as const
 
@@ -247,6 +248,18 @@ export const ExperimentalApi = HttpApi.make("experimental")
             summary: "Background subagents",
             description:
               "Detach any synchronous subagents currently blocking the session and continue them in the background.",
+          }),
+        ),
+        HttpApiEndpoint.post("sessionWait", ExperimentalPaths.sessionWait, {
+          params: { sessionID: SessionID },
+          query: WorkspaceRoutingQuery,
+          success: HttpApiSchema.NoContent,
+          error: HttpApiError.NotFound,
+        }).annotateMerge(
+          OpenApi.annotations({
+            identifier: "experimental.session.wait",
+            summary: "Wait for session",
+            description: "Wait until the session's agent loop is idle.",
           }),
         ),
         HttpApiEndpoint.get("resource", ExperimentalPaths.resource, {

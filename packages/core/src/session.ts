@@ -446,7 +446,8 @@ const layer = Layer.effect(
       }),
       wait: Effect.fn("V2Session.wait")(function* (sessionID) {
         yield* result.get(sessionID)
-        return yield* new OperationUnavailableError({ operation: "wait" })
+        // `resume` joins an active drain or starts a no-op one, so this settles either way.
+        yield* execution.resume(sessionID).pipe(Effect.ignore)
       }),
       active: execution.active,
       resume: Effect.fn("V2Session.resume")(function* (sessionID) {

@@ -7,13 +7,14 @@ import { RuntimeFlags } from "@/effect/runtime-flags"
 import { MCP } from "@/mcp"
 import { Project } from "@/project/project"
 import { Session } from "@/session/session"
+import { SessionV2 } from "@coderrupee/core/session"
 import type { SessionID } from "@/session/schema"
 import { ToolJsonSchema } from "@/tool/json-schema"
 import { ToolRegistry } from "@/tool/registry"
 import { Worktree } from "@/worktree"
 import { Effect, Option } from "effect"
 import * as HttpServerResponse from "effect/http/HttpServerResponse"
-import { HttpApiBuilder, HttpApiError } from "effect/http-api"
+import { HttpApiBuilder, HttpApiError, HttpApiSchema } from "effect/http-api"
 import { InstanceHttpApi } from "../api"
 import { ConsoleSwitchPayload, SessionListQuery, ToolListQuery, WorktreeApiError } from "../groups/experimental"
 
@@ -33,6 +34,7 @@ export const experimentalHandlers = HttpApiBuilder.group(InstanceHttpApi, "exper
     const registry = yield* ToolRegistry.Service
     const worktreeSvc = yield* Worktree.Service
     const sessions = yield* Session.Service
+    const sessionsV2 = yield* SessionV2.Service
     const background = yield* BackgroundJob.Service
     const flags = yield* RuntimeFlags.Service
 
@@ -175,6 +177,18 @@ export const experimentalHandlers = HttpApiBuilder.group(InstanceHttpApi, "exper
       return yield* mcp.resources()
     })
 
+    const sessionWait = Effect.fn("ExperimentalHttpApi.sessionWait")(function* (ctx: {
+      params: { sessionID: SessionID }
+    }) {
+      yield* sessionsV2
+        .wait(ctx.params.sessionID)
+        .pipe(
+          Effect.catchTag("Session.NotFoundError", () => Effect.fail(new HttpApiError.NotFound({}))),
+          Effect.catchTag("Session.OperationUnavailableError", () => Effect.void),
+        )
+      return HttpApiSchema.NoContent.make()
+    })
+
     return handlers
       .handle("capabilities", capabilities)
       .handle("console", getConsole)
@@ -188,6 +202,7 @@ export const experimentalHandlers = HttpApiBuilder.group(InstanceHttpApi, "exper
       .handle("worktreeReset", worktreeReset)
       .handle("session", session)
       .handle("sessionBackground", sessionBackground)
+      .handle("sessionWait", sessionWait)
       .handle("resource", resource)
   }),
 )
