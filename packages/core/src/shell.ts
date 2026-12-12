@@ -199,6 +199,13 @@ export function args(file: string, command: string, cwd: string) {
   return ["-c", command]
 }
 
+/** Arguments that make the shell run a script file; avoids quoting the script for `-Command`. */
+export function fileArgs(file: string, script: string) {
+  if (name(file) === "cmd") return ["/c", script]
+  if (ps(file)) return ["-NoProfile", "-File", script]
+  return [script]
+}
+
 let defaultPreferred: string | undefined
 let defaultAcceptable: string | undefined
 

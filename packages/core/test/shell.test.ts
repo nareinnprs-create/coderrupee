@@ -40,6 +40,12 @@ describe("shell", () => {
     expect(Shell.posix("C:/tools/pwsh.exe")).toBe(false)
   })
 
+  test("runs a script file with the shell's own file flag", () => {
+    expect(Shell.fileArgs("C:/tools/pwsh.exe", "script.ps1")).toEqual(["-NoProfile", "-File", "script.ps1"])
+    expect(Shell.fileArgs("cmd.exe", "script.cmd")).toEqual(["/c", "script.cmd"])
+    expect(Shell.fileArgs("/bin/bash", "script.sh")).toEqual(["script.sh"])
+  })
+
   test("falls back when configured shell cannot be resolved", async () => {
     await withShell(undefined, async () => {
       const preferred = Shell.preferred()

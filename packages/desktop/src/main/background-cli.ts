@@ -141,6 +141,6 @@ function endpoint(url: string | undefined) {
   return { url, hostname: parsed.hostname, port: parsed.port }
 }
 
-function executableName() {
+export function executableName() {
   return process.platform === "win32" ? "coderrupee-cli.exe" : "coderrupee-cli"
 }

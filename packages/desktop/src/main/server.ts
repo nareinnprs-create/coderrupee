@@ -1,7 +1,9 @@
-import { dirname, join } from "node:path"
+import { copyFileSync, existsSync, mkdirSync } from "node:fs"
+import { delimiter, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { app, utilityProcess } from "electron"
 import type { Details } from "electron"
+import { executableName } from "./background-cli"
 import { getLogger } from "./logging"
 import { getUserShell, loadShellEnv } from "./shell-env"
 import { getStore } from "./store"
@@ -218,6 +220,18 @@ function createSidecarEnv(): Record<string, string> {
   )
   delete env.DEBUG
   if (process.platform === "linux") delete env.LD_PRELOAD
+  // Command templates call `coderrupee`; expose the bundled CLI under that name on PATH so the
+  // preferred shell resolves it without the user installing the CLI.
+  const cli = join(process.resourcesPath, executableName())
+  if (existsSync(cli)) {
+    const bin = join(app.getPath("userData"), "bin")
+    const shim = join(bin, executableName().replace("coderrupee-cli", "coderrupee"))
+    if (!existsSync(shim)) {
+      mkdirSync(bin, { recursive: true })
+      copyFileSync(cli, shim)
+    }
+    env.PATH = `${bin}${delimiter}${env.PATH ?? ""}`
+  }
   return env
 }
 

@@ -23,6 +23,10 @@ import { CommandV2 } from "@coderrupee/core/command"
 import { Location } from "@coderrupee/core/location"
 import { Shell } from "@coderrupee/core/shell"
 import { execFile } from "node:child_process"
+import { randomUUID } from "node:crypto"
+import { writeFile, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
 const DefaultSessionsLimit = 50
 const DefaultSessionHistoryLimit = 50
@@ -621,16 +625,25 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
 
 // Command templates use `!`cmd`` blocks; the legacy engine runs them through the preferred shell and
 // substitutes stdout, so a failure surfaces as text the agent can report instead of an error.
+// The script goes to a temp file: passing a quoted command through `-Command` loses its quotes on
+// Windows when the argv is quoted by the runtime.
 const ansi = /\u001b\[[0-9;]*m/g
 
-function runShell(command: string, cwd: string) {
+async function runShell(command: string, cwd: string) {
   const shell = Shell.preferred()
-  return new Promise<string>((resolve) => {
-    execFile(
-      shell,
-      Shell.args(shell, command, cwd),
-      { cwd, timeout: 60_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
-      (_error, stdout) => resolve((stdout ?? "").replace(ansi, "")),
-    )
-  })
+  const extension = Shell.ps(shell) ? "ps1" : Shell.name(shell) === "cmd" ? "cmd" : "sh"
+  const script = join(tmpdir(), `coderrupee-command-${randomUUID()}.${extension}`)
+  await writeFile(script, command, "utf8")
+  try {
+    return await new Promise<string>((resolve) => {
+      execFile(
+        shell,
+        Shell.fileArgs(shell, script),
+        { cwd, timeout: 60_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
+        (_error, stdout) => resolve((stdout ?? "").replace(ansi, "")),
+      )
+    })
+  } finally {
+    await rm(script, { force: true })
+  }
 }
