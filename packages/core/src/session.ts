@@ -29,10 +29,11 @@ import { fromRow } from "./session/info"
 import { SessionRunner } from "./session/runner/index"
 import { SessionStore } from "./session/store"
 import { SessionExecution } from "./session/execution"
+import { SessionEvent } from "./session/event"
+import { Shell } from "./shell"
 import { makeGlobalNode } from "./effect/app-node"
 import { LocationServiceMap } from "./location-service-map"
 import { MessageDecodeError } from "./session/error"
-import { SessionEvent } from "./session/event"
 import { SessionInput } from "./session/input"
 import { Snapshot } from "./snapshot"
 import { SessionRevert } from "./session/revert"
@@ -162,7 +163,7 @@ export interface Interface {
     sessionID: SessionSchema.ID
     command: string
     resume?: boolean
-  }) => Effect.Effect<void, OperationUnavailableError>
+  }) => Effect.Effect<void, NotFoundError | OperationUnavailableError>
   readonly skill: (input: {
     id?: EventV2.ID
     sessionID: SessionSchema.ID
@@ -393,8 +394,24 @@ const layer = Layer.effect(
           }),
         ),
       ),
-      shell: Effect.fn("V2Session.shell")(function* () {
-        return yield* new OperationUnavailableError({ operation: "shell" })
+      shell: Effect.fn("V2Session.shell")(function* (input) {
+        const session = yield* result.get(input.sessionID)
+        const messageID = SessionMessage.ID.create()
+        const callID = EventV2.ID.create()
+        yield* events.publish(SessionEvent.Shell.Started, {
+          sessionID: input.sessionID,
+          messageID,
+          callID,
+          command: input.command,
+          timestamp: yield* DateTime.now,
+        })
+        const output = yield* Effect.promise(() => Shell.runCommand(input.command, session.location.directory))
+        yield* events.publish(SessionEvent.Shell.Ended, {
+          sessionID: input.sessionID,
+          callID,
+          output,
+          timestamp: yield* DateTime.now,
+        })
       }),
       skill: Effect.fn("V2Session.skill")(function* () {
         return yield* new OperationUnavailableError({ operation: "skill" })

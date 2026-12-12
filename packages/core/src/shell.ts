@@ -3,6 +3,9 @@ export * as Shell from "./shell"
 import path from "path"
 import { spawn, type ChildProcess } from "child_process"
 import { readFile } from "fs/promises"
+import { writeFile, rm } from "node:fs/promises"
+import { randomUUID } from "node:crypto"
+import { tmpdir } from "node:os"
 import { statSync } from "fs"
 import { setTimeout as sleep } from "node:timers/promises"
 import { Flag } from "./flag/flag"
@@ -204,6 +207,33 @@ export function fileArgs(file: string, script: string) {
   if (name(file) === "cmd") return ["/c", script]
   if (ps(file)) return ["-NoProfile", "-File", script]
   return [script]
+}
+
+const ansi = /\u001b\[[0-9;]*m/g
+
+/**
+ * Runs one command through the preferred shell and returns its stdout, without the quoting hazards
+ * of passing a command string as argv. Failures resolve to the empty string, like the legacy engine.
+ */
+export async function runCommand(command: string, cwd: string, timeout = 60_000): Promise<string> {
+  const file = preferred()
+  const cmd = name(file) === "cmd"
+  const extension = ps(file) ? "ps1" : cmd ? "cmd" : "sh"
+  const script = path.join(tmpdir(), `coderrupee-shell-${randomUUID()}.${extension}`)
+  // cmd echoes every line of a batch file unless told otherwise.
+  await writeFile(script, cmd ? `@echo off\r\n${command}` : command, "utf8")
+  try {
+    return await new Promise<string>((resolve) => {
+      const proc = spawn(file, fileArgs(file, script), { cwd, windowsHide: true })
+      let out = ""
+      proc.stdout?.on("data", (chunk) => (out += chunk))
+      proc.once("error", () => resolve(""))
+      proc.once("close", () => resolve(out.replace(ansi, "")))
+      setTimeout(() => proc.kill(), timeout).unref()
+    })
+  } finally {
+    await rm(script, { force: true })
+  }
 }
 
 let defaultPreferred: string | undefined

@@ -1254,6 +1254,16 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
     }))
     .status(400, undefined, "none"),
   http.protected
+    .post("/api/session/{sessionID}/shell", "v2.session.shell")
+    .seeded((ctx) => ctx.session({ title: "Shell session" }))
+    .mutating()
+    .at((ctx) => ({
+      path: route("/api/session/{sessionID}/shell", { sessionID: ctx.state.id }),
+      headers: ctx.headers(),
+      body: { command: "echo httpapi" },
+    }))
+    .status(204, undefined, "none"),
+  http.protected
     .post("/api/session/{sessionID}/command", "v2.session.command.unknown")
     .seeded((ctx) => ctx.session({ title: "Unknown command owner" }))
     .at((ctx) => ({

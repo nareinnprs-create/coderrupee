@@ -597,6 +597,27 @@ export type SessionsPromptOutput = {
   }
 }["data"]
 
+export type SessionsShellInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly id?: {
+    readonly id?: string | undefined
+    readonly command: string
+    readonly resume?: boolean | undefined
+  }["id"]
+  readonly command: {
+    readonly id?: string | undefined
+    readonly command: string
+    readonly resume?: boolean | undefined
+  }["command"]
+  readonly resume?: {
+    readonly id?: string | undefined
+    readonly command: string
+    readonly resume?: boolean | undefined
+  }["resume"]
+}
+
+export type SessionsShellOutput = void
+
 export type SessionsCommandInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
   readonly name: {

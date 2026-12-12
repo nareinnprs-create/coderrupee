@@ -24,11 +24,6 @@ import { AgentV2 } from "@coderrupee/core/agent"
 import { SessionRunner } from "@coderrupee/core/session/runner"
 import { Location } from "@coderrupee/core/location"
 import { Shell } from "@coderrupee/core/shell"
-import { execFile } from "node:child_process"
-import { randomUUID } from "node:crypto"
-import { writeFile, rm } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
 
 const DefaultSessionsLimit = 50
 const DefaultSessionHistoryLimit = 50
@@ -409,6 +404,37 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         }),
       )
       .handle(
+        "session.shell",
+        Effect.fn(function* (ctx) {
+          yield* session
+            .shell({
+              id: ctx.payload.id,
+              sessionID: ctx.params.sessionID,
+              command: ctx.payload.command,
+              resume: ctx.payload.resume,
+            })
+            .pipe(
+              Effect.catchTag("Session.NotFoundError", (error) =>
+                Effect.fail(
+                  new SessionNotFoundError({
+                    sessionID: error.sessionID,
+                    message: `Session not found: ${error.sessionID}`,
+                  }),
+                ),
+              ),
+              Effect.catchTag("Session.OperationUnavailableError", (error) =>
+                Effect.fail(
+                  new ServiceUnavailableError({
+                    message: `Session ${error.operation} is not available yet`,
+                    service: `session.${error.operation}`,
+                  }),
+                ),
+              ),
+            )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
         "session.compact",
         Effect.fn(function* (ctx) {
           const sessionID = ctx.params.sessionID
@@ -692,27 +718,4 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
 
 // Command templates use `!`cmd`` blocks; the legacy engine runs them through the preferred shell and
 // substitutes stdout, so a failure surfaces as text the agent can report instead of an error.
-// The script goes to a temp file: passing a quoted command through `-Command` loses its quotes on
-// Windows when the argv is quoted by the runtime.
-const ansi = /\u001b\[[0-9;]*m/g
-
-async function runShell(command: string, cwd: string) {
-  const shell = Shell.preferred()
-  const cmd = Shell.name(shell) === "cmd"
-  const extension = Shell.ps(shell) ? "ps1" : cmd ? "cmd" : "sh"
-  const script = join(tmpdir(), `coderrupee-command-${randomUUID()}.${extension}`)
-  // cmd echoes every line of a batch file unless told otherwise; that would land in the prompt.
-  await writeFile(script, cmd ? `@echo off\r\n${command}` : command, "utf8")
-  try {
-    return await new Promise<string>((resolve) => {
-      execFile(
-        shell,
-        Shell.fileArgs(shell, script),
-        { cwd, timeout: 60_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
-        (_error, stdout) => resolve((stdout ?? "").replace(ansi, "")),
-      )
-    })
-  } finally {
-    await rm(script, { force: true })
-  }
-}
+const runShell = (command: string, cwd: string) => Shell.runCommand(command, cwd)

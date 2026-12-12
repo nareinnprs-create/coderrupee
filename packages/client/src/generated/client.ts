@@ -24,6 +24,8 @@ import type {
   SessionsSwitchModelOutput,
   SessionsPromptInput,
   SessionsPromptOutput,
+  SessionsShellInput,
+  SessionsShellOutput,
   SessionsCommandInput,
   SessionsCommandOutput,
   SessionsCompactInput,
@@ -452,6 +454,18 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ).then((value) => value.data),
+      shell: (input: SessionsShellInput, requestOptions?: RequestOptions) =>
+        request<SessionsShellOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/shell`,
+            body: { id: input["id"], command: input["command"], resume: input["resume"] },
+            successStatus: 204,
+            declaredStatuses: [404, 503, 400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
       command: (input: SessionsCommandInput, requestOptions?: RequestOptions) =>
         request<SessionsCommandOutput>(
           {
