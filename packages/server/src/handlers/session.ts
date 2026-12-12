@@ -5,7 +5,7 @@ import { Database } from "@coderrupee/core/database/database"
 import { SessionInput } from "@coderrupee/core/session/input"
 import { SessionTable } from "@coderrupee/core/session/sql"
 import { eq } from "drizzle-orm"
-import { DateTime, Effect, Stream } from "effect"
+import { Cause, DateTime, Effect, Stream } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 import { SessionsCursor } from "@coderrupee/protocol/groups/session"
@@ -20,6 +20,7 @@ import {
 } from "@coderrupee/protocol/errors"
 import { AbsolutePath } from "@coderrupee/core/schema"
 import { CommandV2 } from "@coderrupee/core/command"
+import { AgentV2 } from "@coderrupee/core/agent"
 import { Location } from "@coderrupee/core/location"
 import { Shell } from "@coderrupee/core/shell"
 import { execFile } from "node:child_process"
@@ -311,6 +312,69 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
                 message: `Session not found: ${error.sessionID}`,
               }),
             )
+          // A subtask command runs in a child Session and steers this one with its reply, like the
+          // task tool's background mode: the HTTP call returns before the child finishes.
+          if (command.subtask === true) {
+            const parentID = ctx.params.sessionID
+            const child = yield* session.create({
+              parentID,
+              title: command.name,
+              location: Location.Ref.make({ directory: location.directory, workspaceID: location.workspaceID }),
+              agent: command.agent ? AgentV2.ID.make(command.agent) : undefined,
+              model: command.model,
+            })
+            const result = (state: "completed" | "error", output: string) =>
+              `<task id="${child.id}" state="${state}">\n<summary>Command /${command.name} ${state}</summary>\n<${
+                state === "completed" ? "task_result" : "task_error"
+              }>\n${output}\n</${state === "completed" ? "task_result" : "task_error"}>\n</task>`
+            yield* Effect.gen(function* () {
+              yield* session.prompt({
+                sessionID: child.id,
+                prompt: {
+                  text,
+                  files: ctx.payload.files,
+                  agents: ctx.payload.agents,
+                  skills: ctx.payload.skills,
+                },
+                delivery: "steer",
+                resume: false,
+              })
+              yield* session.resume(child.id)
+              const messages = yield* session.messages({ sessionID: child.id, order: "desc", limit: 20 })
+              const reply = messages.find(
+                (message) => message.type === "assistant" && message.time.completed !== undefined,
+              )
+              const output =
+                reply && reply.type === "assistant"
+                  ? reply.content
+                      .filter((part) => part.type === "text")
+                      .map((part) => part.text)
+                      .join("\n")
+                  : ""
+              yield* session.prompt({
+                sessionID: parentID,
+                prompt: { text: result("completed", output) },
+                delivery: "steer",
+              })
+            }).pipe(
+              Effect.matchCauseEffect({
+                onSuccess: () => Effect.void,
+                onFailure: (cause) =>
+                  Cause.hasInterruptsOnly(cause)
+                    ? Effect.void
+                    : session
+                        .prompt({
+                          sessionID: parentID,
+                          prompt: { text: result("error", String(Cause.squash(cause))) },
+                          delivery: "steer",
+                        })
+                        .pipe(Effect.ignore),
+              }),
+              Effect.ignore,
+              Effect.forkDetach,
+            )
+            return HttpApiSchema.NoContent.make()
+          }
           if (command.agent)
             yield* session
               .switchAgent({ sessionID: ctx.params.sessionID, agent: command.agent })
