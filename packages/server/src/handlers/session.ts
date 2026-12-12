@@ -631,9 +631,11 @@ const ansi = /\u001b\[[0-9;]*m/g
 
 async function runShell(command: string, cwd: string) {
   const shell = Shell.preferred()
-  const extension = Shell.ps(shell) ? "ps1" : Shell.name(shell) === "cmd" ? "cmd" : "sh"
+  const cmd = Shell.name(shell) === "cmd"
+  const extension = Shell.ps(shell) ? "ps1" : cmd ? "cmd" : "sh"
   const script = join(tmpdir(), `coderrupee-command-${randomUUID()}.${extension}`)
-  await writeFile(script, command, "utf8")
+  // cmd echoes every line of a batch file unless told otherwise; that would land in the prompt.
+  await writeFile(script, cmd ? `@echo off\r\n${command}` : command, "utf8")
   try {
     return await new Promise<string>((resolve) => {
       execFile(

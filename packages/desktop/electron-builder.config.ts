@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
@@ -56,6 +56,13 @@ const channel = (() => {
 
 const unsigned = process.env.CODERRUPEE_UNSIGNED === "1"
 
+// Ship the CLI whenever a build has one (the dev channel downloads it; internal packages copy the
+// local build). Templates call `coderrupee`, and the sidecar shims it onto PATH.
+const cliInResources =
+  channel === "dev" ||
+  existsSync(path.join(packageDir, "resources", "coderrupee-cli.exe")) ||
+  existsSync(path.join(packageDir, "resources", "coderrupee-cli"))
+
 const APP_IDS = {
   dev: "ai.coderrupee.desktop.dev",
   beta: "ai.coderrupee.desktop.beta",
@@ -111,7 +118,7 @@ const getBase = (appId: string): Configuration => ({
     "!**/node_modules/js-yaml/bin{,/**/*}",
   ],
   extraResources: [
-    ...(channel === "dev"
+    ...(cliInResources
       ? [
           {
             from: "resources/",

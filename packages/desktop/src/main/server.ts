@@ -230,7 +230,9 @@ function createSidecarEnv(): Record<string, string> {
       mkdirSync(bin, { recursive: true })
       copyFileSync(cli, shim)
     }
-    env.PATH = `${bin}${delimiter}${env.PATH ?? ""}`
+    // Windows keeps the inherited key's casing (`Path`), so append to whichever one exists.
+    const key = Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH"
+    env[key] = `${bin}${delimiter}${env[key] ?? ""}`
   }
   return env
 }
