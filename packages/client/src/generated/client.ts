@@ -135,6 +135,8 @@ import type {
   ProjectCopiesRefreshOutput,
   StatsStatsInput,
   StatsStatsOutput,
+  ServerUsageLimitsInput,
+  ServerUsageLimitsOutput,
 } from "./types"
 import { ClientError } from "./client-error"
 
@@ -1170,6 +1172,20 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ).then((value) => value.data),
+    },
+    "server.usage": {
+      limits: (input?: ServerUsageLimitsInput, requestOptions?: RequestOptions) =>
+        request<ServerUsageLimitsOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/usage/limits`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
     },
   }
 }

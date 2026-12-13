@@ -1272,6 +1272,12 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
     }))
     .status(204, undefined, "none"),
   http.protected
+    .get("/api/experimental/usage/limits", "v2.usage.limits")
+    .json(200, (body) => {
+      object(body)
+      check(body.data === null, "local usage limits should be null")
+    }),
+  http.protected
     .post("/api/session/{sessionID}/command", "v2.session.command.unknown")
     .seeded((ctx) => ctx.session({ title: "Unknown command owner" }))
     .at((ctx) => ({

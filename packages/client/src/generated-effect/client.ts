@@ -830,6 +830,13 @@ const Endpoint19_0 = (raw: RawClient["server.stats"]) => (input?: Endpoint19_0In
 
 const adaptGroup19 = (raw: RawClient["server.stats"]) => ({ stats: Endpoint19_0(raw) })
 
+type Endpoint20_0Request = Parameters<RawClient["server.usage"]["usage.limits"]>[0]
+type Endpoint20_0Input = { readonly location?: Endpoint20_0Request["query"]["location"] }
+const Endpoint20_0 = (raw: RawClient["server.usage"]) => (input?: Endpoint20_0Input) =>
+  raw["usage.limits"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError))
+
+const adaptGroup20 = (raw: RawClient["server.usage"]) => ({ limits: Endpoint20_0(raw) })
+
 const adaptClient = (raw: RawClient) => ({
   health: adaptGroup0(raw["server.health"]),
   debug: adaptGroup1(raw["server.debug"]),
@@ -851,6 +858,7 @@ const adaptClient = (raw: RawClient) => ({
   references: adaptGroup17(raw["server.reference"]),
   projectCopies: adaptGroup18(raw["server.projectCopy"]),
   stats: adaptGroup19(raw["server.stats"]),
+  "server.usage": adaptGroup20(raw["server.usage"]),
 })
 
 export const make = (options?: { readonly baseUrl?: URL | string }) =>

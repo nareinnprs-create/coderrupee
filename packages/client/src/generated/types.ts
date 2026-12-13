@@ -3979,3 +3979,18 @@ export type StatsStatsOutput = {
     }>
   }
 }["data"]
+
+export type ServerUsageLimitsInput = {
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+}
+
+export type ServerUsageLimitsOutput = {
+  readonly location: {
+    readonly directory: string
+    readonly workspaceID?: string
+    readonly project: { readonly id: string; readonly directory: string }
+  }
+  readonly data: null
+}
