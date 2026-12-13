@@ -314,7 +314,7 @@ describe("SessionV2.create", () => {
     }),
   )
 
-  it.effect("reports unfinished Session operations as unavailable", () =>
+  it.effect("runs shell commands and reports unfinished operations as unavailable", () =>
     Effect.gen(function* () {
       const session = yield* SessionV2.Service
       const created = yield* session.create({ location })
@@ -326,7 +326,12 @@ describe("SessionV2.create", () => {
           Effect.map((error) => (error instanceof SessionV2.OperationUnavailableError ? error.operation : "not-found")),
         )
 
-      expect(yield* unavailable(session.shell({ sessionID: created.id, command: "pwd" }))).toBe("shell")
+      yield* session.shell({ sessionID: created.id, command: "echo shell-output" })
+      const messages = yield* session.messages({ sessionID: created.id, order: "asc" })
+      expect(messages).toMatchObject([{ type: "shell", command: "echo shell-output" }])
+      // The fixture location does not exist on disk, so the command settles with no output; the
+      // completed timestamp proves the ended event was projected.
+      expect((messages[0] as { time: { completed?: number } }).time.completed).toBeDefined()
       expect(yield* unavailable(session.skill({ sessionID: created.id, skill: "review" }))).toBe("skill")
     }),
   )
