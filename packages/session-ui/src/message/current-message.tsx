@@ -8,7 +8,7 @@ import {
   CurrentReadToolGroup,
   ToolDisplay,
 } from "../tools/tool-renderer"
-import { currentToolError, currentToolInput, currentToolMetadata, currentToolOutput } from "./current-tool-state"
+import { currentToolError, currentToolInput, currentToolMetadata, currentToolOutput, currentToolStructured } from "./current-tool-state"
 import type { UserRun } from "../timeline/user-runs"
 import type { TurnSources } from "../sources/sources"
 
@@ -112,6 +112,7 @@ export function SessionAssistantContent(props: {
             tool={tool().name}
             input={currentToolInput(tool())}
             metadata={currentToolMetadata(tool())}
+            structured={currentToolStructured(tool())}
             output={currentToolOutput(tool())}
             status={tool().state.status}
             error={currentToolError(tool())}

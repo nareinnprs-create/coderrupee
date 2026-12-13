@@ -17,6 +17,15 @@ export function currentToolMetadata(tool: SessionMessageAssistantTool): Record<s
   return tool.state.metadata ?? empty
 }
 
+/** The current protocol's structured result; the legacy metadata shape stays the first choice. */
+export function currentToolStructured(tool: SessionMessageAssistantTool): Record<string, unknown> {
+  if (!("structured" in tool.state)) return empty
+
+  const value = tool.state.structured
+
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : empty
+}
+
 export function currentToolOutput(tool: SessionMessageAssistantTool) {
   if (tool.state.status === "running") {
     const output = tool.state.metadata.output

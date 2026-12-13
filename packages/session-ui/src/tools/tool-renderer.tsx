@@ -59,6 +59,7 @@ import {
   currentToolInput,
   currentToolMetadata,
   currentToolOutput,
+  currentToolStructured,
   executeToolCallArgs,
   executeToolCalls,
   executeToolSubtitle,
@@ -141,6 +142,7 @@ const toolInput = Schema.decodeUnknownSync(
     url: optional(Schema.String),
     query: optional(Schema.String),
     agent: optional(Schema.String),
+    subagent_type: optional(Schema.String),
     description: optional(Schema.String),
     command: optional(Schema.String),
     code: optional(Schema.String),
@@ -158,6 +160,8 @@ const toolMetadata = Schema.decodeUnknownSync(
     name: optional(Schema.String),
     provider: optional(Schema.String),
     sessionID: optional(Schema.String),
+    // The legacy subagent tool published the child id as `sessionId`.
+    sessionId: optional(Schema.String),
     command: optional(Schema.String),
     shellID: optional(Schema.String),
     status: optional(Schema.String),
@@ -746,6 +750,7 @@ export function CurrentContextToolGroup(props: {
                                         tool={tool().name}
                                         input={currentToolInput(tool())}
                                         metadata={currentToolMetadata(tool())}
+                                        structured={currentToolStructured(tool())}
                                         output={currentToolOutput(tool())}
                                         error={currentToolError(tool())}
                                         status={tool().state.status}
@@ -1137,6 +1142,9 @@ export interface ToolProps {
   error?: string
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- see SAFETY above
   metadata: Record<string, unknown>
+  /** Structured tool output (the current protocol's result), e.g. a task's child session id. */
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- see SAFETY above
+  structured?: Record<string, unknown>
   tool: string
   sessionID?: string
   output?: string
@@ -1175,7 +1183,15 @@ function registerTool(input: { name: string; render?: ToolComponent }) {
 export const renderTool = (name: string) => getTool(name)
 
 function getTool(name: string) {
-  return state[name === "apply_patch" ? "patch" : name === "bash" ? "shell" : name]?.render
+  return state[
+    name === "apply_patch"
+      ? "patch"
+      : name === "bash"
+        ? "shell"
+        : name === "task"
+          ? "subagent"
+          : name
+  ]?.render
 }
 
 export const ToolRegistry = {
@@ -1352,15 +1368,18 @@ export function ToolDisplay(
   const hideQuestion = () => props.tool === "question" && (props.status === "streaming" || props.status === "running")
 
   const taskId = createMemo(() => {
-    if (props.tool !== "subagent") return undefined
+    if (props.tool !== "subagent" && props.tool !== "task") return undefined
 
-    return toolMetadata(props.metadata).sessionID || undefined
+    const metadata = toolMetadata(props.metadata)
+    const id = metadata.sessionID ?? metadata.sessionId ?? toolMetadata(props.structured).sessionID
+
+    return typeof id === "string" ? id : undefined
   })
 
   const taskHref = createMemo(() => sessionLink(taskId(), data.sessionHref))
 
   const taskSubtitle = createMemo(() => {
-    if (props.tool !== "subagent") return undefined
+    if (props.tool !== "subagent" && props.tool !== "task") return undefined
 
     return toolInput(props.input).description || taskId()
   })
@@ -1742,12 +1761,21 @@ ToolRegistry.register({
 
     const input = createMemo(() => toolInput(props.input))
     const metadata = createMemo(() => toolMetadata(props.metadata))
+    const structured = createMemo(() => toolMetadata(props.structured))
 
     const childSessionId = createMemo(
-      () => metadata().sessionID || taskSession(input().description, data.sessionID, data.store.session),
+      () =>
+        metadata().sessionID ||
+        metadata().sessionId ||
+        structured().sessionID ||
+        taskSession(input().description, data.sessionID, data.store.session),
     )
 
-    const title = createMemo(() => taskAgentName(input().agent, data.store.agent) ?? i18n.t("ui.tool.agent.default"))
+    const title = createMemo(
+      () =>
+        taskAgentName(input().agent ?? input().subagent_type, data.store.agent) ??
+        i18n.t("ui.tool.agent.default"),
+    )
 
     const run = createMemo((state: SubagentRunState) => {
       const id = childSessionId()
