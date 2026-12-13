@@ -599,7 +599,11 @@ describe("Config", () => {
             })
             expect(documents[0]?.info.attachments).toEqual({ image: { auto_resize: false, max_width: 1200 } })
             expect(documents[0]?.info.providers?.custom).toMatchObject({
-              request: { body: { apiKey: "secret" } },
+              api: {
+                type: "aisdk",
+                package: "@ai-sdk/openai-compatible",
+                settings: { apiKey: "secret" },
+              },
               models: {
                 model: {
                   request: { body: { reasoningEffort: "high" } },
