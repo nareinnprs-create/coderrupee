@@ -85,6 +85,8 @@ export interface Interface {
   readonly remove: (id: PtyID) => Effect.Effect<void, NotFoundError>
   readonly write: (id: PtyID, data: string) => Effect.Effect<void, NotFoundError>
   readonly attach: (id: PtyID, input: AttachInput) => Effect.Effect<Attachment, NotFoundError | ExitedError>
+  /** Retained output for replay, with absolute cursor positions. */
+  readonly output: (id: PtyID) => Effect.Effect<{ head: number; tail: number; text: string }, NotFoundError>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/v2/Pty") {}
@@ -309,7 +311,12 @@ const layer = Layer.effect(
       }
     })
 
-    return Service.of({ list, get, create, update, remove, write, attach })
+    const output = Effect.fn("Pty.output")(function* (id: PtyID) {
+      const session = yield* requireSession(id)
+      return { head: session.bufferCursor, tail: session.cursor, text: session.buffer }
+    })
+
+    return Service.of({ list, get, create, update, remove, write, attach, output })
   }),
 )
 

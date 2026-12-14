@@ -20,6 +20,7 @@ import { IntegrationHandler } from "./handlers/integration"
 import { CredentialHandler } from "./handlers/credential"
 import { ProjectCopyHandler } from "./handlers/project-copy"
 import { UsageHandler } from "./handlers/usage"
+import { PersistentPtyHandler, PersistentPtySessionHandler } from "./handlers/persistent-pty"
 
 export const handlers = Layer.mergeAll(
   HealthHandler,
@@ -43,4 +44,6 @@ export const handlers = Layer.mergeAll(
   ReferenceHandler,
   ProjectCopyHandler,
   UsageHandler,
+  PersistentPtySessionHandler,
+  PersistentPtyHandler,
 )

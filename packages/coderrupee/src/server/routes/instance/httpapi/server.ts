@@ -66,6 +66,7 @@ import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { ProjectV2 } from "@coderrupee/core/project"
 import { ProjectCopy } from "@coderrupee/core/project/copy"
 import { PtyTicket } from "@coderrupee/core/pty/ticket"
+import { PersistentPty } from "@coderrupee/core/persistent-pty"
 import { Ripgrep } from "@coderrupee/core/ripgrep"
 import { SessionProjector } from "@coderrupee/core/session/projector"
 import { SessionV2 } from "@coderrupee/core/session"
@@ -273,6 +274,7 @@ const app = LayerNode.group([
   ProjectV2.node,
   ProjectCopy.node,
   PtyTicket.node,
+  PersistentPty.node,
 ])
 
 export function createRoutes(

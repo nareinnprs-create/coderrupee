@@ -3994,3 +3994,216 @@ export type ServerUsageLimitsOutput = {
   }
   readonly data: null
 }
+
+export type ServerPersistentPtySessionListInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+
+export type ServerPersistentPtySessionListOutput = {
+  readonly data: ReadonlyArray<{
+    readonly id: string
+    readonly title: string
+    readonly command: string
+    readonly args: ReadonlyArray<string>
+    readonly cwd: string
+    readonly status: "running" | "exited"
+    readonly pid: number
+    readonly exitCode?: number
+    readonly sessionID: string
+    readonly userTitle: string | null
+    readonly foregroundProcess: string | null
+    readonly size: { readonly cols: number; readonly rows: number }
+    readonly output: { readonly head: number; readonly tail: number }
+  }>
+}["data"]
+
+export type ServerPersistentPtySessionCreateInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly command?: {
+    readonly command?: string | undefined
+    readonly args?: ReadonlyArray<string> | undefined
+    readonly cwd?: string | undefined
+    readonly title?: string | undefined
+    readonly env?: { readonly [x: string]: string } | undefined
+    readonly size?: { readonly cols: number; readonly rows: number } | undefined
+  }["command"]
+  readonly args?: {
+    readonly command?: string | undefined
+    readonly args?: ReadonlyArray<string> | undefined
+    readonly cwd?: string | undefined
+    readonly title?: string | undefined
+    readonly env?: { readonly [x: string]: string } | undefined
+    readonly size?: { readonly cols: number; readonly rows: number } | undefined
+  }["args"]
+  readonly cwd?: {
+    readonly command?: string | undefined
+    readonly args?: ReadonlyArray<string> | undefined
+    readonly cwd?: string | undefined
+    readonly title?: string | undefined
+    readonly env?: { readonly [x: string]: string } | undefined
+    readonly size?: { readonly cols: number; readonly rows: number } | undefined
+  }["cwd"]
+  readonly title?: {
+    readonly command?: string | undefined
+    readonly args?: ReadonlyArray<string> | undefined
+    readonly cwd?: string | undefined
+    readonly title?: string | undefined
+    readonly env?: { readonly [x: string]: string } | undefined
+    readonly size?: { readonly cols: number; readonly rows: number } | undefined
+  }["title"]
+  readonly env?: {
+    readonly command?: string | undefined
+    readonly args?: ReadonlyArray<string> | undefined
+    readonly cwd?: string | undefined
+    readonly title?: string | undefined
+    readonly env?: { readonly [x: string]: string } | undefined
+    readonly size?: { readonly cols: number; readonly rows: number } | undefined
+  }["env"]
+  readonly size?: {
+    readonly command?: string | undefined
+    readonly args?: ReadonlyArray<string> | undefined
+    readonly cwd?: string | undefined
+    readonly title?: string | undefined
+    readonly env?: { readonly [x: string]: string } | undefined
+    readonly size?: { readonly cols: number; readonly rows: number } | undefined
+  }["size"]
+}
+
+export type ServerPersistentPtySessionCreateOutput = {
+  readonly data: {
+    readonly id: string
+    readonly title: string
+    readonly command: string
+    readonly args: ReadonlyArray<string>
+    readonly cwd: string
+    readonly status: "running" | "exited"
+    readonly pid: number
+    readonly exitCode?: number
+    readonly sessionID: string
+    readonly userTitle: string | null
+    readonly foregroundProcess: string | null
+    readonly size: { readonly cols: number; readonly rows: number }
+    readonly output: { readonly head: number; readonly tail: number }
+  }
+}["data"]
+
+export type ServerPersistentPtySessionReadInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly lines?: { readonly lines?: number | undefined }["lines"]
+}
+
+export type ServerPersistentPtySessionReadOutput = {
+  readonly data: {
+    readonly ptyID: string
+    readonly title: string
+    readonly cwd: string
+    readonly foregroundProcess: string | null
+    readonly screen: {
+      readonly text: string
+      readonly cols: number
+      readonly rows: number
+      readonly cursor: { readonly x: number; readonly y: number }
+    }
+  } | null
+}["data"]
+
+export type ServerPersistentPtyGetInput = { readonly ptyID: { readonly ptyID: string }["ptyID"] }
+
+export type ServerPersistentPtyGetOutput = {
+  readonly data: {
+    readonly id: string
+    readonly title: string
+    readonly command: string
+    readonly args: ReadonlyArray<string>
+    readonly cwd: string
+    readonly status: "running" | "exited"
+    readonly pid: number
+    readonly exitCode?: number
+    readonly sessionID: string
+    readonly userTitle: string | null
+    readonly foregroundProcess: string | null
+    readonly size: { readonly cols: number; readonly rows: number }
+    readonly output: { readonly head: number; readonly tail: number }
+  }
+}["data"]
+
+export type ServerPersistentPtyUpdateInput = {
+  readonly ptyID: { readonly ptyID: string }["ptyID"]
+  readonly attachmentID?: {
+    readonly attachmentID?: string
+    readonly size?: { readonly cols: number; readonly rows: number }
+    readonly title?: string | null
+  }["attachmentID"]
+  readonly size?: {
+    readonly attachmentID?: string
+    readonly size?: { readonly cols: number; readonly rows: number }
+    readonly title?: string | null
+  }["size"]
+  readonly title?: {
+    readonly attachmentID?: string
+    readonly size?: { readonly cols: number; readonly rows: number }
+    readonly title?: string | null
+  }["title"]
+}
+
+export type ServerPersistentPtyUpdateOutput = {
+  readonly data: {
+    readonly id: string
+    readonly title: string
+    readonly command: string
+    readonly args: ReadonlyArray<string>
+    readonly cwd: string
+    readonly status: "running" | "exited"
+    readonly pid: number
+    readonly exitCode?: number
+    readonly sessionID: string
+    readonly userTitle: string | null
+    readonly foregroundProcess: string | null
+    readonly size: { readonly cols: number; readonly rows: number }
+    readonly output: { readonly head: number; readonly tail: number }
+  }
+}["data"]
+
+export type ServerPersistentPtyRemoveInput = { readonly ptyID: { readonly ptyID: string }["ptyID"] }
+
+export type ServerPersistentPtyRemoveOutput = void
+
+export type ServerPersistentPtySnapshotInput = { readonly ptyID: { readonly ptyID: string }["ptyID"] }
+
+export type ServerPersistentPtySnapshotOutput = {
+  readonly data: {
+    readonly info: {
+      readonly id: string
+      readonly title: string
+      readonly command: string
+      readonly args: ReadonlyArray<string>
+      readonly cwd: string
+      readonly status: "running" | "exited"
+      readonly pid: number
+      readonly exitCode?: number
+      readonly sessionID: string
+      readonly userTitle: string | null
+      readonly foregroundProcess: string | null
+      readonly size: { readonly cols: number; readonly rows: number }
+      readonly output: { readonly head: number; readonly tail: number }
+    }
+    readonly text: string
+    readonly checkpoint: string
+    readonly cursor: { readonly x: number; readonly y: number }
+  }
+}["data"]
+
+export type ServerPersistentPtyConnectTokenInput = { readonly ptyID: { readonly ptyID: string }["ptyID"] }
+
+export type ServerPersistentPtyConnectTokenOutput = {
+  readonly data: { readonly ticket: string; readonly expires_in: number }
+}["data"]
+
+export type ServerPersistentPtyShutdownOutput = void
+
+export type ServerPersistentPtyHandoffOutput = {
+  readonly handoff: {
+    readonly directory: string
+    readonly instanceID: string
+    readonly ticket: string
+    readonly expiresAt: number
+  } | null
+}

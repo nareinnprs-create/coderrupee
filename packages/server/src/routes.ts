@@ -6,6 +6,7 @@ import { EventV2 } from "@coderrupee/core/event"
 import { Credential } from "@coderrupee/core/credential"
 import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { PtyTicket } from "@coderrupee/core/pty/ticket"
+import { PersistentPty } from "@coderrupee/core/persistent-pty"
 import { SessionV2 } from "@coderrupee/core/session"
 import { SessionTransfer } from "@coderrupee/core/session/transfer"
 import { SessionStats } from "@coderrupee/core/session/stats"
@@ -35,6 +36,7 @@ const applicationServices = LayerNode.group([
   SessionStats.node,
   PermissionSaved.node,
   PtyTicket.node,
+  PersistentPty.node,
   Credential.node,
   PtyEnvironment.node,
   LocationServiceMap.node,

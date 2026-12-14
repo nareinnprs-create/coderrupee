@@ -1272,6 +1272,89 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
     }))
     .status(204, undefined, "none"),
   http.protected
+    .get("/api/experimental/session/{sessionID}/terminal", "v2.persistentPty.list")
+    .seeded((ctx) => ctx.session({ title: "Terminal list owner" }))
+    .at((ctx) => ({
+      path: route("/api/experimental/session/{sessionID}/terminal", { sessionID: ctx.state.id }),
+      headers: ctx.headers(),
+    }))
+    .json(200, (body) => {
+      object(body)
+      array(body.data)
+    }),
+  http.protected
+    .get("/api/experimental/session/{sessionID}/terminal/read", "v2.persistentPty.read")
+    .seeded((ctx) => ctx.session({ title: "Terminal read owner" }))
+    .at((ctx) => ({
+      path: route("/api/experimental/session/{sessionID}/terminal/read", { sessionID: ctx.state.id }),
+      headers: ctx.headers(),
+    }))
+    .json(200, (body) => {
+      object(body)
+      check(body.data === null, "no terminals should read as null")
+    }),
+  http.protected
+    .post("/api/experimental/session/{sessionID}/terminal", "v2.persistentPty.create")
+    .seeded((ctx) => ctx.session({ title: "Terminal create owner" }))
+    .mutating()
+    .at((ctx) => ({
+      path: route("/api/experimental/session/{sessionID}/terminal", { sessionID: ctx.state.id }),
+      headers: ctx.headers(),
+      body: {
+        command: process.platform === "win32" ? "cmd.exe" : "sh",
+        args: process.platform === "win32" ? ["/c", "exit"] : ["-c", "exit"],
+        title: "httpapi terminal",
+      },
+    }))
+    .json(200, (body) => {
+      object(body)
+      check(typeof body.data?.id === "string", "created terminal should carry an id")
+    }),
+  http.protected
+    .get("/api/experimental/persistent-pty/{ptyID}", "v2.persistentPty.get.missing")
+    .at((ctx) => ({
+      path: route("/api/experimental/persistent-pty/{ptyID}", { ptyID: "pty_httpapi_missing" }),
+      headers: ctx.headers(),
+    }))
+    .status(400, undefined, "status"),
+  http.protected
+    .put("/api/experimental/persistent-pty/{ptyID}", "v2.persistentPty.update.missing")
+    .at((ctx) => ({
+      path: route("/api/experimental/persistent-pty/{ptyID}", { ptyID: "pty_httpapi_missing" }),
+      headers: ctx.headers(),
+      body: { title: "renamed" },
+    }))
+    .status(400, undefined, "status"),
+  http.protected
+    .delete("/api/experimental/persistent-pty/{ptyID}", "v2.persistentPty.remove.missing")
+    .at((ctx) => ({
+      path: route("/api/experimental/persistent-pty/{ptyID}", { ptyID: "pty_httpapi_missing" }),
+      headers: ctx.headers(),
+    }))
+    .status(400, undefined, "status"),
+  http.protected
+    .get("/api/experimental/persistent-pty/{ptyID}/snapshot", "v2.persistentPty.snapshot.missing")
+    .at((ctx) => ({
+      path: route("/api/experimental/persistent-pty/{ptyID}/snapshot", { ptyID: "pty_httpapi_missing" }),
+      headers: ctx.headers(),
+    }))
+    .status(400, undefined, "status"),
+  http.protected
+    .post("/api/experimental/persistent-pty/{ptyID}/connect-token", "v2.persistentPty.connectToken")
+    .at((ctx) => ({
+      path: route("/api/experimental/persistent-pty/{ptyID}/connect-token", { ptyID: "pty_httpapi_missing" }),
+      headers: ctx.headers(),
+    }))
+    .status(503, undefined, "status"),
+  http.protected
+    .post("/api/experimental/persistent-pty/shutdown", "v2.persistentPty.shutdown")
+    .at((ctx) => ({ path: "/api/experimental/persistent-pty/shutdown", headers: ctx.headers() }))
+    .status(204, undefined, "none"),
+  http.protected
+    .post("/api/experimental/persistent-pty/handoff", "v2.persistentPty.handoff")
+    .at((ctx) => ({ path: "/api/experimental/persistent-pty/handoff", headers: ctx.headers() }))
+    .status(503, undefined, "status"),
+  http.protected
     .get("/api/experimental/usage/limits", "v2.usage.limits")
     .json(200, (body) => {
       object(body)

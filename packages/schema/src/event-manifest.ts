@@ -25,6 +25,7 @@ import { ServerEvent } from "./server-event.js"
 import { SessionCompactionEvent } from "./session-compaction-event.js"
 import { SessionEvent } from "./session-event.js"
 import { SessionStatusEvent } from "./session-status-event.js"
+import { PersistentPty } from "./persistent-pty.js"
 import { SessionTodo } from "./session-todo.js"
 import { SessionV1 } from "./session-v1.js"
 import { TuiEvent } from "./tui-event.js"
@@ -62,6 +63,8 @@ export const ServerDefinitions = Event.inventory(
   ...Goal.Event.Definitions,
   // The app's working indicator and subagent panels follow the runner's run boundary.
   SessionStatusEvent.Status,
+  // Session-scoped persistent terminals drive the desktop terminal panel.
+  ...PersistentPty.Event.Definitions,
 )
 
 export const Definitions = Event.inventory(
