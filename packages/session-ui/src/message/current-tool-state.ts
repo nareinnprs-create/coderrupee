@@ -42,7 +42,11 @@ export function currentToolOutput(tool: SessionMessageAssistantTool) {
 export function currentToolError(tool: SessionMessageAssistantTool) {
   if (tool.state.status !== "error") return undefined
 
-  return tool.state.error.message
+  // Legacy V1 parts carry the message as a string; current parts carry an error object.
+  const error: unknown = tool.state.error
+  if (typeof error === "string") return error
+  if (error && typeof error === "object" && "message" in error && typeof error.message === "string") return error.message
+  return undefined
 }
 
 export function currentToolFailed(tool: SessionMessageAssistantTool) {

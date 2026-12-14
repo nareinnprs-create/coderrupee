@@ -88,7 +88,7 @@ export async function setupTimeline(
   page: Page,
   input: {
     messages?: TimelineMessage[]
-    settings?: Record<string, boolean>
+    settings?: Record<string, unknown>
     sessions?: Session[]
     cpuRate?: number
     viewport?: { width: number; height: number }
