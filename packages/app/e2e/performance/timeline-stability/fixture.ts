@@ -97,6 +97,8 @@ export async function setupTimeline(
     locale?: string
     deviceScaleFactor?: number
     seedHistory?: boolean
+    /** Render each tool, shell and edit part as its own row instead of the grouped summary. */
+    separateTools?: boolean
     protocol?: "v1" | "v2"
   } = {},
 ) {
@@ -125,6 +127,16 @@ export async function setupTimeline(
       items: messages,
     }),
   })
+  const settings = input.separateTools
+    ? {
+        ...(input.settings ?? {}),
+        timelineDetail: {
+          tools: { placement: "separate" },
+          shell: { placement: "separate", details: "expanded" },
+          edit: { placement: "separate", details: "expanded" },
+        },
+      }
+    : (input.settings ?? {})
   await page.addInitScript((settings) => {
     localStorage.setItem(
       "settings.v3",
@@ -141,7 +153,7 @@ export async function setupTimeline(
     if (settings.newLayoutDesigns === false) {
       localStorage.setItem("app-version.v1", JSON.stringify({ version: "1.17.20" }))
     }
-  }, input.settings ?? {})
+  }, settings)
   if (input.locale) {
     await page.addInitScript((locale) => {
       localStorage.setItem("coderrupee.global.dat:language", JSON.stringify({ locale }))
