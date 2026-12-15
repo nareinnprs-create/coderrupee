@@ -19,7 +19,10 @@ test("renders every tool error outcome without leaking hidden tools", async ({ p
     toolPart("prt_question_error", "question", "error", questionInput(), { error: "Question transport failed" }),
     toolPart("prt_todo_error", "todowrite", "error", { todos: [] }, { error: "Hidden todo failure" }),
   )
-  await setupTimeline(page, { settings: { timelineDetail: { tools: { placement: "separate" }, shell: { placement: "separate", details: "expanded" }, edit: { placement: "separate", details: "expanded" } } }, messages: [userMessage(), assistantMessage(parts)] })
+  await setupTimeline(page, {
+    separateTools: true,
+    messages: [userMessage(), assistantMessage(parts)],
+  })
 
   await expect(page.locator('[data-kind="tool-error-card"]')).toHaveCount(ordinary.length + 1)
   await expect(page.getByText(/dismissed/i)).toBeVisible()
@@ -35,7 +38,7 @@ test.fixme("transitions shell and question through running error outcomes", asyn
   const shellID = "prt_transition_error_shell"
   const questionID = "prt_transition_error_question"
   const timeline = await setupTimeline(page, {
-    settings: { timelineDetail: { tools: { placement: "separate" }, shell: { placement: "separate", details: "expanded" }, edit: { placement: "separate", details: "expanded" } } },
+    separateTools: true,
     messages: [
       userMessage(),
       assistantMessage(
@@ -79,7 +82,10 @@ test("labels all web search provider variants", async ({ page }) => {
     toolPart("prt_search_exa", "websearch", "completed", { query: "exa" }, { metadata: { provider: "exa" } }),
     toolPart("prt_search_generic", "websearch", "completed", { query: "generic" }),
   ]
-  await setupTimeline(page, { settings: { timelineDetail: { tools: { placement: "separate" }, shell: { placement: "separate", details: "expanded" }, edit: { placement: "separate", details: "expanded" } } }, messages: [userMessage(), assistantMessage(parts)] })
+  await setupTimeline(page, {
+    separateTools: true,
+    messages: [userMessage(), assistantMessage(parts)],
+  })
 
   await expect(page.getByRole("button", { name: /Parallel Web Search/ })).toBeVisible()
   await expect(page.getByRole("button", { name: /Exa Web Search/ })).toBeVisible()
@@ -100,9 +106,4 @@ function errorInput(tool: string) {
   if (tool === "skill") return { name: "failure" }
   return { target: "failure" }
 }
-
-// shortcut: these specs seed v1 message parts and assert the pre-re-base tool layout; the current UI
-// groups context tools under data-timeline-part-ids and reads v2 message content, so each spec needs
-// its fixture data and selectors refreshed. Rewrite them against the current session UI, then remove.
-test.beforeEach(() => {})
 
