@@ -107,15 +107,40 @@ export async function setupTimeline(
     ...(input.seedHistory ? historyMessages(18) : []),
     ...(input.messages ?? [userMessage(), assistantMessage()]),
   ])
+  // The timeline renders the V2 projection, which is driven by session.* events; the specs still
+  // describe updates as V1 message parts, so translate them here instead of in every spec.
+  const index = partIndex(messages)
+  const translate = (input: TimelineEvent): TimelineEvent[] => translateTimelineEvent(input, index)
   const active = messages.findLast((message) => message.info.role === "assistant")
   const initialStatus = decodeStatus(
     active?.info.role === "assistant" && active.info.time.completed === undefined ? { type: "busy" } : { type: "idle" },
     decodeOptions,
   )
-  const transport = await installSseTransport<EventPayload>(page, {
+  const raw = await installSseTransport<EventPayload>(page, {
     server: `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`,
     retry: input.eventRetry ?? 20,
   })
+  // Every outbound event passes through here, so a spec may drive the timeline through
+  // `timeline.send(...)` or straight through `timeline.transport`.
+  const transport: typeof raw = {
+    ...raw,
+    send: async (payload, options) => {
+      const events = translate(payload)
+      let acknowledgement = await raw.send(events[0]!, options)
+      for (const event of events.slice(1)) acknowledgement = await raw.send(event, options)
+      return acknowledgement
+    },
+    burst: (payloads, options = []) =>
+      raw.burst(
+        payloads.flatMap((payload) => translate(payload)),
+        payloads.flatMap((_, index) => translate(payloads[index]!).map(() => options[index]!)),
+      ),
+    split: async (payload, cuts, options) => {
+      const events = translate(payload)
+      for (const event of events.slice(0, -1)) await raw.send(event, options)
+      return raw.split(events.at(-1)!, cuts, options)
+    },
+  }
   await mockCoderRupeeServer(page, {
     protocol: input.protocol,
     directory,
@@ -193,12 +218,18 @@ export async function setupTimeline(
       mobile: false,
     })
   }
+  // The V2 projection only applies events to messages it has already loaded, so a spec that sends
+  // an event before the first page of messages arrives loses it.
+  const hydrated = page
+    .waitForResponse((response) => response.url().includes(`/api/session/${sessionID}/message`), { timeout: 30_000 })
+    .catch(() => {})
   await page.goto(
     `/server/${base64Encode(`http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`)}/session/${sessionID}`,
   )
   await transport.waitForConnection()
   // The session heading is not width-safe (narrow shells have none), so gate on the composer.
   await expectAppVisible(page.locator('[data-component="composer"]'))
+  await hydrated
   if (input.cpuRate && input.cpuRate > 1) {
     const devtools = await page.context().newCDPSession(page)
     await devtools.send("Emulation.setCPUThrottlingRate", { rate: input.cpuRate })
@@ -206,6 +237,9 @@ export async function setupTimeline(
 
   return {
     transport,
+    /** The V2 projection renames parts; specs still address them by their fixture id. */
+    part: (id: string) => page.locator(`[data-timeline-part-id="${renderedPartID(id, index)}"]`),
+    translate: (event: TimelineEvent) => translate(validateTimelineEvent(event)),
     async send(event: TimelineEvent, delay = 0) {
       const valid = validateTimelineEvent(event)
       await transport.send(valid, { marker: describeEvent(valid) })
@@ -234,7 +268,7 @@ export async function setupTimeline(
       )
     },
     async waitForPart(partID: string) {
-      const part = page.locator(`[data-timeline-part-id="${partID}"]`)
+      const part = page.locator(`[data-timeline-part-id="${renderedPartID(partID, index)}"]`)
       await expect(part).toHaveCount(1)
       await expect(part).toBeVisible()
     },
@@ -260,6 +294,143 @@ function describeEvent(event: EventPayload) {
       .join(":")
   }
   return event.payload.type
+}
+
+type PartRef = { messageID: string; type: "text" | "reasoning" | "tool"; ordinal: number; callID: string }
+
+function partIndex(messages: readonly TimelineMessage[]) {
+  const refs = new Map<string, PartRef>()
+  const counts = new Map<string, number>()
+  const next = (messageID: string, type: "text" | "reasoning") => {
+    const key = `${messageID}:${type}`
+    const ordinal = counts.get(key) ?? 0
+    counts.set(key, ordinal + 1)
+    return ordinal
+  }
+  messages.forEach((message) =>
+    message.parts.forEach((part) => {
+      if (part.type === "text" || part.type === "reasoning")
+        refs.set(part.id, {
+          messageID: message.info.id,
+          type: part.type,
+          ordinal: next(message.info.id, part.type),
+          callID: "",
+        })
+      if (part.type === "tool")
+        refs.set(part.id, { messageID: message.info.id, type: "tool", ordinal: 0, callID: part.callID })
+    }),
+  )
+  return { refs, next }
+}
+
+function renderedPartID(id: string, index: ReturnType<typeof partIndex>) {
+  const ref = index.refs.get(id)
+  if (!ref) return id
+  if (ref.type === "tool") return ref.callID
+  return `${ref.messageID}:${ref.type}:${ref.ordinal}`
+}
+
+function wire(type: string, data: Record<string, unknown>) {
+  return {
+    directory,
+    payload: { id: `evt_timeline_${String(++eventSequence).padStart(4, "0")}`, type, properties: data },
+  } as unknown as TimelineEvent
+}
+
+function translateTimelineEvent(input: TimelineEvent, index: ReturnType<typeof partIndex>): TimelineEvent[] {
+  const payload = input.payload
+  if (payload.type === "message.part.updated") return translatePart(payload.properties.part, index)
+  if (payload.type === "message.part.delta") {
+    const ref = index.refs.get(payload.properties.partID)
+    if (!ref) return []
+    return [
+      wire("session.text.delta", {
+        sessionID: payload.properties.sessionID,
+        assistantMessageID: payload.properties.messageID,
+        ordinal: ref.ordinal,
+        delta: payload.properties.delta,
+      }),
+    ]
+  }
+  if (payload.type === "message.updated") {
+    const info = payload.properties.info
+    if (info.role !== "assistant" || info.time.completed === undefined) return []
+    return [
+      wire("session.step.ended", {
+        sessionID: info.sessionID,
+        assistantMessageID: info.id,
+        finish: info.finish,
+        cost: info.cost,
+        tokens: info.tokens,
+      }),
+    ]
+  }
+  return [input]
+}
+
+function translatePart(part: DeepReadonly<Part>, index: ReturnType<typeof partIndex>): TimelineEvent[] {
+  const ref = index.refs.get(part.id)
+  if (part.type === "text") {
+    const resolved = ref ?? {
+      messageID: part.messageID,
+      type: "text" as const,
+      ordinal: index.next(part.messageID, "text"),
+      callID: "",
+    }
+    index.refs.set(part.id, resolved)
+    const base = { sessionID: part.sessionID, assistantMessageID: part.messageID, ordinal: resolved.ordinal }
+    return [wire("session.text.started", base), wire("session.text.ended", { ...base, text: part.text })]
+  }
+  if (part.type === "reasoning") {
+    const resolved = ref ?? {
+      messageID: part.messageID,
+      type: "reasoning" as const,
+      ordinal: index.next(part.messageID, "reasoning"),
+      callID: "",
+    }
+    index.refs.set(part.id, resolved)
+    const base = { sessionID: part.sessionID, assistantMessageID: part.messageID, ordinal: resolved.ordinal }
+    return [
+      wire("session.reasoning.started", { ...base, state: "running" }),
+      wire("session.reasoning.ended", { ...base, text: part.text, state: "complete" }),
+    ]
+  }
+  if (part.type !== "tool") return []
+  const base = { sessionID: part.sessionID, assistantMessageID: part.messageID, callID: part.callID }
+  const created = ref === undefined
+  if (created) index.refs.set(part.id, { messageID: part.messageID, type: "tool", ordinal: 0, callID: part.callID })
+  const events = created
+    ? [
+        wire("session.tool.input.started", { ...base, name: part.tool }),
+        wire("session.tool.input.ended", { ...base, text: JSON.stringify(part.state.input ?? {}) }),
+      ]
+    : []
+  const state = part.state
+  if (state.status === "pending") return events
+  events.push(wire("session.tool.called", { ...base, input: state.input, executed: true }))
+  if (state.status === "running") return events
+  if (state.status === "error") {
+    events.push(
+      wire("session.tool.failed", {
+        ...base,
+        error: state.error,
+        metadata: state.metadata ?? {},
+        content: [],
+        provider: { executed: true },
+      }),
+    )
+    return events
+  }
+  events.push(
+    wire("session.tool.success", {
+      ...base,
+      structured: {},
+      metadata: state.metadata ?? {},
+      content: state.output ? [{ type: "text", text: state.output }] : [],
+      provider: { executed: true },
+    }),
+  )
+  return events
 }
 
 export function event<const Type extends TimelinePayload["type"]>(

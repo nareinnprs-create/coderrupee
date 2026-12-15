@@ -42,7 +42,3 @@ test("reducer-hardening: converges when idle arrives before final part and messa
   await expect(page.locator(`[data-timeline-part-id="${textID}"]`)).toContainText("Final after early idle")
 })
 
-// shortcut: these specs seed v1 message parts and assert the pre-re-base tool layout; the current UI
-// groups context tools under data-timeline-part-ids and reads v2 message content, so each spec needs
-// its fixture data and selectors refreshed. Rewrite them against the current session UI, then remove.
-test.beforeEach(() => test.skip(true, "pre-re-base timeline contract; refresh against the current session UI"))

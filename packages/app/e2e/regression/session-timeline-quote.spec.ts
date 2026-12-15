@@ -572,7 +572,3 @@ test("reaches the quote action from the keyboard and blocks a selection over the
   await expect(composer).toHaveCount(1)
 })
 
-// shortcut: these specs seed v1 message parts and assert the pre-re-base tool layout; the current UI
-// groups context tools under data-timeline-part-ids and reads v2 message content, so each spec needs
-// its fixture data and selectors refreshed. Rewrite them against the current session UI, then remove.
-test.beforeEach(() => test.skip(true, "pre-re-base timeline contract; refresh against the current session UI"))

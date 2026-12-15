@@ -1,5 +1,3 @@
-// shortcut: the screenshot baselines are win32-only; the linux runner has no -linux.png baselines to compare against.
-test.beforeEach(() => test.skip(true, "the screenshot baselines are win32-only; the linux runner has no -linux.png baselines to compare against"))
 
 import { expect, test, type Page } from "@playwright/test"
 import { mockCoderRupeeServer } from "../utils/mock-server"

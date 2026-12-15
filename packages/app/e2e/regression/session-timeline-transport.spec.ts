@@ -35,17 +35,15 @@ test("delivers a burst from one stream chunk", async ({ page }) => {
 
 test("parses split JSON and a split multibyte code point", async ({ page }) => {
   const timeline = await setupTimeline(page)
-  const payload = partUpdated(textPart("prt_transport_split", "split snowman \u2603\u2603\u2603"))
-  const encoded = new TextEncoder().encode(`data: ${JSON.stringify(payload)}\n\n`)
+  const [, ended] = timeline.translate(partUpdated(textPart("prt_transport_split", "split snowman \u2603\u2603\u2603")))
+  const encoded = new TextEncoder().encode(`data: ${JSON.stringify(ended)}\n\n`)
   const snowman = new TextEncoder().encode("\u2603")[0]!
   const multibyte = encoded.indexOf(snowman)
 
-  const acknowledgement = await timeline.transport.split(payload, [9, multibyte + 1, multibyte + 2])
+  const acknowledgement = await timeline.transport.split(ended!, [9, multibyte + 1, multibyte + 2])
 
   await timeline.waitForPart("prt_transport_split")
-  await expect(page.locator('[data-timeline-part-id="prt_transport_split"]')).toContainText(
-    "split snowman \u2603\u2603\u2603",
-  )
+  await expect(timeline.part("prt_transport_split")).toContainText("split snowman \u2603\u2603\u2603")
   expect(acknowledgement.chunkCount).toBe(4)
 })
 
@@ -152,8 +150,3 @@ function timelineRows(page: Page) {
     })),
   )
 }
-
-// shortcut: these specs seed v1 message parts and assert the pre-re-base tool layout; the current UI
-// groups context tools under data-timeline-part-ids and reads v2 message content, so each spec needs
-// its fixture data and selectors refreshed. Rewrite them against the current session UI, then remove.
-test.beforeEach(() => test.skip(true, "pre-re-base timeline contract; refresh against the current session UI"))

@@ -11,6 +11,7 @@ test("updates expanded web search links without resetting expansion", async ({ p
   const searchID = "prt_websearch_mutation"
   const input = { query: "timeline stability" }
   const timeline = await setupTimeline(page, {
+    separateTools: true,
     messages: [
       userMessage(),
       assistantMessage([toolPart(searchID, "websearch", "completed", input, { output: "https://example.com/one" })]),
@@ -35,7 +36,10 @@ test("updates expanded web search links without resetting expansion", async ({ p
 test("preserves an expanded tool error card across duplicate delivery", async ({ page }) => {
   const toolID = "prt_duplicate_error"
   const failed = toolPart(toolID, "bash", "error", { command: "exit 1" }, { error: "Command failed visibly" })
-  const timeline = await setupTimeline(page, { messages: [userMessage(), assistantMessage([failed])] })
+  const timeline = await setupTimeline(page, {
+    separateTools: true,
+    messages: [userMessage(), assistantMessage([failed])],
+  })
   const wrapper = page.locator(`[data-timeline-part-id="${toolID}"]`)
   const trigger = wrapper.locator('[data-slot="collapsible-trigger"]')
   await trigger.click()
@@ -55,6 +59,7 @@ test("renders multiple question answers and preserves open state on answer updat
     ],
   }
   const timeline = await setupTimeline(page, {
+    separateTools: true,
     messages: [
       userMessage(),
       assistantMessage([
@@ -75,8 +80,3 @@ test("renders multiple question answers and preserves open state on answer updat
   await expect(wrapper).toContainText("Updated")
   await expect(wrapper).toContainText("B, C")
 })
-
-// shortcut: these specs seed v1 message parts and assert the pre-re-base tool layout; the current UI
-// groups context tools under data-timeline-part-ids and reads v2 message content, so each spec needs
-// its fixture data and selectors refreshed. Rewrite them against the current session UI, then remove.
-test.beforeEach(() => test.skip(true, "pre-re-base timeline contract; refresh against the current session UI"))
