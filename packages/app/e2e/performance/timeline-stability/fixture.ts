@@ -371,6 +371,7 @@ function translateTimelineEvent(input: TimelineEvent, index: ReturnType<typeof p
 function translatePart(part: DeepReadonly<Part>, index: ReturnType<typeof partIndex>): TimelineEvent[] {
   const ref = index.refs.get(part.id)
   if (part.type === "text") {
+    const created = ref === undefined
     const resolved = ref ?? {
       messageID: part.messageID,
       type: "text" as const,
@@ -379,9 +380,14 @@ function translatePart(part: DeepReadonly<Part>, index: ReturnType<typeof partIn
     }
     index.refs.set(part.id, resolved)
     const base = { sessionID: part.sessionID, assistantMessageID: part.messageID, ordinal: resolved.ordinal }
-    return [wire("session.text.started", base), wire("session.text.ended", { ...base, text: part.text })]
+    // `session.text.started` appends a new text part in the client store; an update must only end it.
+    return [
+      ...(created ? [wire("session.text.started", base)] : []),
+      wire("session.text.ended", { ...base, text: part.text }),
+    ]
   }
   if (part.type === "reasoning") {
+    const created = ref === undefined
     const resolved = ref ?? {
       messageID: part.messageID,
       type: "reasoning" as const,
@@ -391,7 +397,7 @@ function translatePart(part: DeepReadonly<Part>, index: ReturnType<typeof partIn
     index.refs.set(part.id, resolved)
     const base = { sessionID: part.sessionID, assistantMessageID: part.messageID, ordinal: resolved.ordinal }
     return [
-      wire("session.reasoning.started", { ...base, state: "running" }),
+      ...(created ? [wire("session.reasoning.started", { ...base, state: "running" })] : []),
       wire("session.reasoning.ended", { ...base, text: part.text, state: "complete" }),
     ]
   }
