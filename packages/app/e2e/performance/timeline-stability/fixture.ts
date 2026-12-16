@@ -396,8 +396,8 @@ function translatePart(part: DeepReadonly<Part>, index: ReturnType<typeof partIn
     ]
   }
   if (part.type !== "tool") return []
-  // The V2 projection keys tool content by its call id, which the mock derives from the part id.
-  const base = { sessionID: part.sessionID, assistantMessageID: part.messageID, callID: part.id }
+  // The client's session store keys tool events by `id`; the legacy reducer used `callID`.
+  const base = { sessionID: part.sessionID, assistantMessageID: part.messageID, id: part.id, callID: part.id }
   const created = ref === undefined
   if (created) index.refs.set(part.id, { messageID: part.messageID, type: "tool", ordinal: 0, callID: part.callID })
   const events = created
