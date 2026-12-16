@@ -32,9 +32,7 @@ test("renders every tool error outcome without leaking hidden tools", async ({ p
   }
 })
 
-// shortcut: the transition events still use the V1 part-updated shape, which the current context no
-// longer applies to a live assistant part; seed the V2 event stream and re-enable.
-test.fixme("transitions shell and question through running error outcomes", async ({ page }) => {
+test("transitions shell and question through running error outcomes", async ({ page }) => {
   const shellID = "prt_transition_error_shell"
   const questionID = "prt_transition_error_question"
   const timeline = await setupTimeline(page, {

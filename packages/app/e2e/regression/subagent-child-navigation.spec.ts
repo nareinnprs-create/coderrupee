@@ -27,8 +27,7 @@ test("navigates to a subagent child session missing from the session list", asyn
   await expect(page.getByRole("button", { name: "Toggle review" })).toHaveCount(1)
 })
 
-// shortcut: the deleted-session fallback now runs through the current session resolution machine; refresh this event shape and re-enable.
-test.fixme("shows the not found fallback when the viewed session is deleted", async ({ page }) => {
+test("shows the not found fallback when the viewed session is deleted", async ({ page }) => {
   const events: EventPayload[] = []
   await setup(page, () => events.splice(0, 1))
   await openChildFromParent(page)
@@ -36,7 +35,7 @@ test.fixme("shows the not found fallback when the viewed session is deleted", as
 
   events.push({
     directory,
-    payload: { type: "session.deleted", properties: { info: childSession() } },
+    payload: { type: "session.deleted", properties: { sessionID: childID } },
   })
 
   await expect(page.getByText("This session cannot be found")).toBeVisible()

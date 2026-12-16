@@ -326,7 +326,7 @@ function partIndex(messages: readonly TimelineMessage[]) {
 function renderedPartID(id: string, index: ReturnType<typeof partIndex>) {
   const ref = index.refs.get(id)
   if (!ref) return id
-  if (ref.type === "tool") return ref.callID
+  if (ref.type === "tool") return id
   return `${ref.messageID}:${ref.type}:${ref.ordinal}`
 }
 
