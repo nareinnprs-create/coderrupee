@@ -1,6 +1,7 @@
 
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { expect, test } from "@playwright/test"
+import { liveEventStream } from "../utils/event-stream"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { expectSessionTitle } from "../utils/waits"
 
@@ -13,8 +14,9 @@ const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${pr
 test.use({ viewport: { width: 1440, height: 900 } })
 
 test("opens and searches project files inline", async ({ page }) => {
-  const searches: { query: string; dirs?: string; limit?: number }[] = []
+  await liveEventStream().ready
   await mockCoderRupeeServer(page, {
+    liveEvents: true,
     directory,
     project: {
       id: projectID,
@@ -56,7 +58,6 @@ test("opens and searches project files inline", async ({ page }) => {
     },
     fileContent: (path) => ({ type: "text", content: `contents:${path}` }),
     findFiles: (input) => {
-      searches.push(input)
       return input.query === "nested" ? ["src/nested.ts"] : []
     },
     pageMessages: () => ({ items: [] }),
@@ -93,31 +94,37 @@ test("opens and searches project files inline", async ({ page }) => {
   const panel = page.locator("#review-panel")
   const sidebar = panel.locator('[data-slot="session-review-v2-sidebar"]')
   const sidebarToggle = panel.getByRole("button", { name: "Toggle file tree" })
-  const contextButton = page.getByRole("button", { name: "View context usage" })
+  const contextButton = page.getByRole("button", { name: "Toggle session context" })
+  const openFileTab = panel.getByRole("tab", { name: "Open file" })
+  const filter = panel.getByRole("combobox", { name: "Filter files" })
   await contextButton.click()
-  await expect(panel.getByRole("tab", { name: "Context" })).toHaveAttribute("data-selected", "")
-  await panel.getByRole("button", { name: "Open file" }).click()
-  await expect(panel.getByRole("tab", { name: "Open file" })).toHaveAttribute("data-selected", "")
+  await expect(panel.getByRole("tab", { name: "Context" })).toHaveAttribute("aria-selected", "true")
+  await page.keyboard.press("Control+Alt+p")
+  await expect(openFileTab).toHaveAttribute("aria-selected", "true")
   await expect(sidebarToggle).toBeDisabled()
   await expect(sidebar).toBeVisible()
-  await contextButton.click()
-  await expect(panel.getByRole("tab", { name: "Context" })).toHaveAttribute("data-selected", "")
-  await expect(sidebar).toBeHidden()
-  await panel.getByRole("button", { name: "Open file" }).click()
-  const filter = panel.getByRole("combobox", { name: "Filter files" })
   await expect(filter).toBeFocused()
-  await expect(panel.getByRole("tab", { name: "Open file" })).toHaveAttribute("data-selected", "")
+  await contextButton.click()
+  await expect(panel.getByRole("tab", { name: "Context" })).toHaveAttribute("aria-selected", "true")
+  await expect(sidebar).toBeHidden()
+  await openFileTab.click()
+  await expect(openFileTab).toHaveAttribute("aria-selected", "true")
   await expect(panel.getByText("open-file-project", { exact: true })).toBeVisible()
 
-  await panel.getByRole("button", { name: "README.md" }).click()
-  await expect(panel.getByRole("tab", { name: "README.md" })).toHaveAttribute("data-selected", "")
+  await panel.getByRole("treeitem", { name: "README.md" }).click()
+  await expect(panel.getByRole("tab", { name: "README.md" })).toHaveAttribute("aria-selected", "true")
   await expect(sidebarToggle).toBeEnabled()
   await expect(panel.getByText("contents:README.md", { exact: true })).toBeVisible()
   await expect(sidebar).toHaveCount(0)
 
-  await panel.getByRole("button", { name: "Open file" }).click()
-  await expect(panel.getByRole("tab", { name: "README.md" })).toHaveCount(0)
+  // A launcher is transient: the preview it opens replaces it, and the command opens a fresh one.
+  await page.keyboard.press("Control+Alt+p")
+  await expect(openFileTab).toHaveAttribute("aria-selected", "true")
   await expect(sidebar).toBeVisible()
+  const searchRequest = page.waitForRequest((request) => {
+    const url = new URL(request.url())
+    return url.pathname === "/api/fs/find" && url.searchParams.get("query") === "nested"
+  })
   await filter.fill("nested")
   const result = panel.getByRole("option", { name: /nested\.ts/ })
   await expect(result).toBeVisible()
@@ -125,21 +132,24 @@ test("opens and searches project files inline", async ({ page }) => {
   expect(resultID).toBeTruthy()
   await expect(filter).toHaveAttribute("aria-activedescendant", resultID!)
   await filter.press("Enter")
-  await expect(panel.getByRole("tab", { name: "nested.ts" })).toHaveAttribute("data-selected", "")
+  await expect(panel.getByRole("tab", { name: "nested.ts" })).toHaveAttribute("aria-selected", "true")
   await expect(sidebarToggle).toBeEnabled()
   await expect(panel.getByText("contents:src/nested.ts", { exact: true })).toBeVisible()
-  expect(searches).toContainEqual({ query: "nested", dirs: "false", limit: 200 })
+  const search = new URL((await searchRequest).url())
+  expect(search.searchParams.get("type")).toBe("file")
+  expect(search.searchParams.get("limit")).toBe("200")
 
-  await panel.getByRole("button", { name: "Open file" }).click()
+  await page.keyboard.press("Control+Alt+p")
   await expect(panel.getByRole("tab", { name: "nested.ts" })).toHaveCount(1)
-  await expect(panel.getByRole("tab", { name: "Open file" })).toHaveAttribute("data-selected", "")
+  await expect(openFileTab).toHaveAttribute("aria-selected", "true")
   await expect(sidebarToggle).toBeDisabled()
-  await panel.locator("#session-side-panel-review-tab").click()
+  await page.keyboard.press("Control+Alt+r")
+  await expect(panel.getByRole("tab", { name: /Files Changed/ })).toHaveAttribute("aria-selected", "true")
   await expect(sidebarToggle).toBeEnabled()
-  await panel.getByRole("tab", { name: "Open file" }).click()
+  await openFileTab.click()
   await page.keyboard.press("Control+w")
-  await expect(panel.getByRole("tab", { name: "Open file" })).toHaveCount(0)
-  await expect(panel.getByRole("tab", { name: "nested.ts" })).toHaveAttribute("data-selected", "")
+  await expect(openFileTab).toHaveCount(0)
+  await expect(panel.getByRole("tab", { name: "nested.ts" })).toHaveAttribute("aria-selected", "true")
 })
 
 function fileNode(path: string) {

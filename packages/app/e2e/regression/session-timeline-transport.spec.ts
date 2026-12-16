@@ -17,7 +17,10 @@ test("keeps one connection open while delivering multiple events", async ({ page
   await timeline.waitForPart("prt_transport_second")
   expect(first.connectionID).toBe(second.connectionID)
   await expect.poll(async () => (await timeline.transport.connections()).length).toBe(1)
-  expect(await timeline.transport.acknowledgements()).toHaveLength(2)
+  // Each part update becomes a text start and end frame on the same connection.
+  const acknowledgements = await timeline.transport.acknowledgements()
+  expect(acknowledgements).toHaveLength(4)
+  expect(new Set(acknowledgements.map((item) => item.connectionID)).size).toBe(1)
 })
 
 test("delivers a burst from one stream chunk", async ({ page }) => {
@@ -29,17 +32,18 @@ test("delivers a burst from one stream chunk", async ({ page }) => {
 
   await timeline.waitForPart("prt_transport_burst_a")
   await timeline.waitForPart("prt_transport_burst_b")
-  expect(acknowledgements.map((item) => item.chunkCount)).toEqual([1, 1])
-  expect(new Set(acknowledgements.map((item) => item.deliveryID)).size).toBe(2)
+  expect(acknowledgements.map((item) => item.chunkCount)).toEqual([1, 1, 1, 1])
+  expect(new Set(acknowledgements.map((item) => item.deliveryID)).size).toBe(4)
 })
 
 test("parses split JSON and a split multibyte code point", async ({ page }) => {
   const timeline = await setupTimeline(page)
-  const [, ended] = timeline.translate(partUpdated(textPart("prt_transport_split", "split snowman \u2603\u2603\u2603")))
+  const [started, ended] = timeline.translate(partUpdated(textPart("prt_transport_split", "split snowman \u2603\u2603\u2603")))
   const encoded = new TextEncoder().encode(`data: ${JSON.stringify(ended)}\n\n`)
   const snowman = new TextEncoder().encode("\u2603")[0]!
   const multibyte = encoded.indexOf(snowman)
 
+  await timeline.transport.send(started!)
   const acknowledgement = await timeline.transport.split(ended!, [9, multibyte + 1, multibyte + 2])
 
   await timeline.waitForPart("prt_transport_split")
@@ -56,16 +60,17 @@ test("delivers server heartbeat without mutating the timeline", async ({ page })
   const before = await stableTimelineRows(page)
 
   await timeline.transport.writeRaw(": heartbeat\n\n")
-  await timeline.transport.send(partUpdated(textPart(sentinelID, "heartbeat processed")))
-  await timeline.waitForPart(sentinelID)
-
+  await expect.poll(async () => (await timeline.transport.connections()).length).toBe(1)
   await expect
     .poll(async () => {
       const rows = await timelineRows(page)
       return rows.filter((row) => before.some((item) => item.key === row.key))
     })
     .toEqual(before)
-  await expect.poll(async () => (await timeline.transport.connections()).length).toBe(1)
+
+  // The stream still delivers after the heartbeat.
+  await timeline.transport.send(partUpdated(textPart(sentinelID, "heartbeat processed")))
+  await timeline.waitForPart(sentinelID)
 })
 
 test("reconnects after a clean close", async ({ page }) => {

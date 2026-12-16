@@ -1,6 +1,7 @@
 
 import { expect, test, type Page } from "@playwright/test"
 import { base64Encode } from "@coderrupee/core/util/encode"
+import { liveEventStream } from "../utils/event-stream"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { expectAppVisible, expectSessionTitle } from "../utils/waits"
 
@@ -44,9 +45,21 @@ test.beforeEach(async ({ page }) => {
 })
 
 test("opens the comment editor when code is clicked", async ({ page }) => {
-  const review = page.locator('[data-component="session-review"]')
+  const review = await openReview(page)
   const line = review.getByText("export const value = 'after'", { exact: true })
   await expectAppVisible(line)
+  console.log(
+    "DOM>>>",
+    JSON.stringify(
+      await review.evaluate((element) => ({
+        numbers: Array.from(element.querySelectorAll("[data-column-number]"))
+          .slice(0, 8)
+          .map((node) => node.outerHTML.slice(0, 300)),
+        buttons: Array.from(element.querySelectorAll("button")).map((node) => node.getAttribute("aria-label")),
+        diff: element.querySelector('[data-slot="session-review-v2-diff-scroll"]')?.innerHTML.slice(0, 1200),
+      })),
+    ),
+  )
   await line.click()
 
   await expect(review.getByRole("textbox")).toBeVisible()
@@ -118,8 +131,9 @@ test("stages a submitted line comment in the prompt context", async ({ page }) =
 })
 
 async function openReview(page: Page) {
-  await page.setViewportSize({ width: 700, height: 900 })
+  await liveEventStream().ready
   await mockCoderRupeeServer(page, {
+    liveEvents: true,
     protocol: "v2",
     directory,
     project: {
@@ -179,23 +193,38 @@ async function openReview(page: Page) {
   })
 
   await page.goto(`/server/${base64Encode(server)}/session/${sessionID}`)
+  page.on("request", (request) => {
+    if (/vcs|diff/.test(request.url())) console.log("REQ>>>", request.url())
+  })
+  page.on("response", (response) => {
+    if (response.url().includes("vcs/diff"))
+      console.log("RES>>>", response.status(), response.request().method(), new URL(response.url()).pathname, response.ok())
+  })
+  await expectSessionTitle(page, title)
   await expectAppVisible(page.getByRole("textbox", { name: "Prompt" }))
-  const changes = page.getByRole("tab", { name: "Changes" })
   const diffResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "GET" && response.ok() && new URL(response.url()).pathname === "/api/vcs/diff",
   )
-  await changes.click()
+  await page.keyboard.press("Control+Alt+r")
+  await expect(page.locator("#review-panel [role=tab]").first()).toBeVisible({ timeout: 5000 })
+  console.log(
+    "REQS>>>",
+    JSON.stringify(await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => name.includes("diff")))),
+  )
+  console.log(
+    "AFTER>>>",
+    JSON.stringify({
+      tabs: await page.locator("#review-panel [role=tab]").allTextContents(),
+      panel: await page.locator("#review-panel").count(),
+      narrow: await page.evaluate(() => window.innerWidth),
+    }),
+  )
   expect((await (await diffResponse).json()).data).toHaveLength(1)
   await expect(page.getByRole("tab", { selected: true })).toHaveAccessibleName(/Files Changed/)
 
-  const review = page.locator('[data-component="session-review"]')
+  const review = page.locator('#review-panel [data-component="session-review-v2"]')
   await expectAppVisible(review)
-  const file = review.locator('[data-file="src/review.ts"]')
-  await expectAppVisible(file)
-  const trigger = file.getByRole("button", { expanded: false })
-  await expect(trigger).toHaveCount(1)
-  await trigger.click()
-  await expect(file.getByRole("button", { expanded: true })).toBeVisible()
-  await expect(file.getByText("export const value = 'after'", { exact: true })).toBeVisible()
+  await expectAppVisible(review.getByText("export const value = 'after'", { exact: true }))
+  return review
 }

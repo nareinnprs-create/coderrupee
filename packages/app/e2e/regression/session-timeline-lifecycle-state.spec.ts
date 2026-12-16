@@ -1,3 +1,4 @@
+import { timelinePresets } from "@coderrupee/session-ui/timeline/detail"
 import { expect, test } from "@playwright/test"
 import {
   assistantMessage,
@@ -17,9 +18,17 @@ for (const expanded of [false, true]) {
     const id = `prt_shell_default_${expanded}`
     const timeline = await setupTimeline(page, {
       messages: [userMessage(), assistantMessage([shell(id, "completed", lines(3))])],
-      settings: { shellToolPartsExpanded: expanded },
+      // Keep the shell its own row so its own disclosure carries the user intent.
+      settings: {
+        timelineDetail: {
+          ...timelinePresets[2].value,
+          shell: { placement: "separate", details: expanded ? "expanded" : "collapsed" },
+        },
+      },
     })
-    const trigger = page.locator(`[data-timeline-part-id="${id}"] [data-slot="collapsible-trigger"]`)
+    const trigger = page.locator(
+      `[data-component="tool-part-wrapper"][data-timeline-part-id="${id}"] [data-slot="collapsible-trigger"]`,
+    )
     await expect(trigger).toHaveAttribute("aria-expanded", String(expanded))
     await trigger.click()
     await expect(trigger).toHaveAttribute("aria-expanded", String(!expanded))

@@ -20,20 +20,21 @@ test("session settings use the remote server context", async ({ page }) => {
   await page.goto(`/server/${base64Encode(serverB)}/session/${sessionB.id}`)
   await expect(page.getByText(sessionB.title).first()).toBeVisible()
   await page.keyboard.press("Control+,")
+  console.log("URL", page.url())
 
-  const dialog = page.locator(".settings-v2-dialog")
+  const dialog = page.getByTestId("settings-screen")
   const autoAccept = dialog.locator('[data-action="settings-auto-accept-permissions"]')
   const input = autoAccept.getByRole("switch")
   await expect(autoAccept).toBeVisible()
   await expect(input).toBeEnabled()
   permissionRequests.length = 0
-  await autoAccept.locator('[data-slot="switch-v2-control"]').click()
+  await autoAccept.locator('[data-slot="switch-control"]').click()
   await expect(input).toBeChecked()
   await expect
     .poll(() =>
       permissionRequests.some((request) => {
         const url = new URL(request)
-        return url.origin === serverB && url.searchParams.get("directory") === directoryB
+        return url.origin === serverB && url.searchParams.get("location[directory]") === directoryB
       }),
     )
     .toBe(true)
@@ -61,14 +62,14 @@ test("auto-accept responds for an unfocused server session", async ({ page }) =>
   await page.goto(`/server/${base64Encode(serverA)}/session/${sessionA.id}`)
   await expect(page.getByText(sessionA.title).first()).toBeVisible()
   await page.keyboard.press("Control+,")
-  const autoAccept = page.locator(".settings-v2-dialog").locator('[data-action="settings-auto-accept-permissions"]')
-  await autoAccept.locator('[data-slot="switch-v2-control"]').click()
+  const autoAccept = page.getByTestId("settings-screen").locator('[data-action="settings-auto-accept-permissions"]')
+  await autoAccept.locator('[data-slot="switch-control"]').click()
   await expect(autoAccept.getByRole("switch")).toBeChecked()
   await expect
     .poll(() =>
       permissionRequests.some((request) => {
         const url = new URL(request)
-        return url.origin === serverA && url.searchParams.get("directory") === directoryA
+        return url.origin === serverA && url.searchParams.get("location[directory]") === directoryA
       }),
     )
     .toBe(true)
@@ -185,10 +186,33 @@ async function mockServers(page: Page, permissionRequests: string[], permissionR
     if (url.pathname === "/global/event" || url.pathname === "/event" || url.pathname === "/api/event")
       return sse(route)
     if (url.pathname === "/global/health") return json(route, { healthy: true })
-    if (url.pathname === "/api/provider" || url.pathname === "/api/model" || url.pathname === "/api/agent")
-      return json(route, { data: [] })
+    if (url.pathname === "/api/config") return json(route, [])
+    if (url.pathname === "/api/provider" || url.pathname === "/api/model") {
+      const id = remote ? "server-b" : "server-a"
+      return json(route, {
+        location: { directory },
+        data: url.pathname === "/api/provider" ? [providerInfo(id)] : [modelInfo(id)],
+      })
+    }
+    if (url.pathname === "/api/agent") return json(route, { data: [] })
     if (url.pathname === "/api/model/default") return json(route, { data: null })
-    if (["/api/command", "/api/reference", "/api/permission/request", "/api/question/request"].includes(url.pathname))
+    if (url.pathname === "/api/info")
+      return json(route, {
+        version: "2.0.0",
+        pid: 1,
+        urls: [directory],
+        paths: { tmp: directory },
+        capabilities: { persistentPty: true },
+      })
+    if (/^\/api\/experimental\/session\/[^/]+\/terminal$/.test(url.pathname)) return json(route, { data: [] })
+    if (/^\/api\/session\/[^/]+\/(inbox|permission|form)$/.test(url.pathname)) return json(route, { data: [] })
+    if (["/api/shell", "/api/integration", "/api/form", "/api/skill"].includes(url.pathname))
+      return json(route, { location: { directory }, data: [] })
+    if (url.pathname === "/api/permission/request") {
+      permissionRequests.push(url.toString())
+      return json(route, { location: { directory }, data: [] })
+    }
+    if (["/api/command", "/api/reference", "/api/question/request"].includes(url.pathname))
       return json(route, { location: { directory }, data: [] })
     if (url.pathname === "/api/mcp") return json(route, { location: { directory }, data: [] })
     if (url.pathname === "/api/mcp/resource")
@@ -217,10 +241,6 @@ async function mockServers(page: Page, permissionRequests: string[], permissionR
     if (/^\/session\/[^/]+$/.test(url.pathname)) return json(route, { name: "NotFoundError" }, 404)
     if (/^\/session\/[^/]+\/message$/.test(url.pathname)) return json(route, [])
     if (/^\/session\/[^/]+\/(children|todo|diff)$/.test(url.pathname)) return json(route, [])
-    if (url.pathname === "/permission") {
-      permissionRequests.push(url.toString())
-      return json(route, [])
-    }
     if (["/skill", "/command", "/lsp", "/formatter", "/question", "/vcs/diff", "/pty/shells"].includes(url.pathname))
       return json(route, [])
     if (["/global/config", "/config", "/provider/auth", "/mcp"].includes(url.pathname)) return json(route, {})
@@ -263,6 +283,28 @@ function session(id: string, directory: string, title: string) {
     title,
     version: "dev",
     time: { created: 1, updated: 1 },
+  }
+}
+
+function providerInfo(id: string) {
+  return { id, name: `${id === "server-b" ? "Server B" : "Server A"} Provider`, activation: "enabled", package: "@coderrupee/ai" }
+}
+
+function modelInfo(id: string) {
+  const name = id === "server-b" ? "Server B" : "Server A"
+  return {
+    id,
+    modelID: id,
+    providerID: id,
+    name: `${name} Model`,
+    family: id,
+    capabilities: { tools: true, input: ["text"], output: ["text"] },
+    variants: [],
+    time: { released: 0 },
+    cost: [],
+    status: "active",
+    enabled: true,
+    limit: { context: 200_000, output: 8_000 },
   }
 }
 

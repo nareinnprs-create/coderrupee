@@ -3,7 +3,7 @@ import { base64Encode } from "@coderrupee/core/util/encode"
 import { expect, test, type Page } from "@playwright/test"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { installSseTransport } from "../utils/sse-transport"
-import { expectSessionTitle } from "../utils/waits"
+import { expectAppVisible } from "../utils/waits"
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(
@@ -35,18 +35,23 @@ const sessionID = "ses_request_docks"
 const title = "Request dock regression"
 
 test("shows a pending question dock", async ({ page }) => {
+  const transport = await installSseTransport(page, { server, retry: 20 })
   await mockServer(page, {
-    questions: [
+    forms: [
       {
         id: "question-request",
         sessionID,
-        questions: [
+        title: "Implementation",
+        metadata: { kind: "question" },
+        fields: [
           {
-            header: "Implementation",
-            question: "Which implementation should be used?",
+            key: "implementation",
+            type: "string",
+            title: "Implementation",
+            description: "Which implementation should be used?",
             options: [
-              { label: "Minimal", description: "Use the smallest correct change" },
-              { label: "Extended", description: "Include additional behavior" },
+              { value: "Minimal", label: "Minimal", description: "Use the smallest correct change" },
+              { value: "Extended", label: "Extended", description: "Include additional behavior" },
             ],
           },
         ],
@@ -55,23 +60,23 @@ test("shows a pending question dock", async ({ page }) => {
   })
 
   await page.goto(`/server/${base64Encode(server)}/session/${sessionID}`)
-  await expectAppVisible(page.getByRole("textbox", { name: "Prompt" }))
+  await transport.waitForConnection()
 
   const question = page.locator('[data-component="dock-prompt"][data-kind="question"]')
-  await expect(question).toBeVisible()
+  await expectAppVisible(question)
   await expect(question.getByText("Which implementation should be used?")).toBeVisible()
   await expect(question.getByRole("radio", { name: /Minimal/ })).toBeVisible()
   await expect(question.getByRole("radio", { name: /Extended/ })).toBeVisible()
-  await expect(page.locator('[data-component="session-composer"]')).toHaveCount(0)
+  await expect(page.locator('[data-component="composer"]')).toHaveCount(0)
 
   const rejectRequests: string[] = []
   page.on("request", (request) => {
-    if (request.method() !== "POST") return
-    if (new URL(request.url()).pathname === `/api/session/${sessionID}/question/question-request/reject`)
+    if (request.method() !== "DELETE") return
+    if (new URL(request.url()).pathname === `/api/session/${sessionID}/form/question-request`)
       rejectRequests.push(request.url())
   })
 
-  await question.locator('[data-component="icon-button"][data-icon="chevron-down"]').click()
+  await question.getByRole("button", { name: "Minimize question" }).click()
   await expect(question).toBeVisible()
   await expect(question.getByText("Which implementation should be used?")).toBeVisible()
   await expect(question.getByText("Select one answer")).toBeHidden()
@@ -79,10 +84,10 @@ test("shows a pending question dock", async ({ page }) => {
   await expect(question.getByRole("radio", { name: /Extended/ })).toBeHidden()
   await expect(question.getByRole("button", { name: "Dismiss" })).toBeVisible()
   await expect(question.getByRole("button", { name: "Submit" })).toBeVisible()
-  await expect(page.locator('[data-component="question-minimized-dock"]')).toHaveCount(0)
+  await expect(page.locator('[data-component="session-question-dock"]')).toHaveCount(1)
   expect(rejectRequests).toEqual([])
 
-  await question.locator('[data-component="icon-button"][data-icon="chevron-down"]').click()
+  await question.getByRole("button", { name: "Restore question" }).click()
   await expect(question).toBeVisible()
   await expect(question.getByText("Which implementation should be used?")).toBeVisible()
   await expect(question.getByRole("radio", { name: /Minimal/ })).toBeVisible()
@@ -92,10 +97,10 @@ test("shows a pending question dock", async ({ page }) => {
   const reply = page.waitForRequest(
     (request) =>
       request.method() === "POST" &&
-      new URL(request.url()).pathname === `/api/session/${sessionID}/question/question-request/reply`,
+      new URL(request.url()).pathname === `/api/session/${sessionID}/form/question-request/reply`,
   )
   await question.getByRole("button", { name: "Submit" }).click()
-  expect((await reply).postDataJSON()).toEqual({ answers: [["Minimal"]] })
+  expect((await reply).postDataJSON()).toEqual({ answer: { implementation: "Minimal" } })
 })
 
 test("shows a pending permission dock", async ({ page }) => {
@@ -104,29 +109,30 @@ test("shows a pending permission dock", async ({ page }) => {
       {
         id: "permission-request",
         sessionID,
-        permission: "bash",
-        patterns: ["git status", "git diff"],
+        action: "bash",
+        resources: ["git status", "git diff"],
         metadata: {},
-        always: [],
+        save: [],
       },
     ],
   })
 
   await page.goto(`/server/${base64Encode(server)}/session/${sessionID}`)
-  await expectAppVisible(page.getByRole("textbox", { name: "Prompt" }))
 
   const permission = page.locator('[data-component="dock-prompt"][data-kind="permission"]')
-  await expect(permission).toBeVisible()
+  await expectAppVisible(permission)
   await expect(permission.getByText("git status")).toBeVisible()
   await expect(permission.getByText("git diff")).toBeVisible()
   await expect(permission.locator('[data-slot="permission-footer-actions"] button')).toHaveCount(3)
-  await expect(page.locator('[data-component="session-composer"]')).toHaveCount(0)
+  await expect(page.locator('[data-component="composer"]')).toHaveCount(0)
 
-  const reply = page.waitForRequest((request) => request.method() === "POST")
+  const reply = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" &&
+      new URL(request.url()).pathname === `/api/session/${sessionID}/permission/permission-request/reply`,
+  )
   await permission.getByRole("button", { name: "Allow once" }).click()
-  const request = await reply
-  expect(new URL(request.url()).pathname).toBe(`/api/session/${sessionID}/permission/permission-request/reply`)
-  expect(request.postDataJSON()).toEqual({ reply: "once" })
+  expect((await reply).postDataJSON()).toEqual({ decision: "once" })
 })
 
 test("restores the draft caret before typing after a request dock closes", async ({ page }) => {
@@ -139,7 +145,7 @@ test("restores the draft caret before typing after a request dock closes", async
   await transport.waitForConnection()
   await expectAppVisible(page.getByRole("textbox", { name: "Prompt" }))
 
-  const editor = page.locator('[data-component="prompt-input"][contenteditable="true"]')
+  const editor = page.locator('[data-component="composer-editor"][contenteditable="true"]')
   const draft = "keep the caret at the end"
   await editor.fill(draft)
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
@@ -160,18 +166,23 @@ test("restores the draft caret before typing after a request dock closes", async
   await transport.send({
     directory,
     payload: {
-      type: "question.asked",
+      type: "form.created",
       properties: {
-        id: "question-caret",
-        sessionID,
-        questions: [
-          {
-            header: "Continue",
-            question: "Continue?",
-            options: [{ label: "Yes", description: "Continue the session" }],
-          },
-        ],
-        tool: { messageID: "message-caret", callID: "call-caret" },
+        form: {
+          id: "question-caret",
+          sessionID,
+          title: "Continue",
+          metadata: { kind: "question" },
+          fields: [
+            {
+              key: "continue",
+              type: "string",
+              title: "Continue",
+              description: "Continue?",
+              options: [{ value: "Yes", label: "Yes", description: "Continue the session" }],
+            },
+          ],
+        },
       },
     },
   })
@@ -181,7 +192,7 @@ test("restores the draft caret before typing after a request dock closes", async
 
   await transport.send({
     directory,
-    payload: { type: "question.rejected", properties: { sessionID, requestID: "question-caret" } },
+    payload: { type: "form.cancelled", properties: { sessionID, id: "question-caret" } },
   })
   await expect(question).toHaveCount(0)
   await expect(editor).toBeVisible()
@@ -193,8 +204,8 @@ test("restores the draft caret before typing after a request dock closes", async
 async function mockServer(
   page: Page,
   requests: {
-    permissions?: unknown[] | (() => unknown[])
-    questions?: unknown[] | (() => unknown[])
+    permissions?: unknown[]
+    forms?: unknown[]
   },
 ) {
   await mockCoderRupeeServer(page, {
@@ -238,7 +249,16 @@ async function mockServer(
     ],
     pageMessages: () => ({ items: [] }),
     permissions: requests.permissions,
-    questions: requests.questions,
+  })
+  // Pending requests are read from the session-scoped V2 endpoints, which the shared mock does not serve.
+  await page.route(/\/api\/session\/[^/]+\/(permission|form)(\/.*)?(\?.*)?$/, (route) => {
+    const path = new URL(route.request().url()).pathname
+    const method = route.request().method()
+    if (method === "GET" && path.endsWith("/permission"))
+      return route.fulfill({ json: { data: requests.permissions ?? [] } })
+    if (method === "GET" && path.endsWith("/form")) return route.fulfill({ json: { data: requests.forms ?? [] } })
+    if (method === "POST" || method === "DELETE") return route.fulfill({ status: 204 })
+    return route.fallback()
   })
   await page.addInitScript(() => {
     localStorage.setItem("settings.v3", JSON.stringify({ general: { newLayoutDesigns: true } }))

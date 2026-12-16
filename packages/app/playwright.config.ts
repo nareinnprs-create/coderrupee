@@ -11,7 +11,9 @@ export default defineConfig({
   testDir: "./e2e",
   testIgnore: process.env.CODERRUPEE_PERFORMANCE === "1" ? "performance/**/*.test.ts" : "performance/**",
   outputDir: "./e2e/test-results",
-  timeout: 60_000,
+  // A cold vite dev server needs ~45s to serve the first page, and every worker pays it once;
+  // the assertion timeouts below stay tight so a slow first paint is not mistaken for a fast test.
+  timeout: 120_000,
   expect: {
     timeout: 10_000,
   },

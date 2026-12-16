@@ -1,6 +1,7 @@
 
 import { expect, test, type Page } from "@playwright/test"
 import { base64Encode } from "@coderrupee/core/util/encode"
+import { liveEventStream } from "../utils/event-stream"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { expectAppVisible, expectSessionTitle } from "../utils/waits"
 
@@ -37,7 +38,7 @@ test("clicking an image file in the v2 review pane does not blank the panel", as
   await openReview(page)
   await installReviewFlashProbe(page)
 
-  await page.getByRole("button", { name: /preview\.png/ }).click()
+  await page.getByRole("treeitem", { name: /preview\.png/ }).click()
   await waitForReviewFlashProbe(page, 400)
   const trace = await collectReviewFlashProbe(page)
   const bad = trace.samples.filter((sample) => sample.blank || sample.blackCenter)
@@ -51,10 +52,12 @@ test("clicking an image file in the v2 review pane does not blank the panel", as
 
 async function openReview(page: Page) {
   await page.setViewportSize({ width: 960, height: 900 })
+  await liveEventStream().ready
   await page.addInitScript(() => {
     localStorage.setItem("settings.v3", JSON.stringify({ general: { newLayoutDesigns: true } }))
   })
   await mockCoderRupeeServer(page, {
+    liveEvents: true,
     directory,
     project: {
       id: "proj_review_image_flash_regression",
@@ -162,9 +165,9 @@ async function openReview(page: Page) {
 
   await page.goto(`/server/${base64Encode(server)}/session/${sessionID}`)
   await expectAppVisible(page.getByRole("textbox", { name: "Prompt" }))
-  await page.getByRole("button", { name: "Toggle review" }).click()
+  await page.keyboard.press("Control+Alt+r")
   await expectAppVisible(page.locator('#review-panel [data-component="session-review-v2"]'))
-  await expectAppVisible(page.getByRole("button", { name: /preview\.png/ }))
+  await expectAppVisible(page.getByRole("treeitem", { name: /preview\.png/ }))
 }
 
 async function installReviewFlashProbe(page: Page) {
@@ -196,8 +199,10 @@ async function installReviewFlashProbe(page: Page) {
     document.addEventListener(
       "click",
       (event) => {
-        const target = event.target instanceof Element ? event.target : undefined
-        if (!target?.closest('[data-slot="file-tree-v2-row"]')) return
+        const row = event
+          .composedPath()
+          .find((node) => node instanceof HTMLElement && node.dataset.type === "item" && node.dataset.itemType === "file")
+        if (!row) return
         requestAnimationFrame(sample)
       },
       { capture: true, once: true },

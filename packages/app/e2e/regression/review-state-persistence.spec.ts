@@ -1,6 +1,7 @@
 
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { expect, test, type Page } from "@playwright/test"
+import { liveEventStream } from "../utils/event-stream"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { expectSessionTitle } from "../utils/waits"
 
@@ -18,12 +19,13 @@ test("restores review mode and selected file per session", async ({ page }) => {
   await setup(page)
   await page.goto(sessionHref(sessionA))
   await expectSessionTitle(page, titleA)
-  await page.getByRole("button", { name: "Toggle review" }).click()
+  await page.keyboard.press("Control+Alt+r")
 
   await selectMode(page, "Git changes", "Branch changes")
   await selectFile(page, "beta.ts")
 
   await switchSession(page, titleB)
+  await page.keyboard.press("Control+Alt+r")
   await expect(page.getByRole("button", { name: "Git changes" })).toBeVisible()
   await selectFile(page, "gamma.ts")
 
@@ -51,7 +53,7 @@ async function selectMode(page: Page, current: string, next: string) {
 }
 
 async function selectFile(page: Page, file: string) {
-  await page.getByRole("button", { name: file }).click()
+  await page.getByRole("treeitem", { name: file }).click()
   await expectSelectedFile(page, file)
 }
 
@@ -65,7 +67,9 @@ async function switchSession(page: Page, title: string) {
 }
 
 async function setup(page: Page) {
+  await liveEventStream().ready
   await mockCoderRupeeServer(page, {
+    liveEvents: true,
     protocol: "v1",
     directory,
     project: {
@@ -90,22 +94,27 @@ async function setup(page: Page) {
     sessions: [session(sessionA, titleA, 1700000000000), session(sessionB, titleB, 1700000001000)],
     pageMessages: () => ({ items: [] }),
   })
-  await page.route(/\/vcs(?:\?.*)?$/, (route) =>
+  await page.route(/\/api\/vcs(?:\?.*)?$/, (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ branch: "feature", default_branch: "dev" }),
+      body: JSON.stringify({
+        location: { directory, project: { id: projectID, directory } },
+        data: { provider: "git", branch: { current: "feature", default: "dev" } },
+      }),
     }),
   )
-  await page.route("**/vcs/diff**", (route) =>
+  await page.route("**/api/vcs/diff**", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(
-        new URL(route.request().url()).searchParams.get("mode") === "branch"
-          ? [diff("src/alpha.ts"), diff("src/beta.ts")]
-          : [diff("src/alpha.ts"), diff("src/gamma.ts")],
-      ),
+      body: JSON.stringify({
+        location: { directory, project: { id: projectID, directory } },
+        data:
+          new URL(route.request().url()).searchParams.get("mode") === "branch"
+            ? [diff("src/alpha.ts"), diff("src/beta.ts")]
+            : [diff("src/alpha.ts"), diff("src/gamma.ts")],
+      }),
     }),
   )
   await page.addInitScript(

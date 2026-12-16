@@ -1,4 +1,5 @@
 import { base64Encode } from "@coderrupee/core/util/encode"
+import { timelinePresets } from "@coderrupee/session-ui/timeline/detail"
 import { expect, test, type Page } from "@playwright/test"
 import {
   assistantMessage,
@@ -9,18 +10,16 @@ import {
   sessionID,
   status,
   textPart,
-  title,
   userID,
   userMessage,
 } from "../performance/timeline-stability/fixture"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { installSseTransport } from "../utils/sse-transport"
-import { expectSessionTitle } from "../utils/waits"
+import { expectAppVisible } from "../utils/waits"
 
 const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
 
 const initialPageSize = 20
-const historyPageSize = 200
 const assistants = Array.from({ length: initialPageSize + 1 }, (_, index) =>
   assistantMessage([textPart(`prt_history_root_${index}`, `Assistant response ${index}`)], {
     id: `msg_${String(index + 1001).padStart(4, "0")}_history_root_assistant`,
@@ -31,8 +30,10 @@ const assistants = Array.from({ length: initialPageSize + 1 }, (_, index) =>
 )
 const messages = [userMessage(), ...assistants]
 const lastAssistant = assistants.at(-1)!
-const lastPartID = assistants.at(-1)!.parts[0]!.id
-const userPartID = `prt_${userID}_text`
+// The V2 projection names text parts by message and ordinal, not by the fixture part id.
+const textPartID = (messageID: string) => `${messageID}:text:0`
+const lastPartID = textPartID(lastAssistant.info.id)
+const userPartID = textPartID(userID)
 const completed = {
   ...lastAssistant.info,
   time: { ...lastAssistant.info.time, completed: lastAssistant.info.time.created + 15_000 },
@@ -105,6 +106,11 @@ for (const scenario of scenarios) {
         }
       },
     })
+    // The compact preset asks for 40 messages, which fits this fixture in one page. Pin a preset whose
+    // initial page is 20 so the older-page prepend this spec measures still happens.
+    await page.addInitScript((timelineDetail) => {
+      localStorage.setItem("settings.v3", JSON.stringify({ general: { timelineDetail } }))
+    }, timelinePresets[1].value)
     await page.addInitScript(() => {
       const visibleParts = () => {
         const virtual = document.querySelector<HTMLElement>("[data-timeline-virtual-content]")
@@ -153,18 +159,18 @@ for (const scenario of scenarios) {
 
     await page.goto(`/server/${base64Encode(server)}/session/${sessionID}`)
     await transport.waitForConnection()
-    await expectSessionTitle(page, title)
+    // Narrow shells have no session heading, so gate on the composer.
+    await expectAppVisible(page.locator('[data-component="composer"]'))
     await expect(page.locator(`[data-timeline-part-id="${lastPartID}"]`)).toBeVisible()
-    await expect(page.locator(`[data-timeline-part-id="${userPartID}"]`)).toBeVisible()
+    // The leading partial turn asks for the older page, which the gate below holds open.
     await expect.poll(() => requests.filter((request) => request.phase === "start").length).toBe(2)
     expect(requests.filter((request) => request.phase === "end")).toHaveLength(1)
-    expect(sequence.slice(0, 4)).toEqual([
+    expect(sequence.slice(0, 3)).toEqual([
       "messages:start:latest",
       "messages:end:latest",
-      `message:${userID}`,
       `messages:start:${messages.at(-initialPageSize)!.info.id}`,
     ])
-    await expect(page.locator('[data-timeline-part-id^="prt_history_root_"]')).toHaveCount(initialPageSize)
+    await expect(page.locator('[data-timeline-part-id$="_history_root_assistant:text:0"]')).toHaveCount(initialPageSize)
     await page.evaluate(() => {
       ;(
         window as Window & {
@@ -176,15 +182,18 @@ for (const scenario of scenarios) {
     expect(await visibleContentHidden(page)).toBe(false)
     const beforeHistory = await probeSamples(page)
     history.resolve()
-    await expect(page.locator('[data-timeline-part-id^="prt_history_root_"]')).toHaveCount(assistants.length)
+    await expect(page.locator(`[data-timeline-part-id="${userPartID}"]`)).toBeVisible()
+    await expect(page.locator('[data-timeline-part-id$="_history_root_assistant:text:0"]')).toHaveCount(assistants.length)
     await expect.poll(() => requests.filter((request) => request.phase === "end").length).toBe(2)
     await expect(page.getByRole("button", { name: "Stop" })).toBeVisible()
     await waitForProbeSamples(page, beforeHistory)
     expect(pages).toEqual([
       { before: undefined, limit: initialPageSize },
-      { before: messages.at(-initialPageSize)!.info.id, limit: historyPageSize },
+      // Older pages keep the session's initial page size.
+      { before: messages.at(-initialPageSize)!.info.id, limit: initialPageSize },
     ])
-    expect(roots).toEqual([{ sessionID, messageID: userID }])
+    // The older page carries the turn root, so no single-message fetch happens.
+    expect(roots).toEqual([])
 
     const message = messageUpdated(scenario.info)
     const idle = status("idle")

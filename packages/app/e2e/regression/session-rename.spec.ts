@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
     project: fixture.project,
     pageMessages,
   })
-  await page.route(/\/session\/[^/]+(?:\?.*)?$/, async (route) => {
+  await page.route(/\/api\/session\/[^/]+(?:\?.*)?$/, async (route) => {
     if (route.request().method() !== "PATCH") return route.fallback()
     const id = new URL(route.request().url()).pathname.split("/").at(-1)
     const session = sessions.find((item) => item.id === id)
@@ -27,7 +27,7 @@ test.beforeEach(async ({ page }) => {
     )
       throw new Error("Invalid rename request")
     session.title = payload.title
-    await route.fulfill({ json: session, headers: { "access-control-allow-origin": "*" } })
+    await route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } })
   })
   await page.addInitScript((directory) => {
     localStorage.setItem(
@@ -70,7 +70,7 @@ test("cancels the session heading with Escape", async ({ page }) => {
 })
 
 test("keeps the draft when saving the session heading fails", async ({ page }) => {
-  await page.route(/\/session\/[^/]+(?:\?.*)?$/, (route) => {
+  await page.route(/\/api\/session\/[^/]+(?:\?.*)?$/, (route) => {
     if (route.request().method() !== "PATCH") return route.fallback()
     return route.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" } })
   })
@@ -105,7 +105,7 @@ test("renames and closes the session tab from its context menu", async ({ page }
   await expect(tab).toBeFocused()
   await tab.press("Shift+F10")
   await page.getByRole("menuitem", { name: "Rename", exact: true }).click()
-  const input = page.locator('[data-slot="tab-title"][contenteditable="true"]')
+  const input = page.locator('[data-slot="tab-title"][contenteditable]')
   await expect(input).toBeFocused()
   await input.fill("Renamed from tab")
   await input.press("Enter")
@@ -129,7 +129,7 @@ test("renames an inactive tab without switching sessions", async ({ page }) => {
   const tab = page.locator('[data-slot="titlebar-tabs"] a').filter({ hasText: fixture.expected.targetTitle })
   await tab.click({ button: "right" })
   await page.getByRole("menuitem", { name: "Rename", exact: true }).click()
-  const input = page.locator('[data-slot="tab-title"][contenteditable="true"]')
+  const input = page.locator('[data-slot="tab-title"][contenteditable]')
   await expect(input).toBeFocused()
   await input.fill("Inactive tab renamed")
   await input.press("Tab")

@@ -24,9 +24,10 @@ test("groups singleton and separated context operations at correct boundaries", 
   await setupTimeline(page, { messages: [userMessage(), assistantMessage(parts)] })
 
   await expect(page.locator('[data-timeline-part-ids="prt_boundary_01_read"]')).toBeVisible()
-  await expect(page.locator('[data-timeline-part-ids="prt_boundary_03_glob,prt_boundary_04_grep"]')).toBeVisible()
-  await expect(page.locator('[data-timeline-part-ids="prt_boundary_06_list"]')).toBeVisible()
-  await expect(page.locator('[data-timeline-row="AssistantPart"]')).toHaveCount(5)
+  await expect(
+    page.locator('[data-timeline-part-ids="prt_boundary_03_glob,prt_boundary_04_grep,prt_boundary_05_shell,prt_boundary_06_list"]'),
+  ).toBeVisible()
+  await expect(page.locator('[data-timeline-row="AssistantPart"]')).toHaveCount(3)
 })
 
 test("reducer-hardening: converges when idle arrives before final part and message completion", async ({ page }) => {
@@ -39,6 +40,6 @@ test("reducer-hardening: converges when idle arrives before final part and messa
   await timeline.send(messageUpdated(completedAssistantInfo(assistant.info)), 250)
 
   await expect(page.locator('[data-timeline-row="Thinking"]')).toHaveCount(0)
-  await expect(page.locator(`[data-timeline-part-id="${textID}"]`)).toContainText("Final after early idle")
+  await expect(timeline.part(textID)).toContainText("Final after early idle")
 })
 
