@@ -48,7 +48,7 @@ test("matches the rounded panel corners to the dark new-session background", asy
   )
 
   await page.goto(`/new-session?draftId=${draftID}`)
-  await expectAppVisible(page.locator('[data-component="prompt-input"]'))
+  await expectAppVisible(page.locator('[data-component="composer"]'))
   await expect(page.locator("html")).toHaveAttribute("data-color-scheme", "dark")
   const panel = page.locator('main div[class*="rounded-[10px]"][class*="overflow-hidden"]')
   await expect(panel).toHaveCount(1)
@@ -59,7 +59,12 @@ test("matches the rounded panel corners to the dark new-session background", asy
   // Corners must show the page background behind the panel's rounded corners,
   // whatever the active theme's background token is.
   const pageBackground = await page.evaluate(() => {
-    const raw = getComputedStyle(document.documentElement).backgroundColor
+    const read = (el: Element | null) => (el ? getComputedStyle(el).backgroundColor : "rgba(0, 0, 0, 0)")
+    const isOpaque = (value: string) => {
+      const match = value.match(/rgba?\([^)]*?,\s*([\d.]+)\)$/)
+      return match ? Number(match[1]) > 0 : value !== "rgba(0, 0, 0, 0)" && value !== "transparent"
+    }
+    const raw = [read(document.body), read(document.documentElement)].find(isOpaque) ?? read(document.body)
     const match = raw.match(/(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)(?:,\s*(\d+(?:\.\d+)?))?/)
     if (!match) throw new Error(`Unexpected page background color: ${raw}`)
     return [Number(match[1]), Number(match[2]), Number(match[3]), match[4] === undefined ? 255 : Number(match[4])]
@@ -93,3 +98,4 @@ test("matches the rounded panel corners to the dark new-session background", asy
     corners.every((corner) => corner.every((channel, index) => matchesBackground(channel, pageBackground[index]))),
   ).toBe(true)
 })
+
