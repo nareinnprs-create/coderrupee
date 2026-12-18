@@ -1,7 +1,9 @@
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { and, eq, sql } from "drizzle-orm"
+import path from "path"
 import { Database } from "@coderrupee/core/database/database"
 import { ProjectDirectoryTable, ProjectTable } from "@coderrupee/core/project/sql"
+import { WorktreeTable } from "@coderrupee/core/worktree/sql"
 import { ProjectDirectories } from "@coderrupee/core/project/directories"
 import { SessionTable } from "@coderrupee/core/session/sql"
 import { WorkspaceTable } from "@coderrupee/core/control-plane/workspace.sql"
@@ -301,6 +303,34 @@ const layer = Layer.effect(
         projectID,
         directory: data.directory,
       })
+
+      if (projectID !== ProjectV2.ID.global) {
+        const linked = yield* fs.isFile(path.join(data.directory, ".git")).pipe(Effect.orDie)
+        const directories = [
+          {
+            directory: result.worktree,
+            strategy: result.worktree === data.directory && linked ? "git" : undefined,
+          },
+        ]
+        if (data.directory !== result.worktree) {
+          directories.push({ directory: data.directory, strategy: linked ? "git" : undefined })
+        }
+        yield* Effect.forEach(
+          directories,
+          (item) =>
+            db
+              .insert(WorktreeTable)
+              .values({
+                project_id: projectID,
+                directory: AbsolutePath.make(item.directory),
+                strategy: item.strategy,
+              })
+              .onConflictDoNothing()
+              .run()
+              .pipe(Effect.orDie),
+          { discard: true },
+        )
+      }
 
       yield* emitUpdated(result)
       if (projectID !== ProjectV2.ID.global && data.vcs?.type === "git") {

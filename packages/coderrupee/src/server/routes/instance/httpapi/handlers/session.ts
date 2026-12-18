@@ -233,27 +233,44 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
       return true
     })
 
+    const applyUpdate = Effect.fnUntraced(function* (
+      sessionID: SessionID,
+      payload: typeof UpdatePayload.Type,
+    ) {
+      const current = yield* requireSession(sessionID)
+      if (payload.title !== undefined) {
+        yield* session.setTitle({ sessionID, title: payload.title })
+      }
+      if (payload.metadata !== undefined) {
+        yield* session.setMetadata({ sessionID, metadata: payload.metadata })
+      }
+      if (payload.permission !== undefined) {
+        yield* session.setPermission({
+          sessionID,
+          permission: Permission.merge(current.permission ?? [], payload.permission),
+        })
+      }
+      if (payload.time?.archived !== undefined) {
+        yield* session.setArchived({ sessionID, time: payload.time.archived })
+      } else if (payload.archived !== undefined) {
+        yield* session.setArchived({ sessionID, time: payload.archived ? Date.now() : undefined })
+      }
+    })
+
     const update = Effect.fn("SessionHttpApi.update")(function* (ctx: {
       params: { sessionID: SessionID }
       payload: typeof UpdatePayload.Type
     }) {
-      const current = yield* requireSession(ctx.params.sessionID)
-      if (ctx.payload.title !== undefined) {
-        yield* session.setTitle({ sessionID: ctx.params.sessionID, title: ctx.payload.title })
-      }
-      if (ctx.payload.metadata !== undefined) {
-        yield* session.setMetadata({ sessionID: ctx.params.sessionID, metadata: ctx.payload.metadata })
-      }
-      if (ctx.payload.permission !== undefined) {
-        yield* session.setPermission({
-          sessionID: ctx.params.sessionID,
-          permission: Permission.merge(current.permission ?? [], ctx.payload.permission),
-        })
-      }
-      if (ctx.payload.time?.archived !== undefined) {
-        yield* session.setArchived({ sessionID: ctx.params.sessionID, time: ctx.payload.time.archived })
-      }
+      yield* applyUpdate(ctx.params.sessionID, ctx.payload)
       return yield* requireSession(ctx.params.sessionID)
+    })
+
+    const updateV2 = Effect.fn("SessionHttpApi.updateV2")(function* (ctx: {
+      params: { sessionID: SessionID }
+      payload: typeof UpdatePayload.Type
+    }) {
+      yield* applyUpdate(ctx.params.sessionID, ctx.payload)
+      return HttpApiSchema.NoContent.make()
     })
 
     const fork = Effect.fn("SessionHttpApi.fork")(function* (ctx: {
@@ -490,6 +507,7 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
       .handleRaw("create", createRaw)
       .handle("remove", remove)
       .handle("update", update)
+      .handle("updateV2", updateV2)
       .handleRaw("fork", forkRaw)
       .handle("abort", abort)
       .handle("init", init)

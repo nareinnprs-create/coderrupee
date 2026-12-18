@@ -329,6 +329,7 @@ describe("Integration", () => {
               type: "credential",
               id: personal.id,
               label: "Personal",
+              method: "key",
             },
             { type: "env", name: "INTEGRATION_TEST_ACME_KEY" },
           ])
@@ -336,6 +337,7 @@ describe("Integration", () => {
             type: "credential",
             id: personal.id,
             label: "Personal",
+            method: "key",
           })
           expect(work.id).not.toBe(personal.id)
         }),

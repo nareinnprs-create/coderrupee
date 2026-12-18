@@ -225,7 +225,7 @@ function collapseDuplicateComponents(spec: OpenApiSpec) {
   const schemas = spec.components?.schemas
   if (!schemas) return
   for (const name of Object.keys(schemas)) {
-    const base = name.replace(/\d+$/, "")
+    const base = name.replace(/_?\d+$/, "")
     if (base === name || !schemas[base]) continue
     if (stableSchema(schemas[name], schemas) !== stableSchema(schemas[base], schemas)) continue
     rewriteRefs(spec, name, base)
@@ -376,7 +376,7 @@ function canonicalizeSchema(input: unknown, schemas: Record<string, OpenApiSchem
 
 function canonicalRef(ref: string, schemas: Record<string, OpenApiSchema>) {
   const name = ref.replace("#/components/schemas/", "")
-  const base = name.replace(/\d+$/, "")
+  const base = name.replace(/_?\d+$/, "")
   if (base !== name && schemas[base]) return `#/components/schemas/${base}`
   return ref
 }

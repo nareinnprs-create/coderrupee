@@ -4,10 +4,23 @@ import { PtyTicket } from "@coderrupee/schema/pty-ticket"
 import { Session } from "@coderrupee/schema/session"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
-import { InvalidRequestError, ServiceUnavailableError } from "../errors"
+import { FileNotFoundError, ForbiddenError, InvalidRequestError, PtyNotFoundError, ServiceUnavailableError } from "../errors"
 
 const sessionRoot = "/api/experimental/session/:sessionID/terminal"
 const root = "/api/experimental/persistent-pty"
+
+export const PERSISTENT_PTY_CONNECT_TOKEN_HEADER = "x-opencode-ticket"
+export const PERSISTENT_PTY_CONNECT_PATH = `${root}/:ptyID/connect`
+
+const PERSISTENT_PTY_CONNECT_URL = /^\/api\/experimental\/persistent-pty\/[^/]+\/connect$/
+
+export function hasPersistentPtyConnectTicketURL(url: URL) {
+  return PERSISTENT_PTY_CONNECT_URL.test(url.pathname) && !!url.searchParams.get("ticket")
+}
+
+const MediaHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/u)).annotate({
+  identifier: "MediaHash",
+})
 
 const CreatePayload = Schema.Struct({
   command: Schema.String.pipe(Schema.optional),
@@ -95,9 +108,49 @@ export const PersistentPtyGroup = HttpApiGroup.make("server.persistentPty")
   .add(
     HttpApiEndpoint.post("persistentPty.connectToken", `${root}/:ptyID/connect-token`, {
       params: { ptyID: Pty.ID },
+      headers: Schema.Struct({ [PERSISTENT_PTY_CONNECT_TOKEN_HEADER]: Schema.optional(Schema.String) }),
       success: Schema.Struct({ data: PtyTicket.ConnectToken }),
-      error: [ServiceUnavailableError],
+      error: [ForbiddenError, PtyNotFoundError, ServiceUnavailableError],
     }),
+  )
+  .add(
+    HttpApiEndpoint.get("persistentPty.connect", PERSISTENT_PTY_CONNECT_PATH, {
+      params: { ptyID: Pty.ID },
+      success: Schema.Boolean,
+      error: [ForbiddenError, PtyNotFoundError, ServiceUnavailableError],
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.persistentPty.connect",
+        summary: "Connect to a persistent PTY",
+        description: "Stream persistent PTY output through the CoderRupee server.",
+        transform: (operation) => ({
+          ...operation,
+          "x-websocket": true,
+          parameters: [
+            ...(operation.parameters ?? []),
+            ...["cursor", "role", "attachment_id", "takeover", "input_protocol", "ticket"].map((name) => ({
+              in: "query",
+              name,
+              schema: { type: "string" },
+            })),
+          ],
+        }),
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("media.blob", "/api/experimental/media/:hash", {
+      params: { hash: MediaHash },
+      success: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
+      error: [FileNotFoundError, InvalidRequestError],
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.media.get",
+        summary: "Read media blob",
+        description:
+          "Read a content-addressed media blob by SHA-256 hash with immutable Cache-Control, ETag, and 304 Not Modified support.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("persistentPty.shutdown", `${root}/shutdown`, {
@@ -111,3 +164,4 @@ export const PersistentPtyGroup = HttpApiGroup.make("server.persistentPty")
     }),
   )
   .annotateMerge(OpenApi.annotations({ title: "persistent terminals", description: "Persistent terminal routes." }))
+

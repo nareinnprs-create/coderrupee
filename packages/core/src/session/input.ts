@@ -3,6 +3,7 @@ export * as SessionInput from "./input"
 import { and, asc, eq, isNull, lte } from "drizzle-orm"
 import { DateTime, Effect, Schema } from "effect"
 import { Admitted, Delivery } from "@coderrupee/schema/session-input"
+import { SessionInbox } from "@coderrupee/schema/session-inbox"
 import type { Database } from "../database/database"
 import type { EventV2 } from "../event"
 import { SessionEvent } from "./event"
@@ -12,29 +13,63 @@ import { SessionSchema } from "./schema"
 import { SessionInputTable, SessionMessageTable } from "./sql"
 
 type DatabaseService = Database.Interface["db"]
+type Row = typeof SessionInputTable.$inferSelect
 
 export { Admitted, Delivery }
 
 const decodePrompt = Schema.decodeUnknownSync(Prompt)
 const encodePrompt = Schema.encodeSync(Prompt)
+const decodeUserPayload = Schema.decodeUnknownSync(SessionInbox.UserPayload)
+const decodeSyntheticPayload = Schema.decodeUnknownSync(SessionInbox.SyntheticPayload)
+const decodeMovePayload = Schema.decodeUnknownSync(SessionInbox.MovePayload)
 
-const fromRow = (row: typeof SessionInputTable.$inferSelect): Admitted =>
-  Admitted.make({
+export class LifecycleConflict extends Schema.TaggedError<LifecycleConflict>()("SessionInput.LifecycleConflict", {
+  id: SessionMessage.ID,
+}) {}
+
+const fromRowAdmitted = (row: Row): Admitted => {
+  if (row.type !== "user") throw new LifecycleConflict({ id: SessionMessage.ID.make(row.id) })
+  const payload = decodeUserPayload(row.data)
+  return Admitted.make({
     admittedSeq: row.admitted_seq,
     id: SessionMessage.ID.make(row.id),
     sessionID: SessionSchema.ID.make(row.session_id),
-    prompt: decodePrompt(row.prompt),
-    delivery: row.delivery,
+    prompt: decodePrompt({
+      text: payload.text,
+      ...(payload.files === undefined ? {} : { files: payload.files }),
+      ...(payload.agents === undefined ? {} : { agents: payload.agents }),
+    }),
+    delivery: row.delivery ?? "steer",
     timeCreated: DateTime.makeUnsafe(row.time_created),
     ...(row.promoted_seq === null ? {} : { promotedSeq: row.promoted_seq }),
   })
+}
+
+const fromRow = (row: Row): SessionInbox.Info => {
+  const base = {
+    id: SessionMessage.ID.make(row.id),
+    sessionID: SessionSchema.ID.make(row.session_id),
+    time: { created: DateTime.makeUnsafe(row.time_created) },
+  }
+  const delivery = row.delivery ?? "steer"
+  if (row.type === "user")
+    return { ...base, type: "user", payload: decodeUserPayload(row.data), delivery }
+  if (row.type === "synthetic")
+    return { ...base, type: "synthetic", payload: decodeSyntheticPayload(row.data), delivery }
+  if (row.type === "compaction") return { ...base, type: "compaction", payload: {}, delivery }
+  if (row.type === "move") return { ...base, type: "move", payload: decodeMovePayload(row.data), delivery }
+  throw new LifecycleConflict({ id: base.id })
+}
+
+const findRow = (db: DatabaseService, id: SessionMessage.ID) =>
+  db.select().from(SessionInputTable).where(eq(SessionInputTable.id, id)).get().pipe(Effect.orDie)
 
 export const find = Effect.fn("SessionInput.find")(function* (db: DatabaseService, id: SessionMessage.ID) {
-  const row = yield* db.select().from(SessionInputTable).where(eq(SessionInputTable.id, id)).get().pipe(Effect.orDie)
-  return row === undefined ? undefined : fromRow(row)
+  const row = yield* findRow(db, id)
+  return row === undefined || row.type !== "user" ? undefined : fromRowAdmitted(row)
 })
 
-/** Admitted prompts that have not been promoted into the transcript yet, oldest first. */
+/** Admitted inbox items that have not been promoted into the transcript yet, oldest first. */
 export const pending = Effect.fn("SessionInput.pending")(function* (
   db: DatabaseService,
   sessionID: SessionSchema.ID,
@@ -48,10 +83,6 @@ export const pending = Effect.fn("SessionInput.pending")(function* (
     .pipe(Effect.orDie)
   return rows.map(fromRow)
 })
-
-export class LifecycleConflict extends Schema.TaggedError<LifecycleConflict>()("SessionInput.LifecycleConflict", {
-  id: SessionMessage.ID,
-}) {}
 
 export const admit = Effect.fn("SessionInput.admit")(function* (
   db: DatabaseService,
@@ -118,8 +149,9 @@ export const projectAdmitted = Effect.fn("SessionInput.projectAdmitted")(functio
     .values({
       id: input.id,
       session_id: input.sessionID,
+      type: "user",
+      data: encodePrompt(input.prompt),
       admitted_seq: input.admittedSeq,
-      prompt: encodePrompt(input.prompt),
       delivery: input.delivery,
       time_created: DateTime.toEpochMillis(input.timeCreated),
     })
@@ -155,13 +187,16 @@ export const projectPrompted = Effect.fn("SessionInput.projectPrompted")(functio
     .get()
     .pipe(Effect.orDie)
   if (updated) {
-    const stored = fromRow(updated)
+    if (updated.type !== "user") return yield* Effect.die(new LifecycleConflict({ id: input.id }))
+    const stored = fromRowAdmitted(updated)
     if (!matchesProjection(stored, input)) return yield* Effect.die(new LifecycleConflict({ id: input.id }))
     return
   }
 
-  const stored = yield* find(db, input.id)
-  if (stored) {
+  const storedRow = yield* findRow(db, input.id)
+  if (storedRow) {
+    if (storedRow.type !== "user") return yield* Effect.die(new LifecycleConflict({ id: input.id }))
+    const stored = fromRowAdmitted(storedRow)
     if (!matchesProjection(stored, input) || stored.promotedSeq !== input.promotedSeq)
       return yield* Effect.die(new LifecycleConflict({ id: input.id }))
     return
@@ -172,7 +207,8 @@ export const projectPrompted = Effect.fn("SessionInput.projectPrompted")(functio
     .values({
       id: input.id,
       session_id: input.sessionID,
-      prompt: encodePrompt(input.prompt),
+      type: "user",
+      data: encodePrompt(input.prompt),
       delivery: input.delivery,
       admitted_seq: input.promotedSeq,
       promoted_seq: input.promotedSeq,
@@ -193,6 +229,7 @@ export const hasPending = Effect.fn("SessionInput.hasPending")(function* (
     .where(
       and(
         eq(SessionInputTable.session_id, sessionID),
+        eq(SessionInputTable.type, "user"),
         isNull(SessionInputTable.promoted_seq),
         eq(SessionInputTable.delivery, delivery),
       ),
@@ -235,14 +272,15 @@ const publish = Effect.fn("SessionInput.publish")(function* (
   rows: ReadonlyArray<typeof SessionInputTable.$inferSelect>,
 ) {
   for (const row of rows) {
+    if (row.type !== "user") continue
     const id = SessionMessage.ID.make(row.id)
     yield* events
       .publish(SessionEvent.Prompted, {
         sessionID,
         timestamp: DateTime.makeUnsafe(row.time_created),
         messageID: id,
-        prompt: decodePrompt(row.prompt),
-        delivery: row.delivery,
+        prompt: decodePrompt(row.data),
+        delivery: row.delivery ?? "steer",
       })
       .pipe(
         Effect.catchDefect((defect) =>
@@ -269,6 +307,7 @@ export const promoteSteers = Effect.fn("SessionInput.promoteSteers")(function* (
     .where(
       and(
         eq(SessionInputTable.session_id, sessionID),
+        eq(SessionInputTable.type, "user"),
         isNull(SessionInputTable.promoted_seq),
         eq(SessionInputTable.delivery, "steer"),
         lte(SessionInputTable.admitted_seq, cutoff),
@@ -291,6 +330,7 @@ export const promoteNextQueued = Effect.fn("SessionInput.promoteNextQueued")(fun
     .where(
       and(
         eq(SessionInputTable.session_id, sessionID),
+        eq(SessionInputTable.type, "user"),
         isNull(SessionInputTable.promoted_seq),
         eq(SessionInputTable.delivery, "queue"),
       ),

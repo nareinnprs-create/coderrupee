@@ -185,7 +185,7 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S>(sessionLo
     .add(
       HttpApiEndpoint.get("session.inbox.list", "/api/session/:sessionID/inbox", {
         params: { sessionID: Session.ID },
-        success: Schema.Struct({ data: Schema.Array(SessionInbox.Item) }),
+        success: Schema.Struct({ data: Schema.Array(SessionInbox.Info) }),
         error: SessionNotFoundError,
       })
         .middleware(sessionLocationMiddleware)

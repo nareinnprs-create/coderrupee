@@ -43,5 +43,8 @@ export const migrations = (
     import("./migration/20261114000000_schedule"),
     import("./migration/20261115000000_goal"),
     import("./migration/20261128212119_worthless_riptide"),
+    import("./migration/20261218000000_media"),
+    import("./migration/20261218000000_worktree_shell"),
+    import("./migration/20261219000000_generic_session_input"),
   ])
 ).map((module) => module.default) satisfies DatabaseMigration.Migration[]

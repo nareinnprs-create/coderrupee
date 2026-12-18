@@ -607,12 +607,15 @@ Options:
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee plugin --help 1`] = `
-"coderrupee plugin <module>
+"coderrupee plugin [module]
 
 install plugin and update config
 
+Commands:
+  coderrupee plugin list  list configured plugins                                      [aliases: ls]
+
 Positionals:
-  module  npm module name                                                        [string] [required]
+  module  npm module name                                                                   [string]
 
 Options:
   -h, --help        show help                                                              [boolean]

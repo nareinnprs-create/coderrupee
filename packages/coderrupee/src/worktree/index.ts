@@ -4,7 +4,9 @@ import { Global } from "@coderrupee/core/global"
 import { InstanceStore } from "@/project/instance-store"
 import { Project } from "@/project/project"
 import { Database } from "@coderrupee/core/database/database"
-import { eq } from "drizzle-orm"
+import { AbsolutePath } from "@coderrupee/core/schema"
+import { WorktreeTable } from "@coderrupee/core/worktree/sql"
+import { and, asc, desc, eq, isNull } from "drizzle-orm"
 import { ProjectTable } from "@coderrupee/core/project/sql"
 import type { ProjectV2 } from "@coderrupee/core/project"
 import { Slug } from "@coderrupee/core/util/slug"
@@ -69,6 +71,7 @@ export class StartCommandFailedError extends Schema.TaggedError<StartCommandFail
 
 export class RemoveFailedError extends Schema.TaggedError<RemoveFailedError>()("WorktreeRemoveFailedError", {
   message: Schema.String,
+  forceRequired: Schema.optional(Schema.Boolean),
 }) {}
 
 export class ResetFailedError extends Schema.TaggedError<ResetFailedError>()("WorktreeResetFailedError", {
@@ -116,12 +119,45 @@ function failedRemoves(...chunks: string[]) {
 // Effect service
 // ---------------------------------------------------------------------------
 
+export type InventoryInfo = {
+  directory: string
+  strategy?: string
+}
+
+export type ProjectListInput = {
+  projectID: ProjectV2.ID
+}
+
+export type ProjectCreateInput = {
+  projectID: ProjectV2.ID
+  from?: string
+  branch?: string
+  directory?: string
+  name?: string
+}
+
+export type ProjectRemoveInput = {
+  projectID: ProjectV2.ID
+  directory: string
+  force: boolean
+}
+
 export interface Interface {
   readonly makeWorktreeInfo: (options?: { name?: string; detached?: boolean }) => Effect.Effect<Info, Error>
   readonly createFromInfo: (info: Info, startCommand?: string) => Effect.Effect<void, Error>
-  readonly create: (input?: CreateInput) => Effect.Effect<Info, Error>
-  readonly list: () => Effect.Effect<(Omit<Info, "branch"> & { branch?: string })[], Error>
-  readonly remove: (input: RemoveInput) => Effect.Effect<boolean, Error>
+  readonly create: {
+    (input: ProjectCreateInput): Effect.Effect<{ directory: string }, Error>
+    (input?: CreateInput): Effect.Effect<Info, Error>
+  }
+  readonly list: {
+    (input: ProjectListInput): Effect.Effect<InventoryInfo[], Error>
+    (): Effect.Effect<(Omit<Info, "branch"> & { branch?: string })[], Error>
+  }
+  readonly remove: {
+    (input: ProjectRemoveInput): Effect.Effect<boolean, Error>
+    (input: RemoveInput): Effect.Effect<boolean, Error>
+  }
+  readonly refresh: (input: ProjectListInput) => Effect.Effect<void, Error>
   readonly reset: (input: ResetInput) => Effect.Effect<boolean, Error>
 }
 
@@ -228,10 +264,89 @@ const layer: Layer.Layer<
       yield* project.addSandbox(ctx.project.id, info.directory).pipe(Effect.catch(() => Effect.void))
     })
 
-    const boot = Effect.fnUntraced(function* (info: Info, startCommand?: string) {
-      const ctx = yield* InstanceState.context
-      const workspaceID = yield* InstanceState.workspaceID
-      const projectID = ctx.project.id
+    const canonical = Effect.fnUntraced(function* (input: string) {
+      const abs = pathSvc.resolve(input)
+      const real = yield* fs.realPath(abs).pipe(Effect.catch(() => Effect.succeed(abs)))
+      const normalized = pathSvc.normalize(real)
+      return process.platform === "win32" ? normalized.toLowerCase() : normalized
+    })
+
+    const inventoryList = Effect.fnUntraced(function* (projectID: ProjectV2.ID) {
+      return yield* db
+        .select()
+        .from(WorktreeTable)
+        .where(eq(WorktreeTable.project_id, projectID))
+        .orderBy(desc(WorktreeTable.time_created), asc(WorktreeTable.directory))
+        .all()
+        .pipe(Effect.orDie)
+    })
+
+    const inventoryUpsert = Effect.fnUntraced(function* (
+      projectID: ProjectV2.ID,
+      directory: string,
+      strategy?: string,
+      replace = false,
+    ) {
+      const insert = db.insert(WorktreeTable).values({
+        project_id: projectID,
+        directory: AbsolutePath.make(directory),
+        strategy: strategy ?? null,
+      })
+      if (replace) {
+        yield* insert
+          .onConflictDoUpdate({
+            target: [WorktreeTable.project_id, WorktreeTable.directory],
+            set: { strategy: strategy ?? null },
+          })
+          .run()
+          .pipe(Effect.orDie)
+        return
+      }
+      if (strategy) {
+        yield* insert
+          .onConflictDoUpdate({
+            target: [WorktreeTable.project_id, WorktreeTable.directory],
+            set: { strategy },
+            setWhere: isNull(WorktreeTable.strategy),
+          })
+          .run()
+          .pipe(Effect.orDie)
+        return
+      }
+      yield* insert.onConflictDoNothing().run().pipe(Effect.orDie)
+    })
+
+    const inventoryRemove = Effect.fnUntraced(function* (projectID: ProjectV2.ID, directory: string) {
+      yield* db
+        .delete(WorktreeTable)
+        .where(
+          and(
+            eq(WorktreeTable.project_id, projectID),
+            eq(WorktreeTable.directory, AbsolutePath.make(directory)),
+          ),
+        )
+        .run()
+        .pipe(Effect.orDie)
+    })
+
+    const inventoryFind = Effect.fnUntraced(function* (projectID: ProjectV2.ID, directory: string) {
+      const rows = yield* inventoryList(projectID)
+      for (const row of rows) {
+        if ((yield* canonical(row.directory)) === directory) return row
+      }
+      return undefined
+    })
+
+    const projectRow = Effect.fnUntraced(function* (projectID: ProjectV2.ID) {
+      return yield* db.select().from(ProjectTable).where(eq(ProjectTable.id, projectID)).get().pipe(Effect.orDie)
+    })
+
+    const bootAt = Effect.fnUntraced(function* (
+      info: Info,
+      projectID: ProjectV2.ID,
+      workspaceID: string | undefined,
+      startCommand?: string,
+    ) {
       const extra = startCommand?.trim()
 
       const populated = yield* git(["reset", "--hard"], { cwd: info.directory })
@@ -240,7 +355,7 @@ const layer: Layer.Layer<
         yield* Effect.logError("worktree checkout failed", { directory: info.directory, message })
         GlobalBus.emit("event", {
           directory: info.directory,
-          project: ctx.project.id,
+          project: projectID,
           workspace: workspaceID,
           payload: { type: Event.Failed.type, properties: { message } },
         })
@@ -255,7 +370,7 @@ const layer: Layer.Layer<
             yield* Effect.logError("worktree bootstrap failed", { directory: info.directory, message })
             GlobalBus.emit("event", {
               directory: info.directory,
-              project: ctx.project.id,
+              project: projectID,
               workspace: workspaceID,
               payload: { type: Event.Failed.type, properties: { message } },
             })
@@ -267,7 +382,7 @@ const layer: Layer.Layer<
 
       GlobalBus.emit("event", {
         directory: info.directory,
-        project: ctx.project.id,
+        project: projectID,
         workspace: workspaceID,
         payload: {
           type: Event.Ready.type,
@@ -278,25 +393,27 @@ const layer: Layer.Layer<
       yield* runStartScripts(info.directory, { projectID, extra })
     })
 
+    const boot = Effect.fnUntraced(function* (info: Info, startCommand?: string) {
+      const ctx = yield* InstanceState.context
+      const workspaceID = yield* InstanceState.workspaceID
+      yield* bootAt(info, ctx.project.id, workspaceID, startCommand)
+    })
+
     const createFromInfo = Effect.fn("Worktree.createFromInfo")(function* (info: Info, startCommand?: string) {
+      const ctx = yield* InstanceState.context
       yield* setup(info)
+      const directory = yield* canonical(info.directory)
+      yield* inventoryUpsert(ctx.project.id, directory, "git", true)
       yield* boot(info, startCommand).pipe(
         Effect.catchCause((cause) => Effect.logError("worktree bootstrap failed", { cause })),
         Effect.forkIn(scope),
       )
     })
 
-    const create = Effect.fn("Worktree.create")(function* (input?: CreateInput) {
+    const createLegacy = Effect.fn("Worktree.create")(function* (input?: CreateInput) {
       const info = yield* makeWorktreeInfo({ name: input?.name })
       yield* createFromInfo(info, input?.startCommand)
       return info
-    })
-
-    const canonical = Effect.fnUntraced(function* (input: string) {
-      const abs = pathSvc.resolve(input)
-      const real = yield* fs.realPath(abs).pipe(Effect.catch(() => Effect.succeed(abs)))
-      const normalized = pathSvc.normalize(real)
-      return process.platform === "win32" ? normalized.toLowerCase() : normalized
     })
 
     function parseWorktreeList(text: string) {
@@ -330,7 +447,7 @@ const layer: Layer.Layer<
       return undefined
     })
 
-    const list = Effect.fn("Worktree.list")(function* () {
+    const listLegacy = Effect.fn("Worktree.list")(function* () {
       const ctx = yield* InstanceState.context
       if (ctx.project.vcs !== "git") {
         return []
@@ -385,7 +502,7 @@ const layer: Layer.Layer<
       })
     }
 
-    const remove = Effect.fn("Worktree.remove")(function* (input: RemoveInput) {
+    const removeLegacy = Effect.fn("Worktree.remove")(function* (input: RemoveInput) {
       const ctx = yield* InstanceState.context
       if (ctx.project.vcs !== "git") {
         return yield* new NotGitError({ message: "Worktrees are only supported for git projects" })
@@ -410,6 +527,7 @@ const layer: Layer.Layer<
           yield* stopFsmonitor(directory)
           yield* cleanDirectory(directory)
         }
+        yield* inventoryRemove(ctx.project.id, directory)
         return true
       }
 
@@ -434,6 +552,7 @@ const layer: Layer.Layer<
       }
 
       yield* cleanDirectory(entry.path)
+      yield* inventoryRemove(ctx.project.id, directory)
 
       const branch = entry.branch?.replace(/^refs\/heads\//, "")
       if (branch) {
@@ -610,7 +729,246 @@ const layer: Layer.Layer<
       return true
     })
 
-    return Service.of({ makeWorktreeInfo, createFromInfo, create, list, remove, reset })
+    const repoRoot = Effect.fnUntraced(function* (directory: string, fallback: string) {
+      if (!(yield* fs.isDir(directory).pipe(Effect.orDie))) return fallback
+      const result = yield* git(["worktree", "list", "--porcelain"], { cwd: directory })
+      if (result.code !== 0) return fallback
+      const main = parseWorktreeList(result.text).find((entry) => entry.path)
+      return main?.path ?? fallback
+    })
+
+    const listProject = Effect.fn("Worktree.listProject")(function* (input: ProjectListInput) {
+      const row = yield* projectRow(input.projectID)
+      if (!row) return yield* new ListFailedError({ message: `Project not found: ${input.projectID}` })
+      const rows = yield* inventoryList(input.projectID)
+      return rows.map((item) => ({
+        directory: item.directory,
+        ...(item.strategy ? { strategy: item.strategy } : {}),
+      }))
+    })
+
+    const createProject = Effect.fn("Worktree.createProject")(function* (input: ProjectCreateInput) {
+      const row = yield* projectRow(input.projectID)
+      if (!row) return yield* new CreateFailedError({ message: `Project not found: ${input.projectID}` })
+      if (row.vcs !== "git") {
+        return yield* new NotGitError({ message: "Worktrees are only supported for git projects" })
+      }
+      if (!(yield* fs.isDir(row.worktree).pipe(Effect.orDie))) {
+        return yield* new CreateFailedError({ message: `Worktree directory unavailable: ${row.worktree}` })
+      }
+      const root = yield* canonical(row.worktree)
+      const source = input.from ? yield* canonical(input.from) : root
+      if (
+        !(yield* fs.isDir(source).pipe(Effect.orDie)) ||
+        (input.from && source !== root && !(yield* inventoryFind(input.projectID, source)))
+      ) {
+        return yield* new CreateFailedError({
+          message: `Cannot create a worktree from ${input.from ?? row.worktree}: it is not a checkout of this project that supports worktrees, such as a git repository`,
+        })
+      }
+
+      const parent = input.directory
+        ? pathSvc.resolve(input.directory)
+        : pathSvc.join(Global.Path.data, "worktree", input.projectID.slice(0, 6))
+      yield* fs.makeDirectory(parent, { recursive: true }).pipe(Effect.orDie)
+      const baseName = slugify(input.name?.trim() || "") || Slug.create()
+      let suffix = 1
+      let target = pathSvc.join(parent, baseName)
+      while (yield* fs.exists(target).pipe(Effect.orDie)) {
+        suffix++
+        if (suffix > 10) {
+          return yield* new CreateFailedError({ message: `Worktree destination already exists: ${target}` })
+        }
+        target = pathSvc.join(parent, `${baseName}-${suffix}`)
+      }
+
+      const created = yield* git(["worktree", "add", "--detach", "--", target, input.branch ?? "HEAD"], {
+        cwd: source,
+      })
+      if (created.code !== 0) {
+        return yield* new CreateFailedError({
+          message: created.stderr || created.text || "Failed to create git worktree",
+        })
+      }
+
+      const directory = yield* canonical(target)
+      yield* inventoryUpsert(input.projectID, directory, "git", true)
+      yield* project.addSandbox(input.projectID, directory).pipe(Effect.catch(() => Effect.void))
+      yield* runStartScripts(directory, { projectID: input.projectID }).pipe(
+        Effect.catchCause((cause) => Effect.logError("worktree start task failed", { cause })),
+        Effect.forkIn(scope),
+      )
+      return { directory }
+    })
+
+    const removeProject = Effect.fn("Worktree.removeProject")(function* (input: ProjectRemoveInput) {
+      const row = yield* projectRow(input.projectID)
+      if (!row) return yield* new RemoveFailedError({ message: `Project not found: ${input.projectID}` })
+      if (row.vcs !== "git") {
+        return yield* new NotGitError({ message: "Worktrees are only supported for git projects" })
+      }
+      const directory = yield* canonical(input.directory)
+      const stored = yield* inventoryFind(input.projectID, directory)
+      if (!stored?.strategy) {
+        return yield* new RemoveFailedError({ message: `Invalid worktree directory: ${input.directory}` })
+      }
+
+      if (directory !== (yield* canonical(row.worktree))) yield* store.disposeDirectory(input.directory)
+
+      const exists = yield* fs.exists(directory).pipe(Effect.orDie)
+      const cwd = exists ? yield* repoRoot(directory, row.worktree) : row.worktree
+      const list = yield* git(["worktree", "list", "--porcelain"], { cwd })
+      if (list.code !== 0) {
+        return yield* new RemoveFailedError({ message: list.stderr || list.text || "Failed to read git worktrees" })
+      }
+
+      const entry = yield* locateWorktree(parseWorktreeList(list.text), directory)
+      if (!entry?.path) {
+        if (exists) {
+          yield* stopFsmonitor(directory)
+          yield* cleanDirectory(directory)
+        }
+        yield* inventoryRemove(input.projectID, stored.directory)
+        yield* project.removeSandbox(input.projectID, stored.directory).pipe(Effect.catch(() => Effect.void))
+        return true
+      }
+
+      yield* store.disposeDirectory(entry.path)
+      yield* stopFsmonitor(entry.path)
+      const removed = yield* git(["worktree", "remove", ...(input.force ? ["--force"] : []), entry.path], { cwd })
+      if (removed.code !== 0) {
+        const next = yield* git(["worktree", "list", "--porcelain"], { cwd })
+        const stale = next.code === 0 ? yield* locateWorktree(parseWorktreeList(next.text), directory) : entry
+        if (stale?.path) {
+          const message = removed.stderr || removed.text || "Failed to remove git worktree"
+          return yield* new RemoveFailedError({
+            message,
+            ...(!input.force && /modified or untracked files|is dirty/i.test(message) ? { forceRequired: true } : {}),
+          })
+        }
+      }
+
+      yield* cleanDirectory(entry.path)
+      yield* inventoryRemove(input.projectID, stored.directory)
+      yield* project.removeSandbox(input.projectID, stored.directory).pipe(Effect.catch(() => Effect.void))
+      return true
+    })
+
+    const refresh = Effect.fn("Worktree.refresh")(function* (input: ProjectListInput) {
+      const row = yield* projectRow(input.projectID)
+      if (!row) return yield* new ListFailedError({ message: `Project not found: ${input.projectID}` })
+      if (!(yield* fs.isDir(row.worktree).pipe(Effect.orDie))) {
+        return yield* new ListFailedError({ message: `Worktree directory unavailable: ${row.worktree}` })
+      }
+
+      const stored = yield* inventoryList(input.projectID)
+      const checked = yield* Effect.forEach(
+        stored,
+        (item) =>
+          fs.isDir(item.directory).pipe(
+            Effect.orDie,
+            Effect.map((exists) => ({ ...item, exists })),
+          ),
+        { concurrency: "unbounded" },
+      )
+      const removed = checked.filter((item) => !item.exists)
+
+      if (row.vcs !== "git") {
+        yield* db
+          .transaction((tx) =>
+            Effect.forEach(
+              removed,
+              (item) =>
+                tx
+                  .delete(WorktreeTable)
+                  .where(
+                    and(
+                      eq(WorktreeTable.project_id, input.projectID),
+                      eq(WorktreeTable.directory, item.directory),
+                    ),
+                  )
+                  .run()
+                  .pipe(Effect.orDie),
+              { discard: true },
+            ),
+          )
+          .pipe(Effect.orDie)
+        return
+      }
+
+      const roots = new Set<string>([row.worktree])
+      for (const item of checked) if (item.exists) roots.add(item.directory)
+      const discovered = new Map<string, { directory: string; strategy?: string }>()
+      for (const root of roots) {
+        if (!(yield* fs.isDir(root).pipe(Effect.orDie))) continue
+        const result = yield* git(["worktree", "list", "--porcelain"], { cwd: root })
+        if (result.code !== 0) continue
+        const entries = parseWorktreeList(result.text)
+        for (let index = 0; index < entries.length; index++) {
+          const entry = entries[index]
+          if (!entry?.path) continue
+          const directory = yield* canonical(entry.path)
+          if (discovered.has(directory)) continue
+          if (!(yield* fs.isDir(directory).pipe(Effect.orDie))) continue
+          discovered.set(directory, { directory, ...(index === 0 ? {} : { strategy: "git" }) })
+        }
+      }
+
+      yield* db
+        .transaction((tx) =>
+          Effect.gen(function* () {
+            for (const item of discovered.values()) {
+              const insert = tx.insert(WorktreeTable).values({
+                project_id: input.projectID,
+                directory: AbsolutePath.make(item.directory),
+                strategy: item.strategy ?? null,
+              })
+              if (item.strategy) {
+                yield* insert
+                  .onConflictDoUpdate({
+                    target: [WorktreeTable.project_id, WorktreeTable.directory],
+                    set: { strategy: item.strategy },
+                    setWhere: isNull(WorktreeTable.strategy),
+                  })
+                  .run()
+                  .pipe(Effect.orDie)
+              } else {
+                yield* insert.onConflictDoNothing().run().pipe(Effect.orDie)
+              }
+            }
+            for (const item of removed) {
+              yield* tx
+                .delete(WorktreeTable)
+                .where(
+                  and(
+                    eq(WorktreeTable.project_id, input.projectID),
+                    eq(WorktreeTable.directory, item.directory),
+                  ),
+                )
+                .run()
+                .pipe(Effect.orDie)
+            }
+          }),
+        )
+        .pipe(Effect.orDie)
+    })
+
+    const list = ((input?: ProjectListInput) => {
+      if (input) return listProject(input)
+      return listLegacy()
+    }) as Interface["list"]
+
+    const create = ((input?: CreateInput | ProjectCreateInput) => {
+      if (input && "projectID" in input) return createProject(input)
+      return createLegacy(input)
+    }) as Interface["create"]
+
+    const remove = ((input: RemoveInput | ProjectRemoveInput) => {
+      if ("projectID" in input) return removeProject(input)
+      return removeLegacy(input)
+    }) as Interface["remove"]
+
+    return Service.of({ makeWorktreeInfo, createFromInfo, create, list, remove, refresh, reset })
   }),
 )
 

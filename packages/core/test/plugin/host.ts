@@ -282,7 +282,9 @@ function modelInfo(value: ModelV2.Info | ModelV2.MutableInfo) {
     ...value,
     api: { ...value.api, settings: value.api.settings && { ...value.api.settings } },
     capabilities: {
-      ...value.capabilities,
+      tools: value.capabilities.tools,
+      freeform: value.capabilities.freeform ? [...value.capabilities.freeform] : undefined,
+      temperature: value.capabilities.temperature,
       input: [...value.capabilities.input],
       output: [...value.capabilities.output],
     },

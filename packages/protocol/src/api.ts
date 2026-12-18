@@ -24,6 +24,7 @@ import { CredentialGroup } from "./groups/credential"
 import { ProjectCopyGroup } from "./groups/project-copy"
 import { StatsGroup } from "./groups/stats"
 import { UsageGroup } from "./groups/usage"
+import { VoiceGroup } from "./groups/voice"
 import { PersistentPtyGroup, PersistentPtySessionGroup } from "./groups/persistent-pty"
 
 // Protocol owns middleware placement, while Server injects concrete keys so Core service identities stay downstream.
@@ -60,6 +61,7 @@ const makeApiFromGroup = <
     .add(ProjectCopyGroup.middleware(locationMiddleware))
     .add(StatsGroup)
     .add(UsageGroup.middleware(locationMiddleware))
+    .add(VoiceGroup.middleware(locationMiddleware))
     .add(PersistentPtySessionGroup.middleware(sessionLocationMiddleware))
     .add(PersistentPtyGroup.middleware(locationMiddleware))
     .annotateMerge(

@@ -17,6 +17,7 @@ import { QuestionHandler } from "@coderrupee/server/handlers/question"
 import { ReferenceHandler } from "@coderrupee/server/handlers/reference"
 import { ProjectCopyHandler } from "@coderrupee/server/handlers/project-copy"
 import { UsageHandler } from "@coderrupee/server/handlers/usage"
+import { VoiceHandler } from "@coderrupee/server/handlers/voice"
 import { PersistentPtyHandler, PersistentPtySessionHandler } from "@coderrupee/server/handlers/persistent-pty"
 import { agentV2Handlers } from "./agent-v2"
 import { providerV2Handlers } from "./provider-v2"
@@ -44,6 +45,7 @@ export const handlers = Layer.mergeAll(
   ReferenceHandler,
   ProjectCopyHandler,
   UsageHandler,
+  VoiceHandler,
   PersistentPtySessionHandler,
   PersistentPtyHandler,
   agentV2Handlers,

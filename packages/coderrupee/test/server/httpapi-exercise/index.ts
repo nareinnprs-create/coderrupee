@@ -1308,7 +1308,7 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
     }))
     .json(200, (body) => {
       object(body)
-      check(typeof body.data?.id === "string", "created terminal should carry an id")
+      check(isRecord(body.data) && typeof body.data.id === "string", "created terminal should carry an id")
     }),
   http.protected
     .get("/api/experimental/persistent-pty/{ptyID}", "v2.persistentPty.get.missing")
@@ -1343,9 +1343,9 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
     .post("/api/experimental/persistent-pty/{ptyID}/connect-token", "v2.persistentPty.connectToken")
     .at((ctx) => ({
       path: route("/api/experimental/persistent-pty/{ptyID}/connect-token", { ptyID: "pty_httpapi_missing" }),
-      headers: ctx.headers(),
+      headers: { ...ctx.headers(), "x-opencode-ticket": "1" },
     }))
-    .status(503, undefined, "status"),
+    .status(404, undefined, "status"),
   http.protected
     .post("/api/experimental/persistent-pty/shutdown", "v2.persistentPty.shutdown")
     .at((ctx) => ({ path: "/api/experimental/persistent-pty/shutdown", headers: ctx.headers() }))
@@ -1353,12 +1353,39 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
   http.protected
     .post("/api/experimental/persistent-pty/handoff", "v2.persistentPty.handoff")
     .at((ctx) => ({ path: "/api/experimental/persistent-pty/handoff", headers: ctx.headers() }))
-    .status(503, undefined, "status"),
+    .json(200, (body) => {
+      object(body)
+      check(body.handoff === null, "terminal handoff is unavailable on the v2 terminal engine")
+    }),
   http.protected
     .get("/api/experimental/usage/limits", "v2.usage.limits")
     .json(200, (body) => {
       object(body)
       check(body.data === null, "local usage limits should be null")
+    }),
+  http.protected
+    .get("/api/experimental/voice/models", "v2.voice.models")
+    .json(200, (body) => {
+      object(body)
+      object(body.data)
+      array(body.data.models)
+      check(
+        body.data.models.some(
+          (item) => isRecord(item) && item.model === "gpt-live-1" && typeof item.available === "boolean",
+        ),
+        "voice models should list gpt-live-1 with availability",
+      )
+    }),
+  http.protected
+    .post("/api/experimental/voice/session", "v2.voice.session.unsupported")
+    .at((ctx) => ({
+      path: "/api/experimental/voice/session",
+      headers: ctx.headers(),
+      body: { model: "unknown", transport: { type: "websocket" } },
+    }))
+    .json(400, (body) => {
+      object(body)
+      check(body._tag === "InvalidRequestError", "unsupported voice model should be a typed invalid request")
     }),
   http.protected
     .post("/api/session/{sessionID}/command", "v2.session.command.unknown")
@@ -2017,6 +2044,7 @@ const KNOWN_ELSEWHERE = new Set([
   "GET /permission/saved",
   "GET /schedule",
   "GET /session/{sessionID}/goal",
+  "PATCH /api/session/{sessionID}",
   "PATCH /permission/saved/{id}",
   "POST /api/debug/heap-dump",
   "POST /api/location/reload",

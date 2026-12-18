@@ -175,12 +175,31 @@ export function createPlugTask(input: PlugInput, dep: PlugDeps = defaultPlugDeps
   }
 }
 
+export function formatPluginList(specs: ReadonlyArray<string>) {
+  if (specs.length === 0) return "No plugins configured"
+  return specs.map((spec) => `- ${spec}`).join("\n")
+}
+
+export const PluginListCommand = effectCmd({
+  command: "list",
+  aliases: ["ls"],
+  describe: "list configured plugins",
+  handler: Effect.fn("Cli.plug.list")(function* () {
+    const { Config } = yield* Effect.promise(() => import("@/config/config"))
+    const { ConfigPlugin } = yield* Effect.promise(() => import("@/config/plugin"))
+    const config = yield* Config.Service.use((cfg) => cfg.get())
+    const specs = (config.plugin_origins ?? []).map((plugin) => ConfigPlugin.pluginSpecifier(plugin.spec))
+    console.log(formatPluginList(specs))
+  }),
+})
+
 export const PluginCommand = effectCmd({
-  command: "plugin <module>",
+  command: "plugin [module]",
   aliases: ["plug"],
   describe: "install plugin and update config",
   builder: (yargs) =>
     yargs
+      .command(PluginListCommand)
       .positional("module", {
         type: "string",
         describe: "npm module name",

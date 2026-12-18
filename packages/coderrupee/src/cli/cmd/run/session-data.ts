@@ -163,12 +163,11 @@ function formatUsage(
 export function formatError(error: {
   name?: string
   message?: string
-  data?: {
-    message?: string
-  }
+  data?: unknown
 }): string {
-  if (error.data?.message) {
-    return error.data.message
+  if (error.data && typeof error.data === "object" && "message" in error.data) {
+    const message = (error.data as { message?: unknown }).message
+    if (typeof message === "string" && message) return message
   }
 
   if (error.message) {
@@ -1111,3 +1110,4 @@ export function reduceSessionData(input: SessionDataInput): SessionDataOutput {
 
   return out(data, commits)
 }
+

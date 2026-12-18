@@ -20,6 +20,8 @@ export const CredentialInfo = Schema.Struct({
   type: Schema.Literal("credential"),
   id: Credential.ID,
   label: Schema.String,
+  /** Whether the connection stores a key, an OAuth grant, or an external credential-source reference. */
+  method: Schema.Literals(["key", "oauth", "external"]),
 }).annotate({ identifier: "Connection.CredentialInfo" })
 
 export interface EnvInfo extends Schema.Schema.Type<typeof EnvInfo> {}

@@ -101,6 +101,10 @@ export type ProjectCopyError = {
 export const isProjectCopyError = (value: unknown): value is ProjectCopyError =>
   typeof value === "object" && value !== null && "name" in value && value["name"] === "ProjectCopyError"
 
+export type ForbiddenError = { readonly _tag: "ForbiddenError"; readonly message: string }
+export const isForbiddenError = (value: unknown): value is ForbiddenError =>
+  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ForbiddenError"
+
 export type HealthGetOutput = { readonly healthy: true }
 
 export type HealthInfoOutput = {
@@ -397,6 +401,9 @@ export type SessionsInboxListInput = { readonly sessionID: { readonly sessionID:
 export type SessionsInboxListOutput = {
   readonly data: ReadonlyArray<
     | {
+        readonly id: string
+        readonly sessionID: string
+        readonly time: { readonly created: number }
         readonly type: "user"
         readonly payload: {
           readonly text: string
@@ -416,6 +423,9 @@ export type SessionsInboxListOutput = {
         readonly delivery: "steer" | "queue"
       }
     | {
+        readonly id: string
+        readonly sessionID: string
+        readonly time: { readonly created: number }
         readonly type: "synthetic"
         readonly payload: {
           readonly text: string
@@ -424,8 +434,18 @@ export type SessionsInboxListOutput = {
         }
         readonly delivery: "steer" | "queue"
       }
-    | { readonly type: "compaction"; readonly payload: {}; readonly delivery: "steer" | "queue" }
     | {
+        readonly id: string
+        readonly sessionID: string
+        readonly time: { readonly created: number }
+        readonly type: "compaction"
+        readonly payload: {}
+        readonly delivery: "steer" | "queue"
+      }
+    | {
+        readonly id: string
+        readonly sessionID: string
+        readonly time: { readonly created: number }
         readonly type: "move"
         readonly payload: {
           readonly location: { readonly directory: string; readonly workspaceID?: string }
@@ -3172,7 +3192,12 @@ export type IntegrationsListOutput = {
       | { readonly type: "env"; readonly names: ReadonlyArray<string> }
     >
     readonly connections: ReadonlyArray<
-      | { readonly type: "credential"; readonly id: string; readonly label: string }
+      | {
+          readonly type: "credential"
+          readonly id: string
+          readonly label: string
+          readonly method: "key" | "oauth" | "external"
+        }
       | { readonly type: "env"; readonly name: string }
     >
   }>
@@ -3224,7 +3249,12 @@ export type IntegrationsGetOutput = {
       | { readonly type: "env"; readonly names: ReadonlyArray<string> }
     >
     readonly connections: ReadonlyArray<
-      | { readonly type: "credential"; readonly id: string; readonly label: string }
+      | {
+          readonly type: "credential"
+          readonly id: string
+          readonly label: string
+          readonly method: "key" | "oauth" | "external"
+        }
       | { readonly type: "env"; readonly name: string }
     >
   } | null
@@ -3992,8 +4022,80 @@ export type ServerUsageLimitsOutput = {
     readonly workspaceID?: string
     readonly project: { readonly id: string; readonly directory: string }
   }
-  readonly data: null
+  readonly data: {
+    readonly workspace: { readonly id: string; readonly name?: string; readonly usageURL: string }
+    readonly go?: {
+      readonly rolling: { readonly percent: number; readonly limited: boolean; readonly resetsAt: number }
+      readonly weekly: { readonly percent: number; readonly limited: boolean; readonly resetsAt: number }
+      readonly monthly: { readonly percent: number; readonly limited: boolean; readonly resetsAt: number }
+    }
+    readonly budgets: ReadonlyArray<{
+      readonly id: string
+      readonly limit: number
+      readonly spent: number
+      readonly scope: "each" | "combined"
+      readonly per: "set" | "model"
+      readonly coverage: "all" | "models"
+      readonly models: ReadonlyArray<{
+        readonly providerID: string
+        readonly modelID: string
+        readonly name: string
+        readonly spent?: number
+      }>
+      readonly vendors: ReadonlyArray<string>
+      readonly inputPriceAtLeast?: number
+      readonly picked: boolean
+      readonly shared: boolean
+      readonly resetsAt: number
+    }>
+  } | null
 }
+
+export type ServerVoiceModelsOutput = {
+  readonly data: {
+    readonly models: ReadonlyArray<{
+      readonly model: string
+      readonly name: string
+      readonly engine: string
+      readonly provider: string
+      readonly transports: ReadonlyArray<"webrtc" | "websocket">
+      readonly available: boolean
+    }>
+    readonly default?: string | undefined
+  }
+}["data"]
+
+export type ServerVoiceSessionInput = {
+  readonly model: {
+    readonly model: string
+    readonly session?: { readonly [x: string]: unknown } | undefined
+    readonly transport:
+      | { readonly type: "webrtc"; readonly sdp: string; readonly dcid?: number | undefined }
+      | { readonly type: "websocket" }
+  }["model"]
+  readonly session?: {
+    readonly model: string
+    readonly session?: { readonly [x: string]: unknown } | undefined
+    readonly transport:
+      | { readonly type: "webrtc"; readonly sdp: string; readonly dcid?: number | undefined }
+      | { readonly type: "websocket" }
+  }["session"]
+  readonly transport: {
+    readonly model: string
+    readonly session?: { readonly [x: string]: unknown } | undefined
+    readonly transport:
+      | { readonly type: "webrtc"; readonly sdp: string; readonly dcid?: number | undefined }
+      | { readonly type: "websocket" }
+  }["transport"]
+}
+
+export type ServerVoiceSessionOutput = {
+  readonly data: {
+    readonly transport:
+      | { readonly type: "webrtc"; readonly sdp: string }
+      | { readonly type: "websocket"; readonly url: string; readonly token: string; readonly expiresAt: number }
+  }
+}["data"]
 
 export type ServerPersistentPtySessionListInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 
@@ -4191,11 +4293,18 @@ export type ServerPersistentPtySnapshotOutput = {
   }
 }["data"]
 
-export type ServerPersistentPtyConnectTokenInput = { readonly ptyID: { readonly ptyID: string }["ptyID"] }
+export type ServerPersistentPtyConnectTokenInput = {
+  readonly ptyID: { readonly ptyID: string }["ptyID"]
+  readonly "x-opencode-ticket"?: { readonly "x-opencode-ticket"?: string | undefined }["x-opencode-ticket"]
+}
 
 export type ServerPersistentPtyConnectTokenOutput = {
   readonly data: { readonly ticket: string; readonly expires_in: number }
 }["data"]
+
+export type ServerPersistentPtyConnectInput = { readonly ptyID: { readonly ptyID: string }["ptyID"] }
+
+export type ServerPersistentPtyConnectOutput = boolean
 
 export type ServerPersistentPtyShutdownOutput = void
 

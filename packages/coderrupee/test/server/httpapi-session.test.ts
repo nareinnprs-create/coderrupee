@@ -638,7 +638,7 @@ describe("session HttpApi", () => {
   )
 
   it.instance(
-    "returns v2 public unavailable errors for unfinished session mutations",
+    "compacts and waits on a session",
     () =>
       Effect.gen(function* () {
         const test = yield* TestInstance
@@ -646,20 +646,10 @@ describe("session HttpApi", () => {
         const session = yield* createSession({ title: "v2 unavailable" })
 
         const compact = yield* request(`/api/session/${session.id}/compact`, { method: "POST", headers })
-        expect(compact.status).toBe(503)
-        expect(yield* responseJson(compact)).toEqual({
-          _tag: "ServiceUnavailableError",
-          message: "Session compact is not available yet",
-          service: "session.compact",
-        })
+        expect(compact.status).toBe(204)
 
         const wait = yield* request(`/api/session/${session.id}/wait`, { method: "POST", headers })
-        expect(wait.status).toBe(503)
-        expect(yield* responseJson(wait)).toEqual({
-          _tag: "ServiceUnavailableError",
-          message: "Session wait is not available yet",
-          service: "session.wait",
-        })
+        expect(wait.status).toBe(204)
       }),
     { git: true, config: { formatter: false, lsp: false } },
   )
@@ -823,6 +813,52 @@ describe("session HttpApi", () => {
         expect(yield* getWorkspaceID(created.id)).toEqual({ workspaceID: workspace.id })
       }),
     { git: true, config: { formatter: false, lsp: false, share: "disabled" } },
+  )
+
+  it.instance(
+    "archives sessions through the update routes",
+    () =>
+      Effect.gen(function* () {
+        const test = yield* TestInstance
+        const headers = { "x-coderrupee-directory": test.directory, "content-type": "application/json" }
+        const session = yield* createSession({ title: "archived" })
+
+        const archived = yield* request(pathFor(SessionPaths.updateV2, { sessionID: session.id }), {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ archived: true }),
+        })
+        expect(archived.status).toBe(204)
+        expect((yield* Session.use.get(session.id)).time.archived).toBeGreaterThan(0)
+
+        const unarchived = yield* request(pathFor(SessionPaths.updateV2, { sessionID: session.id }), {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ archived: false }),
+        })
+        expect(unarchived.status).toBe(204)
+        expect((yield* Session.use.get(session.id)).time.archived).toBeUndefined()
+
+        const legacyArchived = yield* requestJson<Session.Info>(
+          pathFor(SessionPaths.update, { sessionID: session.id }),
+          {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify({ archived: true }),
+          },
+        )
+        expect(legacyArchived.time.archived).toBeGreaterThan(0)
+
+        const timestamp = 1_700_000_000_000
+        const timestamped = yield* request(pathFor(SessionPaths.updateV2, { sessionID: session.id }), {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ time: { archived: timestamp } }),
+        })
+        expect(timestamped.status).toBe(204)
+        expect((yield* Session.use.get(session.id)).time.archived).toBe(timestamp)
+      }),
+    { git: true, config: { formatter: false, lsp: false } },
   )
 
   it.instance(
@@ -1087,5 +1123,109 @@ describe("session HttpApi", () => {
         })
       }),
     { git: true, config: { formatter: false, lsp: false } },
+  )
+
+  it.instance(
+    "projects every inbox item type from the session inbox route",
+    () =>
+      Effect.gen(function* () {
+        const test = yield* TestInstance
+        const headers = { "x-coderrupee-directory": test.directory }
+        const session = yield* createSession({ title: "v2 inbox" })
+        yield* Database.Service.use(({ db }) =>
+          db
+            .insert(SessionInputTable)
+            .values([
+              {
+                id: SessionMessage.ID.make("msg_inbox_user"),
+                session_id: session.id,
+                type: "user",
+                data: { text: "queued prompt" },
+                delivery: "queue",
+                admitted_seq: 1,
+                time_created: 100,
+              },
+              {
+                id: SessionMessage.ID.make("msg_inbox_synthetic"),
+                session_id: session.id,
+                type: "synthetic",
+                data: { text: "context", description: "Background work" },
+                delivery: "steer",
+                admitted_seq: 2,
+                time_created: 200,
+              },
+              {
+                id: SessionMessage.ID.make("msg_inbox_compaction"),
+                session_id: session.id,
+                type: "compaction",
+                data: {},
+                delivery: "steer",
+                admitted_seq: 3,
+                time_created: 300,
+              },
+              {
+                id: SessionMessage.ID.make("msg_inbox_move"),
+                session_id: session.id,
+                type: "move",
+                data: { location: { directory: "/destination" }, projectID: session.projectID, subpath: "nested" },
+                delivery: "queue",
+                admitted_seq: 4,
+                time_created: 400,
+              },
+              {
+                id: SessionMessage.ID.make("msg_inbox_promoted"),
+                session_id: session.id,
+                type: "user",
+                data: { text: "already visible" },
+                delivery: "steer",
+                admitted_seq: 5,
+                promoted_seq: 5,
+                time_created: 500,
+              },
+            ])
+            .run()
+            .pipe(Effect.orDie),
+        )
+
+        const response = yield* request(`/api/session/${session.id}/inbox`, { headers })
+        expect(response.status).toBe(200)
+        expect(yield* responseJson(response)).toEqual({
+          data: [
+            {
+              id: "msg_inbox_user",
+              sessionID: session.id,
+              time: { created: 100 },
+              type: "user",
+              payload: { text: "queued prompt" },
+              delivery: "queue",
+            },
+            {
+              id: "msg_inbox_synthetic",
+              sessionID: session.id,
+              time: { created: 200 },
+              type: "synthetic",
+              payload: { text: "context", description: "Background work" },
+              delivery: "steer",
+            },
+            {
+              id: "msg_inbox_compaction",
+              sessionID: session.id,
+              time: { created: 300 },
+              type: "compaction",
+              payload: {},
+              delivery: "steer",
+            },
+            {
+              id: "msg_inbox_move",
+              sessionID: session.id,
+              time: { created: 400 },
+              type: "move",
+              payload: { location: { directory: "/destination" }, projectID: session.projectID, subpath: "nested" },
+              delivery: "queue",
+            },
+          ],
+        })
+      }),
+    { git: true, config: { formatter: false, lsp: false }, timeout: 15000 },
   )
 })

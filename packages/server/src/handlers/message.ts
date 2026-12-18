@@ -1,8 +1,12 @@
 import { SessionMessage } from "@coderrupee/core/session/message"
 import { SessionV2 } from "@coderrupee/core/session"
+import { Database } from "@coderrupee/core/database/database"
+import { SessionMedia } from "@coderrupee/core/session/media"
 import { Effect, Schema } from "effect"
+import { HttpServerRequest } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
+import { wantsMediaRefs } from "../media-uri"
 import { InvalidCursorError, SessionNotFoundError, UnknownError } from "@coderrupee/protocol/errors"
 
 const DefaultMessagesLimit = 50
@@ -27,6 +31,7 @@ const cursor = {
 export const MessageHandler = HttpApiBuilder.group(Api, "server.message", (handlers) =>
   Effect.gen(function* () {
     const session = yield* SessionV2.Service
+    const database = yield* Database.Service
 
     return handlers.handle(
       "session.messages",
@@ -66,10 +71,12 @@ export const MessageHandler = HttpApiBuilder.group(Api, "server.message", (handl
               )
             }),
           )
+        const request = yield* HttpServerRequest.HttpServerRequest
+        const data = wantsMediaRefs(request) ? yield* SessionMedia.rewriteMessages(database.db, messages) : messages
         const first = messages[0]
         const last = messages.at(-1)
         return {
-          data: messages,
+          data,
           cursor: {
             previous: first ? cursor.encode(first, order, "previous") : undefined,
             next: last ? cursor.encode(last, order, "next") : undefined,

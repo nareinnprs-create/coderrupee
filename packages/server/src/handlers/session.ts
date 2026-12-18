@@ -3,11 +3,14 @@ import { SessionTransfer } from "@coderrupee/core/session/transfer"
 import { SessionMessage } from "@coderrupee/core/session/message"
 import { Database } from "@coderrupee/core/database/database"
 import { SessionInput } from "@coderrupee/core/session/input"
+import { SessionMedia } from "@coderrupee/core/session/media"
 import { SessionTable } from "@coderrupee/core/session/sql"
 import { eq } from "drizzle-orm"
 import { Cause, DateTime, Effect, Stream } from "effect"
+import { HttpServerRequest } from "effect/http"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
+import { wantsMediaRefs } from "../media-uri"
 import { SessionsCursor } from "@coderrupee/protocol/groups/session"
 import {
   ConflictError,
@@ -207,15 +210,19 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         Effect.fn(function* (ctx) {
           const sessionID = ctx.params.sessionID
           const pending = yield* SessionInput.pending(database.db, sessionID)
+          const request = yield* HttpServerRequest.HttpServerRequest
+          const refs = wantsMediaRefs(request)
           return {
-            data: pending.map((item) => ({
-              id: item.id,
-              sessionID: item.sessionID,
-              time: { created: DateTime.toEpochMillis(item.timeCreated) },
-              type: "user" as const,
-              payload: item.prompt,
-              delivery: item.delivery,
-            })),
+            data: yield* Effect.forEach(
+              pending,
+              (item) =>
+                Effect.gen(function* () {
+                  if (item.type !== "user") return item
+                  const payload = refs ? yield* SessionMedia.rewritePrompt(database.db, item.payload) : item.payload
+                  return { ...item, payload }
+                }),
+              { concurrency: 1 },
+            ),
           }
         }),
       )
@@ -705,7 +712,12 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         "session.message",
         Effect.fn(function* (ctx) {
           const message = yield* session.message(ctx.params)
-          if (message) return { data: message }
+          if (message) {
+            const request = yield* HttpServerRequest.HttpServerRequest
+            return {
+              data: wantsMediaRefs(request) ? yield* SessionMedia.rewriteMessage(database.db, message) : message,
+            }
+          }
           return yield* new MessageNotFoundError({
             sessionID: ctx.params.sessionID,
             messageID: ctx.params.messageID,

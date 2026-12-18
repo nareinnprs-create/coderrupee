@@ -1,4 +1,5 @@
 import { NodeFileSystem, NodePath } from "@effect/platform-node"
+import { RequestExecutor as AIRequestExecutor } from "@coderrupee/ai/route"
 import { LLMClient, RequestExecutor } from "@coderrupee/llm/route"
 import { FileSystem, Path } from "effect"
 import { FetchHttpClient } from "effect/http"
@@ -11,6 +12,11 @@ export const httpClient = makeGlobalNode({ service: HttpClient.HttpClient, layer
 export const requestExecutor = makeGlobalNode({
   service: RequestExecutor.Service,
   layer: RequestExecutor.layer,
+  deps: [httpClient],
+})
+export const aiRequestExecutor = makeGlobalNode({
+  service: AIRequestExecutor.Service,
+  layer: AIRequestExecutor.layer,
   deps: [httpClient],
 })
 export const llmClient = makeGlobalNode({ service: LLMClient.Service, layer: LLMClient.layer, deps: [requestExecutor] })

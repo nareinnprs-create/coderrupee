@@ -26,11 +26,42 @@ export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Persiste
   ptyID: PtyID,
 }) {}
 
+type AttachmentListener = {
+  readonly onEvent: (event: AttachEvent) => void
+}
+
 type Meta = {
   readonly sessionID: SessionSchema.ID
   readonly location: Location.Ref
   size: { cols: number; rows: number }
   userTitle: string | null
+  controller: string | null
+  attachments: Map<string, AttachmentListener>
+}
+
+export type AttachEvent =
+  | { readonly type: "output"; readonly data: Uint8Array }
+  | { readonly type: "resized"; readonly cols: number; readonly rows: number; readonly checkpoint: Uint8Array }
+  | { readonly type: "controller_changed"; readonly attachmentID: string | null }
+  | { readonly type: "exited"; readonly exitCode: number | null }
+
+export type AttachInput = {
+  readonly cursor: number
+  readonly attachmentID: string
+  readonly role?: "controller" | "observer"
+  readonly takeover?: boolean
+  readonly onEvent: (event: AttachEvent) => void
+}
+
+export type Attachment = {
+  readonly info: Info
+  readonly role: "controller" | "observer"
+  readonly replay: Uint8Array
+  readonly endOffset: number
+  readonly activate: () => void
+  readonly detach: () => void
+  readonly control: (cols: number, rows: number) => Effect.Effect<void>
+  readonly input: (cols: number, rows: number, data: Uint8Array) => Effect.Effect<void>
 }
 
 export interface Interface {
@@ -54,6 +85,11 @@ export interface Interface {
     location: Location.Ref
     lines?: number
   }) => Effect.Effect<ReadResult | null>
+  readonly attach: (
+    ptyID: PtyID,
+    input: AttachInput,
+  ) => Effect.Effect<Attachment, NotFoundError | Pty.ExitedError>
+  readonly handoff: () => Effect.Effect<PersistentPtySchema.Handoff | null>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/v2/PersistentPty") {}
@@ -61,6 +97,20 @@ export class Service extends Context.Service<Service, Interface>()("@coderrupee/
 const ANSI = /\u001b\[[0-9;?]*[a-zA-Z]/g
 const plain = (text: string) => text.replace(ANSI, "").replace(/\r/g, "")
 const decodeInfo = Schema.decodeUnknownSync(Info)
+const encodeText = (text: string) => new TextEncoder().encode(text)
+const decodeText = (data: Uint8Array) => new TextDecoder().decode(data)
+
+// The fork's terminal engine retains raw PTY output rather than an emulator grid, so snapshot/read expose
+// ANSI-stripped replay text and the raw replay as the snapshot checkpoint. Cursor positions are approximated
+// from the end of that text; there is no scrollback/screen-grid model to reconstruct exact emulator state.
+function cursorAt(text: string, cols: number, rows: number) {
+  const lines = plain(text).split("\n")
+  const last = lines.at(-1) ?? ""
+  return {
+    x: Math.min(last.length, Math.max(0, cols - 1)),
+    y: Math.max(0, Math.min(lines.length - 1, Math.max(0, rows - 1))),
+  }
+}
 
 const layer = Layer.effect(
   Service,
@@ -127,6 +177,8 @@ const layer = Layer.effect(
         location: input.location,
         size: input.size ?? { cols: 80, rows: 24 },
         userTitle: null,
+        controller: null,
+        attachments: new Map(),
       })
       const terminal = yield* info(created.id).pipe(Effect.orDie)
       yield* events.publish(Event.Added, { sessionID: input.sessionID, terminal })
@@ -170,8 +222,8 @@ const layer = Layer.effect(
       return {
         info: base,
         text: plain(output.text),
-        checkpoint: new Uint8Array(),
-        cursor: { x: 0, y: 0 },
+        checkpoint: encodeText(output.text),
+        cursor: cursorAt(output.text, base.size.cols, base.size.rows),
       }
     })
 
@@ -186,7 +238,7 @@ const layer = Layer.effect(
       const pty = yield* ptyAt(input.location)
       const output = yield* pty.output(terminal.id).pipe(Effect.orDie)
       const text = plain(output.text).split("\n")
-      const limit = input.lines ?? text.length
+      const limit = input.lines ?? terminal.size.rows
       return {
         ptyID: terminal.id,
         title: terminal.userTitle ?? terminal.title,
@@ -196,12 +248,82 @@ const layer = Layer.effect(
           text: text.slice(Math.max(0, text.length - limit)).join("\n"),
           cols: terminal.size.cols,
           rows: terminal.size.rows,
-          cursor: { x: 0, y: 0 },
+          cursor: cursorAt(output.text, terminal.size.cols, terminal.size.rows),
         },
       }
     })
 
-    return Service.of({ list, create, get, update, remove, snapshot, read })
+    const attach = Effect.fn("PersistentPty.attach")(function* (ptyID: PtyID, input: AttachInput) {
+      const entry = meta.get(ptyID)
+      if (!entry) return yield* new NotFoundError({ ptyID })
+      const pty = yield* ptyAt(entry.location)
+      const previous = entry.controller
+      const role: "controller" | "observer" =
+        input.role !== "observer" && (input.takeover || !entry.controller || entry.controller === input.attachmentID)
+          ? "controller"
+          : "observer"
+      if (role === "controller") entry.controller = input.attachmentID
+      const listener: AttachmentListener = { onEvent: input.onEvent }
+      entry.attachments.set(input.attachmentID, listener)
+      const underlying = yield* pty
+        .attach(ptyID, {
+          cursor: input.cursor,
+          onData: (chunk) => listener.onEvent({ type: "output", data: encodeText(chunk) }),
+          onEnd: (event) => listener.onEvent({ type: "exited", exitCode: event.exitCode ?? null }),
+        })
+        .pipe(
+          Effect.mapError((error) =>
+            error._tag === "Pty.NotFoundError" ? new NotFoundError({ ptyID }) : error,
+          ),
+        )
+      if (role === "controller" && previous && previous !== input.attachmentID)
+        for (const attachment of entry.attachments.values())
+          attachment.onEvent({ type: "controller_changed", attachmentID: input.attachmentID })
+      const terminal = yield* info(ptyID).pipe(Effect.orDie)
+      return {
+        info: terminal,
+        role,
+        replay: encodeText(underlying.replay),
+        endOffset: underlying.cursor,
+        activate: underlying.activate,
+        detach: () => {
+          entry.attachments.delete(input.attachmentID)
+          if (entry.controller === input.attachmentID) {
+            entry.controller = null
+            for (const attachment of entry.attachments.values())
+              attachment.onEvent({ type: "controller_changed", attachmentID: null })
+          }
+          underlying.detach()
+        },
+        control: Effect.fnUntraced(function* (cols, rows) {
+          if (entry.controller !== input.attachmentID) {
+            entry.controller = input.attachmentID
+            for (const attachment of entry.attachments.values())
+              attachment.onEvent({ type: "controller_changed", attachmentID: input.attachmentID })
+          }
+          entry.size = { cols, rows }
+          const current = yield* ptyAt(entry.location)
+          yield* current.update(ptyID, { size: { cols, rows } }).pipe(Effect.ignore)
+          const output = yield* current
+            .output(ptyID)
+            .pipe(Effect.catch(() => Effect.succeed(undefined)))
+          const checkpoint = encodeText(output?.text ?? "")
+          for (const attachment of entry.attachments.values())
+            attachment.onEvent({ type: "resized", cols, rows, checkpoint })
+        }),
+        input: Effect.fnUntraced(function* (_cols, _rows, data) {
+          if (entry.controller !== input.attachmentID) return
+          const current = yield* ptyAt(entry.location)
+          yield* current.write(ptyID, decodeText(data)).pipe(Effect.ignore)
+        }),
+      }
+    })
+
+    const handoff = Effect.fn("PersistentPty.handoff")(function* () {
+      return null
+    })
+
+    return Service.of({ list, create, get, update, remove, snapshot, read, attach, handoff })
   }),
 )
 

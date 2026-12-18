@@ -32,23 +32,41 @@ export interface RealtimeConnectInput {
 }
 
 export const engines = [
-  { family: "gpt-live", model: "gpt-live-1", id: "openai-live", provider: "openai", transports: ["webrtc"] },
+  {
+    family: "gpt-live",
+    model: "gpt-live-1",
+    name: "GPT-Live 1",
+    id: "openai-live",
+    provider: "openai",
+    transports: ["webrtc"],
+  },
   {
     family: "gpt-realtime",
     model: "gpt-realtime-2.1",
+    name: "GPT-Realtime-2.1",
     id: "openai-realtime",
     provider: "openai",
     transports: ["webrtc", "websocket"],
   },
-  { family: "grok-voice", model: "grok-voice-3.0", id: "xai-realtime", provider: "xai", transports: ["websocket"] },
+  {
+    family: "grok-voice",
+    model: "grok-voice-3.0",
+    name: "Grok Voice 3.0",
+    id: "xai-realtime",
+    provider: "xai",
+    transports: ["websocket"],
+  },
   {
     family: "gemini-3.8-live",
     model: "gemini-3.8-live",
+    name: "Gemini 3.8 Live",
     id: "gemini-live",
     provider: "google",
     transports: ["websocket"],
   },
 ] as const
+
+export type RealtimeEngine = (typeof engines)[number]
 
 // Matches the bare family name (`gpt-realtime`) and its versions (`gpt-realtime-2.1`, `gpt-realtime-mini`).
 export const engine = (model: string) =>

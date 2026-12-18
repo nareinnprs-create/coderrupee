@@ -137,6 +137,9 @@ import type {
   StatsStatsOutput,
   ServerUsageLimitsInput,
   ServerUsageLimitsOutput,
+  ServerVoiceModelsOutput,
+  ServerVoiceSessionInput,
+  ServerVoiceSessionOutput,
   ServerPersistentPtySessionListInput,
   ServerPersistentPtySessionListOutput,
   ServerPersistentPtySessionCreateInput,
@@ -153,6 +156,8 @@ import type {
   ServerPersistentPtySnapshotOutput,
   ServerPersistentPtyConnectTokenInput,
   ServerPersistentPtyConnectTokenOutput,
+  ServerPersistentPtyConnectInput,
+  ServerPersistentPtyConnectOutput,
   ServerPersistentPtyShutdownOutput,
   ServerPersistentPtyHandoffOutput,
 } from "./types"
@@ -1205,6 +1210,31 @@ export function make(options: ClientOptions) {
           requestOptions,
         ),
     },
+    "server.voice": {
+      models: (requestOptions?: RequestOptions) =>
+        request<{ readonly data: ServerVoiceModelsOutput }>(
+          {
+            method: "GET",
+            path: `/api/experimental/voice/models`,
+            successStatus: 200,
+            declaredStatuses: [503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      session: (input: ServerVoiceSessionInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ServerVoiceSessionOutput }>(
+          {
+            method: "POST",
+            path: `/api/experimental/voice/session`,
+            body: { model: input["model"], session: input["session"], transport: input["transport"] },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+    },
     "server.persistentPty.session": {
       list: (input: ServerPersistentPtySessionListInput, requestOptions?: RequestOptions) =>
         request<{ readonly data: ServerPersistentPtySessionListOutput }>(
@@ -1300,12 +1330,24 @@ export function make(options: ClientOptions) {
           {
             method: "POST",
             path: `/api/experimental/persistent-pty/${encodeURIComponent(input.ptyID)}/connect-token`,
+            headers: { "x-opencode-ticket": input["x-opencode-ticket"] },
             successStatus: 200,
-            declaredStatuses: [503, 401, 400],
+            declaredStatuses: [403, 404, 503, 401, 400],
             empty: false,
           },
           requestOptions,
         ).then((value) => value.data),
+      connect: (input: ServerPersistentPtyConnectInput, requestOptions?: RequestOptions) =>
+        request<ServerPersistentPtyConnectOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/persistent-pty/${encodeURIComponent(input.ptyID)}/connect`,
+            successStatus: 200,
+            declaredStatuses: [403, 404, 503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
       shutdown: (requestOptions?: RequestOptions) =>
         request<ServerPersistentPtyShutdownOutput>(
           {

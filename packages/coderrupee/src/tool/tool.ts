@@ -13,7 +13,6 @@ interface Metadata {
   [key: string]: any
 }
 
-// TODO: remove this hack
 export type DynamicDescription = (agent: Agent.Info) => Effect.Effect<string>
 
 /**

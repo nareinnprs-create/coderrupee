@@ -36,6 +36,7 @@ import { BuiltInTools } from "./tool/builtins"
 import { ReadToolFileSystem } from "./tool/read-filesystem"
 import { ToolRegistry } from "./tool/registry"
 import { ToolOutputStore } from "./tool-output-store"
+import { Voice } from "./voice"
 
 export { LocationServiceMap } from "./location-service-map"
 
@@ -76,6 +77,7 @@ export const locationServiceNodes = [
   SessionRunnerModel.node,
   Snapshot.node,
   SessionRunnerLLM.node,
+  Voice.node,
 ]
 
 export const locationServices = LayerNode.group(locationServiceNodes)

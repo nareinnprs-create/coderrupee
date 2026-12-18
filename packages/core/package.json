@@ -93,6 +93,7 @@
     "@npmcli/config": "10.8.1",
     "@coderrupee/effect-drizzle-sqlite": "workspace:*",
     "@coderrupee/effect-sqlite-node": "workspace:*",
+    "@coderrupee/ai": "workspace:*",
     "@coderrupee/llm": "workspace:*",
     "@coderrupee/schema": "workspace:*",
     "@coderrupee/plugin": "workspace:*",

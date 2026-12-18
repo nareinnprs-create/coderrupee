@@ -35,6 +35,7 @@ import { makeGlobalNode } from "./effect/app-node"
 import { LocationServiceMap } from "./location-service-map"
 import { MessageDecodeError } from "./session/error"
 import { SessionInput } from "./session/input"
+import { SessionMedia } from "./session/media"
 import { Snapshot } from "./snapshot"
 import { SessionRevert } from "./session/revert"
 import { Revert } from "@coderrupee/schema/revert"
@@ -371,7 +372,7 @@ const layer = Layer.effect(
         Effect.uninterruptible(
           Effect.gen(function* () {
             yield* result.get(input.sessionID)
-            const prompt = resolvePrompt(input.prompt)
+            const prompt = yield* resolvePrompt(db, input.prompt)
             const messageID = input.id ?? SessionMessage.ID.create()
             const delivery = input.delivery ?? "steer"
             const expected = { sessionID: input.sessionID, messageID, prompt, delivery }
@@ -551,8 +552,9 @@ const layer = Layer.effect(
   }),
 )
 
-const resolvePrompt = (input: PromptInput.Prompt) =>
-  Prompt.make({
+const resolvePrompt = Effect.fnUntraced(function* (db: Database.Interface["db"], input: PromptInput.Prompt) {
+  yield* SessionMedia.storePromptFiles(db, input.files)
+  return Prompt.make({
     text: input.text,
     agents: input.agents,
     files: input.files?.map((file) => {
@@ -564,6 +566,7 @@ const resolvePrompt = (input: PromptInput.Prompt) =>
       }
     }),
   })
+})
 
 export const node = makeGlobalNode({
   service: Service,
