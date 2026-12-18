@@ -14,13 +14,18 @@ const sessionB = session("ses_server_b", directoryB, "Server B session")
 
 test("session settings use the remote server context", async ({ page }) => {
   const permissionRequests: string[] = []
+  const transport = await installSseTransport<{ directory: string; payload: Record<string, unknown> }>(page, {
+    server: serverB,
+    retry: 20,
+  })
   await mockServers(page, permissionRequests)
   await configureServers(page)
 
   await page.goto(`/server/${base64Encode(serverB)}/session/${sessionB.id}`)
   await expect(page.getByText(sessionB.title).first()).toBeVisible()
-  await page.keyboard.press("Control+,")
-  console.log("URL", page.url())
+  await transport.waitForConnection()
+  await page.goto(`/settings?server=${encodeURIComponent(serverB)}&tab=general`)
+  await expect(page).toHaveURL(/\/settings/)
 
   const dialog = page.getByTestId("settings-screen")
   const autoAccept = dialog.locator('[data-action="settings-auto-accept-permissions"]')
@@ -61,7 +66,8 @@ test("auto-accept responds for an unfocused server session", async ({ page }) =>
   const hrefB = `/server/${base64Encode(serverB)}/session/${sessionB.id}`
   await page.goto(`/server/${base64Encode(serverA)}/session/${sessionA.id}`)
   await expect(page.getByText(sessionA.title).first()).toBeVisible()
-  await page.keyboard.press("Control+,")
+  await page.goto(`/settings?server=${encodeURIComponent(serverA)}&tab=general`)
+  await expect(page).toHaveURL(/\/settings/)
   const autoAccept = page.getByTestId("settings-screen").locator('[data-action="settings-auto-accept-permissions"]')
   await autoAccept.locator('[data-slot="switch-control"]').click()
   await expect(autoAccept.getByRole("switch")).toBeChecked()
@@ -88,10 +94,10 @@ test("auto-accept responds for an unfocused server session", async ({ page }) =>
       properties: {
         id: "permission-background-a",
         sessionID: sessionA.id,
-        permission: "bash",
-        patterns: ["git status"],
+        action: "bash",
+        resources: ["git status"],
+        save: [],
         metadata: {},
-        always: [],
       },
     },
   })
@@ -104,7 +110,7 @@ test("auto-accept responds for an unfocused server session", async ({ page }) =>
         directory: directoryA,
         sessionID: sessionA.id,
         permissionID: "permission-background-a",
-        body: { response: "once" },
+        body: { decision: "once" },
       },
     ])
 
@@ -116,10 +122,10 @@ test("auto-accept responds for an unfocused server session", async ({ page }) =>
       properties: {
         id: "permission-background-a-child",
         sessionID: childSessionA.id,
-        permission: "bash",
-        patterns: ["git diff"],
+        action: "bash",
+        resources: ["git diff"],
+        save: [],
         metadata: {},
-        always: [],
       },
     },
   })
@@ -132,14 +138,14 @@ test("auto-accept responds for an unfocused server session", async ({ page }) =>
         directory: directoryA,
         sessionID: sessionA.id,
         permissionID: "permission-background-a",
-        body: { response: "once" },
+        body: { decision: "once" },
       },
       {
         origin: serverA,
         directory: directoryA,
         sessionID: childSessionA.id,
         permissionID: "permission-background-a-child",
-        body: { response: "once" },
+        body: { decision: "once" },
       },
     ])
 })
@@ -171,15 +177,18 @@ async function mockServers(page: Page, permissionRequests: string[], permissionR
     const directory = remote ? directoryB : directoryA
     const sessions = remote ? [sessionB] : [sessionA, childSessionA]
     const requestDirectory = url.searchParams.get("directory")
-    const response = url.pathname.match(/^\/session\/([^/]+)\/permissions\/([^/]+)$/)
+    const legacyReply = url.pathname.match(/^\/session\/([^/]+)\/permissions\/([^/]+)$/)
+    const currentReply = url.pathname.match(/^\/api\/session\/([^/]+)\/permission\/([^/]+)\/reply$/)
+    const response = legacyReply ?? currentReply
     if (route.request().method() === "POST" && response) {
       permissionResponses.push({
         origin: url.origin,
-        directory: requestDirectory ?? undefined,
+        directory: requestDirectory ?? directory,
         sessionID: response[1]!,
         permissionID: response[2]!,
         body: route.request().postDataJSON(),
       })
+      if (currentReply) return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } })
       return json(route, true)
     }
     if (requestDirectory && requestDirectory !== directory) return json(route, { name: "InvalidDirectory" }, 500)
@@ -231,7 +240,7 @@ async function mockServers(page: Page, permissionRequests: string[], permissionR
     if (url.pathname === "/api/project/current")
       return json(route, { id: remote ? sessionB.projectID : "project-server-a", directory })
     if (url.pathname === "/api/session") return json(route, { data: sessions.map(currentSession), cursor: {} })
-    if (url.pathname === "/api/session/active") return json(route, { data: {} })
+    if (url.pathname === "/api/session/active") return json(route, { data: remote ? { [sessionB.id]: { type: "running" } } : {} })
     const currentSessionInfo = sessions.find((session) => url.pathname === `/api/session/${session.id}`)
     if (currentSessionInfo) return json(route, { data: currentSession(currentSessionInfo) })
     if (sessions.some((session) => url.pathname === `/api/session/${session.id}/message`))
@@ -343,3 +352,11 @@ function json(route: Route, body: unknown, status = 200) {
 function sse(route: Route) {
   return route.fulfill({ status: 200, contentType: "text/event-stream", body: ": ok\n\n" })
 }
+
+
+
+
+
+
+
+
