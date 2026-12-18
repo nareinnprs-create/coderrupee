@@ -1,13 +1,20 @@
 import { expect, test } from "@playwright/test"
 import {
   assistantMessage,
+  directory,
+  sessionID,
   setupTimeline,
   status,
   toolPart,
   userMessage,
   userText,
-  type PartSeed,
 } from "../performance/timeline-stability/fixture"
+
+let rawSequence = 0
+
+function v2Event(type: string, properties: Record<string, unknown>) {
+  return { directory, payload: { id: `evt_timeline_projection_${++rawSequence}`, type, properties } }
+}
 
 test.describe("session timeline projection", () => {
   test("renders every admitted tool family and hides timeline-only exclusions", async ({ page }) => {
@@ -46,18 +53,22 @@ test.describe("session timeline projection", () => {
       toolPart("prt_skill", "skill", "completed", { name: "stability" }),
       toolPart("prt_custom", "custom_mcp_tool", "completed", { target: "timeline", count: 2 }),
     ]
-    await setupTimeline(page, { messages: [userMessage(), assistantMessage(parts)] })
+    await setupTimeline(page, { messages: [userMessage(), assistantMessage(parts)], separateTools: true })
 
     await expect(
-      page.locator('[data-timeline-part-ids="prt_01_read,prt_02_glob,prt_03_grep,prt_04_list"]'),
+      page.locator('[data-component="read-tool-group"][data-timeline-part-ids="prt_01_read"]'),
+    ).toBeVisible()
+    await expect(
+      page.locator('[data-component="tool-part-wrapper"][data-timeline-part-ids="prt_edit,prt_write"]'),
     ).toBeVisible()
     for (const id of [
+      "prt_02_glob",
+      "prt_03_grep",
+      "prt_04_list",
       "prt_webfetch",
       "prt_websearch",
       "prt_task",
       "prt_bash",
-      "prt_edit",
-      "prt_write",
       "prt_patch",
       "prt_question",
       "prt_skill",
@@ -86,25 +97,11 @@ test.describe("session timeline projection", () => {
       ],
       { summary: { diffs: Array.from({ length: 11 }, (_, index) => summaryDiff(index)) } },
     )
-    const aborted = assistantMessage(
-      [
-        { id: "prt_before_abort", type: "text", text: "Before interruption" },
-        { id: "prt_compaction", type: "compaction", auto: true },
-      ],
-      {
-        id: "msg_1001_assistant_aborted",
-        error: { name: "MessageAbortedError", data: { message: "Stopped" } },
-      },
-    )
+    const aborted = assistantMessage([{ id: "prt_before_abort", type: "text", text: "Before interruption" }], {
+      id: "msg_1001_assistant_aborted",
+    })
     const failed = assistantMessage([{ id: "prt_after_abort", type: "text", text: "After interruption" }], {
       id: "msg_1002_assistant_failed",
-      error: {
-        name: "APIError",
-        data: {
-          message: JSON.stringify({ error: { type: "provider_error", message: "Visible provider failure" } }),
-          isRetryable: false,
-        },
-      },
       created: 1700000003000,
     })
     const nextUser = userMessage([userText("Second turn", { id: "prt_second_user" })], {
@@ -117,6 +114,26 @@ test.describe("session timeline projection", () => {
       created: 1700000006000,
     })
     const timeline = await setupTimeline(page, { messages: [firstUser, aborted, failed, nextUser, nextAssistant] })
+    await timeline.transport.send(
+      v2Event("session.step.failed", {
+        sessionID,
+        assistantMessageID: "msg_1001_assistant_aborted",
+        error: { type: "message.aborted", message: "Stopped" },
+      }) as never,
+    )
+    await timeline.transport.send(
+      v2Event("session.step.failed", {
+        sessionID,
+        assistantMessageID: "msg_1002_assistant_failed",
+        error: {
+          type: "provider_error",
+          message: JSON.stringify({ error: { type: "provider_error", message: "Visible provider failure" } }),
+        },
+      }) as never,
+    )
+    await timeline.transport.send(
+      v2Event("session.compaction.ended", { sessionID, reason: "auto", text: "" }) as never,
+    )
     await timeline.send(status("idle"), 100)
     const scroller = page.locator(".scroll-view__viewport", { has: page.locator("[data-timeline-row]") })
     await scroller.evaluate((element) => (element.scrollTop = 0))
@@ -128,56 +145,59 @@ test.describe("session timeline projection", () => {
     await expect(page.locator('[data-timeline-row="TurnGap"]')).toBeVisible()
   })
 
-  test("renders comment strips and historical diff summary overflow", async ({ page }) => {
-    const user = userMessage(
-      [
-        userText("The user made the following comment regarding lines 4 through 8 of src/a.ts: Keep this stable", {
-          id: "prt_comment_only",
-          synthetic: true,
-          metadata: {
-            coderrupeeComment: {
-              path: "src/a.ts",
-              selection: { startLine: 4, startChar: 0, endLine: 8, endChar: 0 },
-              comment: "Keep this stable",
+  test("renders inline user comments and expands comment overflow", async ({ page }) => {
+    const timeline = await setupTimeline(page, { messages: [userMessage(), assistantMessage()] })
+    const comments = Array.from({ length: 6 }, (_, index) => ({
+      type: "file",
+      path: "src/a.ts",
+      selection: { startLine: 4, startChar: 0, endLine: 8, endChar: 0 },
+      comment: index === 0 ? "Keep this stable" : `Comment ${index + 1}`,
+    }))
+    await timeline.transport.send(
+      v2Event("session.inbox.enqueued", {
+        sessionID,
+        inboxID: "msg_comment_overflow",
+        item: {
+          type: "user",
+          delivery: "steer",
+          payload: {
+            text: "Continue after the comment",
+            metadata: {
+              displayText: "Continue after the comment",
+              comments,
+              attachments: [],
             },
           },
-        }),
-        userText("Continue after the comment", { id: "prt_comment_visible" }),
-      ],
-      { summary: { diffs: Array.from({ length: 11 }, (_, index) => summaryDiff(index)) } },
+        },
+      }) as never,
     )
-    const nextUser = userMessage(undefined, { id: "msg_2000_diff_next_user", created: 1700000010000 })
-    const nextAssistant = assistantMessage([], {
-      id: "msg_2001_diff_next_assistant",
-      parentID: "msg_2000_diff_next_user",
-      created: 1700000011000,
-    })
-    await setupTimeline(page, {
-      messages: [user, assistantMessage(), nextUser, nextAssistant],
-      settings: { newLayoutDesigns: false },
-    })
-    const scroller = page.locator(".scroll-view__viewport", { has: page.locator("[data-timeline-row]") })
-    await scroller.evaluate((element) => (element.scrollTop = 0))
 
-    await expect(page.locator('[data-timeline-row="CommentStrip"]')).toBeVisible()
+    await expect(page.getByText("Continue after the comment", { exact: true })).toBeVisible()
     await expect(page.getByText("Keep this stable", { exact: true })).toBeVisible()
-    await expect(page.locator('[data-timeline-row="DiffSummary"]')).toBeVisible()
-    await expect(page.getByText(/show all/i)).toBeVisible()
+    await expect(page.getByText("Comment 6", { exact: true })).toHaveCount(0)
+    await page.getByRole("button", { name: "Show more" }).click()
+    await expect(page.getByText("Comment 6", { exact: true })).toBeVisible()
   })
 
   test("renders interruption independently when the turn is not compacted", async ({ page }) => {
     const user = userMessage()
     const before = assistantMessage([{ id: "prt_before", type: "text", text: "Before" }], {
       id: "msg_1001_before",
-      error: { name: "MessageAbortedError", data: { message: "Stopped" } },
     })
     const after = assistantMessage([{ id: "prt_after", type: "text", text: "After" }], {
       id: "msg_1002_after",
       created: 1700000003000,
     })
-    await setupTimeline(page, { messages: [user, before, after] })
+    const timeline = await setupTimeline(page, { messages: [user, before, after] })
+    await timeline.transport.send(
+      v2Event("session.step.failed", {
+        sessionID,
+        assistantMessageID: "msg_1001_before",
+        error: { type: "message.aborted", message: "Stopped" },
+      }) as never,
+    )
 
-    await expect(page.getByText("Interrupted", { exact: true })).toBeVisible()
+    await expect(page.locator('[data-timeline-row="TurnDivider"]')).toContainText("Interrupted")
     const rows = await page
       .locator('[data-timeline-row="AssistantPart"], [data-timeline-row="TurnDivider"]')
       .evaluateAll((elements) => elements.map((element) => element.getAttribute("data-timeline-row")))
@@ -186,38 +206,42 @@ test.describe("session timeline projection", () => {
 
   test("renders user image, file attachment, file reference, and agent reference", async ({ page }) => {
     const text = "Use @explore with @src/a.ts and inspect the attachments"
-    const parts: PartSeed<"user">[] = [
-      userText(text, { id: "prt_user_rich" }),
-      {
-        id: "prt_user_image",
-        type: "file",
-        mime: "image/png",
-        filename: "pixel.png",
-        url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-      },
-      {
-        id: "prt_user_attachment",
-        type: "file",
-        mime: "application/json",
-        filename: "tsconfig.json",
-        url: "data:application/json;base64,e30=",
-      },
-      {
-        id: "prt_user_reference",
-        type: "file",
-        mime: "text/plain",
-        filename: "a.ts",
-        url: "src/a.ts",
-        source: { type: "file", path: "src/a.ts", text: { value: "@src/a.ts", start: 18, end: 27 } },
-      },
-      {
-        id: "prt_user_agent",
-        type: "agent",
-        name: "explore",
-        source: { value: "@explore", start: 4, end: 12 },
-      },
-    ]
-    await setupTimeline(page, { messages: [userMessage(parts), assistantMessage()] })
+    const timeline = await setupTimeline(page, { messages: [userMessage(), assistantMessage()] })
+    await timeline.transport.send(
+      v2Event("session.inbox.enqueued", {
+        sessionID,
+        inboxID: "msg_rich_user",
+        item: {
+          type: "user",
+          delivery: "steer",
+          payload: {
+            text,
+            files: [
+              {
+                data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                mime: "image/png",
+                source: { type: "inline" },
+                name: "pixel.png",
+              },
+              {
+                data: "e30=",
+                mime: "application/json",
+                source: { type: "inline" },
+                name: "tsconfig.json",
+              },
+              {
+                data: "",
+                mime: "text/plain",
+                source: { type: "inline" },
+                name: "a.ts",
+                mention: { start: 18, end: 27, text: "@src/a.ts" },
+              },
+            ],
+            agents: [{ name: "explore", mention: { start: 4, end: 12, text: "@explore" } }],
+          },
+        },
+      }) as never,
+    )
 
     await expect(page.getByAltText("pixel.png")).toBeVisible()
     await expect(page.getByText("tsconfig.json")).toBeVisible()
@@ -231,16 +255,18 @@ function editPart(id: string) {
     id,
     "edit",
     "completed",
-    { filePath: "src/a.ts" },
+    { path: "src/a.ts" },
     {
       metadata: {
-        filediff: {
-          file: "src/a.ts",
-          additions: 1,
-          deletions: 1,
-          before: "export const value = 1\n",
-          after: "export const value = 2\n",
-        },
+        files: [
+          {
+            file: "src/a.ts",
+            patch: "--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-export const value = 1\n+export const value = 2\n",
+            additions: 1,
+            deletions: 1,
+            status: "modified",
+          },
+        ],
       },
     },
   )
@@ -266,14 +292,18 @@ function patchPart(id: string) {
 }
 
 function patchFile(filePath: string, type: "add" | "update" | "delete" | "move") {
+  const patch =
+    type === "add"
+      ? `--- /dev/null\n+++ b/${filePath}\n@@ -0,0 +1 @@\n+export const after = true\n`
+      : type === "delete"
+        ? `--- a/${filePath}\n+++ /dev/null\n@@ -1 +0,0 @@\n-export const before = true\n`
+        : `--- a/${filePath}\n+++ b/${filePath}\n@@ -1 +1 @@\n-export const before = true\n+export const after = true\n`
   return {
-    filePath,
-    relativePath: filePath,
-    type,
+    file: filePath,
+    patch,
     additions: type === "delete" ? 0 : 1,
     deletions: type === "add" ? 0 : 1,
-    before: type === "add" ? undefined : "export const before = true\n",
-    after: type === "delete" ? undefined : "export const after = true\n",
+    status: type === "add" ? ("added" as const) : type === "delete" ? ("deleted" as const) : ("modified" as const),
   }
 }
 

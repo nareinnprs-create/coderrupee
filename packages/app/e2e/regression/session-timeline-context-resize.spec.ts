@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 import { mockCoderRupeeServer } from "../utils/mock-server"
+import { installSseTransport } from "../utils/sse-transport"
 import { expectAppVisible, expectSessionTitle } from "../utils/waits"
 
 const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
@@ -17,7 +18,8 @@ const sessionID = "ses_context_resize_regression"
 const title = "Context resize regression"
 const model = { providerID: "coderrupee", modelID: "claude-opus-4-6", variant: "max" }
 const contextIDs = ["prt_0100_read", "prt_0101_glob", "prt_0102_grep", "prt_0103_list"]
-const followingTextID = "prt_0104_text"
+// The v2 projection names text parts by their owning message and ordinal.
+const followingTextID = `${id("msg_assistant", 10)}:text:0`
 
 type Message = {
   info: Record<string, unknown> & { id: string; role: "user" | "assistant" }
@@ -46,10 +48,9 @@ test.describe("regression: session timeline context group resize", () => {
     expect(samples.at(-1)?.expanded).toBe("true")
   })
 
-  test("paints a stable exploring to explored transition", async ({ page }) => {
-    const events: { directory: string; payload: Record<string, unknown> }[] = []
+  test("paints a stable running to completed context group transition", async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 900 })
-    await mockServer(page, events, [
+    const transport = await mockServer(page, [
       ...Array.from({ length: 8 }, (_, index) => turn(index, false)).flat(),
       ...turn(10, true, "running"),
     ])
@@ -57,18 +58,17 @@ test.describe("regression: session timeline context group resize", () => {
 
     await page.goto(`/server/${base64Encode(server)}/session/${sessionID}`)
     await expectSessionTitle(page, title)
+    await transport.waitForConnection()
     const devtools = await page.context().newCDPSession(page)
     await devtools.send("Emulation.setCPUThrottlingRate", { rate: 4 })
     const context = page.locator(`[data-timeline-part-ids="${contextIDs.join(",")}"]`).first()
+    const status = context.locator('[data-component="context-tool-group-trigger"]')
     await expectAppVisible(context)
-    await expect(context.locator('[data-component="tool-status-title"]')).toHaveAttribute("aria-label", "Exploring")
+    await expect(status).toHaveAttribute("aria-label", "Used 4 Read, Glob, Grep, List")
 
     const contextSelector = `[data-timeline-part-ids="${contextIDs.join(",")}"]`
     const regions = defineVisualRegions({
-      status: {
-        selector: `${contextSelector} [data-component="tool-status-title"]`,
-        opacitySelectors: ['[data-slot="tool-status-active"]', '[data-slot="tool-status-done"]'],
-      },
+      status: { selector: `${contextSelector} [data-component="context-tool-group-trigger"]` },
       context: { selector: contextSelector, closest: '[data-timeline-row="AssistantPart"]' },
       following: {
         selector: `[data-timeline-part-id="${followingTextID}"]`,
@@ -77,29 +77,27 @@ test.describe("regression: session timeline context group resize", () => {
     })
     await startVisualProbe(page, regions)
     for (const [index, delay] of [120, 350, 80, 500].entries()) {
-      events.push({
+      await transport.send({
         directory,
         payload: {
-          type: "message.part.updated",
+          id: `evt_context_complete_${index}`,
+          type: "session.tool.success",
           properties: {
-            part: contextTool(
-              contextIDs[index]!,
-              id("msg_assistant", 10),
-              ["read", "glob", "grep", "list"][index]!,
-              [
-                { filePath: "src/recent-a.ts" },
-                { path: directory, pattern: "**/*.ts" },
-                { path: directory, pattern: "Explored" },
-                { path: "src" },
-              ][index]!,
-            ),
+            sessionID,
+            assistantMessageID: id("msg_assistant", 10),
+            id: contextIDs[index]!,
+            callID: contextIDs[index]!,
+            structured: {},
+            metadata: {},
+            content: [{ type: "text", text: "Completed" }],
+            executed: true,
           },
         },
-      })
+      } as never)
       await page.waitForTimeout(delay)
     }
 
-    await expect(context.locator('[data-component="tool-status-title"]')).toHaveAttribute("aria-label", "Explored")
+    await expect(status).toHaveAttribute("aria-label", "Used 4 Read, Glob, Grep, List")
     await page.waitForTimeout(700)
     const trace = await stopVisualProbe<keyof typeof regions>(page)
     const labels = trace.samples
@@ -118,7 +116,7 @@ test.describe("regression: session timeline context group resize", () => {
       ]),
     )
 
-    expect(labels).toEqual(["Exploring", "Explored"])
+    expect(labels).toEqual(["Used 4 Read, Glob, Grep, List"])
     expect(issues, JSON.stringify(trace.samples, null, 2)).toEqual([])
   })
 })
@@ -310,20 +308,19 @@ function contextTool(
   }
 }
 
-async function mockServer(
-  page: Page,
-  events: { directory: string; payload: Record<string, unknown> }[] = [],
-  fixtureMessages = messages,
-) {
+async function mockServer(page: Page, fixtureMessages = messages) {
+  const transport = await installSseTransport<{ directory: string; payload: Record<string, unknown> }>(page, {
+    server,
+    retry: 50,
+  })
   await mockCoderRupeeServer(page, {
     directory,
     project: project(),
     provider: provider(),
     sessions: [session()],
     pageMessages: () => ({ items: fixtureMessages }),
-    events: () => events.splice(0, 1),
-    eventRetry: 50,
   })
+  return transport
 }
 
 async function settle(page: Page) {

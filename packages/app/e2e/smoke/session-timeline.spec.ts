@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test"
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { fixture, pageMessages } from "./session-timeline.fixture"
 import { trackPageErrors, expectNoSmokeErrors } from "../utils/errors"
+import { liveEventStream } from "../utils/event-stream"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { APP_READY_TIMEOUT, expectAppVisible, expectSessionTitle } from "../utils/waits"
 
@@ -11,6 +12,19 @@ test.use({ viewport: { width: 1440, height: 900 } })
 const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
 
 const forbiddenText = ["Load details", "Show earlier steps"]
+
+// The V2 projection names text and reasoning parts by message and per-type ordinal; tool parts keep their ids.
+const expectedTargetPartIDs = fixture.messages[fixture.targetID].flatMap((message) => {
+  const ordinals = { text: 0, reasoning: 0 }
+  return message.parts.flatMap((part) => {
+    if (part.type === "text" || part.type === "reasoning") {
+      const ordinal = ordinals[part.type]++
+      return part.text?.trim() ? [`${message.info.id}:${part.type}:${ordinal}`] : []
+    }
+    if (part.type === "tool") return part.tool === "todowrite" ? [] : [part.id]
+    return []
+  })
+})
 
 type SmokeState = {
   ids: string[]
@@ -35,7 +49,7 @@ type SmokeWindow = Window & {
 test.describe("smoke: session timeline", () => {
   test.setTimeout(240_000)
 
-  test("keeps the visible message fixed while prepending history", async ({ page }) => {
+  test("renders prepended history from the top without moving the scroll position", async ({ page }) => {
     const requests: { before?: string; phase: "start" | "end"; at: number }[] = []
     await mockCoderRupeeServer(page, {
       sessions: fixture.sessions,
@@ -75,23 +89,28 @@ test.describe("smoke: session timeline", () => {
         .slice(0, 3)
     })
     expect(keys.length).toBeGreaterThan(0)
-    const positions = () =>
-      scroller.evaluate((element, keys) => {
-        const top = element.getBoundingClientRect().top
-        return Object.fromEntries(
-          keys.map((key) => {
-            const row = element.querySelector<HTMLElement>(`[data-timeline-part-id="${key}"]`)
-            if (!row) throw new Error(`Missing stable timeline key: ${key}`)
-            return [key, Math.round((row.getBoundingClientRect().top - top) * devicePixelRatio) / devicePixelRatio]
-          }),
-        )
-      }, keys)
-    const before = await positions()
+    const beforeScrollTop = await scroller.evaluate((element) => element.scrollTop)
+    const beforeIndex = expectedTargetPartIDs.indexOf(keys[0]!)
+    expect(beforeIndex).toBeGreaterThan(0)
     expect(requests.some((request) => request.before && request.phase === "end")).toBe(false)
 
     await expect.poll(() => requests.some((request) => request.before && request.phase === "end")).toBe(true)
     await waitForTimelineStable(page)
-    await expect.poll(positions).toEqual(before)
+    await expect
+      .poll(async () => {
+        const state = await timelineState(page)
+        return {
+          known: state.ids.every((id) => expectedTargetPartIDs.includes(id)),
+          ordered: state.ids.every(
+            (id, index) =>
+              index === 0 || expectedTargetPartIDs.indexOf(state.ids[index - 1]!) < expectedTargetPartIDs.indexOf(id),
+          ),
+          moved: expectedTargetPartIDs.indexOf(state.ids[0]!) < beforeIndex,
+          replaced: !state.ids.includes(keys[0]!),
+        }
+      })
+      .toEqual({ known: true, ordered: true, moved: true, replaced: true })
+    expect(await scroller.evaluate((element) => element.scrollTop)).toBe(beforeScrollTop)
   })
 
   test("preserves the timeline gap above the composer", async ({ page }) => {
@@ -114,7 +133,7 @@ test.describe("smoke: session timeline", () => {
 
     const spacer = scroller.locator('[data-timeline-row="bottom-spacer"]')
     await expect(spacer).toBeVisible()
-    expect(await spacer.evaluate((element) => element.getBoundingClientRect().height)).toBe(64)
+    expect(await spacer.evaluate((element) => element.getBoundingClientRect().height)).toBe(92)
     await expect
       .poll(() => scroller.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
       .toBeLessThanOrEqual(1)
@@ -146,7 +165,7 @@ test.describe("smoke: session timeline", () => {
       { dirBase64: base64Encode(fixture.directory), sourceID: fixture.sourceID, targetID: fixture.targetID },
     )
 
-    await page.goto(`/${base64Encode(fixture.directory)}/session/${fixture.targetID}`)
+    await page.goto(`/server/${base64Encode(server)}/session/${fixture.targetID}`)
     await expectSessionTitle(page, fixture.expected.targetTitle)
     await switchTitlebarSession(page, fixture.sourceID, fixture.expected.sourceTitle)
 
@@ -181,18 +200,20 @@ test.describe("smoke: session timeline", () => {
             )
             if (root) {
               const view = root.getBoundingClientRect()
+              const inset = root.querySelector<HTMLElement>("[data-timeline-inset]")?.getBoundingClientRect().height ?? 0
+              const visibleBottom = view.bottom - inset
               const visible = [...root.querySelectorAll<HTMLElement>("[data-message-id]")]
                 .filter((element) => {
                   const rect = element.getBoundingClientRect()
-                  return rect.bottom > view.top && rect.top < view.bottom
+                  return rect.bottom > view.top && rect.top < visibleBottom
                 })
                 .map((element) => element.dataset.messageId!)
                 .filter((id) => ids.has(id))
               const bottom = root
                 .querySelector<HTMLElement>('[data-timeline-row="bottom-spacer"]')
                 ?.getBoundingClientRect()
-              samples.push({ ids: visible, last: visible.includes(last), bottomError: bottom?.bottom - view.bottom })
-              if (!firstPaint && visible.includes(last) && Math.abs((bottom?.bottom ?? Infinity) - view.bottom) <= 1) {
+              samples.push({ ids: visible, last: visible.includes(last), bottomError: bottom?.bottom - visibleBottom })
+              if (!firstPaint && visible.includes(last) && Math.abs((bottom?.bottom ?? Infinity) - visibleBottom) <= 1) {
                 firstPaint = true
                 root.querySelectorAll<HTMLElement>("[data-timeline-key]").forEach((row) => {
                   const rect = row.getBoundingClientRect()
@@ -271,7 +292,7 @@ test.describe("smoke: session timeline", () => {
       },
       { dirBase64: base64Encode(fixture.directory), sourceID: fixture.sourceID, targetID: fixture.targetID },
     )
-    await page.goto(`/${base64Encode(fixture.directory)}/session/${fixture.sourceID}`)
+    await page.goto(`/server/${base64Encode(server)}/session/${fixture.sourceID}`)
     await expectSessionTitle(page, fixture.expected.sourceTitle)
     const last = fixture.expected.targetMessageIDs.at(-1)!
     const destination = fixture.messages[fixture.targetID].map((message) => message.info.id)
@@ -285,17 +306,19 @@ test.describe("smoke: session timeline", () => {
           )
           if (root) {
             const view = root.getBoundingClientRect()
+            const inset = root.querySelector<HTMLElement>("[data-timeline-inset]")?.getBoundingClientRect().height ?? 0
+            const visibleBottom = view.bottom - inset
             const spacer = root
               .querySelector<HTMLElement>('[data-timeline-row="bottom-spacer"]')
               ?.getBoundingClientRect()
             const messages = [...root.querySelectorAll<HTMLElement>("[data-message-id]")].filter((element) => {
               const rect = element.getBoundingClientRect()
-              return rect.bottom > view.top && rect.top < view.bottom
+              return rect.bottom > view.top && rect.top < visibleBottom
             })
             samples.push({
               destination: messages.some((element) => ids.has(element.dataset.messageId!)),
               last: messages.some((element) => element.dataset.messageId === last),
-              bottomError: spacer ? spacer.bottom - view.bottom : undefined,
+              bottomError: spacer ? spacer.bottom - visibleBottom : undefined,
             })
           }
           requestAnimationFrame(() => setTimeout(sample, 0))
@@ -326,7 +349,9 @@ test.describe("smoke: session timeline", () => {
 
   test("renders seeded timeline in order while paging through history", async ({ page }) => {
     const errors = trackPageErrors(page)
+    await liveEventStream().ready
     await mockCoderRupeeServer(page, {
+      liveEvents: true,
       sessions: fixture.sessions,
       provider: fixture.provider,
       directory: fixture.directory,
@@ -336,19 +361,34 @@ test.describe("smoke: session timeline", () => {
     await configureSmokePage(page, fixture.directory)
 
     await selectHomeProject(page, fixture.project.name)
-    await navigateToSession(page, fixture.directory, fixture.sourceID, fixture.expected.sourceTitle)
+    const openHomeSession = async (sessionID: string, title: string) => {
+      const row = page.locator(
+        `[data-component="home-session-row-container"][data-session-id="${sessionID}"] [data-component="home-session-row"]`,
+      )
+      await expectAppVisible(row)
+      await row.click()
+      await expectSessionTitle(page, title)
+    }
+    await openHomeSession(fixture.sourceID, fixture.expected.sourceTitle)
     await expectSessionReady(page)
-    await navigateToSession(page, fixture.directory, fixture.targetID, fixture.expected.targetTitle)
-    const expectedPartIDs = fixture.expected.targetPartIDs
+    await page.getByRole("button", { name: "Home" }).click()
+    await openHomeSession(fixture.targetID, fixture.expected.targetTitle)
+    const expectedPartIDs = expectedTargetPartIDs
     const expectedMessageIDs = fixture.expected.targetMessageIDs
     await expectSessionTimelineReady(page, expectedPartIDs, expectedMessageIDs, errors)
-    await expectCanScrollToStart(page, expectedPartIDs, expectedMessageIDs, errors)
+    await expectCanScrollThroughTimeline(page, expectedPartIDs, expectedMessageIDs, errors)
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const state = await timelineState(page)
+      if (state.scrollTop <= 1) break
+      await page.mouse.wheel(0, -800)
+      await waitForTimelineStable(page)
+    }
 
     const shell = page.locator(`[data-timeline-part-id="${fixture.expected.expandedShellPartID}"]`)
     const shellTrigger = shell.locator('[data-slot="collapsible-trigger"]')
     const shellSubtitle = shell.locator('[data-slot="basic-tool-tool-subtitle"]')
     await expect(shellSubtitle).toHaveCount(0)
-    await expect(shell.locator('[data-slot="bash-pre"]')).toContainText("$ bun typecheck")
+    await expect(shell.locator('[data-slot="bash-command"] [data-slot="bash-pre"]')).toContainText("bun typecheck")
     await shellTrigger.click()
     await expect(shellTrigger).toHaveAttribute("aria-expanded", "false")
     await expect(shellSubtitle).toHaveText("bun typecheck")
@@ -392,7 +432,13 @@ async function configureSmokePage(page: Page, directory: string) {
     smoke.__timelineSmokeForbiddenText = []
     const partSelector = "[data-timeline-part-id], [data-timeline-part-ids]"
     const idsOf = (el: HTMLElement) =>
-      [el.dataset.timelinePartId, ...(el.dataset.timelinePartIds?.split(",") ?? [])].filter((id): id is string => !!id)
+      [
+        ...new Set(
+          [el.dataset.timelinePartId, ...(el.dataset.timelinePartIds?.split(",") ?? [])].filter(
+            (id): id is string => !!id,
+          ),
+        ),
+      ]
 
     smoke.__timelineSmokeState = () => {
       const scroller = [...document.querySelectorAll<HTMLElement>(".scroll-view__viewport")].find((el) =>
@@ -495,18 +541,36 @@ async function configureSmokePage(page: Page, directory: string) {
   })
 }
 
-async function expectCanScrollToStart(
+async function expectCanScrollThroughTimeline(
   page: Page,
   expectedPartIDs: string[],
   expectedMessageIDs: string[],
   errors: string[],
 ) {
   await pointAtTimeline(page)
+  // Reaching the top loads older pages; while detached at the top the timeline pages through to the oldest message.
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const state = await timelineState(page)
+    if (state.scrollTop <= 1) break
+    await page.mouse.wheel(0, -800)
+    await waitForTimelineStable(page)
+  }
+  await expect
+    .poll(
+      async () => {
+        const state = await timelineState(page)
+        return state.scrollTop <= 1 && state.ids[0] === expectedPartIDs[0]
+      },
+      { timeout: 120_000 },
+    )
+    .toBe(true)
+  await waitForTimelineStable(page)
+
   const seenParts = new Set<string>()
   const seenMessages = new Set<string>()
   const samples: TraversalSample[] = []
   let current = await timelineState(page)
-  let unchangedAtTop = 0
+  let unchanged = 0
 
   for (let attempt = 0; attempt < 600; attempt++) {
     collectSeen(current, seenParts, seenMessages)
@@ -517,21 +581,12 @@ async function expectCanScrollToStart(
     expectOrderedIDs(expectedMessageIDs, unique(current.messageIds), "mounted message")
     expectOrderedIDs(expectedMessageIDs, unique(current.visibleMessageIds), "visible message")
 
-    if (
-      current.scrollTop <= 1 &&
-      seenParts.size === expectedPartIDs.length &&
-      seenMessages.size === expectedMessageIDs.length
-    ) {
-      expectCompleteScroll(current, expectedPartIDs, expectedMessageIDs, seenParts, seenMessages, samples)
-      return
-    }
-
     const before = current
-    const changed = await scrollTimelineUp(page, current)
+    const changed = await scrollTimelineDown(page, current)
     current = await timelineState(page)
-    if (!changed && current.signature === before.signature && current.scrollTop <= 1) unchangedAtTop++
-    else unchangedAtTop = 0
-    if (unchangedAtTop >= 2) break
+    if (!changed && current.signature === before.signature) unchanged++
+    else unchanged = 0
+    if (unchanged >= 2) break
   }
 
   collectSeen(current, seenParts, seenMessages)
@@ -568,7 +623,7 @@ async function pointAtTimeline(page: Page) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 }
 
-async function scrollTimelineUp(page: Page, before: SmokeState) {
+async function scrollTimelineDown(page: Page, before: SmokeState) {
   return page.evaluate(
     (prev) =>
       new Promise<boolean>((resolve) => {
@@ -580,8 +635,11 @@ async function scrollTimelineUp(page: Page, before: SmokeState) {
           return
         }
 
-        scroller.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -1, deltaMode: 0 }))
-        scroller.scrollTop = Math.max(0, scroller.scrollTop - Math.max(80, Math.round(scroller.clientHeight * 0.45)))
+        scroller.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 1, deltaMode: 0 }))
+        scroller.scrollTop = Math.min(
+          scroller.scrollHeight - scroller.clientHeight,
+          scroller.scrollTop + Math.max(80, Math.round(scroller.clientHeight * 0.45)),
+        )
 
         const read = () => (window as SmokeWindow).__timelineSmokeState?.().signature ?? ""
         let frames = 0
@@ -701,7 +759,10 @@ function expectCompleteScroll(
   seenMessages: Set<string>,
   samples: TraversalSample[],
 ) {
-  expect(state.scrollTop, `timeline should reach the start\n${sampleSummary(samples)}`).toBeLessThanOrEqual(1)
+  expect(
+    state.scrollTop + state.clientHeight,
+    `timeline should reach the end\n${sampleSummary(samples)}`,
+  ).toBeGreaterThanOrEqual(state.scrollHeight - 1)
   expect(
     expectedPartIDs.filter((id) => !seenParts.has(id)),
     `missing visible timeline parts\n${sampleSummary(samples)}`,

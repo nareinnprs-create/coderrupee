@@ -3,9 +3,11 @@ import { expect, test } from "@playwright/test"
 import {
   assistantMessage,
   completedAssistantInfo,
+  directory,
   messageUpdated,
   partUpdated,
   reasoningPart,
+  sessionID,
   setupTimeline,
   shell,
   status,
@@ -46,7 +48,12 @@ test("shows and expands a running shell command without shimmering it", async ({
   const command = "sleep 10 && echo done"
   await setupTimeline(page, {
     messages: [userMessage(), assistantMessage([shell(id, "running", "still running", command)], { completed: false })],
-    settings: { shellToolPartsExpanded: false },
+    settings: {
+      timelineDetail: {
+        ...timelinePresets[2].value,
+        shell: { placement: "separate", details: "collapsed" },
+      },
+    },
   })
 
   const tool = page.locator(`[data-timeline-part-id="${id}"]`)
@@ -55,10 +62,10 @@ test("shows and expands a running shell command without shimmering it", async ({
   await expect(tool.locator('[data-component="shell-submessage"] [data-component="text-shimmer"]')).toHaveCount(0)
   await tool.locator('[data-slot="collapsible-trigger"]').click()
   await expect(tool.locator('[data-slot="collapsible-trigger"]')).toHaveAttribute("aria-expanded", "true")
-  await expect(tool.locator('[data-slot="bash-pre"]')).toContainText("still running")
+  await expect(tool.locator('[data-slot="bash-result"] [data-slot="bash-pre"]')).toContainText("still running")
 })
 
-test("transitions thinking and hidden reasoning through busy to idle", async ({ page }) => {
+test("shows live thinking while busy and keeps reasoning collapsed through idle", async ({ page }) => {
   const reasoningID = "prt_reasoning_hidden"
   const assistant = assistantMessage([reasoningPart(reasoningID, "## Inspecting stability")], { completed: false })
   const timeline = await setupTimeline(page, {
@@ -68,16 +75,20 @@ test("transitions thinking and hidden reasoning through busy to idle", async ({ 
   })
   await timeline.send(status("busy"), 150)
 
-  await expect(page.locator('[data-timeline-row="Thinking"]')).toBeVisible()
-  await expect(page.getByText("Inspecting stability", { exact: true })).toBeVisible()
-  await expect(page.locator(`[data-timeline-part-id="${reasoningID}"]`)).toHaveCount(0)
+  const thinking = page.locator('[data-component="context-tool-group-trigger"][aria-label="Thinking"]')
+  await expect(thinking).toBeVisible()
+  await expect(thinking.locator('[data-component="text-shimmer"]')).toHaveAttribute("data-active", "true")
+  await expect(page.getByText("Inspecting stability", { exact: true })).toHaveCount(0)
+  await expect(page.locator('[data-component="reasoning-part"]')).toHaveCount(0)
   await timeline.send(partUpdated(shell("prt_reasoning_shell", "running")), 160)
-  await expect(page.locator('[data-timeline-row="Thinking"]')).toBeVisible()
+  await expect(thinking).toHaveCount(0)
+  await expect(page.locator('[data-component="session-working"]')).toBeVisible()
   await timeline.send(partUpdated(shell("prt_reasoning_shell", "completed", "done")), 180)
   await timeline.send(messageUpdated(completedAssistantInfo(assistant.info)), 100)
   await timeline.send(status("idle"), 300)
-  await expect(page.locator('[data-timeline-row="Thinking"]')).toHaveCount(0)
-  await expect(page.locator(`[data-timeline-part-id="${reasoningID}"]`)).toHaveCount(0)
+  await expect(thinking).toHaveCount(0)
+  await expect(page.locator('[data-component="session-working"]')).toHaveCount(0)
+  await expect(page.locator('[data-component="reasoning-part"]')).toHaveCount(0)
 })
 
 test("moves busy through retry and recovery to final idle content", async ({ page }) => {
@@ -99,20 +110,39 @@ test("moves busy through retry and recovery to final idle content", async ({ pag
       assistant,
     ],
   })
+  const raw = (type: string, properties: Record<string, unknown>) =>
+    timeline.transport.send({ directory, payload: { id: `evt_${type}`, type, properties } } as never)
+  const working = page.locator('[data-component="session-working"]')
   await timeline.send(status("busy"), 140)
-  await expect(page.locator('[data-timeline-row="Thinking"]')).toBeVisible()
-  await expect(page.locator('[data-timeline-row="DiffSummary"]')).toHaveCount(0)
+  await expect(working).toBeVisible()
   await timeline.send(status("retry"), 180)
-  await expect(page.locator('[data-timeline-row="Retry"]')).toBeVisible()
-  await expect(page.locator('[data-timeline-row="Thinking"]')).toHaveCount(0)
+  await raw("session.retry.scheduled", {
+    sessionID,
+    assistantMessageID: assistant.info.id,
+    attempt: 1,
+    at: 1700000010000,
+    error: { message: "Rate limited" },
+  })
+  const retry = page.locator('[data-timeline-row="Retry"]')
+  await expect(retry).toBeVisible()
+  await expect(retry).toContainText("Rate limited")
+  await expect(working).toHaveCount(0)
   await timeline.send(status("busy", 2), 180)
-  await expect(page.locator('[data-timeline-row="Thinking"]')).toBeVisible()
+  await raw("session.step.started", {
+    sessionID,
+    assistantMessageID: assistant.info.id,
+    agent: "build",
+    model: { id: "claude-opus-4-6", providerID: "coderrupee" },
+    started: 1700000001000,
+  })
+  await expect(retry).toHaveCount(0)
+  await expect(working).toBeVisible()
   await timeline.send(partUpdated(textPart("prt_recovered", "Recovered response")), 140)
   await timeline.send(messageUpdated(completedAssistantInfo(assistant.info)), 100)
   await timeline.send(status("idle"), 350)
-  await expect(page.locator('[data-timeline-row="Retry"]')).toHaveCount(0)
-  await expect(page.locator('[data-timeline-row="Thinking"]')).toHaveCount(0)
-  await expect(page.locator('[data-timeline-row="DiffSummary"]')).toBeVisible()
+  await expect(retry).toHaveCount(0)
+  await expect(working).toHaveCount(0)
+  await expect(page.getByText("Recovered response", { exact: true })).toBeVisible()
 })
 
 function lines(count: number) {

@@ -2603,20 +2603,20 @@ ToolRegistry.register({
                     }
                   >
                     <Show when={disclosure.mounted()}>
-                      <For each={file().views}>
+                      <Index each={file().views}>
                         {(view) => (
                           <div data-component="apply-patch-file-diff">
                             <Dynamic
                               component={fileComponent}
                               mode="diff"
                               virtualize={props.virtualizeDiff}
-                              fileDiff={view.fileDiff}
-                              hunkSeparators={view.fileDiff.isPartial ? "simple" : "line-info-basic"}
+                              fileDiff={view().fileDiff}
+                              hunkSeparators={view().fileDiff.isPartial ? "simple" : "line-info-basic"}
                               onRendered={props.onContentRendered}
                             />
                           </div>
                         )}
-                      </For>
+                      </Index>
                     </Show>
                   </FileAccordionItem>
                 )

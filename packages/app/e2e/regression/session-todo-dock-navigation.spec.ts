@@ -1,7 +1,7 @@
-
 import { base64Encode } from "@coderrupee/core/util/encode"
 import { expect, test, type Page } from "@playwright/test"
 import { mockCoderRupeeServer } from "../utils/mock-server"
+import { installSseTransport } from "../utils/sse-transport"
 import { expectSessionTitle } from "../utils/waits"
 
 const directory = "C:/CoderRupee/TodoDockNavigation"
@@ -10,6 +10,7 @@ const sourceID = "ses_todo_dock_source"
 const otherID = "ses_todo_dock_other"
 const sourceTitle = "Todo dock animation"
 const otherTitle = "Separate session"
+const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
 
 const activeTodos = [
   { id: "todo-1", content: "Receive todos in the active session", status: "completed", priority: "high" },
@@ -22,13 +23,20 @@ type EventPayload = {
   payload: Record<string, unknown>
 }
 
+let eventSequence = 0
+
+const nextEventID = (label: string) => `evt_todo_${label}_${++eventSequence}`
+
+const assistantMessageID = (sessionID: string) => `msg_${sessionID}_b_assistant`
+const userMessageID = (sessionID: string) => `msg_${sessionID}_a_user`
+const todoToolID = (sessionID: string) => `prt_todo_${sessionID}`
+
 test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" })
 
-test("animates todo lifecycle without replaying it across session tabs", async ({ page }) => {
+test("shows the todo pill lifecycle without replaying it across session tabs", async ({ page }) => {
   test.setTimeout(90_000)
-  const events: EventPayload[] = []
-  const todos: Record<string, typeof activeTodos> = { [sourceID]: [], [otherID]: [] }
   const sessionStatus: Record<string, { type: "busy" | "idle" }> = {}
+  const transport = await installSseTransport<EventPayload>(page, { server, retry: 20 })
 
   await mockCoderRupeeServer(page, {
     directory,
@@ -58,57 +66,60 @@ test("animates todo lifecycle without replaying it across session tabs", async (
       default: { providerID: "coderrupee", modelID: "claude-opus-4-6" },
     },
     sessions: [session(sourceID, sourceTitle, 1700000000000), session(otherID, otherTitle, 1700000001000)],
-    sessionStatus: { [sourceID]: { type: "busy" } },
-    pageMessages: () => ({ items: [] }),
-    events: () => events.splice(0, 1),
-    eventRetry: 16,
+    pageMessages: (sessionID) => ({ items: messages(sessionID) }),
     sessionStatus: () => sessionStatus,
-    todos: (sessionID) => todos[sessionID] ?? [],
   })
+  await page.route(/\/api\/config(\?|$)/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify([{ type: "document", info: { experimental: { todo: true } } }]),
+    }),
+  )
   await configurePage(page)
 
   await page.goto(sessionHref(sourceID))
+  await transport.waitForConnection()
   await expectSessionTitle(page, sourceTitle)
-  const dock = page.locator('[data-component="session-todo-dock"]')
-  await expect(dock).toHaveCount(0)
+  await expect(page.getByText("Plan ready", { exact: true })).toBeVisible()
+  const pill = page.locator('[data-component="session-todo-pill"]')
+  const button = pill.locator('[data-slot="session-todo-pill"]')
+  await expect(pill).toHaveCount(0)
 
   sessionStatus[sourceID] = { type: "busy" }
-  events.push(statusEvent(sourceID, "busy"))
+  await transport.send(statusEvent(sourceID, "busy"))
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible()
+  await expect(pill).toHaveCount(0)
 
-  await page.waitForTimeout(700)
-  const opening = sampleDock(page, 1_000)
-  todos[sourceID] = activeTodos
-  events.push(todoEvent(sourceID, activeTodos))
-  await expect(dock).toBeVisible()
-  await expect(dock.locator('[data-state="in_progress"]')).toHaveCount(1)
-  expect((await opening).some((sample) => sample.opacity > 0.05 && sample.opacity < 0.95)).toBe(true)
+  await transport.send(toolCalledEvent(sourceID, activeTodos))
+  await transport.send(toolSuccessEvent(sourceID))
+  await expect(pill).toBeVisible()
+  await expect(button).toHaveAttribute("aria-label", "2 of 3 todos done")
+  await expect(button).toContainText("Close after the final todo")
+  await expect(button.locator('[data-slot="session-todo-glyph"]')).toHaveAttribute("data-status", "in_progress")
 
   await switchSession(page, otherID, otherTitle)
-  await expect(dock).toHaveCount(0)
+  await expect(pill).toHaveCount(0)
 
-  const returningOpen = sampleDock(page, 700)
   await switchSession(page, sourceID, sourceTitle)
-  const openSamples = (await returningOpen).filter((sample) => sample.present)
-  expect(openSamples.length).toBeGreaterThan(0)
-  expect(openSamples[0]!.opacity).toBeGreaterThan(0.98)
-  expect(openSamples[0]!.height).toBeGreaterThan(70)
-  await expect(dock.locator('[data-state="in_progress"]')).toHaveCount(1)
+  await expect(pill).toBeVisible()
+  await expect(button).toHaveAttribute("aria-label", "2 of 3 todos done")
+  await expect(button).toContainText("Close after the final todo")
 
   const completedTodos = activeTodos.map((todo) => ({ ...todo, status: "completed" }))
-  const closing = sampleDock(page, 1_000)
-  todos[sourceID] = completedTodos
-  events.push(todoEvent(sourceID, completedTodos))
-  await expect(dock).toHaveCount(0)
-  expect((await closing).some((sample) => sample.opacity > 0.05 && sample.opacity < 0.95)).toBe(true)
-  todos[sourceID] = []
-  events.push(todoEvent(sourceID, []))
+  await transport.send(toolCalledEvent(sourceID, completedTodos))
+  await transport.send(toolSuccessEvent(sourceID))
+  await expect(pill).toHaveCount(0)
+
+  await transport.send(toolCalledEvent(sourceID, []))
+  await transport.send(toolSuccessEvent(sourceID))
+  await expect(pill).toHaveCount(0)
 
   await switchSession(page, otherID, otherTitle)
-  const returningEmpty = sampleDock(page, 700)
+  await expect(pill).toHaveCount(0)
   await switchSession(page, sourceID, sourceTitle)
-  await expect(dock).toHaveCount(0)
-  expect((await returningEmpty).every((sample) => !sample.present)).toBe(true)
+  await expect(pill).toHaveCount(0)
 })
 
 function session(id: string, title: string, created: number) {
@@ -123,22 +134,126 @@ function session(id: string, title: string, created: number) {
   }
 }
 
+function messages(sessionID: string) {
+  const userID = userMessageID(sessionID)
+  const assistantID = assistantMessageID(sessionID)
+  const toolID = todoToolID(sessionID)
+
+  return [
+    {
+      info: {
+        id: userID,
+        sessionID,
+        role: "user",
+        time: { created: 1700000000000 },
+        summary: { diffs: [] },
+        agent: "build",
+        model: { providerID: "coderrupee", modelID: "claude-opus-4-6" },
+      },
+      parts: [
+        {
+          id: `prt_${sessionID}_user_text`,
+          sessionID,
+          messageID: userID,
+          type: "text",
+          text: "Track the plan.",
+        },
+      ],
+    },
+    {
+      info: {
+        id: assistantID,
+        sessionID,
+        role: "assistant",
+        parentID: userID,
+        time: { created: 1700000001000, completed: 1700000002000 },
+        modelID: "claude-opus-4-6",
+        providerID: "coderrupee",
+        mode: "build",
+        agent: "build",
+        path: { cwd: directory, root: directory },
+        cost: 0,
+        tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+      },
+      parts: [
+        {
+          id: `prt_${sessionID}_assistant_text`,
+          sessionID,
+          messageID: assistantID,
+          type: "text",
+          text: "Plan ready",
+        },
+        {
+          id: toolID,
+          sessionID,
+          messageID: assistantID,
+          type: "tool",
+          callID: `call_${sessionID}`,
+          tool: "todowrite",
+          state: {
+            status: "completed",
+            input: { todos: [] },
+            output: "",
+            title: "todowrite",
+            metadata: {},
+            time: { start: 1700000001000, end: 1700000002000 },
+          },
+        },
+      ],
+    },
+  ]
+}
+
 function statusEvent(sessionID: string, type: "busy" | "idle"): EventPayload {
   return {
     directory,
-    payload: { type: "session.status", properties: { sessionID, status: { type } } },
+    payload: {
+      id: nextEventID("status"),
+      type: "session.status",
+      properties: { sessionID, status: { type } },
+    },
   }
 }
 
-function todoEvent(sessionID: string, next: typeof activeTodos): EventPayload {
+function toolCalledEvent(sessionID: string, todos: typeof activeTodos): EventPayload {
   return {
     directory,
-    payload: { type: "todo.updated", properties: { sessionID, todos: next } },
+    payload: {
+      id: nextEventID("tool_called"),
+      type: "session.tool.called",
+      properties: {
+        sessionID,
+        assistantMessageID: assistantMessageID(sessionID),
+        id: todoToolID(sessionID),
+        callID: `call_${sessionID}`,
+        input: { todos },
+        executed: true,
+      },
+    },
+  }
+}
+
+function toolSuccessEvent(sessionID: string): EventPayload {
+  return {
+    directory,
+    payload: {
+      id: nextEventID("tool_success"),
+      type: "session.tool.success",
+      properties: {
+        sessionID,
+        assistantMessageID: assistantMessageID(sessionID),
+        id: todoToolID(sessionID),
+        callID: `call_${sessionID}`,
+        structured: {},
+        metadata: {},
+        content: [{ type: "text", text: "Updated todos" }],
+        provider: { executed: true },
+      },
+    },
   }
 }
 
 async function configurePage(page: Page) {
-  const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
   await page.addInitScript(
     ({ directory, dirBase64, server, sessionIDs }) => {
       localStorage.setItem("settings.v3", JSON.stringify({ general: { newLayoutDesigns: true } }))
@@ -159,7 +274,6 @@ async function configurePage(page: Page) {
 }
 
 function sessionHref(sessionID: string) {
-  const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
   return `/server/${base64Encode(server)}/session/${sessionID}`
 }
 
@@ -169,23 +283,4 @@ async function switchSession(page: Page, sessionID: string, title: string) {
   await expect(tab).toBeVisible()
   await tab.click()
   await expectSessionTitle(page, title)
-}
-
-function sampleDock(page: Page, duration: number) {
-  return page.evaluate(async (duration) => {
-    const samples: { present: boolean; height: number; opacity: number }[] = []
-    const start = performance.now()
-    while (performance.now() - start < duration) {
-      const dock = document.querySelector<HTMLElement>('[data-component="session-todo-dock"]')
-      const clip = dock?.parentElement?.parentElement
-      const label = dock?.querySelector<HTMLElement>('[data-action="session-todo-toggle"] span[aria-label]')
-      samples.push({
-        present: !!dock,
-        height: clip?.getBoundingClientRect().height ?? 0,
-        opacity: label ? Number.parseFloat(getComputedStyle(label).opacity) : 0,
-      })
-      await new Promise(requestAnimationFrame)
-    }
-    return samples
-  }, duration)
 }

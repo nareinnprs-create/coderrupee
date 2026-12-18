@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test"
 import { assistantMessage, setupTimeline, toolPart, userMessage } from "../performance/timeline-stability/fixture"
 
 for (const profile of [
-  { locale: "de", label: "Erkundung abgeschlossen" },
-  { locale: "ar", label: "تم الاستكشاف" },
+  { locale: "de", label: "2 Lesen und Glob verwendet" },
+  { locale: "ar", label: "استُخدمت 2 أداتان: \u2068قراءة وGlob\u2069" },
 ] as const) {
-  test(`projects translated context status in ${profile.locale}`, async ({ page }) => {
+  test(`projects translated context tool group status in ${profile.locale}`, async ({ page }) => {
     const ids = [`prt_locale_${profile.locale}_01_read`, `prt_locale_${profile.locale}_02_glob`]
     await setupTimeline(page, {
       messages: [
@@ -19,8 +19,10 @@ for (const profile of [
     })
 
     const group = page.locator(`[data-timeline-part-ids="${ids.join(",")}"]`)
-    await expect(group.locator('[data-component="tool-status-title"]')).toHaveAttribute("aria-label", profile.label)
+    await expect(group.locator('[data-component="context-tool-group-trigger"]')).toHaveAttribute(
+      "aria-label",
+      profile.label,
+    )
     await expect(page.locator("html")).toHaveAttribute("lang", profile.locale)
   })
 }
-

@@ -1,3 +1,4 @@
+import { timelinePresets } from "@coderrupee/session-ui/timeline/detail"
 import { expect, test } from "@playwright/test"
 import {
   assistantMessage,
@@ -14,7 +15,7 @@ test("updates edit diagnostics without resetting manual collapse state", async (
     messages: [userMessage(), assistantMessage([base])],
     settings: { editToolPartsExpanded: true },
   })
-  const trigger = page.locator(`[data-timeline-part-id="${editID}"] [data-slot="collapsible-trigger"]`).first()
+  const trigger = page.locator(`[data-timeline-part-id="${editID}"] [data-slot="accordion-trigger"]`).first()
   await trigger.click()
   await expect(trigger).toHaveAttribute("aria-expanded", "false")
   await timeline.send(
@@ -35,17 +36,21 @@ test("preserves nested patch file state through outer collapse and reopen", asyn
       assistantMessage([
         toolPart(
           patchID,
-          "apply_patch",
+          "patch",
           "completed",
           { files: files.map((file) => file.filePath) },
           { metadata: { files } },
         ),
       ]),
     ],
-    settings: { editToolPartsExpanded: true },
+    settings: { timelineDetail: { ...timelinePresets[2].value } },
   })
-  const wrapper = page.locator(`[data-timeline-part-id="${patchID}"]`)
-  const outer = wrapper.locator('[data-slot="collapsible-trigger"]').first()
+  const group = page.locator(`[data-component="collapsed-tool-group"][data-timeline-part-ids="${patchID}"]`)
+  const outer = group.locator('[data-slot="collapsible-trigger"]').first()
+  await expect(outer).toHaveAttribute("aria-expanded", "false")
+  await outer.click()
+  await expect(outer).toHaveAttribute("aria-expanded", "true")
+  const wrapper = group.locator(`[data-component="tool-part-wrapper"][data-timeline-part-id="${patchID}"]`)
   const deleted = wrapper.locator('[data-scope="apply-patch"] [data-type="delete"]')
   await deleted.getByRole("button").click()
   await expect(deleted.getByRole("button")).toHaveAttribute("aria-expanded", "true")
@@ -57,27 +62,52 @@ test("preserves nested patch file state through outer collapse and reopen", asyn
 })
 
 function patchFile(filePath: string, type: "add" | "update" | "delete") {
+  const before = type === "add" ? "" : source(false)
+  const after = type === "delete" ? "" : source(true)
+  const patch =
+    type === "add"
+      ? `--- /dev/null\n+++ b/${filePath}\n@@ -0,0 +1,12 @@\n${after
+          .split("\n")
+          .slice(0, -1)
+          .map((line) => `+${line}`)
+          .join("\n")}\n`
+      : type === "delete"
+        ? `--- a/${filePath}\n+++ /dev/null\n@@ -1,12 +0,0 @@\n${before
+            .split("\n")
+            .slice(0, -1)
+            .map((line) => `-${line}`)
+            .join("\n")}\n`
+        : `--- a/${filePath}\n+++ b/${filePath}\n@@ -1,12 +1,12 @@\n${before
+            .split("\n")
+            .slice(0, -1)
+            .map((line, index) => `-${line}\n+${after.split("\n")[index]}`)
+            .join("\n")}\n`
   return {
-    filePath,
-    relativePath: filePath,
-    type,
+    file: filePath,
+    patch,
     additions: type === "delete" ? 0 : 4,
     deletions: type === "add" ? 0 : 3,
-    before: type === "add" ? undefined : source(false),
-    after: type === "delete" ? undefined : source(true),
+    status: type === "add" ? ("added" as const) : type === "delete" ? ("deleted" as const) : ("modified" as const),
   }
 }
 
 function editPart(id: string, diagnostics: Record<string, unknown>[]) {
+  const before = source(false)
+  const after = source(true)
+  const patch = `--- a/src/edit.ts\n+++ b/src/edit.ts\n@@ -1,12 +1,12 @@\n${before
+    .split("\n")
+    .slice(0, -1)
+    .map((line, index) => `-${line}\n+${after.split("\n")[index]}`)
+    .join("\n")}\n`
   return toolPart(
     id,
     "edit",
     "completed",
-    { filePath: "src/edit.ts" },
+    { path: "src/edit.ts" },
     {
       metadata: {
-        filediff: { file: "src/edit.ts", additions: 1, deletions: 1, before: source(false), after: source(true) },
-        diagnostics,
+        files: [{ file: "src/edit.ts", patch, additions: 1, deletions: 1, status: "modified" }],
+        diagnostics: { "src/edit.ts": diagnostics },
       },
     },
   )

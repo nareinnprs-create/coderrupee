@@ -4,7 +4,6 @@ import { expect, test, type Page } from "@playwright/test"
 import {
   assistantMessage,
   directory,
-  messageUpdated,
   project,
   session,
   sessionID,
@@ -195,14 +194,19 @@ for (const scenario of scenarios) {
     // The older page carries the turn root, so no single-message fetch happens.
     expect(roots).toEqual([])
 
-    const message = messageUpdated(scenario.info)
+    const message = scenario.interrupted
+      ? stepFailedEvent(scenario.info.id, {
+          type: scenario.info.error!.name,
+          message: scenario.info.error!.data.message,
+        })
+      : stepEndedEvent(scenario.info.id)
     const idle = status("idle")
     for (const event of scenario.idleFirst ? [idle, message] : [message, idle]) {
       const beforeEvent = await probeSamples(page)
       await transport.send(event)
       if (event === idle) await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0)
       if (event === message && scenario.interrupted)
-        await expect(page.getByText("Interrupted", { exact: true })).toBeVisible()
+        await expect(page.locator('[data-slot="session-timeline-notice-label"]')).toHaveText("Interrupted")
       await waitForProbeSamples(page, beforeEvent)
       const current = await timelineState(page)
       expect(current, JSON.stringify(current)).toMatchObject({ virtual: true })
@@ -213,7 +217,7 @@ for (const scenario of scenarios) {
     expect(requests[1]).toEqual({ before: undefined, phase: "end", sessionID })
     await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0)
     await expect(page.locator('[data-timeline-row="bottom-spacer"]')).toBeVisible()
-    if (scenario.interrupted) await expect(page.getByText("Interrupted", { exact: true })).toBeVisible()
+    if (scenario.interrupted) await expect(page.locator('[data-slot="session-timeline-notice-label"]')).toHaveText("Interrupted")
     expect(
       await page.evaluate(() => {
         const state = (window as Window & { __historyRootProbe?: { hidden: boolean; stop: boolean } })
@@ -223,6 +227,27 @@ for (const scenario of scenarios) {
       }),
     ).toBe(false)
   })
+}
+
+let stepEventSequence = 0
+
+function stepEvent(type: "session.step.ended" | "session.step.failed", assistantMessageID: string, data: object) {
+  return {
+    directory,
+    payload: {
+      id: `evt_history_step_${++stepEventSequence}`,
+      type,
+      properties: { sessionID, assistantMessageID, cost: lastAssistant.info.cost, tokens: lastAssistant.info.tokens, ...data },
+    },
+  }
+}
+
+function stepEndedEvent(assistantMessageID: string) {
+  return stepEvent("session.step.ended", assistantMessageID, { finish: "stop" })
+}
+
+function stepFailedEvent(assistantMessageID: string, error: { type: string; message: string }) {
+  return stepEvent("session.step.failed", assistantMessageID, { error })
 }
 
 function timelineState(page: Page) {

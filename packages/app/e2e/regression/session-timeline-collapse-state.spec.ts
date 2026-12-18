@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { mockCoderRupeeServer } from "../utils/mock-server"
+import { installSseTransport } from "../utils/sse-transport"
 import { expectAppVisible, expectSessionTitle } from "../utils/waits"
 
 const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
@@ -10,7 +11,7 @@ const sessionID = "ses_timeline_state_regression"
 const userMessageID = "msg_user_regression"
 const assistantMessageID = "msg_assistant_regression"
 const editPartID = "prt_0001_edit"
-const textPartID = "prt_9999_text"
+const textPartID = `${assistantMessageID}:text:0`
 const title = "Timeline collapse state regression"
 const model = { providerID: "coderrupee", modelID: "claude-opus-4-6", variant: "max" }
 
@@ -58,18 +59,20 @@ const editPart = {
   tool: "edit",
   state: {
     status: "completed",
-    input: { filePath: "src/regression.ts" },
+    input: { path: "src/regression.ts" },
     output: "Edited src/regression.ts",
     title: "src/regression.ts",
     metadata: {
-      filediff: {
-        file: "src/regression.ts",
-        additions: 1,
-        deletions: 1,
-        before: "export const value = 'before'\n",
-        after: "export const value = 'after'\n",
-      },
-      diff: "diff --git a/src/regression.ts b/src/regression.ts\n-export const value = 'before'\n+export const value = 'after'\n",
+      files: [
+        {
+          file: "src/regression.ts",
+          patch:
+            "--- a/src/regression.ts\n+++ b/src/regression.ts\n@@ -1 +1 @@\n-export const value = 'before'\n+export const value = 'after'\n",
+          additions: 1,
+          deletions: 1,
+          status: "modified",
+        },
+      ],
     },
     time: { start: 1700000001000, end: 1700000002000 },
   },
@@ -81,6 +84,27 @@ const streamedTextPart = {
   messageID: assistantMessageID,
   type: "text",
   text: "Streaming added a later assistant text part.",
+}
+
+let eventSequence = 0
+
+function v2Event(type: string, properties: Record<string, unknown>) {
+  return {
+    directory,
+    payload: { id: `evt_timeline_state_${++eventSequence}`, type, properties },
+  }
+}
+
+function streamedTextEvents() {
+  const base = {
+    sessionID,
+    assistantMessageID: assistantMessageID,
+    ordinal: 0,
+  }
+  return [
+    v2Event("session.text.started", base),
+    v2Event("session.text.ended", { ...base, text: streamedTextPart.text }),
+  ]
 }
 
 const assistantMessage = {
@@ -104,12 +128,12 @@ const assistantMessage = {
 
 test.describe("regression: session timeline local row state", () => {
   test("keeps a manually collapsed tool collapsed when later assistant content streams", async ({ page }) => {
-    const events: EventPayload[] = []
-    await mockServer(page, events)
+    const transport = await mockServer(page)
     await configurePage(page)
 
     await page.goto(`/server/${base64Encode(server)}/session/${sessionID}`)
     await expectSessionTitle(page, title)
+    await transport.waitForConnection()
 
     const wrapper = page.locator(`[data-timeline-part-id="${editPartID}"]`).first()
     await expectAppVisible(wrapper)
@@ -118,16 +142,10 @@ test.describe("regression: session timeline local row state", () => {
     await wrapper.evaluate((element) => {
       ;(element as HTMLElement).dataset.regressionMarker = "before-stream"
     })
-    await wrapper.locator('[data-slot="collapsible-trigger"]').first().click()
+    await wrapper.locator('[data-slot="accordion-trigger"]').first().click()
     await expectExpanded(wrapper, false)
 
-    events.push({
-      directory,
-      payload: {
-        type: "message.part.updated",
-        properties: { part: streamedTextPart },
-      },
-    })
+    for (const event of streamedTextEvents()) await transport.send(event as never)
 
     await expect(page.locator(`[data-timeline-part-id="${textPartID}"]`).first()).toBeVisible({ timeout: 10_000 })
 
@@ -139,13 +157,13 @@ test.describe("regression: session timeline local row state", () => {
   })
 
   test("does not remount an edit diff when sibling parts or diff counts update", async ({ page }) => {
-    const events: EventPayload[] = []
     await installDiffProbe(page)
-    await mockServer(page, events)
+    const transport = await mockServer(page)
     await configurePage(page)
 
     await page.goto(`/server/${base64Encode(server)}/session/${sessionID}`)
     await expectSessionTitle(page, title)
+    await transport.waitForConnection()
 
     const wrapper = page.locator(`[data-timeline-part-id="${editPartID}"]`).first()
     await expectAppVisible(wrapper)
@@ -153,33 +171,34 @@ test.describe("regression: session timeline local row state", () => {
     await expectAppVisible(file)
     await markDiffProbe(page)
 
-    events.push({
-      directory,
-      payload: {
-        type: "message.part.updated",
-        properties: { part: streamedTextPart },
-      },
-    })
+    for (const event of streamedTextEvents()) await transport.send(event as never)
 
     await expect(page.locator(`[data-timeline-part-id="${textPartID}"]`).first()).toBeVisible({ timeout: 10_000 })
     const siblingProbe = await readDiffProbe(page)
     expect(siblingProbe).toEqual({
       fileMarker: "before",
       frameMarker: "before",
-      rowKey: `assistant-part:${userMessageID}:part:${assistantMessageID}:${editPartID}`,
+      rowKey: `assistant-part:file:part:${assistantMessageID}:${editPartID}`,
       rowMarker: "before",
       shadowRoots: 0,
       toolMarker: "before",
     })
 
     await markDiffProbe(page)
-    events.push({
-      directory,
-      payload: {
-        type: "message.part.updated",
-        properties: { part: editPartWithAdditions(2) },
-      },
-    })
+    const updated = editPartWithAdditions(2)
+    const base = { sessionID, assistantMessageID, id: editPartID, callID: editPartID }
+    await transport.send(
+      v2Event("session.tool.called", { ...base, input: updated.state.input, executed: true }) as never,
+    )
+    await transport.send(
+      v2Event("session.tool.success", {
+        ...base,
+        structured: {},
+        metadata: updated.state.metadata,
+        content: [{ type: "text", text: updated.state.output }],
+        provider: { executed: true },
+      }) as never,
+    )
 
     await expect(wrapper.locator('[data-slot="diff-changes-additions"]').filter({ hasText: "+2" }).first()).toBeVisible(
       { timeout: 10_000 },
@@ -187,7 +206,7 @@ test.describe("regression: session timeline local row state", () => {
     expect(await readDiffProbe(page)).toEqual({
       fileMarker: "before",
       frameMarker: "before",
-      rowKey: `assistant-part:${userMessageID}:part:${assistantMessageID}:${editPartID}`,
+      rowKey: `assistant-part:file:part:${assistantMessageID}:${editPartID}`,
       rowMarker: "before",
       shadowRoots: 0,
       toolMarker: "before",
@@ -195,7 +214,6 @@ test.describe("regression: session timeline local row state", () => {
   })
 
   test("keeps a sticky edit header aligned with a multi-hunk diff", async ({ page }) => {
-    const events: EventPayload[] = []
     const lines = Array.from({ length: 1_000 }, (_, index) => `export const value${index} = ${index}\n`).join("")
     const after = [100, 300, 500, 700, 900].reduce(
       (result, index) =>
@@ -207,26 +225,27 @@ test.describe("regression: session timeline local row state", () => {
       state: {
         ...editPart.state,
         metadata: {
-          ...editPart.state.metadata,
-          filediff: {
-            file: "src/regression.ts",
-            additions: 1,
-            deletions: 1,
-            before: lines,
-            after,
-          },
+          files: [
+            {
+              file: "src/regression.ts",
+              patch: patchFromLines(lines, after),
+              additions: 5,
+              deletions: 5,
+              status: "modified",
+            },
+          ],
         },
       },
     }
-    await mockServer(page, events, [userMessage, { ...assistantMessage, parts: [part] }])
+    await mockServer(page, [userMessage, { ...assistantMessage, parts: [part] }])
     await configurePage(page)
 
     await page.goto(`/server/${base64Encode(server)}/session/${sessionID}`)
     await expectSessionTitle(page, title)
 
     const wrapper = page.locator(`[data-timeline-part-id="${editPartID}"]`).first()
-    const trigger = wrapper.locator('[data-slot="collapsible-trigger"]').first()
-    const diff = wrapper.locator('[data-component="edit-content"]').first()
+    const trigger = wrapper.locator('[data-slot="accordion-trigger"]').first()
+    const diff = wrapper.locator('[data-component="apply-patch-file-diff"]').first()
     await expectAppVisible(diff)
     await expect.poll(() => wrapper.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(500)
     const samples = await wrapper.evaluate(async (element) => {
@@ -236,8 +255,8 @@ test.describe("regression: session timeline local row state", () => {
       for (const offset of [0, 120, 240, 360, 480]) {
         root.scrollBy(0, offset - (result.at(-1)?.offset ?? 0))
         await new Promise(requestAnimationFrame)
-        const trigger = element.querySelector<HTMLElement>('[data-slot="collapsible-trigger"]')!
-        const diff = element.querySelector<HTMLElement>('[data-component="edit-content"]')!
+        const trigger = element.querySelector<HTMLElement>('[data-slot="accordion-trigger"]')!
+        const diff = element.querySelector<HTMLElement>('[data-component="apply-patch-file-diff"]')!
         result.push({
           offset,
           trigger: trigger.getBoundingClientRect().y,
@@ -273,6 +292,15 @@ async function expectExpanded(locator: Locator, expected: boolean) {
   await expect.poll(() => locator.evaluate(readExpanded)).toBe(expected)
 }
 
+function patchFromLines(before: string, after: string) {
+  const oldLines = before.split("\n").slice(0, -1)
+  const newLines = after.split("\n").slice(0, -1)
+  const body = oldLines
+    .map((line, index) => (newLines[index] === line ? ` ${line}` : `-${line}\n+${newLines[index]}`))
+    .join("\n")
+  return `diff --git a/src/regression.ts b/src/regression.ts\n--- a/src/regression.ts\n+++ b/src/regression.ts\n@@ -1,${oldLines.length} +1,${newLines.length} @@\n${body}\n`
+}
+
 async function readToolState(page: Page) {
   return page
     .locator(`[data-timeline-part-id="${editPartID}"]`)
@@ -280,7 +308,9 @@ async function readToolState(page: Page) {
     .evaluate(
       (element, textPartID) => ({
         expanded: (() => {
-          const trigger = element.querySelector('[data-slot="collapsible-trigger"]')
+          const trigger =
+            element.querySelector('[data-slot="accordion-trigger"]') ??
+            element.querySelector('[data-slot="collapsible-trigger"][aria-expanded]')
           const aria = trigger?.getAttribute("aria-expanded")
           if (aria === "true") return true
           if (aria === "false") return false
@@ -364,17 +394,16 @@ function editPartWithAdditions(additions: number) {
       ...editPart.state,
       metadata: {
         ...editPart.state.metadata,
-        filediff: {
-          ...editPart.state.metadata.filediff,
-          additions,
-        },
+        files: editPart.state.metadata.files.map((file) => ({ ...file, additions })),
       },
     },
   }
 }
 
 function readExpanded(element: Element) {
-  const trigger = element.querySelector('[data-slot="collapsible-trigger"]')
+  const trigger =
+    element.querySelector('[data-slot="accordion-trigger"]') ??
+    element.querySelector('[data-slot="collapsible-trigger"][aria-expanded]')
   const aria = trigger?.getAttribute("aria-expanded")
   if (aria === "true") return true
   if (aria === "false") return false
@@ -387,16 +416,16 @@ function readExpanded(element: Element) {
   return !!content && content.getBoundingClientRect().height > 0
 }
 
-async function mockServer(page: Page, events: EventPayload[], messages = [userMessage, assistantMessage]) {
+async function mockServer(page: Page, messages = [userMessage, assistantMessage]) {
+  const transport = await installSseTransport<EventPayload>(page, { server, retry: 20 })
   await mockCoderRupeeServer(page, {
     directory,
     project: project(),
     provider: provider(),
     sessions: [session()],
     pageMessages: () => ({ items: messages }),
-    events: () => events.splice(0, 1),
-    eventRetry: 16,
   })
+  return transport
 }
 
 function project() {
