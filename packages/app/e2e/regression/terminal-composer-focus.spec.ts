@@ -21,7 +21,7 @@ test("routes typing to the composer unless the open terminal is focused", async 
   await page.goto(sessionHref(sessionID))
   await expectSessionTitle(page, title)
 
-  const composer = page.locator('[data-component="prompt-input"]')
+  const composer = page.locator('[data-component="composer-editor"]')
   const terminal = page.locator('[data-component="terminal"]')
   await page.keyboard.press("Control+Backquote")
   await expect(terminal).toBeVisible()
@@ -51,7 +51,7 @@ test("keeps newer composer focus while an explicit terminal open finishes", asyn
   await page.goto(sessionHref(sessionID))
   await expectSessionTitle(page, title)
 
-  const composer = page.locator('[data-component="prompt-input"]')
+  const composer = page.locator('[data-component="composer-editor"]')
   const terminal = page.locator('[data-component="terminal"]')
   await page.keyboard.press("Control+Backquote")
   await expect(terminal).toBeVisible()
@@ -65,17 +65,24 @@ test("keeps newer composer focus while an explicit terminal open finishes", asyn
   await expect(composer).toBeFocused()
 })
 
-test("focuses a terminal created from the new-terminal button", async ({ page }) => {
+test("focuses a terminal created from the command palette", async ({ page }) => {
   const created = { count: 0 }
   await setup(page, {
     onTerminalRoute(route) {
+      if (route.request().method() === "GET") {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": "*" },
+          body: JSON.stringify({ location: ptyLocation(), data: [ptyInfo(ptyID, "Terminal 1")] }),
+        })
+      }
       created.count += 1
-      const next = created.count === 1 ? ptyInfo(ptyID, "Terminal 1") : ptyInfo(newPtyID, "Terminal 2")
       return route.fulfill({
         status: 200,
         contentType: "application/json",
         headers: { "access-control-allow-origin": "*" },
-        body: JSON.stringify({ location: ptyLocation(), data: next }),
+        body: JSON.stringify({ location: ptyLocation(), data: ptyInfo(newPtyID, "Terminal 2") }),
       })
     },
   })
@@ -83,16 +90,18 @@ test("focuses a terminal created from the new-terminal button", async ({ page })
   await page.goto(sessionHref(sessionID))
   await expectSessionTitle(page, title)
 
-  const composer = page.locator('[data-component="prompt-input"]')
+  const composer = page.locator('[data-component="composer-editor"]')
   const terminal = page.locator('[data-component="terminal"]')
   await page.keyboard.press("Control+Backquote")
   await expect(terminal.locator("textarea")).toHaveCount(1)
   await composer.click()
   await expect(composer).toBeFocused()
 
-  await page.getByRole("button", { name: "New terminal" }).click()
+  await page.keyboard.press("Control+Shift+P")
+  await page.getByRole("combobox").fill("New terminal")
+  await page.keyboard.press("Enter")
   await expect(page.getByRole("tab", { name: "Terminal 2" })).toHaveAttribute("aria-selected", "true")
-  await expect.poll(() => terminal.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-component="terminal"]'))).toBe(true)
 })
 
 function sessionHref(sessionID: string) {
@@ -214,3 +223,5 @@ async function setup(page: Page, options: SetupOptions = {}) {
     { directory, server, sessionId: sessionID },
   )
 }
+
+
