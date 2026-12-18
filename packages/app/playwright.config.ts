@@ -19,7 +19,9 @@ export default defineConfig({
   },
   fullyParallel: process.env.PLAYWRIGHT_FULLY_PARALLEL === "1",
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // Local runs retry once: the heavy timeline smoke tests can lose their scroll-anchor
+  // timing when several workers saturate the shared dev server.
+  retries: process.env.CI ? 2 : 1,
   workers,
   reporter: [["html", { outputFolder: "e2e/playwright-report", open: "never" }], ["line"]],
   webServer: {

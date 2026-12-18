@@ -32,22 +32,6 @@ const directory = "C:/CoderRupee/PromptThinkingLevelRegression"
 const projectID = "proj_prompt_thinking_level_regression"
 const sessionID = "ses_prompt_thinking_level_regression"
 
-// The V2 catalog shapes the composer reads: one provider with one model exposing a single variant.
-const provider = { id: "coderrupee", name: "CoderRupee", activation: "enabled", package: "@coderrupee/ai" }
-const model = {
-  id: "thinking-model",
-  modelID: "thinking-model",
-  providerID: "coderrupee",
-  name: "Thinking Model",
-  capabilities: { tools: true, input: ["text"], output: ["text"] },
-  variants: [{ id: "high" }],
-  time: { released: 0 },
-  cost: [],
-  status: "active",
-  enabled: true,
-  limit: { context: 200_000, output: 8_000 },
-}
-
 test("shows the V2 thinking level control while relevant", async ({ page }) => {
   await mockCoderRupeeServer(page, {
     directory,
@@ -91,15 +75,6 @@ test("shows the V2 thinking level control while relevant", async ({ page }) => {
     ],
     pageMessages: () => ({ items: [] }),
   })
-  // The V2 composer reads its catalog from the V2 endpoints, which the shared mock does not serve.
-  await page.route(/\/api\/(provider|model)(\?.*)?$/, (route) =>
-    route.fulfill({
-      json: {
-        location: { directory },
-        data: new URL(route.request().url()).pathname.endsWith("/provider") ? [provider] : [model],
-      },
-    }),
-  )
   await page.addInitScript(() => {
     localStorage.setItem("settings.v3", JSON.stringify({ general: { newLayoutDesigns: true } }))
   })

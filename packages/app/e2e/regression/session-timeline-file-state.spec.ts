@@ -23,8 +23,12 @@ test("updates edit diagnostics without resetting manual collapse state", async (
     300,
   )
   await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  await expect(page.getByText("First failure", { exact: true })).toBeVisible()
+  await expect(page.getByText("Second failure", { exact: true })).toBeVisible()
   await timeline.send(partUpdated(editPart(editID, [])), 300)
   await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  await expect(page.getByText("First failure", { exact: true })).toHaveCount(0)
+  await expect(page.getByText("Second failure", { exact: true })).toHaveCount(0)
 })
 
 test("preserves nested patch file state through outer collapse and reopen", async ({ page }) => {

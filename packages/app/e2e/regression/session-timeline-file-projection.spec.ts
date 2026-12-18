@@ -37,9 +37,10 @@ test("renders a created file card for a completed write", async ({ page }) => {
   const part = page.locator(`[data-timeline-part-id="${id}"]`)
   await expect(part.locator('[data-slot="apply-patch-filename"]')).toHaveText("write.ts")
   await expect(part).toContainText("Created")
-  // An added-file row still renders no diff body in this fixture, so the assertion stops at the
-  // row a user sees. That gap is recorded in the Phase 2 notes rather than asserted around.
+  await expect(part.locator('[data-component="apply-patch-file-diff"]')).toBeVisible()
+  await expect(part).toContainText("export const written = true")
   await part.locator('[data-slot="apply-patch-trigger-content"]').click()
+  await expect(part.locator('[data-slot="accordion-trigger"]')).toHaveAttribute("aria-expanded", "false")
 })
 
 test("renders a completed single-file patch", async ({ page }) => {

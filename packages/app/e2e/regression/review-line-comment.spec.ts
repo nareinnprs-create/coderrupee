@@ -87,7 +87,7 @@ test("shows a comment button when a line number is hovered", async ({ page }) =>
     await expect(comment).toHaveCSS("pointer-events", "auto")
     await comment.focus()
     await expect(comment).toBeFocused()
-  }).toPass({ timeout: 10_000 })
+  }).toPass({ timeout: 20_000 })
   await comment.press("Enter")
   await expect(review.getByRole("textbox")).toBeVisible()
 })

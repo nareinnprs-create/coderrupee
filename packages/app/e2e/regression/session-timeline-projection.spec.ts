@@ -53,14 +53,20 @@ test.describe("session timeline projection", () => {
       toolPart("prt_skill", "skill", "completed", { name: "stability" }),
       toolPart("prt_custom", "custom_mcp_tool", "completed", { target: "timeline", count: 2 }),
     ]
-    await setupTimeline(page, { messages: [userMessage(), assistantMessage(parts)], separateTools: true })
+    await setupTimeline(page, {
+      messages: [userMessage(), assistantMessage(parts)],
+      separateTools: true,
+      viewport: { width: 1400, height: 2000 },
+    })
 
     await expect(
       page.locator('[data-component="read-tool-group"][data-timeline-part-ids="prt_01_read"]'),
     ).toBeVisible()
-    await expect(
-      page.locator('[data-component="tool-part-wrapper"][data-timeline-part-ids="prt_edit,prt_write"]'),
-    ).toBeVisible()
+    const fileGroup = page.locator('[data-component="tool-part-wrapper"][data-timeline-part-ids="prt_edit,prt_write"]')
+    await expect(fileGroup).toBeVisible()
+    await expect(fileGroup.locator('[data-slot="apply-patch-filename"]')).toContainText(["a.ts", "new.ts"])
+    await expect(fileGroup).toContainText("Created")
+    await expect(fileGroup).toContainText("export const stable = true")
     for (const id of [
       "prt_02_glob",
       "prt_03_grep",

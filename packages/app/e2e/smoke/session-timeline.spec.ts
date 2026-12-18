@@ -89,28 +89,63 @@ test.describe("smoke: session timeline", () => {
         .slice(0, 3)
     })
     expect(keys.length).toBeGreaterThan(0)
-    const beforeScrollTop = await scroller.evaluate((element) => element.scrollTop)
+    const before = await scroller.evaluate((element, keys) => {
+      const view = element.getBoundingClientRect()
+      const positions = Object.fromEntries(
+        keys.map((key) => {
+          const row = element.querySelector<HTMLElement>(`[data-timeline-part-id="${key}"]`)
+          return [key, row ? Math.round((row.getBoundingClientRect().top - view.top) * devicePixelRatio) / devicePixelRatio : undefined]
+        }),
+      )
+      return { scrollTop: element.scrollTop, scrollHeight: element.scrollHeight, positions }
+    }, keys)
     const beforeIndex = expectedTargetPartIDs.indexOf(keys[0]!)
     expect(beforeIndex).toBeGreaterThan(0)
+    expect(Object.values(before.positions).every((position) => position !== undefined)).toBe(true)
     expect(requests.some((request) => request.before && request.phase === "end")).toBe(false)
 
     await expect.poll(() => requests.some((request) => request.before && request.phase === "end")).toBe(true)
     await waitForTimelineStable(page)
     await expect
-      .poll(async () => {
-        const state = await timelineState(page)
-        return {
-          known: state.ids.every((id) => expectedTargetPartIDs.includes(id)),
-          ordered: state.ids.every(
-            (id, index) =>
-              index === 0 || expectedTargetPartIDs.indexOf(state.ids[index - 1]!) < expectedTargetPartIDs.indexOf(id),
-          ),
-          moved: expectedTargetPartIDs.indexOf(state.ids[0]!) < beforeIndex,
-          replaced: !state.ids.includes(keys[0]!),
-        }
-      })
-      .toEqual({ known: true, ordered: true, moved: true, replaced: true })
-    expect(await scroller.evaluate((element) => element.scrollTop)).toBe(beforeScrollTop)
+      .poll(
+        async () => {
+          const state = await timelineState(page)
+          return {
+            known: state.ids.every((id) => expectedTargetPartIDs.includes(id)),
+            ordered: state.ids.every(
+              (id, index) =>
+                index === 0 || expectedTargetPartIDs.indexOf(state.ids[index - 1]!) < expectedTargetPartIDs.indexOf(id),
+            ),
+          }
+        },
+        { timeout: 20_000 },
+      )
+      .toEqual({ known: true, ordered: true })
+    await expect
+      .poll(() =>
+        scroller.evaluate((element, keys) => {
+          const view = element.getBoundingClientRect()
+          return Object.fromEntries(
+            keys.map((key) => {
+              const row = element.querySelector<HTMLElement>(`[data-timeline-part-id="${key}"]`)
+              return [
+                key,
+                row
+                  ? Math.round((row.getBoundingClientRect().top - view.top) * devicePixelRatio) / devicePixelRatio
+                  : undefined,
+              ]
+            }),
+          )
+        }, keys),
+        { timeout: 20_000 },
+      )
+      .toEqual(before.positions)
+    const after = await scroller.evaluate((element) => ({
+      scrollTop: element.scrollTop,
+      scrollHeight: element.scrollHeight,
+    }))
+    expect(after.scrollTop).toBeGreaterThan(before.scrollTop)
+    expect(Math.abs(after.scrollTop - before.scrollTop - (after.scrollHeight - before.scrollHeight))).toBeLessThanOrEqual(1)
   })
 
   test("preserves the timeline gap above the composer", async ({ page }) => {
@@ -551,7 +586,7 @@ async function expectCanScrollThroughTimeline(
   // Reaching the top loads older pages; while detached at the top the timeline pages through to the oldest message.
   for (let attempt = 0; attempt < 200; attempt++) {
     const state = await timelineState(page)
-    if (state.scrollTop <= 1) break
+    if (state.scrollTop <= 1 && state.ids[0] === expectedPartIDs[0]) break
     await page.mouse.wheel(0, -800)
     await waitForTimelineStable(page)
   }

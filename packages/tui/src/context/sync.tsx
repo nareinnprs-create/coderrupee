@@ -12,12 +12,12 @@ import type {
   QuestionRequest,
   LspStatus,
   McpStatus,
-  McpResource,
+  McpResource2,
   FormatterStatus,
   SessionStatus,
   ProviderListResponse,
   ProviderAuthMethod,
-  VcsInfo,
+  VcsInfo2,
   SnapshotFileDiff,
   ConsoleState,
 } from "@coderrupee/sdk/v2"
@@ -111,10 +111,10 @@ export const {
         [key: string]: McpStatus
       }
       mcp_resource: {
-        [key: string]: McpResource
+        [key: string]: McpResource2
       }
       formatter: FormatterStatus[]
-      vcs: VcsInfo | undefined
+      vcs: VcsInfo2 | undefined
     }>({
       provider_next: {
         all: [],
@@ -682,3 +682,4 @@ export const {
     return result
   },
 })
+

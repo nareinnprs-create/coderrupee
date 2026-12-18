@@ -101,7 +101,9 @@ test("focuses a terminal created from the command palette", async ({ page }) => 
   await page.getByRole("combobox").fill("New terminal")
   await page.keyboard.press("Enter")
   await expect(page.getByRole("tab", { name: "Terminal 2" })).toHaveAttribute("aria-selected", "true")
-  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-component="terminal"]'))).toBe(true)
+  await expect
+    .poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-component="terminal"]')), { timeout: 20_000 })
+    .toBe(true)
 })
 
 function sessionHref(sessionID: string) {

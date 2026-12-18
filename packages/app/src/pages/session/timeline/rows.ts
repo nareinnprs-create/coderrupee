@@ -250,7 +250,8 @@ export namespace Timeline {
     }
 
     if (error) {
-      const data = error.data?.message
+      const raw = error.data
+      const data = raw && typeof raw === "object" && "message" in raw ? (raw as { message?: unknown }).message : undefined
       rows.push(
         new TimelineRow.Error({
           userMessageID: userMessage.id,

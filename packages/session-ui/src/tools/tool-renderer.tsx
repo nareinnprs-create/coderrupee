@@ -135,6 +135,7 @@ function optional<S extends Schema.ConstraintCodec<unknown, unknown>>(schema: S)
 const toolInput = Schema.decodeUnknownSync(
   Schema.Struct({
     path: optional(Schema.String),
+    filePath: optional(Schema.String),
     pattern: optional(Schema.String),
     include: optional(Schema.String),
     offset: optional(Schema.Number),
@@ -166,6 +167,10 @@ const toolMetadata = Schema.decodeUnknownSync(
     shellID: optional(Schema.String),
     status: optional(Schema.String),
     background: optional(Schema.Boolean),
+    exists: optional(Schema.Boolean),
+    filediff: optional(Schema.Unknown),
+    diff: optional(Schema.String),
+    preview: optional(Schema.String),
     count: optional(Schema.Finite),
     matches: optional(Schema.Finite),
     files: optional(Schema.Array(Schema.Unknown)),
@@ -178,6 +183,11 @@ const toolMetadata = Schema.decodeUnknownSync(
 type ToolInput = ReturnType<typeof toolInput>
 
 type ToolMetadata = ReturnType<typeof toolMetadata>
+
+// Current tools name the target file `filePath`; older tool payloads and fixtures use `path`.
+function inputPath(input: ToolInput) {
+  return input.path ?? input.filePath
+}
 
 const decodeString = Schema.decodeUnknownOption(Schema.String)
 
@@ -882,7 +892,7 @@ export function CurrentReadToolGroup(props: {
   const files = createMemo(() =>
     props.tools.flatMap((tool) => {
       const input = toolInput(currentToolInput(tool))
-      const name = getFilename(input.path ?? "")
+      const name = getFilename(inputPath(input) ?? "")
 
       return name ? [{ id: tool.id, name, args: readArgs(input) }] : []
     }),
@@ -973,8 +983,9 @@ export function CurrentFileToolGroup(props: {
           changedFileDiff(value) ? [{ key: `${tool.id}:${index}`, toolID: tool.id, value }] : [],
         )
       const input = toolInput(currentToolInput(tool))
+      const path = inputPath(input)
 
-      if (input.path === undefined) return []
+      if (path === undefined) return []
 
       if (tool.name === "edit" && input.oldString !== undefined && input.newString !== undefined) {
         const changes = diffLines(input.oldString, input.newString)
@@ -994,8 +1005,8 @@ export function CurrentFileToolGroup(props: {
             key: `${tool.id}:0`,
             toolID: tool.id,
             value: {
-              file: input.path,
-              patch: createTwoFilesPatch(input.path, input.path, input.oldString, input.newString),
+              file: path,
+              patch: createTwoFilesPatch(path, path, input.oldString, input.newString),
               additions,
               deletions,
               status: "modified" as const,
@@ -1005,17 +1016,21 @@ export function CurrentFileToolGroup(props: {
       }
 
       if (tool.name !== "write" || !input.content) return []
+      const meta = toolMetadata(currentToolMetadata(tool))
+      // Metadata already carrying a diff owns the file row; only synthesize one for bare write results.
+      if (meta.files?.length || meta.filediff || meta.diff) return []
+      const exists = meta.exists === true
 
       return [
         {
           key: `${tool.id}:0`,
           toolID: tool.id,
           value: {
-            file: input.path,
-            patch: createTwoFilesPatch(input.path, input.path, "", input.content),
+            file: path,
+            patch: createTwoFilesPatch(path, path, "", input.content),
             additions: input.content.split("\n").length - Number(input.content.endsWith("\n")),
             deletions: 0,
-            status: "modified" as const,
+            status: exists ? ("modified" as const) : ("added" as const),
           },
         },
       ]
@@ -1042,8 +1057,25 @@ export function CurrentFileToolGroup(props: {
       : result
   }, [])
 
+  const diagnostics = createMemo(() => {
+    const result: Record<string, unknown[]> = {}
+
+    props.tools.forEach((tool) => {
+      const byFile = toolMetadata(currentToolMetadata(tool)).diagnostics
+
+      if (!byFile) return
+
+      Object.entries(byFile).forEach(([file, entries]) => {
+        result[file] = [...(result[file] ?? []), ...entries]
+      })
+    })
+
+    return result
+  })
+
   const metadata = createMemo(() => ({
     files: files().map((entry) => entry.value),
+    diagnostics: diagnostics(),
   }))
 
   const pending = createMemo(() =>
@@ -1263,6 +1295,7 @@ function FileAccordionItem(props: {
   onOpenChange: (open: boolean) => void
   type?: string
   header: JSX.Element
+  footer?: JSX.Element
   children: JSX.Element
 }) {
   const id = createUniqueId()
@@ -1304,6 +1337,7 @@ function FileAccordionItem(props: {
           {props.children}
         </div>
       </Show>
+      {props.footer}
     </div>
   )
 }
@@ -1451,7 +1485,7 @@ function toolErrorSubtitle(props: ToolProps, i18n: UiI18n) {
 
   if (props.tool === "shell") return input.command || metadata.command || undefined
 
-  if (props.tool === "read" || props.tool === "edit" || props.tool === "write") return getFilename(input.path ?? "")
+  if (props.tool === "read" || props.tool === "edit" || props.tool === "write") return getFilename(inputPath(input) ?? "")
 
   if (props.tool === "list" || props.tool === "glob" || props.tool === "grep")
     return displayDirectory(input.path || "/")
@@ -1527,7 +1561,7 @@ ToolRegistry.register({
           }}
           trigger={{
             title: i18n.t("ui.tool.read"),
-            subtitle: getFilename(toolInput(props.input).path ?? ""),
+            subtitle: getFilename(inputPath(toolInput(props.input)) ?? ""),
             args: readArgs(toolInput(props.input)),
           }}
         >
@@ -2405,10 +2439,10 @@ ToolRegistry.register({
     const fileComponent = useFileComponent()
     const input = createMemo(() => toolInput(props.input))
     const metadata = createMemo(() => toolMetadata(props.metadata))
-    const inputPath = () => input().path ?? ""
+    const sourcePath = () => inputPath(input()) ?? ""
     const diff = createMemo(() => metadata().files?.find(changedFileDiff))
-    const diagnostics = createMemo(() => getDiagnostics(metadata().diagnostics, inputPath()))
-    const path = createMemo(() => diff()?.file ?? inputPath())
+    const diagnostics = createMemo(() => getDiagnostics(metadata().diagnostics, sourcePath()))
+    const path = createMemo(() => diff()?.file ?? sourcePath())
 
     const pending = () => props.status === "streaming" || props.status === "running"
 
@@ -2488,8 +2522,9 @@ ToolRegistry.register({
   name: "write",
   render(props) {
     const fileComponent = useFileComponent()
-    const path = createMemo(() => toolInput(props.input).path ?? "")
-    const content = createMemo(() => toolInput(props.input).content ?? "")
+    const input = createMemo(() => toolInput(props.input))
+    const path = createMemo(() => inputPath(input()) ?? "")
+    const content = createMemo(() => input().content ?? "")
     const diagnostics = createMemo(() => getDiagnostics(toolMetadata(props.metadata).diagnostics, path()))
 
     return (
@@ -2561,12 +2596,16 @@ ToolRegistry.register({
                   defer: () => props.deferContent !== false,
                   onOpenChange: (open) => props.onFileOpenChange?.(file().path, open),
                 })
+                const diagnostics = createMemo(() =>
+                  getDiagnostics(toolMetadata(props.metadata).diagnostics, file().path),
+                )
 
                 return (
                   <FileAccordionItem
                     open={disclosure.open()}
                     onOpenChange={disclosure.setOpen}
                     type={file().type}
+                    footer={<DiagnosticsDisplay diagnostics={diagnostics()} />}
                     header={
                       <div data-slot="apply-patch-trigger-content">
                         <div data-slot="apply-patch-file-info">

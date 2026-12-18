@@ -176,6 +176,19 @@ describe("session diff", () => {
     expect(fileDiff.hunks[1]?.collapsedBefore).toBeGreaterThan(0)
   })
 
+  test("reads a created file patch as an added file diff", () => {
+    const fileDiff = resolveFileDiff({
+      file: "src/write.ts",
+      patch: "--- /dev/null\n+++ b/src/write.ts\n@@ -0,0 +1 @@\n+export const written = true\n",
+    })
+
+    expect(fileDiff.name).toBe("src/write.ts")
+    expect(fileDiff.type).toBe("new")
+    expect(fileDiff.hunks).toHaveLength(1)
+    expect(fileDiff.additionLines).toEqual(["export const written = true\n"])
+    expect(fileDiff.deletionLines).toEqual([])
+  })
+
   test("renders headerless persisted patches", () => {
     const view = normalize({
       file: "a.ts",

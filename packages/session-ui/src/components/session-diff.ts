@@ -62,6 +62,13 @@ function fileDiffFromPatch(file: string, patch: string) {
       ? fileDiffFromCompletePatch(file, complete)
       : (partialFileDiff(file, patch) ?? emptyFileDiff(file))
 
+    if (!complete) {
+      value.name = file
+
+      if (/^--- \/dev\/null\r?$/m.test(patch)) value.type = "new"
+      else if (/^\+\+\+ \/dev\/null\r?$/m.test(patch)) value.type = "deleted"
+    }
+
     // The patch text fixes both the content and the producer's alignment, so equal keys always mean equal hunks.
     value.cacheKey = highlightKey(key)
 

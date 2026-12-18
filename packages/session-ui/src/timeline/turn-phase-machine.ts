@@ -101,8 +101,9 @@ export function sameTurnPhase(a: TurnPhase, b: TurnPhase) {
   return a.status === b.status
 }
 
-export function isInterruptedError(error: { readonly type: string } | undefined) {
-  const type = error?.type.toLowerCase()
+export function isInterruptedError(error: { readonly type?: string; readonly name?: string } | undefined) {
+  const kind = typeof error?.type === "string" ? error.type : typeof error?.name === "string" ? error.name : undefined
+  const type = kind?.toLowerCase()
 
   return !!type && (type.includes("abort") || type.includes("interrupt"))
 }

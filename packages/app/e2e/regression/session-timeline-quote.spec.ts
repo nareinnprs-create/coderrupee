@@ -3,12 +3,8 @@ import { createTwoFilesPatch } from "diff"
 import {
   assistantID,
   assistantMessage,
-  directory,
-  projectID,
-  sessionID,
   setupTimeline,
   textPart,
-  title,
   toolPart,
   userMessage,
   userText,
@@ -38,61 +34,6 @@ const recordPrompts = (page: Page) => {
   return prompts
 }
 
-// The new session screen reads its catalog from the v2 API; the timeline fixture's mock only serves
-// the legacy catalog and returns empty objects for the v2 reads, which leaves the composer without a model.
-async function enablePromptSubmission(page: Page) {
-  const location = { directory }
-  const model = {
-    id: "claude-opus-4-6",
-    modelID: "claude-opus-4-6",
-    providerID: "coderrupee",
-    name: "Claude Opus 4.6",
-    family: "claude",
-    capabilities: { tools: true, input: ["text"], output: ["text"] },
-    variants: [],
-    time: { released: 0 },
-    cost: [],
-    status: "active",
-    enabled: true,
-    limit: { context: 200_000, output: 8_000 },
-  }
-  const json = (route: Parameters<Parameters<Page["route"]>[1]>[0], body: unknown, status = 200) =>
-    route.fulfill({
-      status,
-      contentType: "application/json",
-      headers: { "access-control-allow-origin": "*" },
-      body: JSON.stringify(body),
-    })
-  await page.route(/\/api\/provider(\?|$)/, (route) =>
-    json(route, {
-      location,
-      data: [{ id: "coderrupee", name: "CoderRupee", activation: "enabled", package: "@coderrupee/ai" }],
-    }),
-  )
-  await page.route(/\/api\/model(\?|$)/, (route) => json(route, { location, data: [model] }))
-  await page.route(/\/api\/model\/default(\?|$)/, (route) => json(route, { location, data: model }))
-  const sessionInfo = {
-    id: sessionID,
-    projectID,
-    agent: "build",
-    model: { id: "claude-opus-4-6", providerID: "coderrupee", variant: "max" },
-    cost: 0,
-    tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
-    time: { created: 1700000000000, updated: 1700000000000 },
-    title,
-    location,
-  }
-  await page.route(/\/api\/session(\?|$)/, (route) => json(route, { data: [sessionInfo], cursor: {} }))
-  await page.route(/\/api\/session\/[^/]+(\?|$)/, (route) => {
-    if (!new URL(route.request().url()).pathname.endsWith(`/api/session/${sessionID}`)) return route.fallback()
-    return json(route, { data: sessionInfo })
-  })
-  await page.route(/\/api\/session\/[^/]+\/(model|agent)$/, (route) =>
-    route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } }),
-  )
-  await page.reload()
-}
-
 test("quotes plain timeline text into the composer, with or without a comment", async ({ page }) => {
   const prompts = recordPrompts(page)
   await setupTimeline(page, {
@@ -101,7 +42,6 @@ test("quotes plain timeline text into the composer, with or without a comment", 
       assistantMessage([textPart("prt_quote_answer", "It has **two** steps:\n\n- compile\n- bundle")]),
     ],
   })
-  await enablePromptSubmission(page)
 
   const user = '[data-slot="user-message-text"]'
   const answer = `[data-timeline-part-id="${assistantID}:text:0"] [data-slot="text-part-body"]`
@@ -222,7 +162,6 @@ test("quotes table rows and diff lines selected across a diff viewer", async ({ 
       ]),
     ],
   })
-  await enablePromptSubmission(page)
 
   const removed = page.locator('[data-line-type="change-deletion"][data-line]')
   const added = page.locator('[data-line-type="change-addition"][data-line]')

@@ -110,9 +110,11 @@ export function currentToolHasLoadedFiles(tool: SessionMessageAssistantTool) {
 }
 
 export function readImagePath(input: Record<string, unknown>) {
-  if (typeof input.path !== "string" || !/\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i.test(input.path)) return
+  const path = typeof input.path === "string" ? input.path : typeof input.filePath === "string" ? input.filePath : undefined
 
-  return input.path.replaceAll("\\", "/")
+  if (!path || !/\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i.test(path)) return
+
+  return path.replaceAll("\\", "/")
 }
 
 // Plain file reads render as one comma-separated row; images and loaded instructions keep their own rows.

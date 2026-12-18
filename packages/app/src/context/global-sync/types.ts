@@ -11,7 +11,7 @@ import type {
   Session,
   SessionStatus,
   Todo,
-  VcsInfo,
+  VcsInfo2,
 } from "@coderrupee/sdk/v2/client"
 import type { FileDiffInfo } from "@coderrupee/client/promise"
 import { NormalizedProviderListResponse } from "@coderrupee/session-ui/context"
@@ -69,7 +69,7 @@ export type State = {
   }
   lsp_ready: boolean
   lsp: LspStatus[]
-  vcs: VcsInfo | undefined
+  vcs: VcsInfo2 | undefined
   limit: number
   message: {
     [sessionID: string]: Message[]
@@ -86,8 +86,8 @@ export type State = {
 }
 
 export type VcsCache = {
-  store: Store<{ value: VcsInfo | undefined }>
-  setStore: SetStoreFunction<{ value: VcsInfo | undefined }>
+  store: Store<{ value: VcsInfo2 | undefined }>
+  setStore: SetStoreFunction<{ value: VcsInfo2 | undefined }>
   ready: Accessor<boolean>
 }
 
@@ -133,3 +133,4 @@ export const MAX_DIR_STORES = 30
 export const DIR_IDLE_TTL_MS = 20 * 60 * 1000
 export const SESSION_RECENT_WINDOW = 4 * 60 * 60 * 1000
 export const SESSION_RECENT_LIMIT = 50
+

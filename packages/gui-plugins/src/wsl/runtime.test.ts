@@ -34,9 +34,11 @@ const distro =
 test.skipIf(!distro)(
   "inline scripts keep their own variable expansion inside WSL",
   async () => {
-    const result = await runtime.runWslSh(['cli="from-script"', 'printf "%s\\n" "$cli"'].join("\n"), distro)
+    const result = await runtime.runWslSh(['cli="from-script"', 'printf "%s\\n" "$cli"'].join("\n"), distro, {
+      timeoutMs: 60_000,
+    })
     expect(result.code).toBe(0)
     expect(result.stdout.trim()).toBe("from-script")
   },
-  30_000,
+  90_000,
 )

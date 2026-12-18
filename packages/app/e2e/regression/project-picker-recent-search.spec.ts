@@ -34,21 +34,15 @@ async function openProjectDialog(page: Page, findFiles: (input: { query: string 
     fileList: () => [],
     findFiles,
   })
-  // The server lists all known projects and resolves the picker's location; the picker decides what to show.
+  // The server lists all known projects; the picker decides what to show.
   await page.route("**/*", (route) => {
     const path = new URL(route.request().url()).pathname
-    const body =
-      path === "/api/project" || path === "/project"
-        ? projects
-        : path === "/api/location"
-          ? { directory: fixture.directory, project: { id: fixture.project.id, directory: fixture.directory } }
-          : undefined
-    if (body === undefined) return route.fallback()
+    if (path !== "/api/project" && path !== "/project") return route.fallback()
     return route.fulfill({
       status: 200,
       contentType: "application/json",
       headers: { "access-control-allow-origin": "*" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(projects),
     })
   })
   await page.goto("/")

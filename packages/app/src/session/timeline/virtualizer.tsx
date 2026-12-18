@@ -12,6 +12,7 @@ import { Timeline, TimelineRow } from "@coderrupee/session-ui/timeline/projectio
 import { useLanguage } from "@/runtime/i18n/language"
 import {
   batch,
+  createComputed,
   createEffect,
   createMemo,
   createSignal,
@@ -190,6 +191,15 @@ export function createTimelineVirtualizer(input: Input) {
 
   const knownKeys = new Set(rowKeys())
   const addedKeys = new Set<string>()
+  let previousRowKeys = rowKeys()
+  let prependAnchor: { key: string; offset: number; scrollHeight: number } | undefined
+  let capturePrependAnchor: (() => void) | undefined
+  createComputed(() => {
+    const keys = rowKeys()
+    const previous = previousRowKeys
+    previousRowKeys = keys
+    if (previous.length > 0 && keys.length !== previous.length) capturePrependAnchor?.()
+  })
 
   const getItemKey = createMemo(() => {
     const keys = rowKeys()
@@ -398,6 +408,71 @@ export function createTimelineVirtualizer(input: Input) {
       return rangeExtractor()
     },
   })
+
+  capturePrependAnchor = () => {
+    if (!untrack(() => active()) || input.follow.following()) return
+    const root = listRoot()
+    if (!root) return
+    const view = root.getBoundingClientRect()
+    for (const row of root.querySelectorAll<HTMLElement>("[data-timeline-key]")) {
+      const rect = row.getBoundingClientRect()
+      if (rect.bottom <= view.top || rect.top >= view.bottom) continue
+      const key = row.dataset.timelineKey
+      if (!key) continue
+      prependAnchor = { key, offset: view.top - rect.top, scrollHeight: root.scrollHeight }
+      return
+    }
+  }
+
+  // Detached history prepends add rows above the reader; keep the row at the current offset fixed.
+  // Wait for the batch's measurements to settle so the final correction is not compounded by the
+  // virtualizer's own first-measurement adjustments.
+  let prependAnchorRun = 0
+  const applyPrependAnchor = (
+    run: number,
+    anchor: { key: string; offset: number; scrollHeight: number },
+    lastHeight = -1,
+    settled = 0,
+    attempt = 0,
+  ) => {
+    if (run !== prependAnchorRun || !active() || input.follow.following()) return
+    const root = listRoot()
+    const measurements = (virtualizer as unknown as { getMeasurements: () => VirtualItem[] }).getMeasurements()
+    const item = measurements.find((measurement) => String(measurement.key) === anchor.key)
+    const height = root?.scrollHeight ?? 0
+    const quiet =
+      !!root &&
+      height !== anchor.scrollHeight &&
+      height === lastHeight &&
+      pendingSizes.size === 0 &&
+      !pendingMeasurements() &&
+      !!item
+    const nextSettled = quiet ? settled + 1 : 0
+    if (nextSettled < 12) {
+      if (attempt < 300) {
+        requestAnimationFrame(() => applyPrependAnchor(run, anchor, height, nextSettled, attempt + 1))
+      }
+      return
+    }
+    const current = virtualizer.scrollOffset ?? root?.scrollTop ?? 0
+    const delta = item.start + anchor.offset - current
+    if (Math.abs(delta) < 0.5) return
+    ;(virtualizer as unknown as { applyScrollAdjustment: (delta: number) => void }).applyScrollAdjustment(delta)
+  }
+  createEffect(
+    on(
+      rowKeys,
+      () => {
+        const run = ++prependAnchorRun
+        const anchor = prependAnchor
+        prependAnchor = undefined
+
+        if (!anchor) return
+        applyPrependAnchor(run, anchor)
+      },
+      { defer: true },
+    ),
+  )
 
   const resizeItem = virtualizer.resizeItem
   const pendingSizes = new Map<number, { key: string; size: number }>()

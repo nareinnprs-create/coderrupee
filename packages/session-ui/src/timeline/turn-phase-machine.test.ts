@@ -5,6 +5,7 @@ import { Timeline } from "./projection"
 import {
   IDLE_TURN_PHASE,
   INTERRUPTED_TURN_PHASE,
+  isInterruptedError,
   transitionTurnPhase,
   viewTurnPhase,
   WORKING_TURN_PHASE,
@@ -147,6 +148,17 @@ describe("turn phase", () => {
     )
 
     expect(state).toBe(WORKING_TURN_PHASE)
+  })
+
+  test("classifies legacy errors without a type without throwing", () => {
+    const legacyAborted = { name: "MessageAbortedError", data: { message: "Stopped" } }
+    const legacyFailed = { name: "ProviderError", data: { message: "Failed" } }
+
+    expect(isInterruptedError(undefined)).toBe(false)
+    expect(isInterruptedError({})).toBe(false)
+    expect(isInterruptedError({ type: "message.aborted" })).toBe(true)
+    expect(isInterruptedError(legacyAborted as { name?: string })).toBe(true)
+    expect(isInterruptedError(legacyFailed as { name?: string })).toBe(false)
   })
 
   test("keeps the same thinking phase while the same part streams", () => {

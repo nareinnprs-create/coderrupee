@@ -152,6 +152,27 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
     if (path === "/api/config") return json(route, [])
     if (path === "/api/mcp/resource")
       return json(route, { location: location(config), data: { resources: [], templates: [] } })
+    if (path === "/api/location")
+      return json(route, {
+        directory: config.directory,
+        project: {
+          id: (config.project as { id?: string }).id,
+          directory: config.directory,
+          canonical:
+            (config.project as { canonical?: string }).canonical ??
+            (config.project as { worktree?: string }).worktree ??
+            config.directory,
+        },
+      })
+    if (path === "/api/provider") return json(route, { location: location(config), data: v2Providers(config) })
+    if (path === "/api/model") return json(route, { location: location(config), data: v2Models(config) })
+    if (path === "/api/model/default")
+      return json(route, { location: location(config), data: v2DefaultModel(config) })
+    if (path === "/api/integration")
+      return json(route, { location: location(config), data: v2Integrations(config) })
+    if (path === "/api/worktree") return json(route, v2Worktrees(config))
+    if (path === "/api/worktree/refresh" && route.request().method() === "POST")
+      return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } })
     const integration = path.match(/^\/api\/integration\/([^/]+)$/)?.[1]
     if (integration && route.request().method() === "GET")
       return json(route, {
@@ -251,7 +272,7 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
       const data = ordered.slice(offset, offset + limit)
       const next = offset + limit < ordered.length ? String(offset + limit) : undefined
       return json(route, {
-        data: data.map((session) => currentSession(session, config.directory)),
+        data: data.map((session) => currentSession(session, config.directory, v2DefaultModel(config))),
         cursor: { next },
       })
     }
@@ -267,6 +288,23 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
     }
     if (/^\/api\/session\/[^/]+\/shell$/.test(path) && route.request().method() === "POST") {
       return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } })
+    }
+    if (/^\/api\/session\/[^/]+\/(model|agent)$/.test(path) && route.request().method() === "POST") {
+      return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } })
+    }
+    const sessionPrompt = path.match(/^\/api\/session\/([^/]+)\/prompt$/)
+    if (sessionPrompt && route.request().method() === "POST") {
+      const body = (route.request().postDataJSON() ?? {}) as { id?: string; text?: string; delivery?: "steer" | "queue" }
+      return json(route, {
+        data: {
+          id: body.id ?? `msg_${Date.now()}`,
+          sessionID: sessionPrompt[1],
+          time: { created: Date.now() },
+          type: "user",
+          payload: { text: body.text ?? "" },
+          delivery: body.delivery ?? "steer",
+        },
+      })
     }
     if (/^\/api\/experimental\/session\/[^/]+\/terminal$/.test(path)) return json(route, { data: [] })
     if (path === "/api/shell") return json(route, { location: location(config), data: [] })
@@ -299,7 +337,7 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
       const session = config.sessions.find((item) => item.id === currentSessionMatch[1])
       if (!session) return json(route, { error: "Session not found" }, undefined, 404)
       return json(route, {
-        data: currentSession(session, config.directory),
+        data: currentSession(session, config.directory, v2DefaultModel(config)),
       })
     }
 
@@ -384,6 +422,173 @@ function location(config: MockServerConfig) {
   }
 }
 
+// The v1 provider fixture carries the catalog in `{ all, connected, default }`; the v2 endpoints expose
+// the connected providers and their models as flat lists.
+function providerFixture(config: MockServerConfig) {
+  const value = typeof config.provider === "function" ? config.provider() : config.provider
+  const input = (value && typeof value === "object" ? value : {}) as {
+    all?: unknown
+    connected?: unknown
+    default?: { providerID?: string; modelID?: string }
+  }
+  const all = Array.isArray(input.all)
+    ? input.all.filter(
+        (item): item is Record<string, unknown> =>
+          !!item && typeof item === "object" && typeof (item as { id?: unknown }).id === "string",
+      )
+    : []
+  const connected = Array.isArray(input.connected)
+    ? new Set(input.connected.map(String))
+    : new Set(all.map((item) => String(item.id)))
+  return { all, connected, default: input.default }
+}
+
+function v2Providers(config: MockServerConfig) {
+  const fixture = providerFixture(config)
+  return fixture.all
+    .filter((provider) => fixture.connected.has(String(provider.id)))
+    .map((provider) => ({
+      id: String(provider.id),
+      name: typeof provider.name === "string" ? provider.name : String(provider.id),
+      activation: "enabled",
+      package:
+        typeof provider.package === "string"
+          ? provider.package
+          : typeof provider.npm === "string"
+            ? provider.npm
+            : String(provider.id),
+    }))
+}
+
+function v2Models(config: MockServerConfig) {
+  const fixture = providerFixture(config)
+  return fixture.all
+    .filter((provider) => fixture.connected.has(String(provider.id)))
+    .flatMap((provider) => {
+      const providerID = String(provider.id)
+      const models = provider.models
+      const entries = Array.isArray(models)
+        ? models.flatMap((item) =>
+            item && typeof item === "object" && typeof (item as { id?: unknown }).id === "string"
+              ? [[String((item as { id: string }).id), item] as const]
+              : [],
+          )
+        : models && typeof models === "object"
+          ? Object.entries(models as Record<string, unknown>)
+          : []
+      return entries.flatMap(([key, value]) => {
+        if (!value || typeof value !== "object") return []
+        const model = value as Record<string, unknown>
+        const id = String(model.id ?? key)
+        const limit = model.limit && typeof model.limit === "object" ? (model.limit as Record<string, unknown>) : {}
+        const time = model.time && typeof model.time === "object" ? (model.time as Record<string, unknown>) : {}
+        return [
+          {
+            id,
+            modelID: id,
+            providerID,
+            ...(typeof model.family === "string" ? { family: model.family } : {}),
+            name: typeof model.name === "string" ? model.name : id,
+            capabilities: { tools: true, input: ["text"], output: ["text"] },
+            variants: v2Variants(model.variants),
+            time: { released: typeof time.released === "number" ? time.released : 0 },
+            cost: v2Cost(model.cost),
+            status: typeof model.status === "string" ? model.status : "active",
+            enabled: typeof model.enabled === "boolean" ? model.enabled : true,
+            limit: {
+              context: typeof limit.context === "number" ? limit.context : 200_000,
+              ...(typeof limit.input === "number" ? { input: limit.input } : {}),
+              output: typeof limit.output === "number" ? limit.output : 8_000,
+            },
+          },
+        ]
+      })
+    })
+}
+
+function v2Variants(value: unknown) {
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) => {
+      if (typeof item === "string") return [{ id: item, settings: {} }]
+      if (!item || typeof item !== "object") return []
+      const variant = item as Record<string, unknown>
+      return [
+        {
+          id: String(variant.id ?? variant.name ?? index),
+          settings: variant.settings && typeof variant.settings === "object" ? variant.settings : {},
+          ...(variant.headers && typeof variant.headers === "object" ? { headers: variant.headers } : {}),
+          ...(variant.body && typeof variant.body === "object" ? { body: variant.body } : {}),
+        },
+      ]
+    })
+  }
+  if (!value || typeof value !== "object") return []
+  return Object.entries(value as Record<string, unknown>).map(([id, settings]) => ({
+    id,
+    settings: settings && typeof settings === "object" ? settings : {},
+  }))
+}
+
+function v2Cost(value: unknown) {
+  const items = Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []
+  return items.flatMap((item) => {
+    if (!item || typeof item !== "object") return []
+    const cost = item as { tier?: unknown; input?: unknown; output?: unknown; cache?: { read?: unknown; write?: unknown } }
+    return [
+      {
+        ...(cost.tier && typeof cost.tier === "object" ? { tier: cost.tier } : {}),
+        input: Number(cost.input ?? 0),
+        output: Number(cost.output ?? 0),
+        cache: { read: Number(cost.cache?.read ?? 0), write: Number(cost.cache?.write ?? 0) },
+      },
+    ]
+  })
+}
+
+function v2DefaultModel(config: MockServerConfig) {
+  const fixture = providerFixture(config)
+  const models = v2Models(config)
+  const preferred =
+    fixture.default?.providerID && fixture.default.modelID
+      ? models.find(
+          (model) => model.providerID === fixture.default!.providerID && model.id === fixture.default!.modelID,
+        )
+      : undefined
+  return preferred ?? models[0] ?? null
+}
+
+function v2Integrations(config: MockServerConfig) {
+  const fixture = providerFixture(config)
+  const entries = new Map<string, string>()
+  for (const provider of fixture.all) {
+    const id = String(provider.id)
+    entries.set(id, typeof provider.name === "string" ? provider.name : id)
+  }
+  for (const id of Object.keys(config.integrationMethods ?? {})) {
+    if (!entries.has(id)) entries.set(id, id)
+  }
+  return Array.from(entries, ([id, name]) => ({
+    id,
+    name,
+    methods: [{ type: "key", label: "API key" }],
+    connections: [],
+  }))
+}
+
+function v2Worktrees(config: MockServerConfig) {
+  const project = config.project as { canonical?: string; worktree?: string; sandboxes?: unknown }
+  const directory = project.canonical ?? project.worktree ?? config.directory
+  const sandboxes = Array.isArray(project.sandboxes)
+    ? project.sandboxes.flatMap((item) => {
+        if (typeof item === "string") return [{ directory: item }]
+        if (item && typeof item === "object" && typeof (item as { directory?: unknown }).directory === "string")
+          return [item]
+        return []
+      })
+    : []
+  return [{ directory }, ...sandboxes]
+}
+
 function currentPermission(value: unknown) {
   const permission = value as Record<string, unknown>
   if (permission.action) return permission
@@ -400,14 +605,18 @@ function currentPermission(value: unknown) {
   }
 }
 
-export function currentSession(session: { id: string } & Record<string, unknown>, fallbackDirectory?: string) {
+export function currentSession(
+  session: { id: string } & Record<string, unknown>,
+  fallbackDirectory?: string,
+  fallbackModel?: { id: string; providerID: string },
+) {
   const time = session.time && typeof session.time === "object" ? session.time : {}
   return {
     id: session.id,
     parentID: session.parentID,
     projectID: session.projectID ?? "project",
     agent: session.agent ?? "build",
-    model: session.model ?? { id: "mock-model", providerID: "mock-provider" },
+    model: session.model ?? fallbackModel ?? { id: "mock-model", providerID: "mock-provider" },
     cost: session.cost ?? 0,
     tokens: session.tokens ?? { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
     time: {

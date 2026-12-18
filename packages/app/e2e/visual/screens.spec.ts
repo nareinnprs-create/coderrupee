@@ -88,6 +88,7 @@ for (const scheme of ["dark", "light"] as const) {
     await row.click()
     await expectSessionTitle(page, sessionTitle)
     await expect(page.getByText(seededText)).toBeVisible()
+    await expect(page.locator('[data-action="composer-model"]')).toContainText("Visual Model")
     await expect(page).toHaveScreenshot(`session-${scheme}.png`, { animations: "disabled", caret: "hide" })
 
     await page.keyboard.press("Control+,")
