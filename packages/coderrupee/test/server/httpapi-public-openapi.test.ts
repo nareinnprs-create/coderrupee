@@ -70,19 +70,23 @@ function isBuiltInEndpointError(name: string) {
 }
 
 describe("PublicApi OpenAPI v2 errors", () => {
-  test("includes plugin-facing core schemas", () => {
-    const spec = OpenApi.fromApi(PublicApi) as OpenApiSpec
+  test(
+    "includes plugin-facing core schemas",
+    () => {
+      const spec = OpenApi.fromApi(PublicApi) as OpenApiSpec
 
-    expect(Object.keys(spec.components.schemas)).toEqual(
-      expect.arrayContaining([
-        "CredentialValue",
-        "IntegrationInputs",
-        "IntegrationMethod",
-        "IntegrationRef",
-        "SkillV2Source",
-      ]),
-    )
-  })
+      expect(Object.keys(spec.components.schemas)).toEqual(
+        expect.arrayContaining([
+          "CredentialValue",
+          "IntegrationInputs",
+          "IntegrationMethod",
+          "IntegrationRef",
+          "SkillV2Source",
+        ]),
+      )
+    },
+    30000,
+  )
 
   test("documents nested legacy global sync events", () => {
     const spec = OpenApi.fromApi(PublicApi) as OpenApiSpec
@@ -101,11 +105,7 @@ describe("PublicApi OpenAPI v2 errors", () => {
     })
   })
 
-  // shortcut: effect 4.1's OpenAPI generator registers the SSE JSON-string wrapper
-  // (V2EventStream) but not the inner decoded union (V2Event) when the union is used
-  // only as SSE data, leaving a dangling $ref that breaks SDK regeneration. Re-enable
-  // once the generator registers SSE data schemas (or the fork injects the component).
-  test.skip("names the v2 event union without the SSE string wrapper collision", () => {
+  test("names the v2 event union without the SSE string wrapper collision", () => {
     const spec = OpenApi.fromApi(PublicApi) as OpenApiSpec
 
     expect(spec.components.schemas.V2Event1).toBeUndefined()

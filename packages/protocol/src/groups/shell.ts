@@ -3,6 +3,7 @@ import { Location } from "@coderrupee/schema/location"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import { ShellNotFoundError } from "../errors.js"
+import { Authorization } from "../middleware/authorization"
 import { LocationQuery, locationQueryOpenApi } from "./location.js"
 
 export const ShellGroup = HttpApiGroup.make("server.shell")
@@ -84,4 +85,6 @@ export const ShellGroup = HttpApiGroup.make("server.shell")
         }),
       ),
   )
+  // Groups added after makeApi() do not inherit the API-level middleware.
+  .middleware(Authorization)
   .annotateMerge(OpenApi.annotations({ title: "shell", description: "Location-scoped shell command routes." }))

@@ -34,6 +34,8 @@ type OpenApiSchema = {
   additionalProperties?: OpenApiSchema | boolean
   allOf?: OpenApiSchema[]
   anyOf?: OpenApiSchema[]
+  contentMediaType?: string
+  contentSchema?: OpenApiSchema
   description?: string
   enum?: Array<string | boolean>
   items?: OpenApiSchema
@@ -95,6 +97,7 @@ function matchLegacyOpenApi(input: Record<string, unknown>) {
   for (const [name, schema] of Object.entries(spec.components?.schemas ?? {})) {
     spec.components!.schemas![name] = stripOptionalNull(structuredClone(schema))
   }
+  normalizeV2EventComponents(spec)
   normalizeComponentNames(spec)
   rewriteEncodedRefs(spec)
   collapseDuplicateComponents(spec)
@@ -247,6 +250,22 @@ function normalizeComponentNames(spec: OpenApiSpec) {
     rewriteRefs(spec, name, next)
     delete schemas[name]
   }
+}
+
+// Effect 4.1 names the SSE event union `V2EventStream` and the JSON-string wrapper
+// `V2EventStreamEncoded`, while the legacy surface expects the union at `V2Event`
+// and the wrapper at `V2EventStream`.
+function normalizeV2EventComponents(spec: OpenApiSpec) {
+  const schemas = spec.components?.schemas
+  if (!schemas) return
+  const union = schemas.V2EventStream
+  const wrapper = schemas.V2EventStreamEncoded
+  if (!union?.anyOf || !wrapper?.contentSchema) return
+  rewriteRefs(spec, "V2EventStream", "V2Event")
+  rewriteRefs(spec, "V2EventStreamEncoded", "V2EventStream")
+  schemas.V2Event = union
+  schemas.V2EventStream = wrapper
+  delete schemas.V2EventStreamEncoded
 }
 
 // The legacy public surface names every schema by its decoded identifier. Effect 4.1

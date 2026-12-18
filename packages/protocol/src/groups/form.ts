@@ -1,6 +1,7 @@
 import { Location } from "@coderrupee/schema/location"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiError, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/http-api"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/http-api"
+import { FormNotFoundError } from "../errors.js"
 import { Authorization } from "../middleware/authorization"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 
@@ -98,7 +99,7 @@ export const makeFormGroup = (locationMiddleware: HttpApiMiddleware.AnyId | any)
       params: Schema.Struct({ sessionID: Schema.String, formID: Schema.String }),
       payload: FormReplyInput,
       success: HttpApiSchema.NoContent,
-      error: HttpApiError.NotFound,
+      error: FormNotFoundError,
     }).annotateMerge(
       OpenApi.annotations({
         identifier: "v2.session.form.reply",
@@ -111,7 +112,7 @@ export const makeFormGroup = (locationMiddleware: HttpApiMiddleware.AnyId | any)
     HttpApiEndpoint.delete("session.form.cancel", "/api/session/:sessionID/form/:formID", {
       params: Schema.Struct({ sessionID: Schema.String, formID: Schema.String }),
       success: HttpApiSchema.NoContent,
-      error: HttpApiError.NotFound,
+      error: FormNotFoundError,
     }).annotateMerge(
       OpenApi.annotations({
         identifier: "v2.session.form.cancel",

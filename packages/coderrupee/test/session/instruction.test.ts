@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect } from "bun:test"
 import { SessionV1 } from "@coderrupee/core/v1/session"
 import path from "path"
 import { Effect, FileSystem, Layer } from "effect"
@@ -16,7 +16,8 @@ import { ProviderV2 } from "@coderrupee/core/provider"
 import { ModelV2 } from "@coderrupee/core/model"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
-import { LayerNodePlatform } from "@coderrupee/core/effect/app-node-platform"
+import { LayerNodePlatform, httpClient } from "@coderrupee/core/effect/app-node-platform"
+import { HttpClient, HttpClientResponse } from "effect/http"
 import { InstanceStore } from "@/project/instance-store"
 import { InstanceBootstrap } from "@/project/bootstrap"
 import { Config } from "@/config/config"
@@ -30,19 +31,26 @@ const it = testEffect(
   ]),
 )
 
-const configLayer = Layer.succeed(Config.Service, TestConfig.make())
-
-const instructionLayer = (global: Partial<Global.Interface>, flags: Partial<RuntimeFlags.Info> = {}) =>
+const instructionLayer = (
+  global: Partial<Global.Interface>,
+  flags: Partial<RuntimeFlags.Info> = {},
+  options: { config?: Partial<Config.Interface>; client?: HttpClient.HttpClient } = {},
+) =>
   AppNodeBuilder.build(Instruction.node, [
-    [Config.node, configLayer],
+    [Config.node, Layer.succeed(Config.Service, TestConfig.make(options.config))],
     [Global.node, Global.layerWith(global)],
     [RuntimeFlags.node, RuntimeFlags.layer(flags)],
+    ...(options.client ? [[httpClient, Layer.succeed(HttpClient.HttpClient, options.client)] as const] : []),
   ])
 
 const provideInstruction =
-  (global: Partial<Global.Interface>, flags?: Partial<RuntimeFlags.Info>) =>
+  (
+    global: Partial<Global.Interface>,
+    flags?: Partial<RuntimeFlags.Info>,
+    options?: { config?: Partial<Config.Interface>; client?: HttpClient.HttpClient },
+  ) =>
   <A, E, R>(self: Effect.Effect<A, E, R>) =>
-    self.pipe(Effect.provide(instructionLayer(global, flags)))
+    self.pipe(Effect.provide(instructionLayer(global, flags, options)))
 
 const write = (filepath: string, content: string) =>
   Effect.gen(function* () {
@@ -206,10 +214,50 @@ describe("Instruction.resolve", () => {
     ),
   )
 
-  test.todo("fetches remote instructions from config URLs via HttpClient", () => {})
 })
 
 describe("Instruction.system", () => {
+  it.live("fetches remote instructions from config URLs via HttpClient", () =>
+    Effect.gen(function* () {
+      const globalTmp = yield* tmpdirScoped()
+      const projectTmp = yield* tmpdirScoped()
+      const seen: string[] = []
+      const client = HttpClient.make((req) =>
+        Effect.sync(() => {
+          seen.push(req.url)
+          if (req.url === "https://example.com/rules.md") {
+            return HttpClientResponse.fromWeb(
+              req,
+              new Response("# Remote Instructions", { status: 200, headers: { "content-type": "text/plain" } }),
+            )
+          }
+          return HttpClientResponse.fromWeb(req, new Response("missing", { status: 404 }))
+        }),
+      )
+
+      yield* Effect.gen(function* () {
+        const svc = yield* Instruction.Service
+        const rules = yield* svc.system()
+        expect(rules).toEqual(["Instructions from: https://example.com/rules.md\n# Remote Instructions"])
+        expect(seen).toContain("https://example.com/rules.md")
+        expect(seen).toContain("https://example.com/missing.md")
+      }).pipe(
+        provideInstance(projectTmp),
+        provideInstruction(
+          { home: globalTmp, config: globalTmp },
+          {},
+          {
+            config: {
+              get: () =>
+                Effect.succeed({ instructions: ["https://example.com/rules.md", "https://example.com/missing.md"] }),
+            },
+            client,
+          },
+        ),
+      )
+    }),
+  )
+
   it.live("loads both project and global AGENTS.md when both exist", () =>
     Effect.gen(function* () {
       const globalTmp = yield* tmpWithFiles({ "AGENTS.md": "# Global Instructions" })

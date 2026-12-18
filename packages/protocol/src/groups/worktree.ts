@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import { Project } from "@coderrupee/schema/project"
 import { ProjectNotFoundError } from "../errors.js"
+import { Authorization } from "../middleware/authorization"
 
 const root = "/api/worktree"
 
@@ -71,4 +72,6 @@ export const WorktreeGroup = HttpApiGroup.make("server.worktree")
       }),
     ),
   )
+  // Groups added after makeApi() do not inherit the API-level middleware.
+  .middleware(Authorization)
   .annotateMerge(OpenApi.annotations({ title: "worktree", description: "Project-based worktree management routes." }))

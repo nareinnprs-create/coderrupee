@@ -10,9 +10,9 @@ export function createSimpleContext<T, Props extends Record<string, any>>(input:
     context: ctx,
     provider: (props: ParentProps<Props>) => {
       const init = input.init(props)
-      const ready = (init as { ready?: unknown }).ready
       return (
-        <Show when={ready === undefined || ready === true}>
+        // @ts-expect-error ready is an optional reactive getter on some context values
+        <Show when={init.ready === undefined || init.ready === true}>
           <ctx.Provider value={init}>{props.children}</ctx.Provider>
         </Show>
       )

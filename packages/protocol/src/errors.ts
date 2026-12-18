@@ -104,6 +104,15 @@ export class QuestionNotFoundError extends Schema.TaggedError<QuestionNotFoundEr
   { httpApiStatus: 404 },
 ) {}
 
+export class FormNotFoundError extends Schema.TaggedError<FormNotFoundError>()(
+  "FormNotFoundError",
+  {
+    formID: Schema.String,
+    message: Schema.String,
+  },
+  { httpApiStatus: 404 },
+) {}
+
 export class ForbiddenError extends Schema.TaggedError<ForbiddenError>()(
   "ForbiddenError",
   { message: Schema.String },

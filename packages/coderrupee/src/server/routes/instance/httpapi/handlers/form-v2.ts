@@ -3,7 +3,8 @@ import { Location } from "@coderrupee/core/location"
 import { InstanceStore } from "@/project/instance-store"
 import { Question } from "@/question"
 import { Effect } from "effect"
-import { HttpApiBuilder, HttpApiError } from "effect/http-api"
+import { HttpApiBuilder } from "effect/http-api"
+import { FormNotFoundError } from "@coderrupee/protocol/errors"
 import { response } from "@coderrupee/server/location"
 import { ServerApi as Api } from "../api"
 import type { FormDetail, FormState } from "@coderrupee/protocol/groups/form"
@@ -54,14 +55,22 @@ export const formV2Handlers = HttpApiBuilder.group(Api, "server.form", (handlers
             })
             .pipe(Effect.asVoid),
         ),
-      ).pipe(Effect.catchTag("Question.NotFoundError", () => Effect.fail(new HttpApiError.NotFound({})))),
+      ).pipe(
+        Effect.catchTag("Question.NotFoundError", () =>
+          Effect.fail(new FormNotFoundError({ formID: ctx.params.formID, message: `Form not found: ${ctx.params.formID}` })),
+        ),
+      ),
     )
     .handle("session.form.cancel", (ctx) =>
       at(
         Effect.flatMap(Question.Service, (questions) =>
           questions.reject(QuestionV1.ID.make(ctx.params.formID)).pipe(Effect.asVoid),
         ),
-      ).pipe(Effect.catchTag("Question.NotFoundError", () => Effect.fail(new HttpApiError.NotFound({})))),
+      ).pipe(
+        Effect.catchTag("Question.NotFoundError", () =>
+          Effect.fail(new FormNotFoundError({ formID: ctx.params.formID, message: `Form not found: ${ctx.params.formID}` })),
+        ),
+      ),
     )
 })
 
