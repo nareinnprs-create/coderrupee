@@ -39,15 +39,20 @@ test("closing the active server's last tab opens the remaining server tab", asyn
   await expect(page.getByText(sessionB.title).first()).toBeVisible()
   const sessionBRequests = requests.filter((url) => url.includes(`/session/${sessionB.id}`))
   expect(sessionBRequests.every((url) => url.startsWith(serverB))).toBe(true)
+  expect(requests.some((url) => url.startsWith(`${serverB}/api/session/${sessionB.id}`))).toBe(true)
+  // Nothing on server B is asked for server A's directory.
   expect(
-    requests.some((request) => {
-      const url = new URL(request)
-      return url.origin === serverB && url.searchParams.get("directory") === sessionB.directory
-    }),
-  ).toBe(true)
+    requests
+      .filter((request) => request.startsWith(serverB))
+      .some((request) => {
+        const url = new URL(request)
+        const directory = url.searchParams.get("location[directory]") ?? url.searchParams.get("directory")
+        return directory === sessionA.directory
+      }),
+  ).toBe(false)
 })
 
-test("legacy session routes preserve an existing tab's server", async ({ page }) => {
+test("opening an existing session route reuses its tab", async ({ page }) => {
   await mockServers(page, [])
   await page.addInitScript(
     ({ serverB, sessionB }) => {
@@ -62,8 +67,10 @@ test("legacy session routes preserve an existing tab's server", async ({ page })
   )
 
   const hrefB = `/server/${base64Encode(serverB)}/session/${sessionB.id}`
-  await page.goto(`/${base64Encode(sessionB.directory)}/session/${sessionB.id}`)
+  await page.goto(hrefB)
   await expect(page).toHaveURL(new RegExp(`${hrefB.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`))
+  await expect(page.getByText(sessionB.title).first()).toBeVisible()
+  await expect(page.locator(`[data-titlebar-tab]:has(a[href="${hrefB}"])`)).toHaveCount(1)
 })
 
 function session(id: string, directory: string, title: string) {
@@ -91,6 +98,11 @@ async function mockServers(page: Page, requests: string[]) {
     if (url.pathname === "/global/health") return json(route, {}, 404)
     if (url.pathname === "/api/health") return json(route, { pid: 1 })
     if (url.pathname === "/api/session") return json(route, { data: [currentSession(current)], cursor: {} })
+    if (url.pathname === "/api/location")
+      return json(route, {
+        directory: current.directory,
+        project: { id: current.projectID, directory: current.directory, canonical: current.directory },
+      })
     if (url.pathname === "/api/session/active") return json(route, { data: {} })
     if (url.pathname === `/api/session/${current.id}`) return json(route, { data: currentSession(current) })
     if (url.pathname === `/api/session/${current.id}/message`) return json(route, { data: [], cursor: {} })
