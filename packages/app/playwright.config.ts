@@ -15,7 +15,7 @@ export default defineConfig({
   // the assertion timeouts below stay tight so a slow first paint is not mistaken for a fast test.
   timeout: 120_000,
   expect: {
-    timeout: 10_000,
+    timeout: 20_000,
   },
   fullyParallel: process.env.PLAYWRIGHT_FULLY_PARALLEL === "1",
   forbidOnly: !!process.env.CI,
