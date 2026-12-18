@@ -80,6 +80,16 @@ function normalize(value: unknown, options: { stripNull?: boolean } = {}): unkno
     return normalize({ ...Object.assign({}, ...allOf), ...rest })
   }
 
+  // Keep repeated pattern constraints in allOf form instead of mixing inline pattern with allOf.
+  if (
+    typeof schema.pattern === "string" &&
+    Array.isArray(schema.allOf) &&
+    schema.allOf.some((item) => isRecord(item) && typeof item.pattern === "string")
+  ) {
+    const { pattern, allOf, ...rest } = schema
+    return normalize({ ...rest, allOf: [{ pattern }, ...allOf] })
+  }
+
   if (schema.type === "integer" && schema.maximum === undefined) {
     return { minimum: Number.MIN_SAFE_INTEGER, ...schema, maximum: Number.MAX_SAFE_INTEGER }
   }

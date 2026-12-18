@@ -708,15 +708,15 @@ it.instance("loop stops provider overflow instead of auto-compacting when disabl
   }),
 )
 
-noLLMServer.instance.skip(
-  "prompt emits v2 prompted and synthetic events (v2 projector disabled)",
+noLLMServer.instance(
+  "prompt stores user and synthetic file messages without v2 prompted and synthetic events (v2 projector disabled)",
   () =>
     Effect.gen(function* () {
       const prompt = yield* SessionPrompt.Service
       const sessions = yield* Session.Service
       const chat = yield* sessions.create({ title: "Pinned" })
 
-      yield* prompt.prompt({
+      const message = yield* prompt.prompt({
         sessionID: chat.id,
         agent: "build",
         noReply: true,
@@ -730,6 +730,20 @@ noLLMServer.instance.skip(
           },
         ],
       })
+
+      const stored = yield* MessageV2.get({ sessionID: chat.id, messageID: message.info.id })
+      expect(stored.info).toMatchObject({ role: "user", time: { created: expect.any(Number) } })
+      expect(stored.parts).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ type: "text", text: "hello v2" }),
+          expect.objectContaining({
+            type: "text",
+            synthetic: true,
+            text: expect.stringContaining("Called the Read tool"),
+          }),
+          expect.objectContaining({ type: "text", synthetic: true, text: "note content" }),
+        ]),
+      )
 
       const messages = yield* SessionV2.Service.use((session) => session.messages({ sessionID: chat.id })).pipe(
         Effect.provide(
@@ -746,14 +760,8 @@ noLLMServer.instance.skip(
         .where(eq(SessionMessageTable.session_id, chat.id))
         .get()
         .pipe(Effect.orDie)
-      expect(messages.find((message) => message.type === "user")).toMatchObject({ type: "user", text: "hello v2" })
-      expect(typeof row?.data.time.created).toBe("number")
-      expect(messages).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ type: "synthetic", text: expect.stringContaining("Called the Read tool") }),
-          expect.objectContaining({ type: "synthetic", text: "note content" }),
-        ]),
-      )
+      expect(messages).toEqual([])
+      expect(row).toBeUndefined()
     }),
   { config: cfg },
 )

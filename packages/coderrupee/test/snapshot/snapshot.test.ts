@@ -309,9 +309,11 @@ it.instance(
     }),
   ),
   { git: true },
+  // git on Windows needs more than the 5s default for the track/patch/revert round trip
+  { timeout: 30_000 },
 )
 
-it.instance.skip(
+it.instance(
   "unicode filenames modification and restore",
   Effect.gen(function* () {
     const tmp = yield* bootstrap()
@@ -332,6 +334,8 @@ it.instance.skip(
     expect(yield* readText(cyrillicFile)).toBe("original cyrillic")
   }),
   { git: true },
+  // git on Windows needs more than the 5s default for the track/patch/revert round trip
+  { timeout: 30_000 },
 )
 
 it.instance(
@@ -348,6 +352,8 @@ it.instance(
     }),
   ),
   { git: true },
+  // git on Windows needs more than the 5s default for the track/patch/revert round trip
+  { timeout: 30_000 },
 )
 
 it.instance(
