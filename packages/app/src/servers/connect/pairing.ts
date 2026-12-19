@@ -1,4 +1,4 @@
-import { isUnauthorizedError, OpenCode } from "@coderrupee/client/promise"
+import { isUnauthorizedError, CoderRupee } from "@coderrupee/client/promise"
 import { Option, Schema } from "effect"
 import { checkServerHealth } from "@/runtime/server/health"
 import { normalizeServerUrl } from "@/runtime/server/registry"
@@ -20,11 +20,13 @@ export function serverAddress(value: string) {
 const CODE = /^[A-Za-z0-9_-]+$/
 
 const decodePayload = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Schema.Struct({ code: Schema.String, urls: Schema.Array(Schema.String) })),
+  Schema.fromJsonString(
+    Schema.Struct({ code: Schema.String, urls: Schema.Array(Schema.String), name: Schema.optional(Schema.String) }),
+  ),
 )
 
 // `opencode pair` prints links carrying a single-use code that the server exchanges for a session token.
-// Its QR code carries the same code with every reachable server address as {"code","urls"} JSON.
+// Its QR code carries the same code with every reachable server address as {"code","urls","name"?} JSON.
 export function pairingLink(value: string) {
   const trimmed = value.trim()
 
@@ -36,7 +38,7 @@ export function pairingLink(value: string) {
 
     if (urls.length === 0 || urls.some((url) => url === undefined)) return
 
-    return { urls: urls.filter((url) => url !== undefined), code: payload.code }
+    return { urls: urls.filter((url) => url !== undefined), code: payload.code, name: payload.name }
   }
 
   const url = URL.parse(trimmed)
@@ -84,7 +86,7 @@ export type Redeemed =
 // Every address may reach the same server, but the code is single-use, so at most one attempt succeeds.
 export function redeemPairingLink(link: { urls: ReadonlyArray<string>; code: string }) {
   const attempts = link.urls.map((url) =>
-    OpenCode.make({ baseUrl: url })
+    CoderRupee.make({ baseUrl: url })
       .server.connect({ code: link.code }, { signal: AbortSignal.timeout(5_000) })
       .then((session): Pairing => ({ url, password: session.token })),
   )

@@ -113,7 +113,7 @@ export function QuoteCommentEditor(props: {
 
     return {
       label: language.t(sendLabels[send.delivery ?? "send"]),
-      keys: [IS_MAC ? "???" : language.t("common.key.ctrl"), "???"],
+      keys: [IS_MAC ? "⌘" : language.t("common.key.ctrl"), "⏎"],
       disabled: !send.available,
       onSubmit: send.onSubmit,
     }
@@ -132,6 +132,7 @@ export function QuoteCommentEditor(props: {
           })
         }}
         data-component="composer-quote-comment"
+        data-floating-overlay
         data-prevent-autofocus
         class="fixed z-50"
         style={{

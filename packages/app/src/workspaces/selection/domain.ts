@@ -379,7 +379,7 @@ export function shortenPickerRecentPath(path: string, home: string) {
 
     if (parts.length <= 2) return display
 
-    return `~/???/${parts.slice(-2).join("/")}`
+    return `~/…/${parts.slice(-2).join("/")}`
   }
 
   if (display.startsWith("/") && !display.startsWith("//")) {
@@ -387,7 +387,7 @@ export function shortenPickerRecentPath(path: string, home: string) {
 
     if (parts.length <= 2) return display
 
-    return `/${parts[0]}/???/${parts.slice(-2).join("/")}`
+    return `/${parts[0]}/…/${parts.slice(-2).join("/")}`
   }
 
   if (/^[A-Za-z]:\\/.test(display)) {
@@ -395,10 +395,28 @@ export function shortenPickerRecentPath(path: string, home: string) {
 
     if (parts.length <= 3) return display
 
-    return `${parts[0]}\\???\\${parts.slice(-2).join("\\")}`
+    return `${parts[0]}\\…\\${parts.slice(-2).join("\\")}`
   }
 
   return display
+}
+
+// The folders from the root down to `path`, with home shown as `~`.
+export function pickerBreadcrumbs(path: string, home: string) {
+  const value = trimPickerPath(path)
+  const root = pickerRoot(value)
+
+  if (!root) return []
+  const tilde = pickerTilde(value, home)
+  const base = tilde ? trimPickerPath(home) : root
+  const names = value.slice(base.length).split("/").filter(Boolean)
+  const first = [{ label: root === "/" ? "/" : trimPickerPath(root).replace(/\/$/, ""), path: root }]
+
+  return [
+    ...first,
+    ...(tilde && base !== root ? [{ label: "~", path: base }] : []),
+    ...names.map((label, index) => ({ label, path: joinPickerPath(base, names.slice(0, index + 1).join("/")) })),
+  ]
 }
 
 export async function listPickerDirectory(

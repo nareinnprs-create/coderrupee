@@ -1,5 +1,5 @@
 import { sentryVitePlugin } from "@sentry/vite-plugin"
-import { defineConfig } from "vite"
+import { defineConfig, type Plugin } from "vite"
 import desktopPlugin from "./vite"
 
 const sentry =
@@ -19,8 +19,17 @@ const sentry =
       })
     : false
 
+// The app is built for the root by default; `vite build --base=/opencode/` serves it under that path. A base without
+// its trailing slash would reach `import.meta.env.BASE_URL` and `%BASE_URL%` as is and glue paths onto it.
+const basePath: Plugin = {
+  name: "opencode-app:base-path",
+  config(config) {
+    if (config.base?.startsWith("/") && !config.base.endsWith("/")) return { base: `${config.base}/` }
+  },
+}
+
 export default defineConfig({
-  plugins: [desktopPlugin, sentry] as any,
+  plugins: [basePath, desktopPlugin, sentry] as any,
   server: {
     host: "0.0.0.0",
     allowedHosts: true,

@@ -53,7 +53,7 @@ export function PluginRoot(props: ParentProps) {
   const localBuiltins = builtins.filter((definition) => runsOn(definition, os))
 
   // The GUIs of the plugins on the app's own server, as main sends them, and the plugins whose GUI cannot load because a
-  // built-in claims the id, which Extensions ??? Plugins shows. Settled once the loader first publishes, even empty after
+  // built-in claims the id, which Extensions › Plugins shows. Settled once the loader first publishes, even empty after
   // a failure. The web runs built-ins only.
   const [loaded, setLoaded] = createSignal<{
     settled: boolean

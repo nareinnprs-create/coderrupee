@@ -11,7 +11,7 @@ import {
 import "./workspaces/project.css"
 
 /**
- * Reads one Settings ??? Extensions list for the current `key`. The read does not wait for the event stream, so a
+ * Reads one Settings › Extensions list for the current `key`. The read does not wait for the event stream, so a
  * server that answers HTTP while its stream reconnects still lists; the stream's reconnect reads the list again.
  */
 export function createExtensionLoad<T, K>(input: { key: () => K; task: (key: K, signal: AbortSignal) => Promise<T> }) {

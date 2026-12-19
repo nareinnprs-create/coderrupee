@@ -8,6 +8,7 @@ import { Menu } from "@coderrupee/ui/menu"
 import { Tooltip } from "@coderrupee/ui/tooltip"
 import { getDirectory, getFilename } from "@coderrupee/util/path"
 import { isIconName } from "@coderrupee/ui/icons/catalog"
+import { isRegisteredIconName } from "@coderrupee/ui/icons/registry"
 import { useCommand } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
 import {
@@ -33,13 +34,18 @@ const SECTION_LIMIT = 5
 /** A closed tab's icon, title and, for a file, its folder. */
 function ClosedTabVisual(props: { entry: ClosedSideTab }): JSX.Element {
   const detail = () => (props.entry.file ? getDirectory(props.entry.file).replace(/\/$/, "") : props.entry.detail)
-  const icon = () => (props.entry.icon && isIconName(props.entry.icon) ? props.entry.icon : "file-document")
+
+  // The stored name: an app icon this build still has, or a plugin's own icon, which draws while that plugin is active.
+  const icon = () =>
+    props.entry.icon && (isIconName(props.entry.icon) || isRegisteredIconName(props.entry.icon))
+      ? props.entry.icon
+      : "file-document"
 
   return (
     <span class="flex min-w-0 items-center gap-1.5">
       <Show
         when={props.entry.file}
-        fallback={<Icon name={icon()} size="small" class="shrink-0 text-v2-icon-icon-muted" />}
+        fallback={<Icon name={icon()} class="shrink-0 text-v2-icon-icon-muted" />}
       >
         {(file) => (
           <FileIcon
@@ -65,7 +71,7 @@ function useReopenKeybind() {
 
 /**
  * The new tab view's "Recently closed": the latest `SECTION_LIMIT` closed tabs, and every kept one once expanded. The
- * newest shows the ??????T that reopens it.
+ * newest shows the ⌘⇧T that reopens it.
  */
 export function ClosedTabsSection(props: { entries: readonly ClosedSideTab[]; onReopen: (key: string) => void }) {
   const language = useLanguage()
@@ -112,7 +118,7 @@ export function ClosedTabsSection(props: { entries: readonly ClosedSideTab[]; on
             }}
           >
             {language.t("session.tab.showMore")}
-            <Icon name="chevron-down" size="small" />
+            <Icon name="chevron-down" />
           </button>
         </Show>
       </section>
@@ -214,13 +220,13 @@ export function createDeferredMenu<T>(options: { onChoose: (choice: T) => void; 
 }
 
 const MODIFIER_LABEL = {
-  mac: { alt: "???", shift: "???", ctrl: "???", meta: "???" },
+  mac: { alt: "⌥", shift: "⇧", ctrl: "⌃", meta: "⌘" },
   other: { alt: "Alt", shift: "Shift", ctrl: "Ctrl", meta: "Win" },
 } as const
 
 /**
  * Dev builds only, behind `opencode.dev.closedTabsModifier`: the tab strip's "+". Holding the modifier while pointing at it turns it into a chevron whose click lists the
- * recently closed tabs; a plain click still opens a new tab. Right-click and ??? on the focused button open the list too.
+ * recently closed tabs; a plain click still opens a new tab. Right-click and ↓ on the focused button open the list too.
  */
 export function NewTabButton(props: {
   modifier: ClosedTabsModifier

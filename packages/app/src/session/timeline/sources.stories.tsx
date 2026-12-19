@@ -10,7 +10,7 @@ import { timelinePresets } from "@coderrupee/session-ui/timeline/detail"
 import { Icon } from "@coderrupee/ui/icon"
 import { IconButton } from "@coderrupee/ui/icon-button"
 import { Tabs } from "@coderrupee/ui/tabs"
-import { createEffect, createMemo, on, onMount, Show, type ParentProps } from "solid-js"
+import { createEffect, createMemo, on, onCleanup, Show, type ParentProps } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useLanguage } from "@/runtime/i18n/language"
 import { SessionPreview } from "@/session/story-model"
@@ -73,10 +73,10 @@ const fetch = (id: string, url: string): SessionMessageAssistantTool => ({
 })
 
 const three = [
-  { url: "https://eieio.games/blog/one-million-checkboxes", title: "One Million Checkboxes ??? eieio.games" },
+  { url: "https://eieio.games/blog/one-million-checkboxes", title: "One Million Checkboxes – eieio.games" },
   {
     url: "https://www.theverge.com/2024/7/2/24190811/one-million-checkboxes-website",
-    title: "One Million Checkboxes is the internet???s newest shared toy",
+    title: "One Million Checkboxes is the internet’s newest shared toy",
   },
   {
     url: "https://www.nytimes.com/2024/07/03/technology/one-million-checkboxes-game.html",
@@ -138,9 +138,9 @@ const titles = [
   (topic: string) => `${topic}: the story behind the viral site`,
   (topic: string) => `Show HN: ${topic}`,
   (topic: string) => `What happened to ${topic}?`,
-  (topic: string) => `${topic} is the internet???s newest shared toy`,
+  (topic: string) => `${topic} is the internet’s newest shared toy`,
   (topic: string) => `How ${topic} handled a million players`,
-  (topic: string) => `${topic} ??? a technical writeup`,
+  (topic: string) => `${topic} — a technical writeup`,
   (topic: string) => `I played ${topic} for a week`,
 ]
 
@@ -177,8 +177,8 @@ function document(turn: Turn): SessionDocument {
           search("call_three", "one million checkboxes creator", three),
           answer(
             busy
-              ? "The project you???re thinking of is **One Million Checkboxes**, made by Nolen Royalty"
-              : "The project you???re thinking of is **One Million Checkboxes**, made by Nolen Royalty (eieio) in June 2024. Checking a box checked it for everyone on the site at once, and it went viral within days.",
+              ? "The project you’re thinking of is **One Million Checkboxes**, made by Nolen Royalty"
+              : "The project you’re thinking of is **One Million Checkboxes**, made by Nolen Royalty (eieio) in June 2024. Checking a box checked it for everyone on the site at once, and it went viral within days.",
           ),
         ]
       : turn === "research"
@@ -201,7 +201,7 @@ function document(turn: Turn): SessionDocument {
             ? [
                 search("call_empty", "nolen royalty 10,000 checkboxes 2019 prototype", []),
                 answer(
-                  "I couldn???t find an earlier 10,000-checkbox prototype; the first version was One Million Checkboxes.",
+                  "I couldn’t find an earlier 10,000-checkbox prototype; the first version was One Million Checkboxes.",
                 ),
               ]
             : [
@@ -252,7 +252,12 @@ function Sources(props: SourcesArgs) {
         timelineDetail={timelineDetail}
         side={
           <Show when={state.panel}>
-            <Side expand={props.expand} count={sources().sources.length} onClose={() => setState("panel", false)}>
+            <Side
+              turn={props.turn}
+              expand={props.expand}
+              count={sources().sources.length}
+              onClose={() => setState("panel", false)}
+            >
               <SourcesPanel sources={sources()} icons={props.icons} onOpen={() => {}} />
             </Side>
           </Show>
@@ -264,16 +269,24 @@ function Sources(props: SourcesArgs) {
 
 // The side panel's frame around the real panel: the strip with the real tab title, as the side region draws it.
 // `expand` opens the first search with results once it shows.
-function Side(props: ParentProps<{ expand: boolean; count: number; onClose: () => void }>) {
+function Side(props: ParentProps<{ turn: Turn; expand: boolean; count: number; onClose: () => void }>) {
   const language = useLanguage()
   let el: HTMLDivElement | undefined
 
-  onMount(() => {
-    if (!props.expand) return
-    requestAnimationFrame(() =>
-      el?.querySelector<HTMLButtonElement>('[data-slot="sources-step-row"][aria-expanded="false"]')?.click(),
-    )
-  })
+  createEffect(
+    on(
+      () => [props.turn, props.expand] as const,
+      ([, expand]) => {
+        const frame = requestAnimationFrame(() => {
+          const row = el?.querySelector<HTMLButtonElement>('[data-slot="sources-step-row"][aria-expanded]')
+
+          if (row && row.getAttribute("aria-expanded") !== String(expand)) row.click()
+        })
+
+        onCleanup(() => cancelAnimationFrame(frame))
+      },
+    ),
+  )
 
   return (
     <Tabs value="sources" class="flex h-full min-h-0 flex-col bg-v2-background-bg-base">
@@ -285,7 +298,7 @@ function Side(props: ParentProps<{ expand: boolean; count: number; onClose: () =
               <IconButton
                 size="small"
                 variant="ghost-muted"
-                icon={<Icon name="xmark-small" />}
+                icon={<Icon name="close" />}
                 aria-label={language.t("common.closeTab")}
                 onClick={() => props.onClose()}
               />

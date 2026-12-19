@@ -45,7 +45,7 @@ export function SettingsSearchEmpty(props: { query: string }) {
     while (start < end) {
       const middle = Math.ceil((start + end) / 2)
 
-      if (fits(`${characters.slice(0, middle).join("").trimEnd()}???`)) {
+      if (fits(`${characters.slice(0, middle).join("").trimEnd()}…`)) {
         start = middle
         continue
       }
@@ -53,7 +53,7 @@ export function SettingsSearchEmpty(props: { query: string }) {
       end = middle - 1
     }
 
-    setState("query", `${characters.slice(0, start).join("").trimEnd()}???`)
+    setState("query", `${characters.slice(0, start).join("").trimEnd()}…`)
   }
 
   createEffect(update)

@@ -34,7 +34,7 @@ describe("draft project search", () => {
       route(draft("a")),
     ])
 
-    // ???T opens draft b before draft a's composer is ready.
+    // ⌘T opens draft b before draft a's composer is ready.
     expect(selectNavigationIntent(requested, "draft-project-search", draft("b"))).toBeUndefined()
     const left = replay([route(draft("b"))], requested)
     expect(selectNavigationIntent(left, "draft-project-search", draft("a"))).toBeUndefined()

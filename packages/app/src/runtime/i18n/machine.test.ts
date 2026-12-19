@@ -16,7 +16,7 @@ const en: Dict = { hello: "Hello" }
 
 const de: Dict = { hello: "Hallo" }
 
-const ar: Dict = { hello: "??????????" }
+const ar: Dict = { hello: "مرحبا" }
 
 const readyOn = (locale: "en" | "de", dictionary: Dict) =>
   createLanguageState({ initial: locale, cached: dictionary, fallbackLocale: "en", fallbackDictionary: en }).state

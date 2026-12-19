@@ -20,6 +20,16 @@ describe("pairing link", () => {
     })
   })
 
+  test("reads the server name a QR code carries", () => {
+    expect(
+      pairingLink(JSON.stringify({ code: "abc", urls: ["http://192.168.1.2:49374"], name: "Anomaly Box" })),
+    ).toEqual({
+      urls: ["http://192.168.1.2:49374"],
+      code: "abc",
+      name: "Anomaly Box",
+    })
+  })
+
   test("rejects other URLs", () => {
     expect(pairingLink("http://192.168.1.2:49374/auth/connect/")).toBeUndefined()
     expect(pairingLink("http://192.168.1.2:49374/auth/connect/abc/extra")).toBeUndefined()
@@ -44,7 +54,7 @@ describe("pairing link", () => {
     expect(bareServerAddress("[::1]:4096")).toBe("http://[::1]:4096")
     expect(bareServerAddress("abc_DEF-123")).toBeUndefined()
     expect(bareServerAddress("http://192.168.1.2:4096/auth/connect/")).toBeUndefined()
-    expect(bareServerAddress("http://192.168.1.2:4096/auth/connect/???")).toBeUndefined()
+    expect(bareServerAddress("http://192.168.1.2:4096/auth/connect/…")).toBeUndefined()
     expect(bareServerAddress("http://192.168.1.2:4096/connect")).toBeUndefined()
   })
 

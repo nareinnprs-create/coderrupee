@@ -1,4 +1,4 @@
-import { For, Show, createMemo, onCleanup, onMount } from "solid-js"
+import { For, Show, createEffect, createMemo, on, onCleanup, onMount } from "solid-js"
 import { createStore } from "solid-js/store"
 import type { ModelSelection } from "@/providers/models/selection"
 import { STORY_MODEL } from "@coderrupee/session-ui/storybook"
@@ -22,6 +22,7 @@ const states = [
   { id: "shell", name: "Shell command" },
   { id: "sending", name: "Sending" },
   { id: "suggestions", name: "Slash suggestions open" },
+  { id: "context", name: "Context suggestions open" },
 ] as const
 
 type State = (typeof states)[number]["id"]
@@ -37,12 +38,13 @@ const drafts: Record<State, string> = {
   shell: "bun test composer",
   sending: "Ship it",
   suggestions: "",
+  context: "",
 }
 
 const selectedModel = {
   id: STORY_MODEL.id,
   providerID: STORY_MODEL.providerID,
-  api: { id: STORY_MODEL.id, url: "https://opencode.ai", npm: "@ai-sdk/anthropic" },
+  api: { id: STORY_MODEL.id, url: "https://coderrupee.ai", npm: "@ai-sdk/anthropic" },
   name: "Claude Opus 5.5",
   family: "claude-opus",
   capabilities: {
@@ -75,6 +77,7 @@ const context: ComposerSuggestion[] = [
   {
     id: "file:src/composer/editor/editor.tsx",
     kind: "file",
+    recent: true,
     label: "src/composer/editor/editor.tsx",
     path: "src/composer/editor/editor.tsx",
     mention: {
@@ -123,6 +126,8 @@ function TouchComposer(props: { state: State }) {
     confirmEdit: (delivery: "steer" | "queue") => record(`Edited queued prompt, ${delivery}`),
     cancelEdit: () => record("Cancelled the edit"),
     editFirst: () => false,
+    first() {},
+    steerFirst() {},
   }
 
   const editor = createComposerEditor({
@@ -133,8 +138,8 @@ function TouchComposer(props: { state: State }) {
     view: {
       placeholder: () =>
         session.working
-          ? "Add follow-up, / for commands, @ for context???"
-          : "Ask anything, / for commands, @ for context???",
+          ? "Add follow-up, / for commands, @ for context…"
+          : "Ask anything, / for commands, @ for context…",
       variant: {
         options: () => [
           { id: "default", label: "default" },
@@ -189,7 +194,11 @@ function TouchComposer(props: { state: State }) {
 
   const model = { ...editor, model: { selection, paid: true, loading: false } } satisfies ComposerModel
 
-  onMount(() => props.state === "suggestions" && editor.openCommands())
+  onMount(() => {
+    if (props.state === "suggestions") editor.openCommands()
+
+    if (props.state === "context") editor.openContext()
+  })
 
   return (
     <>
@@ -213,7 +222,7 @@ function TouchComposer(props: { state: State }) {
           )}
         </For>
         <Show when={session.working}>
-          <span class="text-13-regular text-v2-text-text-faint">Working???</span>
+          <span class="text-13-regular text-v2-text-text-faint">Working…</span>
         </Show>
       </div>
       <div class="shrink-0 px-2 pb-2">
@@ -225,6 +234,13 @@ function TouchComposer(props: { state: State }) {
 
 function TouchStates(props: { state: State }) {
   const [view, setView] = createStore({ state: props.state, generation: 0 })
+  createEffect(
+    on(
+      () => props.state,
+      (state) => setView("state", state),
+      { defer: true },
+    ),
+  )
   const touch = matchMedia("(hover: none) and (pointer: coarse)")
   const [device, setDevice] = createStore({ touch: touch.matches })
   const sync = () => setDevice("touch", touch.matches)

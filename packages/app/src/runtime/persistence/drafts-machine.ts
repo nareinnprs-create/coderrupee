@@ -2,7 +2,7 @@
 // persisted draft document (composer prompt, prompt history), so an image is pinned exactly while a
 // stored document, or a save writing one, references it. Once the last reference disappears (removed
 // from a draft, sent, or a discarded duplicate paste) the URL is revoked after this grace, which
-// covers the persist delay between a paste and the save that references it, and the submit ??? history
+// covers the persist delay between a paste and the save that references it, and the submit → history
 // handoff.
 export const RETAINED_BLOB_GRACE_MS = 30_000
 

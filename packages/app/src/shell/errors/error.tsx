@@ -34,7 +34,7 @@ type InitError = {
 
 type Translator = ReturnType<typeof useLanguage>["t"]
 
-const CHAIN_SEPARATOR = "\n" + "???".repeat(40) + "\n"
+const CHAIN_SEPARATOR = "\n" + "─".repeat(40) + "\n"
 
 function isIssue(value: unknown): value is { message: string; path: string[] } {
   return (
@@ -169,7 +169,7 @@ function formatInitError(error: InitError, t: Translator): string {
     case "ConfigInvalidError": {
       const issues = (read(error, "issues", Array.isArray) ?? [])
         .filter(isIssue)
-        .map((issue) => "??? " + issue.message + " " + issue.path.join("."))
+        .map((issue) => "↳ " + issue.message + " " + issue.path.join("."))
 
       const message = read(error, "message", Predicate.isString) ?? ""
       const path = shown("path")

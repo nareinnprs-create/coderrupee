@@ -8,7 +8,7 @@ import type { SessionPane } from "@/shell/state/session-tabs"
 /** The most closed tabs a session keeps. */
 export const CLOSED_TABS_LIMIT = 30
 
-/** A side tab the user closed, as the new tab view lists it and ??????T brings it back. */
+/** A side tab the user closed, as the new tab view lists it and ⌘⇧T brings it back. */
 export type ClosedSideTab = {
   /** `${plugin}:${tab id}`. */
   readonly key: string
@@ -152,7 +152,7 @@ export function createSideFocus() {
   return Object.assign((event: Event) => inSide(event, last()), { focused: last })
 }
 
-/** As in a browser: inside the side panel, ???1???8 select that side tab, ???9 the last one, and ??????[ and ??????] the previous and next. */
+/** As in a browser: inside the side panel, ⌘1–8 select that side tab, ⌘9 the last one, and ⇧⌘[ and ⇧⌘] the previous and next. */
 export function sideTabShortcuts(input: {
   keys: () => readonly string[]
   active: () => string | undefined
@@ -189,5 +189,8 @@ function inSide(event: Event, fallback: boolean) {
   const placed =
     target instanceof Element && target !== document.body && target !== document.documentElement && target.isConnected
 
-  return placed ? !!target.closest("#review-panel") : fallback
+  // The review toggle in the panel's strip belongs to the session.
+  return placed
+    ? !!target.closest("#review-panel") && !target.closest('[data-slot="session-review-panel-toggle"]')
+    : fallback
 }

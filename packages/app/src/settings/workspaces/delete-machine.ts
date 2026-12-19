@@ -44,7 +44,7 @@ type Run = {
 }
 
 /**
- * Deleting worktrees from Settings ??? Worktrees. One confirmation or one sequential batch at a time. `removed` holds
+ * Deleting worktrees from Settings › Worktrees. One confirmation or one sequential batch at a time. `removed` holds
  * rows that finished collapsing until the inventory drops them, so they never reappear in between. Attempts come from
  * `issued`: a confirmation, each check and each worktree's removal take one, and a result whose attempt the state no
  * longer holds is stale.

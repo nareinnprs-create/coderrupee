@@ -2,7 +2,7 @@
 export const EXTENSION_LOAD_TIMEOUT_MS = 15_000
 
 /**
- * One keyed read for a Settings ??? Extensions list: the server's plugins, a project's plugins, or a project's language
+ * One keyed read for a Settings › Extensions list: the server's plugins, a project's plugins, or a project's language
  * server config. `key` is what the list belongs to (a server or a project folder); a new key drops the previous key's
  * value and aborts its read. `queued` marks a change (a config or plugin event, a reconnect) that arrived during a
  * read, so one more read follows it. A failed refresh keeps the value it already shows.

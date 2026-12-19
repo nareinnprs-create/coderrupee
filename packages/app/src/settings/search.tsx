@@ -185,13 +185,13 @@ export function SettingsSearch() {
             ref={input}
             type="search"
             value={search.query()}
-            leadingIcon={<Icon name="magnifying-glass" size="small" />}
+            leadingIcon={<Icon name="magnifying-glass" />}
             placeholder={language.t("settings.search.placeholder")}
             aria-label={language.t("settings.search.placeholder")}
             data-overflow-start={state.overflow.start}
             data-overflow-end={state.overflow.end}
             showClearButton
-            clearIcon="circle-xmark"
+            clearIcon="close"
             onClearClick={clear}
             onFocus={() => search.expand()}
             onScroll={updateOverflow}
@@ -220,7 +220,7 @@ export function SettingsSearch() {
             aria-current={search.selected() === item().id ? "location" : undefined}
             data-setting-target={item().view.target}
             data-result-id={item().id}
-            title={[item().owner, item().page].filter(Boolean).join(" ??? ")}
+            title={[item().owner, item().page].filter(Boolean).join(" › ")}
           >
             <span class="flex min-w-0 items-center gap-2 text-[13px] font-[440] leading-text-compact tracking-[-0.04px]">
               <Show when={iconGroups().has(category(item()))}>

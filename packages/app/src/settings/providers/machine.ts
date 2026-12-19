@@ -39,7 +39,7 @@ type ProvidersBase = {
 }
 
 /**
- * Settings ??? Providers.
+ * Settings › Providers.
  * - `live`: the list follows the catalog; an inline account rename may be open.
  * - `holding`: the connect dialog or an account action is running, so the Connected list stays on `held`, the list
  *   as it was when the first of them started. It goes live again only when both have finished.

@@ -186,7 +186,7 @@ describe("transitionSessionCommands", () => {
 const closedPanel: CloseTabGuardEvent = { type: "close.completed", keybind: true, tabKey: "alpha", sideOpened: false }
 
 describe("transitionCloseTabGuard", () => {
-  test("focus the panel's close moves a moment later does not let the next ???W close the session tab", () => {
+  test("focus the panel's close moves a moment later does not let the next ⌘W close the session tab", () => {
     const [armed, focused, settled, moved] = replayGuard([
       closedPanel,
       { type: "focus.in" },
@@ -235,7 +235,7 @@ describe("transitionCloseTabGuard", () => {
     expect(settled?.effects).toEqual([{ type: "quiet.cancel" }])
   })
 
-  test("modifier keys and repeated ???W keep swallowing, each ???W restarting the rest", () => {
+  test("modifier keys and repeated ⌘W keep swallowing, each ⌘W restarting the rest", () => {
     const [armed, modifier, close] = replayGuard([
       closedPanel,
       { type: "key.down", key: "Meta", matchesClose: false },
@@ -248,7 +248,7 @@ describe("transitionCloseTabGuard", () => {
     expect(close?.effects).toEqual([{ type: "quiet.schedule", attempt: 1, timeoutMs: CLOSE_TAB_GUARD_QUIET_MS }])
   })
 
-  test("once ???W rests, the next ???W closes the session tab again", () => {
+  test("once ⌘W rests, the next ⌘W closes the session tab again", () => {
     const [, , stale, rested] = replayGuard([
       closedPanel,
       { type: "key.down", key: "w", matchesClose: true },

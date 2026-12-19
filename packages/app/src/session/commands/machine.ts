@@ -4,7 +4,7 @@
 export const SESSION_DIALOG_LOAD_TIMEOUT_MS = 15_000
 
 /** The lazily loaded dialogs: the /fork picker, the /open file palette and the /mcp list. */
-export type SessionDialogKind = "fork" | "palette" | "mcp"
+export type SessionDialogKind = "fork" | "jump" | "palette" | "mcp"
 
 /**
  * The session commands stay mounted while tabs switch between sessions, so compactions are keyed by the session they
@@ -131,15 +131,15 @@ export function transitionSessionCommands(
   return { state: closed, effects: [{ type: "toast.request-failed", cause: undefined }] }
 }
 
-// --- ???W after the side panel empties ---
+// --- ⌘W after the side panel empties ---
 
-// How long ???W must rest after the side panel closes before it closes the session tab.
+// How long ⌘W must rest after the side panel closes before it closes the session tab.
 export const CLOSE_TAB_GUARD_QUIET_MS = 500
 
 /**
- * ???W on the side panel's last tab closes the panel; one press too many would then close the session tab. While armed,
- * ???W closes nothing, until ???W rests for `CLOSE_TAB_GUARD_QUIET_MS` or the user moves on by clicking, focusing
- * elsewhere, pressing another key, leaving the window, or switching session. Each swallowed ???W restarts the rest, so
+ * ⌘W on the side panel's last tab closes the panel; one press too many would then close the session tab. While armed,
+ * ⌘W closes nothing, until ⌘W rests for `CLOSE_TAB_GUARD_QUIET_MS` or the user moves on by clicking, focusing
+ * elsewhere, pressing another key, leaving the window, or switching session. Each swallowed ⌘W restarts the rest, so
  * mashing or holding it never reaches the session tab. `settling` covers the frame after arming, in which closing the
  * panel may still move focus.
  */
@@ -236,7 +236,7 @@ export function transitionCloseTabGuard(state: CloseTabGuardState, event: CloseT
   return disarm(state)
 }
 
-/** Whether ???W, with the side panel closed, closes nothing. */
+/** Whether ⌘W, with the side panel closed, closes nothing. */
 export function selectCloseTabSwallowed(state: CloseTabGuardState) {
   return state.status === "armed"
 }

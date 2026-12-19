@@ -36,7 +36,7 @@ export type McpDetailState =
 
 /**
  * The MCP servers of one server connection and directory: their toggles in flight and the MCPs dialog's error view,
- * shared by the MCPs dialog, Settings ??? Extensions and the new-session composer. It lives while one of them is mounted,
+ * shared by the MCPs dialog, Settings › Extensions and the new-session composer. It lives while one of them is mounted,
  * a toggle runs or the error view shows. Toggles and error views take attempts from `issued`, so a result whose attempt
  * the state no longer holds is stale.
  */

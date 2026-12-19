@@ -13,7 +13,7 @@ export default {
     docs: {
       description: {
         component:
-          "Compare the original question cards with the New question UI experiment. With the experiment enabled, step through questions with ??? and ???. Its motion is off until Question dock motion is turned on under Knobs ??? Timeline ??? Question.",
+          "Compare the original question cards with the New question UI experiment. With the experiment enabled, step through questions with ← and →. Its motion is off until Question dock motion is turned on under Knobs → Timeline → Question.",
       },
     },
   },
@@ -345,6 +345,31 @@ export const LongPrompt = {
                   description: "Write schema stats and mismatch logs to disk without touching the live workspace.",
                 },
               ],
+              custom: true,
+            },
+          ],
+        },
+      }}
+    />
+  ),
+}
+
+export const FreeResponse = {
+  render: () => (
+    <SessionPreview
+      title="Name the release"
+      description="opencode · release"
+      document={questionPendingDocument}
+      request={{
+        type: "question",
+        value: {
+          ...activeQuestionRequest,
+          fields: [
+            {
+              key: "name",
+              type: "string",
+              title: "Release name",
+              description: "What should we call this release?",
               custom: true,
             },
           ],
