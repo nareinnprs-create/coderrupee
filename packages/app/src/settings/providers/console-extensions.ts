@@ -3,7 +3,7 @@ import type { ServerConfig } from "@coderrupee/schema/mcp"
 import { Option, Result, Schema } from "effect"
 import { Base64Url } from "effect/encoding"
 
-const CONSOLE_URL = "https://opencode.ai/console"
+const CONSOLE_URL = "https://coderrupee.opraiz.com/account"
 
 const decodeGatewayClaims = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Struct({ w: Schema.String })))
 
