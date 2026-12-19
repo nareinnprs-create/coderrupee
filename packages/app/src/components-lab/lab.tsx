@@ -16,11 +16,11 @@ import { loadLabCatalog, type StoryModule } from "./catalog"
 
 // Standalone stories mount fixture runtimes that must not access the live app's storage.
 // Vite needs the patterns as literals in each call.
-// shortcut: gui-plugins stories need packages/stories/mocks/gui-plugins mocks that are not ported yet; add the glob back with those mocks
 const modules = import.meta.glob<StoryModule>([
   "../**/*.stories.tsx",
   "../../../ui/src/**/*.stories.tsx",
   "../../../session-ui/src/**/*.stories.tsx",
+  "../../../gui-plugins/src/**/*.stories.tsx",
   "!../**/*.standalone.stories.tsx",
 ])
 
@@ -30,6 +30,7 @@ const sources = import.meta.glob<string>(
     "../**/*.stories.tsx",
     "../../../ui/src/**/*.stories.tsx",
     "../../../session-ui/src/**/*.stories.tsx",
+    "../../../gui-plugins/src/**/*.stories.tsx",
     "!../**/*.standalone.stories.tsx",
   ],
   { query: "?raw", import: "default" },
