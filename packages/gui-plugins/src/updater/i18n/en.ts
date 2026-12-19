@@ -1,6 +1,7 @@
 export default {
   "status.label": "Update",
   "action.checkNow": "Check now",
+  "action.unavailable": "Updates unavailable",
   "action.checking": "Checking…",
   "action.downloading": "Downloading…",
   "action.installRestart": "Install and restart",
@@ -11,12 +12,14 @@ export default {
   "toast.latest.title": "You're up to date",
   "toast.latest.description": "You're running the latest version of CoderRupee.",
   "migration.title": "Move from Beta to Stable",
-  "migration.description": "For now, CoderRupee Beta is moving to CoderRupee Stable. Download version {{version}}, then install CoderRupee from the disk image to continue receiving updates.",
+  "migration.description":
+    "For now, CoderRupee Beta is moving to CoderRupee Stable. Download version {{version}}, then install CoderRupee from the disk image to continue receiving updates.",
   "section.title": "Updates",
   "releaseNotes.title": "Release notes",
   "releaseNotes.description": "Show What's New popups after updates",
   "check.title": "Check for updates",
   "check.description": "Manually check for updates and install if available",
+  "check.unavailable": "This build is updated outside CoderRupee, for example by your package manager.",
   "menu.check": "Check for Updates…",
   "dialog.checkFailed.message": "Update check failed.",
   "dialog.checkFailed.title": "Update Error",

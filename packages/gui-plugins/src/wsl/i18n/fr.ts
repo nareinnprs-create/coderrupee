@@ -20,7 +20,8 @@ export default {
   "onboarding.needAnotherDistro": "Besoin d'une autre distribution ?",
   "onboarding.needAnotherDistroHint": "Installez une distribution Linux depuis le catalogue WSL",
   "onboarding.wslNotInstalled.title": "WSL n'est pas installé",
-  "onboarding.wslNotInstalled.description": "WSL (Windows Subsystem for Linux) est requis avant qu'CoderRupee puisse ajouter un serveur WSL",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows Subsystem for Linux) est requis avant qu'CoderRupee puisse ajouter un serveur WSL",
   "onboarding.wslUnavailable.title": "WSL indisponible",
   "onboarding.wslUnavailable.description": "CoderRupee n'a pas pu vérifier WSL sur cet appareil.",
   "onboarding.installWsl": "Installer WSL",
@@ -38,15 +39,19 @@ export default {
   "error.installDistro": "Échec de l'installation de la distribution : {{distro}}",
   "error.installOpencode": "Échec de l'installation d'CoderRupee",
   "error.alreadyAdded": "{{distro}} a déjà été ajoutée",
-  "error.opencodeMissing": "coderrupee n'est pas installé dans cette distribution",
-  "error.opencodeCannotRun": "coderrupee est installé, mais n'a pas pu s'exécuter",
+  "error.opencodeMissing": "opencode n'est pas installé dans cette distribution",
+  "error.opencodeCannotRun": "opencode est installé, mais n'a pas pu s'exécuter",
   "error.opencodeNotInstalled": "CoderRupee n'est pas installé dans {{distro}}",
-  "error.updateVersion": "La mise à jour d'CoderRupee est terminée, mais {{distro}} indique toujours {{installed}} au lieu de {{expected}}",
+  "error.updateVersion":
+    "La mise à jour d'CoderRupee est terminée, mais {{distro}} indique toujours {{installed}} au lieu de {{expected}}",
   "error.noVersion": "aucune version",
   "error.serverExited": "Le serveur WSL s'est arrêté après son démarrage (code={{code}} signal={{signal}})",
-  "error.serverExitedBeforeHealthy": "Le serveur WSL s'est arrêté avant d'être opérationnel (code={{code}} signal={{signal}}){{output}}",
-  "error.healthTimeout": "La vérification de l'état du processus auxiliaire pour {{distro}} a dépassé le délai de {{timeout}} ms",
+  "error.serverExitedBeforeHealthy":
+    "Le serveur WSL s'est arrêté avant d'être opérationnel (code={{code}} signal={{signal}}){{output}}",
+  "error.healthTimeout":
+    "La vérification de l'état du processus auxiliaire pour {{distro}} a dépassé le délai de {{timeout}} ms",
   "error.commandTimeout": "{{command}} {{args}} a dépassé le délai de {{timeout}} ms",
   "error.failedPort": "Impossible d'obtenir le port",
   "menu.remove": "Supprimer",
+  "error.busy": "{{distro}} est occupée par une autre tâche. Réessayez une fois celle-ci terminée.",
 }

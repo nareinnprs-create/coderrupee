@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Tú ert dagførdur",
   "toast.latest.description": "Tú koyrir nýggjastu útgávuna av CoderRupee.",
   "migration.title": "Far úr Beta í Støðugt",
-  "migration.description": "Í løtuni verður CoderRupee Beta flutt til CoderRupee Stable. Tak útgávu {{version}} niður og legg síðani CoderRupee inn úr diskmyndini fyri framhaldandi at fáa dagføringar.",
+  "migration.description":
+    "Í løtuni verður CoderRupee Beta flutt til CoderRupee Stable. Tak útgávu {{version}} niður og legg síðani CoderRupee inn úr diskmyndini fyri framhaldandi at fáa dagføringar.",
   "section.title": "Dagføringar",
   "releaseNotes.title": "Útgávuviðmerkingar",
   "releaseNotes.description": "Vís Hvat er nýtt popups eftir dagføringar",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "Næsta",
   "releaseNotes.action.hideFuture": "Ikki vísa hesar í framtíðini",
   "releaseNotes.media.alt": "Útgávu forskoðan",
+  "action.reload": "Endurles fyri at dagføra",
+  "action.reloading": "Endurlesur…",
+  "web.ready.title": "Dagføring klár",
+  "web.ready.message": "Ein nýggj útgáva av CoderRupee er klár. Endurles fyri at brúka hana í øllum opnum vindeygum.",
+  "web.reload": "Endurles",
+  "web.reset.title": "Endurles frá ambætaranum",
+  "web.reset.description": "Strika goymda avritið av forritinum og heinta núverandi útgávuna frá ambætaranum",
+  "web.reset.action": "Endurles frá ambætaranum",
 }

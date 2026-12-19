@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "CoderRupee is bijgewerkt",
   "toast.latest.description": "Je gebruikt de nieuwste versie van CoderRupee.",
   "migration.title": "Van Beta naar Stabiel overstappen",
-  "migration.description": "CoderRupee Beta gaat voorlopig over naar CoderRupee Stabiel. Download versie {{version}} en installeer CoderRupee daarna vanaf de schijfkopie om updates te blijven ontvangen.",
+  "migration.description":
+    "CoderRupee Beta gaat voorlopig over naar CoderRupee Stabiel. Download versie {{version}} en installeer CoderRupee daarna vanaf de schijfkopie om updates te blijven ontvangen.",
   "section.title": "Updates",
   "releaseNotes.title": "Versienotities",
   "releaseNotes.description": "Pop-ups met nieuwe functies na updates tonen",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Volgende",
   "releaseNotes.action.hideFuture": "Laat deze in de toekomst niet zien",
   "releaseNotes.media.alt": "Releasevoorbeeld",
+  "action.reload": "Opnieuw laden om bij te werken",
+  "action.reloading": "Opnieuw laden…",
+  "web.ready.title": "Update klaar",
+  "web.ready.message":
+    "Er is een nieuwe versie van CoderRupee klaar. Laad opnieuw om die in elk open venster te gebruiken.",
+  "web.reload": "Opnieuw laden",
+  "web.reset.title": "Opnieuw laden vanaf server",
+  "web.reset.description": "Wis de opgeslagen kopie van de app en laad de huidige versie van de server",
+  "web.reset.action": "Opnieuw laden vanaf server",
 }

@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "ایک اور ڈسٹرو کی ضرورت ہے؟",
   "onboarding.needAnotherDistroHint": "WSL کیٹلاگ سے Linux ڈسٹری بیوشن انسٹال کریں۔",
   "onboarding.wslNotInstalled.title": "WSL انسٹال نہیں ہے۔",
-  "onboarding.wslNotInstalled.description": "WSL (Windows سب سسٹم برائے Linux) کی ضرورت ہے اس سے پہلے کہ CoderRupee WSL سرور شامل کر سکے۔",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows سب سسٹم برائے Linux) کی ضرورت ہے اس سے پہلے کہ CoderRupee WSL سرور شامل کر سکے۔",
   "onboarding.wslUnavailable.title": "WSL دستیاب نہیں ہے۔",
   "onboarding.wslUnavailable.description": "CoderRupee اس مشین پر WSL کی تصدیق نہیں کر سکا۔",
   "onboarding.installWsl": "WSL انسٹال کریں۔",
-  "onboarding.windowsRestartRequired": "WSL انسٹال کرنے کے لیے Windows کو دوبارہ شروع کریں، پھر CoderRupee کو دوبارہ کھولیں۔",
+  "onboarding.windowsRestartRequired":
+    "WSL انسٹال کرنے کے لیے Windows کو دوبارہ شروع کریں، پھر CoderRupee کو دوبارہ کھولیں۔",
   "onboarding.allDistrosAdded": "تمام انسٹال شدہ ڈسٹرو پہلے ہی شامل کر دیے گئے ہیں۔",
   "onboarding.noDistros": "ابھی تک کسی ڈسٹرو کا پتہ نہیں چلا۔",
   "onboarding.installDistro": "ڈسٹرو انسٹال کریں۔",
@@ -38,15 +40,18 @@ export default {
   "error.installDistro": "ڈسٹری بیوشن انسٹال نہیں ہو سکی: ⁨{{distro}}⁩",
   "error.installOpencode": "CoderRupee کی تنصیب ناکام ہو گئی",
   "error.alreadyAdded": "⁨{{distro}}⁩ پہلے ہی شامل ہے",
-  "error.opencodeMissing": "اس ڈسٹری بیوشن میں coderrupee انسٹال نہیں ہے",
-  "error.opencodeCannotRun": "coderrupee انسٹال ہے لیکن چل نہیں سکا",
+  "error.opencodeMissing": "اس ڈسٹری بیوشن میں opencode انسٹال نہیں ہے",
+  "error.opencodeCannotRun": "opencode انسٹال ہے لیکن چل نہیں سکا",
   "error.opencodeNotInstalled": "⁨{{distro}}⁩ میں CoderRupee انسٹال نہیں ہے",
-  "error.updateVersion": "CoderRupee کی اپ ڈیٹ مکمل ہو گئی لیکن ⁨{{distro}}⁩ اب بھی ⁨{{installed}}⁩ کی اطلاع دے رہا ہے؛ متوقع ورژن ⁨{{expected}}⁩ ہے",
+  "error.updateVersion":
+    "CoderRupee کی اپ ڈیٹ مکمل ہو گئی لیکن ⁨{{distro}}⁩ اب بھی ⁨{{installed}}⁩ کی اطلاع دے رہا ہے؛ متوقع ورژن ⁨{{expected}}⁩ ہے",
   "error.noVersion": "کوئی ورژن نہیں",
   "error.serverExited": "WSL سرور شروع ہونے کے بعد بند ہو گیا (code=⁨{{code}}⁩ signal=⁨{{signal}}⁩)",
-  "error.serverExitedBeforeHealthy": "WSL سرور فعال ہونے سے پہلے بند ہو گیا (code=⁨{{code}}⁩ signal=⁨{{signal}}⁩)⁨{{output}}⁩",
+  "error.serverExitedBeforeHealthy":
+    "WSL سرور فعال ہونے سے پہلے بند ہو گیا (code=⁨{{code}}⁩ signal=⁨{{signal}}⁩)⁨{{output}}⁩",
   "error.healthTimeout": "⁨{{distro}}⁩ کے سائیڈ کار کی صحت کی جانچ ⁨{{timeout}}⁩ms کے بعد مقررہ وقت سے تجاوز کر گئی",
   "error.commandTimeout": "⁨{{command}}⁩ ⁨{{args}}⁩ نے ⁨{{timeout}}⁩ms کے بعد مقررہ وقت سے تجاوز کر دیا",
   "error.failedPort": "پورٹ حاصل نہیں ہو سکی",
   "menu.remove": "ہٹا دیں۔",
+  "error.busy": "⁨{{distro}}⁩ کسی دوسرے کام میں مصروف ہے۔ اس کے مکمل ہونے پر دوبارہ کوشش کریں۔",
 }

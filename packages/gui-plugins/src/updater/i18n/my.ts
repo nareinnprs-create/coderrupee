@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "သင်သည် ခေတ်မီနေပါသည်။",
   "toast.latest.description": "သင်သည် CoderRupee ၏ နောက်ဆုံးဗားရှင်းကို အသုံးပြုနေပါသည်။",
   "migration.title": "Beta မှ Stable သို့ ပြောင်းရွှေ့ပါ",
-  "migration.description": "ယခုအခါ CoderRupee Beta သည် CoderRupee Stable သို့ ပြောင်းရွှေ့နေပါသည်။ အပ်ဒိတ်များ ဆက်လက်ရယူရန် ဗားရှင်း {{version}} ကို ဒေါင်းလုဒ်လုပ်ပြီး ဒစ်ခ်အိမေ့ချ်မှ CoderRupee ကို ထည့်သွင်းပါ။",
+  "migration.description":
+    "ယခုအခါ CoderRupee Beta သည် CoderRupee Stable သို့ ပြောင်းရွှေ့နေပါသည်။ အပ်ဒိတ်များ ဆက်လက်ရယူရန် ဗားရှင်း {{version}} ကို ဒေါင်းလုဒ်လုပ်ပြီး ဒစ်ခ်အိမေ့ချ်မှ CoderRupee ကို ထည့်သွင်းပါ။",
   "section.title": "အပ်ဒိတ်များ",
   "releaseNotes.title": "ထုတ်ဝေမှုမှတ်စုများ",
   "releaseNotes.description": "အပ်ဒိတ်များပြီးနောက် ပေါ့ပ်အပ်အသစ်များကို ပြပါ။",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "နောက်တစ်ခု",
   "releaseNotes.action.hideFuture": "ဒါတွေကို အနာဂတ်မှာ မပြပါနဲ့။",
   "releaseNotes.media.alt": "ဖြန့်ချိမှု အကြိုကြည့်ရှုခြင်း။",
+  "action.reload": "အပ်ဒိတ်လုပ်ရန် ပြန်တင်ပါ",
+  "action.reloading": "ပြန်တင်နေသည်…",
+  "web.ready.title": "အပ်ဒိတ် အဆင်သင့်ဖြစ်ပါပြီ",
+  "web.ready.message": "CoderRupee ဗားရှင်းအသစ် အဆင်သင့်ဖြစ်ပါပြီ။ ဖွင့်ထားသော ဝင်းဒိုးတိုင်းတွင် အသုံးပြုရန် ပြန်တင်ပါ။",
+  "web.reload": "ပြန်တင်ရန်",
+  "web.reset.title": "ဆာဗာမှ ပြန်တင်ရန်",
+  "web.reset.description": "အက်ပ်၏ သိမ်းထားသော မိတ္တူကို ရှင်းပြီး ဆာဗာ၏ လက်ရှိဗားရှင်းကို ဖွင့်ပါ",
+  "web.reset.action": "ဆာဗာမှ ပြန်တင်ရန်",
 }

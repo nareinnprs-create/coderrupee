@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "Дистрои дигар лозим аст?",
   "onboarding.needAnotherDistroHint": "Аз каталоги WSL тақсимоти Linux насб кунед",
   "onboarding.wslNotInstalled.title": "WSL насб нашудааст",
-  "onboarding.wslNotInstalled.description": "WSL (Windows Subsystem for Linux) лозим аст, то CoderRupee сервери WSL илова карда шавад",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows Subsystem for Linux) лозим аст, то CoderRupee сервери WSL илова карда шавад",
   "onboarding.wslUnavailable.title": "WSL дастрас нест",
   "onboarding.wslUnavailable.description": "CoderRupee WSL-ро дар ин мошин тафтиш карда натавонист.",
   "onboarding.installWsl": "Насб кунед WSL",
-  "onboarding.windowsRestartRequired": "Барои анҷом додани насби WSL Windows-ро аз нав оғоз кунед, сипас CoderRupee-ро боз кунед.",
+  "onboarding.windowsRestartRequired":
+    "Барои анҷом додани насби WSL Windows-ро аз нав оғоз кунед, сипас CoderRupee-ро боз кунед.",
   "onboarding.allDistrosAdded": "Ҳама дистрибюторҳои насбшуда аллакай илова карда шудаанд.",
   "onboarding.noDistros": "То ҳол ягон паҳнкунӣ ошкор нашудааст.",
   "onboarding.installDistro": "Дистро насб кунед",
@@ -38,15 +40,18 @@ export default {
   "error.installDistro": "Насб кардани distro иҷро нашуд: {{distro}}",
   "error.installOpencode": "CoderRupee насб карда нашуд",
   "error.alreadyAdded": "{{distro}} аллакай илова карда шудааст",
-  "error.opencodeMissing": "coderrupee дар ин паҳнкунӣ насб нашудааст",
-  "error.opencodeCannotRun": "coderrupee насб шудааст, аммо иҷро карда натавонист",
+  "error.opencodeMissing": "opencode дар ин паҳнкунӣ насб нашудааст",
+  "error.opencodeCannotRun": "opencode насб шудааст, аммо иҷро карда натавонист",
   "error.opencodeNotInstalled": "CoderRupee дар {{distro}} насб нашудааст",
-  "error.updateVersion": "CoderRupee навсозӣ анҷом ёфт, аммо {{distro}} то ҳол гузориш медиҳад {{installed}}; интизорӣ {{expected}}",
+  "error.updateVersion":
+    "CoderRupee навсозӣ анҷом ёфт, аммо {{distro}} то ҳол гузориш медиҳад {{installed}}; интизорӣ {{expected}}",
   "error.noVersion": "версия нест",
   "error.serverExited": "WSL сервер пас аз оғозшавӣ хориҷ шуд (рамз = {{code}} сигнал = {{signal}})",
-  "error.serverExitedBeforeHealthy": "WSL сервер пеш аз солим шудан хориҷ шуд (рамз={{code}} сигнал ={{signal}}){{output}}",
+  "error.serverExitedBeforeHealthy":
+    "WSL сервер пеш аз солим шудан хориҷ шуд (рамз={{code}} сигнал ={{signal}}){{output}}",
   "error.healthTimeout": "Санҷиши саломатии Sidecar барои {{distro}} пас аз {{timeout}} мс ба охир расид",
   "error.commandTimeout": "{{command}} {{args}} пас аз {{timeout}}мс ба охир расид",
   "error.failedPort": "Ба даст овардани порт муяссар нашуд",
   "menu.remove": "Хориҷ кунед",
+  "error.busy": "{{distro}} бо кори дигар банд аст. Пас аз анҷоми он аз нав кӯшиш кунед.",
 }

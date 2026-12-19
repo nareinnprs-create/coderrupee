@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Դուք արդի եք",
   "toast.latest.description": "Դուք օգտագործում եք CoderRupee-ի վերջին տարբերակը։",
   "migration.title": "Beta-ից անցնել Stable-ի",
-  "migration.description": "Առայժմ CoderRupee Beta-ն անցնում է CoderRupee Stable-ի։ Ներբեռնեք {{version}} տարբերակը, ապա տեղադրեք CoderRupee-ը սկավառակի պատկերից՝ թարմացումները շարունակելու համար։",
+  "migration.description":
+    "Առայժմ CoderRupee Beta-ն անցնում է CoderRupee Stable-ի։ Ներբեռնեք {{version}} տարբերակը, ապա տեղադրեք CoderRupee-ը սկավառակի պատկերից՝ թարմացումները շարունակելու համար։",
   "section.title": "Թարմացումներ",
   "releaseNotes.title": "Թողարկման նշումներ",
   "releaseNotes.description": "Ցույց տալ, թե ինչ է նոր պատուհանները թարմացումներից հետո",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Հաջորդ",
   "releaseNotes.action.hideFuture": "Չցուցադրել դրանք ապագայում",
   "releaseNotes.media.alt": "Թողարկման նախադիտում",
+  "action.reload": "Վերբեռնել՝ թարմացնելու համար",
+  "action.reloading": "Վերբեռնվում է…",
+  "web.ready.title": "Թարմացումը պատրաստ է",
+  "web.ready.message":
+    "CoderRupee-ի նոր տարբերակը պատրաստ է։ Վերբեռնեք՝ այն բոլոր բաց պատուհաններում օգտագործելու համար։",
+  "web.reload": "Վերբեռնել",
+  "web.reset.title": "Վերբեռնել սերվերից",
+  "web.reset.description": "Մաքրել հավելվածի պահված պատճենը և բեռնել սերվերի ընթացիկ տարբերակը",
+  "web.reset.action": "Վերբեռնել սերվերից",
 }

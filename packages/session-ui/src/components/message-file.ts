@@ -37,31 +37,3 @@ export function typeLabel(filename: string, mime: string, fallback: string) {
   if (!suffix) return fallback
   return LANGUAGE_NAMES.get(suffix) ?? suffix.toUpperCase()
 }
-
-
-// Upstream 2.2.7 additions (image attachment placeholders) — kept alongside the fork API
-// (attached/inline/kind) that fork-only surfaces (message-part, prompt-input) import.
-export const MIN_IMAGE_PLACEHOLDER_PX = 96
-
-export function imageAttachmentPlaceholderStyle(input: {
-  readonly width?: number
-  readonly height?: number
-  readonly loaded: boolean
-}) {
-  if (input.width && input.height && input.loaded) return { "aspect-ratio": `${input.width} / ${input.height}` }
-
-  if (input.width && input.height) {
-    return {
-      "aspect-ratio": `${input.width} / ${input.height}`,
-      "min-width": `${Math.min(input.width, MIN_IMAGE_PLACEHOLDER_PX)}px`,
-      "min-height": `${Math.min(input.height, MIN_IMAGE_PLACEHOLDER_PX)}px`,
-    }
-  }
-
-  return input.loaded
-    ? undefined
-    : {
-        "min-width": `${MIN_IMAGE_PLACEHOLDER_PX}px`,
-        "min-height": `${MIN_IMAGE_PLACEHOLDER_PX}px`,
-      }
-}

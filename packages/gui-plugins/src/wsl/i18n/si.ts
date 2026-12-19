@@ -20,7 +20,8 @@ export default {
   "onboarding.needAnotherDistro": "තවත් බෙදාහැරීමක් අවශ්‍යද?",
   "onboarding.needAnotherDistroHint": "WSL නාමාවලියෙන් Linux බෙදාහැරීමක් ස්ථාපනය කරන්න",
   "onboarding.wslNotInstalled.title": "WSL ස්ථාපනය කර නැත",
-  "onboarding.wslNotInstalled.description": "WSL (Windows Linux සඳහා උප පද්ධතිය) CoderRupee WSL සේවාදායකයක් එක් කිරීමට පෙර අවශ්‍ය වේ",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows Linux සඳහා උප පද්ධතිය) CoderRupee WSL සේවාදායකයක් එක් කිරීමට පෙර අවශ්‍ය වේ",
   "onboarding.wslUnavailable.title": "WSL නොමැත",
   "onboarding.wslUnavailable.description": "CoderRupee හට මෙම යන්ත්‍රයේ WSL සත්‍යාපනය කළ නොහැක.",
   "onboarding.installWsl": "WSL ස්ථාපනය කරන්න",
@@ -38,15 +39,18 @@ export default {
   "error.installDistro": "distro ස්ථාපනය කිරීමට අසමත් විය: {{distro}}",
   "error.installOpencode": "CoderRupee ස්ථාපනය අසාර්ථක විය",
   "error.alreadyAdded": "{{distro}} දැනටමත් එක් කර ඇත",
-  "error.opencodeMissing": "මෙම distro හි coderrupee ස්ථාපනය කර නොමැත",
-  "error.opencodeCannotRun": "coderrupee ස්ථාපනය කර ඇති නමුත් ධාවනය කල නොහැක",
+  "error.opencodeMissing": "මෙම distro හි opencode ස්ථාපනය කර නොමැත",
+  "error.opencodeCannotRun": "opencode ස්ථාපනය කර ඇති නමුත් ධාවනය කල නොහැක",
   "error.opencodeNotInstalled": "CoderRupee {{distro}} හි ස්ථාපනය කර නැත",
-  "error.updateVersion": "CoderRupee යාවත්කාලීන කිරීම අවසන් නමුත් {{distro}} තවමත් වාර්තා කරන්නේ {{installed}}; අපේක්ෂිත {{expected}}",
+  "error.updateVersion":
+    "CoderRupee යාවත්කාලීන කිරීම අවසන් නමුත් {{distro}} තවමත් වාර්තා කරන්නේ {{installed}}; අපේක්ෂිත {{expected}}",
   "error.noVersion": "අනුවාදයක් නැත",
   "error.serverExited": "WSL සේවාදායකය ආරම්භයෙන් පසු ඉවත් විය (code={{code}} signal={{signal}})",
-  "error.serverExitedBeforeHealthy": "WSL සේවාදායකය නිරෝගී වීමට පෙර ඉවත් විය (code={{code}} signal={{signal}}){{output}}",
+  "error.serverExitedBeforeHealthy":
+    "WSL සේවාදායකය නිරෝගී වීමට පෙර ඉවත් විය (code={{code}} signal={{signal}}){{output}}",
   "error.healthTimeout": "{{distro}} සෞඛ්‍ය පරීක්‍ෂාව සඳහා සයිඩ්කාර් {{timeout}}ms ට පසුව කල් ඉකුත් විය",
   "error.commandTimeout": "{{command}} {{args}} {{timeout}}msට පසුව කාලය අවසන් විය",
   "error.failedPort": "වරාය ලබා ගැනීමට අසමත් විය",
   "menu.remove": "ඉවත් කරන්න",
+  "error.busy": "{{distro}} වෙනත් කාර්යයක කාර්යබහුලයි. එය අවසන් වූ පසු නැවත උත්සාහ කරන්න.",
 }

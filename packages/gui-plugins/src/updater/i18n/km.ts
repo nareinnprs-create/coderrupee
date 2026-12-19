@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "អ្នកទាន់សម័យហើយ។",
   "toast.latest.description": "អ្នកកំពុងដំណើរការកំណែចុងក្រោយបំផុតនៃ CoderRupee ។",
   "migration.title": "ផ្លាស់ប្តូរពី Beta ទៅ Stable",
-  "migration.description": "សម្រាប់ពេលនេះ CoderRupee Beta កំពុងផ្លាស់ប្តូរទៅ CoderRupee Stable។ ទាញយកកំណែ {{version}} បន្ទាប់មកដំឡើង CoderRupee ពីរូបភាពថាស ដើម្បីបន្តទទួលបានបច្ចុប្បន្នភាព។",
+  "migration.description":
+    "សម្រាប់ពេលនេះ CoderRupee Beta កំពុងផ្លាស់ប្តូរទៅ CoderRupee Stable។ ទាញយកកំណែ {{version}} បន្ទាប់មកដំឡើង CoderRupee ពីរូបភាពថាស ដើម្បីបន្តទទួលបានបច្ចុប្បន្នភាព។",
   "section.title": "បច្ចុប្បន្នភាព",
   "releaseNotes.title": "កំណត់ចំណាំចេញផ្សាយ",
   "releaseNotes.description": "បង្ហាញអ្វីដែលថ្មីលេចឡើងបន្ទាប់ពីការអាប់ដេត",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "បន្ទាប់",
   "releaseNotes.action.hideFuture": "កុំបង្ហាញទាំងនេះនៅពេលអនាគត",
   "releaseNotes.media.alt": "ចេញផ្សាយការមើលជាមុន",
+  "action.reload": "ផ្ទុកឡើងវិញដើម្បីធ្វើបច្ចុប្បន្នភាព",
+  "action.reloading": "កំពុងផ្ទុកឡើងវិញ…",
+  "web.ready.title": "បច្ចុប្បន្នភាពរួចរាល់",
+  "web.ready.message": "កំណែថ្មីរបស់ CoderRupee រួចរាល់ហើយ។ ផ្ទុកឡើងវិញដើម្បីប្រើវាក្នុងគ្រប់បង្អួចដែលបើក។",
+  "web.reload": "ផ្ទុកឡើងវិញ",
+  "web.reset.title": "ផ្ទុកឡើងវិញពីម៉ាស៊ីនមេ",
+  "web.reset.description": "សម្អាតច្បាប់ចម្លងដែលបានរក្សាទុករបស់កម្មវិធី ហើយផ្ទុកកំណែបច្ចុប្បន្នរបស់ម៉ាស៊ីនមេ",
+  "web.reset.action": "ផ្ទុកឡើងវិញពីម៉ាស៊ីនមេ",
 }

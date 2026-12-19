@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Ju jeni të përditësuar",
   "toast.latest.description": "Ju jeni duke ekzekutuar versionin më të fundit të CoderRupee.",
   "migration.title": "Kalo nga Beta në versionin e qëndrueshëm",
-  "migration.description": "Për momentin, CoderRupee Beta po kalon te CoderRupee Stable. Shkarko versionin {{version}}, pastaj instalo CoderRupee nga imazhi i diskut për të vazhduar marrjen e përditësimeve.",
+  "migration.description":
+    "Për momentin, CoderRupee Beta po kalon te CoderRupee Stable. Shkarko versionin {{version}}, pastaj instalo CoderRupee nga imazhi i diskut për të vazhduar marrjen e përditësimeve.",
   "section.title": "Përditësimet",
   "releaseNotes.title": "Shënimet e publikimit",
   "releaseNotes.description": "Shfaq dritaret kërcyese Çfarë ka të re pas përditësimeve",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "Tjetra",
   "releaseNotes.action.hideFuture": "Mos i shfaq këto në të ardhmen",
   "releaseNotes.media.alt": "Pamja paraprake e publikimit",
+  "action.reload": "Ringarko për të përditësuar",
+  "action.reloading": "Po ringarkohet…",
+  "web.ready.title": "Përditësimi është gati",
+  "web.ready.message": "Një version i ri i CoderRupee është gati. Ringarkoni për ta përdorur në çdo dritare të hapur.",
+  "web.reload": "Ringarko",
+  "web.reset.title": "Ringarko nga serveri",
+  "web.reset.description": "Pastro kopjen e ruajtur të aplikacionit dhe ngarko versionin aktual të serverit",
+  "web.reset.action": "Ringarko nga serveri",
 }

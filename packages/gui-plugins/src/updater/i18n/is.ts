@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Þú ert uppfærður",
   "toast.latest.description": "Þú ert að keyra nýjustu útgáfuna af CoderRupee.",
   "migration.title": "Fara úr Beta í Stöðuga útgáfu",
-  "migration.description": "CoderRupee Beta er um sinn að færast yfir í CoderRupee Stable. Sæktu útgáfu {{version}} og settu síðan CoderRupee upp úr diskmyndinni til að halda áfram að fá uppfærslur.",
+  "migration.description":
+    "CoderRupee Beta er um sinn að færast yfir í CoderRupee Stable. Sæktu útgáfu {{version}} og settu síðan CoderRupee upp úr diskmyndinni til að halda áfram að fá uppfærslur.",
   "section.title": "Uppfærslur",
   "releaseNotes.title": "Útgáfuskýrslur",
   "releaseNotes.description": "Sýna hvað er nýtt sprettiglugga eftir uppfærslur",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "Næst",
   "releaseNotes.action.hideFuture": "Ekki sýna þetta í framtíðinni",
   "releaseNotes.media.alt": "Gefa út forskoðun",
+  "action.reload": "Endurhlaða til að uppfæra",
+  "action.reloading": "Endurhleður…",
+  "web.ready.title": "Uppfærsla tilbúin",
+  "web.ready.message": "Ný útgáfa af CoderRupee er tilbúin. Endurhlaðaðu til að nota hana í öllum opnum gluggum.",
+  "web.reload": "Endurhlaða",
+  "web.reset.title": "Endurhlaða frá netþjóni",
+  "web.reset.description": "Hreinsa vistað afrit forritsins og hlaða núverandi útgáfu netþjónsins",
+  "web.reset.action": "Endurhlaða frá netþjóni",
 }

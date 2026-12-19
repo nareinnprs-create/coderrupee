@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "ທ່ານອັບເດດແລ້ວ",
   "toast.latest.description": "ທ່ານກຳລັງໃຊ້ CoderRupee ເວີຊັນຫຼ້າສຸດ.",
   "migration.title": "ຍ້າຍຈາກ Beta ໄປ Stable",
-  "migration.description": "ໃນຕອນນີ້ CoderRupee Beta ກຳລັງຍ້າຍໄປ CoderRupee Stable. ດາວໂຫຼດເວີຊັນ {{version}} ແລ້ວຕິດຕັ້ງ CoderRupee ຈາກອິມເມດດິສກ໌ ເພື່ອສືບຕໍ່ຮັບອັບເດດ.",
+  "migration.description":
+    "ໃນຕອນນີ້ CoderRupee Beta ກຳລັງຍ້າຍໄປ CoderRupee Stable. ດາວໂຫຼດເວີຊັນ {{version}} ແລ້ວຕິດຕັ້ງ CoderRupee ຈາກອິມເມດດິສກ໌ ເພື່ອສືບຕໍ່ຮັບອັບເດດ.",
   "section.title": "ອັບເດດ",
   "releaseNotes.title": "ບັນທຶກການປ່ອຍ",
   "releaseNotes.description": "ສະແດງປັອບອັບໃໝ່ແມ່ນຫຍັງຫຼັງຈາກອັບເດດ",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "ຕໍ່ໄປ",
   "releaseNotes.action.hideFuture": "ຢ່າສະແດງສິ່ງເຫຼົ່ານີ້ໃນອະນາຄົດ",
   "releaseNotes.media.alt": "ປ່ອຍຕົວຢ່າງ",
+  "action.reload": "ໂຫຼດຄືນໃໝ່ເພື່ອອັບເດດ",
+  "action.reloading": "ກຳລັງໂຫຼດຄືນໃໝ່…",
+  "web.ready.title": "ອັບເດດພ້ອມແລ້ວ",
+  "web.ready.message": "CoderRupee ເວີຊັນໃໝ່ພ້ອມແລ້ວ. ໂຫຼດຄືນໃໝ່ເພື່ອໃຊ້ມັນໃນທຸກປ່ອງຢ້ຽມທີ່ເປີດຢູ່.",
+  "web.reload": "ໂຫຼດຄືນໃໝ່",
+  "web.reset.title": "ໂຫຼດຄືນໃໝ່ຈາກເຊີບເວີ",
+  "web.reset.description": "ລ້າງສຳເນົາແອັບທີ່ບັນທຶກໄວ້ ແລະໂຫຼດເວີຊັນປັດຈຸບັນຂອງເຊີບເວີ",
+  "web.reset.action": "ໂຫຼດຄືນໃໝ່ຈາກເຊີບເວີ",
 }

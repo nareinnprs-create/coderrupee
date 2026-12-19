@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "تہانوں اک ہور ڈسٹرو دی لوڑ اے؟",
   "onboarding.needAnotherDistroHint": "WSL کیٹلاگ توں Linux ڈسٹری بیوشن انسٹال کرو",
   "onboarding.wslNotInstalled.title": "WSL انسٹال نئیں کیتا گیا",
-  "onboarding.wslNotInstalled.description": "CoderRupee دے WSL سرور شامل کرن توں پہلاں WSL (Windows Subsystem for Linux) دی لوڑ اے",
+  "onboarding.wslNotInstalled.description":
+    "CoderRupee دے WSL سرور شامل کرن توں پہلاں WSL (Windows Subsystem for Linux) دی لوڑ اے",
   "onboarding.wslUnavailable.title": "WSL دستیاب نئیں",
   "onboarding.wslUnavailable.description": "CoderRupee ایس مشین تے WSL دی تصدیق نئیں کر سکیا۔",
   "onboarding.installWsl": "WSL انسٹال کرو",
-  "onboarding.windowsRestartRequired": "WSL دی تنصیب پوری کرن لئی Windows نوں دوبارہ شروع کرو، فیر CoderRupee دوبارہ کھولو۔",
+  "onboarding.windowsRestartRequired":
+    "WSL دی تنصیب پوری کرن لئی Windows نوں دوبارہ شروع کرو، فیر CoderRupee دوبارہ کھولو۔",
   "onboarding.allDistrosAdded": "سارے انسٹال شدہ ڈسٹرو پہلے ای شامل کر دتے گئے ہن۔",
   "onboarding.noDistros": "ہلے تیکر کوئی ڈسٹرو نئیں لبھیا۔",
   "onboarding.installDistro": "ڈسٹرو انسٹال کرو",
@@ -38,15 +40,18 @@ export default {
   "error.installDistro": "ڈسٹرو انسٹال نئیں ہو سکیا: ⁨{{distro}}⁩",
   "error.installOpencode": "CoderRupee دی تنصیب ناکام ہو گئی",
   "error.alreadyAdded": "⁨{{distro}}⁩ پہلے ای شامل اے",
-  "error.opencodeMissing": "اس ڈسٹرو وچ coderrupee انسٹال نئیں اے",
-  "error.opencodeCannotRun": "coderrupee انسٹال اے پر چل نئیں سکیا",
+  "error.opencodeMissing": "اس ڈسٹرو وچ opencode انسٹال نئیں اے",
+  "error.opencodeCannotRun": "opencode انسٹال اے پر چل نئیں سکیا",
   "error.opencodeNotInstalled": "⁨{{distro}}⁩ وچ CoderRupee انسٹال نئیں اے",
-  "error.updateVersion": "CoderRupee دی اپ ڈیٹ پوری ہو گئی پر ⁨{{distro}}⁩ ہلے وی ⁨{{installed}}⁩ دس رہیا اے؛ ⁨{{expected}}⁩ چاہیدا سی",
+  "error.updateVersion":
+    "CoderRupee دی اپ ڈیٹ پوری ہو گئی پر ⁨{{distro}}⁩ ہلے وی ⁨{{installed}}⁩ دس رہیا اے؛ ⁨{{expected}}⁩ چاہیدا سی",
   "error.noVersion": "کوئی ورژن نئیں",
   "error.serverExited": "WSL سرور شروع ہون پچھوں بند ہو گیا (code=⁨{{code}}⁩ signal=⁨{{signal}}⁩)",
-  "error.serverExitedBeforeHealthy": "WSL سرور ٹھیک حالت وچ آون توں پہلاں بند ہو گیا (code=⁨{{code}}⁩ signal=⁨{{signal}}⁩)⁨{{output}}⁩",
+  "error.serverExitedBeforeHealthy":
+    "WSL سرور ٹھیک حالت وچ آون توں پہلاں بند ہو گیا (code=⁨{{code}}⁩ signal=⁨{{signal}}⁩)⁨{{output}}⁩",
   "error.healthTimeout": "⁨{{distro}}⁩ دے sidecar دی صحت پڑتال لئی مقرر ویلا ⁨{{timeout}}⁩ms پچھوں مُک گیا",
   "error.commandTimeout": "⁨{{command}}⁩ ⁨{{args}}⁩ لئی مقرر ویلا ⁨{{timeout}}⁩ms پچھوں مُک گیا",
   "error.failedPort": "پورٹ نئیں مل سکی",
   "menu.remove": "ہٹا دیں۔",
+  "error.busy": "⁨{{distro}}⁩ کسے ہور کم وچ رُجھیا اے۔ اوہ مُک جائے تے فیر کوشش کرو۔",
 }

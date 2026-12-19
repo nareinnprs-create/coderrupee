@@ -3,7 +3,7 @@ export const ACTION_CHUNK_TIMEOUT_MS = 15_000
 
 /**
  * The update action this window asked for. Main's updater state says what the app is doing; this says what the window
- * is doing about it, so a second request joins the first instead of showing a second "Checking???" toast and result.
+ * is doing about it, so a second request joins the first instead of showing a second "Checking…" toast and result.
  * - `idle`: nothing asked; `issued` is the last attempt handed out.
  * - `checking`: a check runs, with its toast, until it reports what it found.
  * - `installing`: the install is being handed to main, or its download confirmed.

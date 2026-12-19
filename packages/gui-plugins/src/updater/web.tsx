@@ -11,7 +11,7 @@ type Offer = { toast?: number }
 
 /**
  * Updates for the web app and installed web app (PWA): finds the server's newer build, offers it in a toast, the
- * titlebar and Settings ??? Updates, and moves every open window to it. Settings also offers a full reload from the
+ * titlebar and Settings › Updates, and moves every open window to it. Settings also offers a full reload from the
  * server for a saved copy that will not update.
  */
 export function webUpdates(ctx: SetupContext<typeof definition>) {

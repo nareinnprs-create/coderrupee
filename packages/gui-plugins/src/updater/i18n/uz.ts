@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Siz yangilangansiz",
   "toast.latest.description": "Siz CoderRupee oxirgi versiyasini ishga tushiryapsiz.",
   "migration.title": "Beta-dan Stable-ga o‘tish",
-  "migration.description": "Hozircha CoderRupee Beta CoderRupee Stable-ga o‘tmoqda. Yangilanishlarni olishda davom etish uchun {{version}} versiyasini yuklab oling, so‘ng CoderRupee-ni disk tasviridan o‘rnating.",
+  "migration.description":
+    "Hozircha CoderRupee Beta CoderRupee Stable-ga o‘tmoqda. Yangilanishlarni olishda davom etish uchun {{version}} versiyasini yuklab oling, so‘ng CoderRupee-ni disk tasviridan o‘rnating.",
   "section.title": "Yangilanishlar",
   "releaseNotes.title": "Chiqarish qaydlari",
   "releaseNotes.description": "Yangilanishlardan so'ng nimalar yangi qalqib chiquvchi oynalarni ko'rsating",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Keyingi",
   "releaseNotes.action.hideFuture": "Kelajakda bularni ko'rsatmang",
   "releaseNotes.media.alt": "Chiqarishni oldindan ko'rish",
+  "action.reload": "Yangilash uchun qayta yuklash",
+  "action.reloading": "Qayta yuklanmoqda…",
+  "web.ready.title": "Yangilanish tayyor",
+  "web.ready.message":
+    "CoderRupee’ning yangi versiyasi tayyor. Uni barcha ochiq oynalarda ishlatish uchun qayta yuklang.",
+  "web.reload": "Qayta yuklash",
+  "web.reset.title": "Serverdan qayta yuklash",
+  "web.reset.description": "Ilovaning saqlangan nusxasini tozalash va serverning joriy versiyasini yuklash",
+  "web.reset.action": "Serverdan qayta yuklash",
 }

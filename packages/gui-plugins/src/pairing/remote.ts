@@ -2,7 +2,7 @@
  * The origin another device opens to reach this machine: the HTTPS tunnel when one is attached, else a LAN address
  * when the server listens beyond loopback, else the loopback address. Undefined while the server advertises none.
  */
-export function remoteAddress(urls: readonly string[]) {
+export function remoteAddress(urls: readonly string[]): string | undefined {
   const parsed = urls.flatMap((value) => {
     const url = URL.parse(value)
     return url ? [url] : []

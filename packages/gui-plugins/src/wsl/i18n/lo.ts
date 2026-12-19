@@ -20,7 +20,8 @@ export default {
   "onboarding.needAnotherDistro": "ຕ້ອງການ distro ອື່ນບໍ?",
   "onboarding.needAnotherDistroHint": "ຕິດຕັ້ງການແຈກຢາຍ Linux ຈາກລາຍການ WSL",
   "onboarding.wslNotInstalled.title": "WSL ບໍ່ໄດ້ຕິດຕັ້ງ",
-  "onboarding.wslNotInstalled.description": "WSL (ລະບົບຍ່ອຍຂອງ Windows ສໍາລັບ Linux) ກ່ອນທີ່ CoderRupee ສາມາດເພີ່ມເຄື່ອງແມ່ຂ່າຍ WSL ໄດ້",
+  "onboarding.wslNotInstalled.description":
+    "WSL (ລະບົບຍ່ອຍຂອງ Windows ສໍາລັບ Linux) ກ່ອນທີ່ CoderRupee ສາມາດເພີ່ມເຄື່ອງແມ່ຂ່າຍ WSL ໄດ້",
   "onboarding.wslUnavailable.title": "WSL ບໍ່ສາມາດໃຊ້ໄດ້",
   "onboarding.wslUnavailable.description": "CoderRupee ບໍ່ສາມາດກວດສອບ WSL ໃນເຄື່ອງນີ້ໄດ້.",
   "onboarding.installWsl": "ຕິດຕັ້ງ WSL",
@@ -38,8 +39,8 @@ export default {
   "error.installDistro": "ລົ້ມເຫລວໃນການຕິດຕັ້ງ distro: {{distro}}",
   "error.installOpencode": "ການຕິດຕັ້ງ CoderRupee ລົ້ມເຫລວ",
   "error.alreadyAdded": "{{distro}} ຖືກເພີ່ມແລ້ວ",
-  "error.opencodeMissing": "coderrupee ບໍ່ໄດ້ຕິດຕັ້ງຢູ່ໃນ distro ນີ້",
-  "error.opencodeCannotRun": "coderrupee ຖືກຕິດຕັ້ງແຕ່ບໍ່ສາມາດດໍາເນີນການໄດ້",
+  "error.opencodeMissing": "opencode ບໍ່ໄດ້ຕິດຕັ້ງຢູ່ໃນ distro ນີ້",
+  "error.opencodeCannotRun": "opencode ຖືກຕິດຕັ້ງແຕ່ບໍ່ສາມາດດໍາເນີນການໄດ້",
   "error.opencodeNotInstalled": "CoderRupee ບໍ່ໄດ້ຕິດຕັ້ງຢູ່ໃນ {{distro}}",
   "error.updateVersion": "ການປັບປຸງ CoderRupee ສໍາເລັດແລ້ວແຕ່ {{distro}} ຍັງລາຍງານ {{installed}}; ຄາດວ່າ {{expected}}",
   "error.noVersion": "ບໍ່ມີສະບັບ",
@@ -49,4 +50,5 @@ export default {
   "error.commandTimeout": "{{command}} {{args}} ໝົດເວລາຫຼັງຈາກ {{timeout}}ms",
   "error.failedPort": "ລົ້ມເຫລວໃນການເອົາພອດ",
   "menu.remove": "ລຶບ",
+  "error.busy": "{{distro}} ກຳລັງເຮັດວຽກອື່ນຢູ່. ລອງອີກຄັ້ງເມື່ອມັນສຳເລັດ.",
 }

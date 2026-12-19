@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "تسی تازہ ترین او",
   "toast.latest.description": "تسی CoderRupee دا تازہ ترین ورژن چلا رئے او۔",
   "migration.title": "بیٹا توں مستحکم ورژن ول جاؤ",
-  "migration.description": "فی الحال CoderRupee Beta نوں CoderRupee Stable وچ منتقل کیتا جا ریا اے۔ ورژن ⁨{{version}}⁩ ڈاؤن لوڈ کرو، فیر اپ ڈیٹ ملدے رہن لئی ڈسک امیج توں CoderRupee انسٹال کرو۔",
+  "migration.description":
+    "فی الحال CoderRupee Beta نوں CoderRupee Stable وچ منتقل کیتا جا ریا اے۔ ورژن ⁨{{version}}⁩ ڈاؤن لوڈ کرو، فیر اپ ڈیٹ ملدے رہن لئی ڈسک امیج توں CoderRupee انسٹال کرو۔",
   "section.title": "اپ ڈیٹس",
   "releaseNotes.title": "ریلیز نوٹ",
   "releaseNotes.description": "اپ ڈیٹ پچھوں 'نواں کی اے' پاپ اپ وکھاؤ",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "اگلا",
   "releaseNotes.action.hideFuture": "ایہہ اگوں نہ وکھاؤ",
   "releaseNotes.media.alt": "ریلیز پیش نظارہ",
+  "action.reload": "اپ ڈیٹ لئی دوبارہ لوڈ کرو",
+  "action.reloading": "دوبارہ لوڈ ہو رہیا اے…",
+  "web.ready.title": "اپ ڈیٹ تیار اے",
+  "web.ready.message": "CoderRupee دا نواں ورژن تیار اے۔ ہر کھلی ونڈو وچ ورتن لئی دوبارہ لوڈ کرو۔",
+  "web.reload": "دوبارہ لوڈ کرو",
+  "web.reset.title": "سرور توں دوبارہ لوڈ کرو",
+  "web.reset.description": "ایپ دی محفوظ کاپی صاف کرو تے سرور دا موجودہ ورژن لوڈ کرو",
+  "web.reset.action": "سرور توں دوبارہ لوڈ کرو",
 }

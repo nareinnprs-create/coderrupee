@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Jums ir jaunākā versija",
   "toast.latest.description": "Jūs izmantojat jaunāko CoderRupee versiju.",
   "migration.title": "Pāriet no Beta uz stabilo versiju",
-  "migration.description": "Pagaidām CoderRupee Beta tiek pārcelta uz CoderRupee Stable. Lejupielādējiet versiju {{version}} un pēc tam instalējiet CoderRupee no diska attēla, lai turpinātu saņemt atjauninājumus.",
+  "migration.description":
+    "Pagaidām CoderRupee Beta tiek pārcelta uz CoderRupee Stable. Lejupielādējiet versiju {{version}} un pēc tam instalējiet CoderRupee no diska attēla, lai turpinātu saņemt atjauninājumus.",
   "section.title": "Atjauninājumi",
   "releaseNotes.title": "Izlaiduma piezīmes",
   "releaseNotes.description": "Rādīt Jaunumu logus pēc atjauninājumiem",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "Tālāk",
   "releaseNotes.action.hideFuture": "Turpmāk nerādīt",
   "releaseNotes.media.alt": "Versijas priekšskatījums",
+  "action.reload": "Pārlādēt, lai atjauninātu",
+  "action.reloading": "Pārlādē…",
+  "web.ready.title": "Atjauninājums gatavs",
+  "web.ready.message": "Jauna CoderRupee versija ir gatava. Pārlādējiet, lai to izmantotu visos atvērtajos logos.",
+  "web.reload": "Pārlādēt",
+  "web.reset.title": "Pārlādēt no servera",
+  "web.reset.description": "Notīrīt saglabāto lietotnes kopiju un ielādēt servera pašreizējo versiju",
+  "web.reset.action": "Pārlādēt no servera",
 }

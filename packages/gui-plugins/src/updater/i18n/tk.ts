@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Döwrebap",
   "toast.latest.description": "CoderRupee-iň iň soňky wersiýasyny işleýärsiňiz.",
   "migration.title": "Beta-dan Stable-a geç",
-  "migration.description": "Häzirlikçe CoderRupee Beta CoderRupee Stable-a geçýär. Täzelenmeleri almagy dowam etdirmek üçin {{version}} wersiýasyny ýükläp alyň, soňra CoderRupee-y disk şekilinden guruň.",
+  "migration.description":
+    "Häzirlikçe CoderRupee Beta CoderRupee Stable-a geçýär. Täzelenmeleri almagy dowam etdirmek üçin {{version}} wersiýasyny ýükläp alyň, soňra CoderRupee-y disk şekilinden guruň.",
   "section.title": "Täzelenmeler",
   "releaseNotes.title": "Bellikleri goýberiň",
   "releaseNotes.description": "Täzelenmelerden soň täze çykýanlary görkeziň",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "Indiki",
   "releaseNotes.action.hideFuture": "Geljekde bulary görkezmäň",
   "releaseNotes.media.alt": "Öňünden görüş",
+  "action.reload": "Täzelemek üçin täzeden ýükläň",
+  "action.reloading": "Täzeden ýüklenýär…",
+  "web.ready.title": "Täzelenme taýýar",
+  "web.ready.message": "CoderRupee-yň täze wersiýasy taýýar. Ony ähli açyk penjirelerde ulanmak üçin täzeden ýükläň.",
+  "web.reload": "Täzeden ýükle",
+  "web.reset.title": "Serwerden täzeden ýükläň",
+  "web.reset.description": "Programmanyň saklanan nusgasyny arassalaň we serweriň häzirki wersiýasyny ýükläň",
+  "web.reset.action": "Serwerden täzeden ýükläň",
 }

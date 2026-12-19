@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Είστε ενημερωμένοι",
   "toast.latest.description": "Εκτελείτε την πιο πρόσφατη έκδοση του CoderRupee.",
   "migration.title": "Μετάβαση από Beta σε Σταθερή",
-  "migration.description": "Προς το παρόν, το CoderRupee Beta μεταφέρεται στο CoderRupee Stable. Κάντε λήψη της έκδοσης {{version}} και, στη συνέχεια, εγκαταστήστε το CoderRupee από το είδωλο δίσκου για να συνεχίσετε να λαμβάνετε ενημερώσεις.",
+  "migration.description":
+    "Προς το παρόν, το CoderRupee Beta μεταφέρεται στο CoderRupee Stable. Κάντε λήψη της έκδοσης {{version}} και, στη συνέχεια, εγκαταστήστε το CoderRupee από το είδωλο δίσκου για να συνεχίσετε να λαμβάνετε ενημερώσεις.",
   "section.title": "Ενημέρωση",
   "releaseNotes.title": "Σημειώσεις έκδοσης",
   "releaseNotes.description": "Εμφάνιση αναδυόμενων παραθύρων για τα νέα μετά από ενημερώσεις",
@@ -28,4 +29,14 @@ export default {
   "releaseNotes.action.next": "Επόμενο",
   "releaseNotes.action.hideFuture": "Να μην εμφανίζονται αυτά στο μέλλον",
   "releaseNotes.media.alt": "Προεπισκόπηση έκδοσης",
+  "action.reload": "Επαναφόρτωση για ενημέρωση",
+  "action.reloading": "Επαναφόρτωση…",
+  "web.ready.title": "Η ενημέρωση είναι έτοιμη",
+  "web.ready.message":
+    "Μια νέα έκδοση του CoderRupee είναι έτοιμη. Επαναφορτώστε για να τη χρησιμοποιήσετε σε κάθε ανοιχτό παράθυρο.",
+  "web.reload": "Επαναφόρτωση",
+  "web.reset.title": "Επαναφόρτωση από τον διακομιστή",
+  "web.reset.description":
+    "Εκκαθάριση του αποθηκευμένου αντιγράφου της εφαρμογής και φόρτωση της τρέχουσας έκδοσης του διακομιστή",
+  "web.reset.action": "Επαναφόρτωση από τον διακομιστή",
 }

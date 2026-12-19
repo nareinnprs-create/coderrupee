@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Vous êtes à jour",
   "toast.latest.description": "Vous utilisez la dernière version d'CoderRupee.",
   "migration.title": "Passer de la version bêta à la version stable",
-  "migration.description": "Pour le moment, CoderRupee Beta passe à CoderRupee Stable. Téléchargez la version {{version}}, puis installez CoderRupee depuis l’image disque pour continuer à recevoir les mises à jour.",
+  "migration.description":
+    "Pour le moment, CoderRupee Beta passe à CoderRupee Stable. Téléchargez la version {{version}}, puis installez CoderRupee depuis l’image disque pour continuer à recevoir les mises à jour.",
   "section.title": "Mises à jour",
   "releaseNotes.title": "Notes de version",
   "releaseNotes.description": "Afficher les fenêtres contextuelles « Quoi de neuf » après les mises à jour",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Suivant",
   "releaseNotes.action.hideFuture": "Ne plus afficher à l'avenir",
   "releaseNotes.media.alt": "Aperçu de la version",
+  "action.reload": "Recharger pour mettre à jour",
+  "action.reloading": "Rechargement…",
+  "web.ready.title": "Mise à jour prête",
+  "web.ready.message":
+    "Une nouvelle version d’CoderRupee est prête. Rechargez pour l’utiliser dans toutes les fenêtres ouvertes.",
+  "web.reload": "Recharger",
+  "web.reset.title": "Recharger depuis le serveur",
+  "web.reset.description": "Effacer la copie enregistrée de l’application et charger la version actuelle du serveur",
+  "web.reset.action": "Recharger depuis le serveur",
 }

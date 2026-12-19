@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Anda sudah terkini",
   "toast.latest.description": "Anda sedang menggunakan versi terkini CoderRupee.",
   "migration.title": "Beralih daripada Beta kepada Stabil",
-  "migration.description": "Buat masa ini, CoderRupee Beta sedang beralih kepada CoderRupee Stabil. Muat turun versi {{version}}, kemudian pasang CoderRupee daripada imej cakera untuk terus menerima kemas kini.",
+  "migration.description":
+    "Buat masa ini, CoderRupee Beta sedang beralih kepada CoderRupee Stabil. Muat turun versi {{version}}, kemudian pasang CoderRupee daripada imej cakera untuk terus menerima kemas kini.",
   "section.title": "Kemas kini",
   "releaseNotes.title": "Nota keluaran",
   "releaseNotes.description": "Papar tetingkap Apa Yang Baharu selepas kemas kini",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Seterusnya",
   "releaseNotes.action.hideFuture": "Jangan paparkan ini pada masa hadapan",
   "releaseNotes.media.alt": "Pratonton keluaran",
+  "action.reload": "Muat semula untuk mengemas kini",
+  "action.reloading": "Memuat semula…",
+  "web.ready.title": "Kemas kini sedia",
+  "web.ready.message":
+    "Versi baharu CoderRupee sudah sedia. Muat semula untuk menggunakannya dalam setiap tetingkap yang terbuka.",
+  "web.reload": "Muat semula",
+  "web.reset.title": "Muat semula daripada pelayan",
+  "web.reset.description": "Kosongkan salinan aplikasi yang disimpan dan muatkan versi semasa pelayan",
+  "web.reset.action": "Muat semula daripada pelayan",
 }

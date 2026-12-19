@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "最新です",
   "toast.latest.description": "CoderRupee は最新バージョンです。",
   "migration.title": "ベータ版から安定版へ移行",
-  "migration.description": "現在、CoderRupee BetaはCoderRupee安定版へ移行中です。更新を引き続き受け取るには、バージョン{{version}}をダウンロードし、ディスクイメージからCoderRupeeをインストールしてください。",
+  "migration.description":
+    "現在、CoderRupee BetaはCoderRupee安定版へ移行中です。更新を引き続き受け取るには、バージョン{{version}}をダウンロードし、ディスクイメージからCoderRupeeをインストールしてください。",
   "section.title": "アップデート",
   "releaseNotes.title": "リリースノート",
   "releaseNotes.description": "アップデート後に「新機能」ポップアップを表示",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "次へ",
   "releaseNotes.action.hideFuture": "今後表示しない",
   "releaseNotes.media.alt": "リリースのプレビュー",
+  "action.reload": "再読み込みして更新",
+  "action.reloading": "再読み込み中…",
+  "web.ready.title": "アップデートの準備ができました",
+  "web.ready.message":
+    "CoderRupeeの新しいバージョンの準備ができました。再読み込みすると、開いているすべてのウインドウで使用できます。",
+  "web.reload": "再読み込み",
+  "web.reset.title": "サーバーから再読み込み",
+  "web.reset.description": "保存されたアプリのコピーを消去し、サーバーの現在のバージョンを読み込みます",
+  "web.reset.action": "サーバーから再読み込み",
 }

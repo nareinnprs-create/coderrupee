@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "ཁྱོད་དུས་དང་བསྟུན།",
   "toast.latest.description": "ཁྱོད་ཀྱིས་ CoderRupeeགི་ཐོན་རིམ་གསརཔ་འདི་གཡོག་བཀོལ་དོ།",
   "migration.title": "Beta ལས་ Stable ལུ་སྤོ།",
-  "migration.description": "ད་ལྟོའི་རིང་ལུ་ CoderRupee Beta འདི་ CoderRupee Stable ལུ་སྤོ་དོ། དུས་མཐུན་ཚུ་འཕྲོ་མཐུད་དེ་ཐོབ་ནི་ལུ་ ཐོན་རིམ་ {{version}} ཕབ་ལེན་འབད་དེ་ ཌིཀསི་གཟུགས་བརྙན་ལས་ CoderRupee གཞི་བཙུགས་འབད།",
+  "migration.description":
+    "ད་ལྟོའི་རིང་ལུ་ CoderRupee Beta འདི་ CoderRupee Stable ལུ་སྤོ་དོ། དུས་མཐུན་ཚུ་འཕྲོ་མཐུད་དེ་ཐོབ་ནི་ལུ་ ཐོན་རིམ་ {{version}} ཕབ་ལེན་འབད་དེ་ ཌིཀསི་གཟུགས་བརྙན་ལས་ CoderRupee གཞི་བཙུགས་འབད།",
   "section.title": "དུས་མཐུན།",
   "releaseNotes.title": "འགྲེམ་སྤེལ་དྲན་ཐོ།",
   "releaseNotes.description": "དུས་མཐུན་བཟོ་ཚར་བའི་ཤུལ་ལས་ པོཔ་ཨཔ་གསརཔ་ག་ཅི་ཡོདཔ་ཨིན་ན་སྟོན།",
@@ -28,4 +29,14 @@ export default {
   "releaseNotes.action.next": "ཤུལ༌མའི",
   "releaseNotes.action.hideFuture": "མ་འོངས་པར་འདི་དག་མ་སྟོན།",
   "releaseNotes.media.alt": "སྔོན་ལྟ་གསར་བཏོན་འབད།",
+  "action.reload": "དུས་མཐུན་བཟོ་ནིའི་དོན་ལུ་ ཡང་བསྐྱར་མངོན་གསལ།",
+  "action.reloading": "ཡང་བསྐྱར་མངོན་གསལ་འབད་དོ…",
+  "web.ready.title": "དུས་མཐུན་གྲ་སྒྲིག་ཡོདཔ།",
+  "web.ready.message":
+    "CoderRupee གི་ཐོན་རིམ་གསརཔ་ཅིག་ གྲ་སྒྲིག་ཡོདཔ། ཁ་ཕྱེ་ཡོད་པའི་སྒོ་སྒྲིག་ག་ར་ནང་ ལག་ལེན་འཐབ་ནིའི་དོན་ལུ་ ཡང་བསྐྱར་མངོན་གསལ་འབད།",
+  "web.reload": "ཡང་བསྐྱར་མངོན་གསལ།",
+  "web.reset.title": "སར་བར་ལས་ ཡང་བསྐྱར་མངོན་གསལ།",
+  "web.reset.description":
+    "གློག་རིམ་གྱི་སྲུང་བཞག་འབད་ཡོད་པའི་འདྲ་བཤུས་བསལ་ཞིནམ་ལས་ སར་བར་གྱི་ད་ལྟོའི་ཐོན་རིམ་མངོན་གསལ་འབད།",
+  "web.reset.action": "སར་བར་ལས་ ཡང་བསྐྱར་མངོན་གསལ།",
 }

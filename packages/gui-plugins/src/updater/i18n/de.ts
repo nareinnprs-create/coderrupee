@@ -9,10 +9,11 @@ export default {
   "toast.latest.title": "CoderRupee ist auf dem neuesten Stand",
   "toast.latest.description": "Die aktuelle Version von CoderRupee wird verwendet.",
   "migration.title": "Von Beta zu Stabil wechseln",
-  "migration.description": "CoderRupee Beta wird vorerst zu CoderRupee Stabil verschoben. Laden Sie Version {{version}} herunter und installieren Sie CoderRupee anschließend über das Disk-Image, um weiterhin Updates zu erhalten.",
+  "migration.description":
+    "CoderRupee Beta wird vorerst zu CoderRupee Stabil verschoben. Laden Sie Version {{version}} herunter und installieren Sie CoderRupee anschließend über das Disk-Image, um weiterhin Updates zu erhalten.",
   "section.title": "Updates",
   "releaseNotes.title": "Versionshinweise",
-  "releaseNotes.description": "\"Neuigkeiten\"-Pop-ups nach Updates anzeigen",
+  "releaseNotes.description": '"Neuigkeiten"-Pop-ups nach Updates anzeigen',
   "check.title": "Nach Updates suchen",
   "check.description": "Manuell nach Updates suchen und installieren, wenn verfügbar",
   "menu.check": "Nach Updates suchen…",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Weiter",
   "releaseNotes.action.hideFuture": "In Zukunft nicht mehr anzeigen",
   "releaseNotes.media.alt": "Vorschau auf die Version",
+  "action.reload": "Zum Aktualisieren neu laden",
+  "action.reloading": "Wird neu geladen…",
+  "web.ready.title": "Update bereit",
+  "web.ready.message":
+    "Eine neue Version von CoderRupee ist bereit. Laden Sie neu, um sie in allen geöffneten Fenstern zu verwenden.",
+  "web.reload": "Neu laden",
+  "web.reset.title": "Vom Server neu laden",
+  "web.reset.description": "Die gespeicherte Kopie der App löschen und die aktuelle Version des Servers laden",
+  "web.reset.action": "Vom Server neu laden",
 }

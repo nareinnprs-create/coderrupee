@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "आपके पास नवीनतम संस्करण है",
   "toast.latest.description": "आप CoderRupee का नवीनतम संस्करण चला रहे हैं।",
   "migration.title": "बीटा से स्टेबल पर जाएँ",
-  "migration.description": "फ़िलहाल CoderRupee Beta को CoderRupee Stable में बदला जा रहा है। संस्करण {{version}} डाउनलोड करें, फिर अपडेट मिलते रहने के लिए डिस्क इमेज से CoderRupee इंस्टॉल करें।",
+  "migration.description":
+    "फ़िलहाल CoderRupee Beta को CoderRupee Stable में बदला जा रहा है। संस्करण {{version}} डाउनलोड करें, फिर अपडेट मिलते रहने के लिए डिस्क इमेज से CoderRupee इंस्टॉल करें।",
   "section.title": "अपडेट",
   "releaseNotes.title": "रिलीज़ नोट्स",
   "releaseNotes.description": "अपडेट के बाद 'नया क्या है' पॉपअप दिखाएँ",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "अगला",
   "releaseNotes.action.hideFuture": "भविष्य में इन्हें न दिखाएँ",
   "releaseNotes.media.alt": "रिलीज़ पूर्वावलोकन",
+  "action.reload": "अपडेट के लिए पुनः लोड करें",
+  "action.reloading": "पुनः लोड हो रहा है…",
+  "web.ready.title": "अपडेट तैयार है",
+  "web.ready.message": "CoderRupee का नया संस्करण तैयार है। हर खुली विंडो में इसका उपयोग करने के लिए पुनः लोड करें।",
+  "web.reload": "पुनः लोड करें",
+  "web.reset.title": "सर्वर से पुनः लोड करें",
+  "web.reset.description": "ऐप की सहेजी गई कॉपी साफ़ करें और सर्वर का वर्तमान संस्करण लोड करें",
+  "web.reset.action": "सर्वर से पुनः लोड करें",
 }

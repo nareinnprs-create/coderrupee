@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "Нуждаете се от друга дистрибуция?",
   "onboarding.needAnotherDistroHint": "Инсталирайте дистрибуция Linux от каталога WSL",
   "onboarding.wslNotInstalled.title": "WSL не е инсталиран",
-  "onboarding.wslNotInstalled.description": "WSL (Windows Subsystem for Linux) се изисква, преди CoderRupee да може да добави WSL сървър",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows Subsystem for Linux) се изисква, преди CoderRupee да може да добави WSL сървър",
   "onboarding.wslUnavailable.title": "WSL не е наличен",
   "onboarding.wslUnavailable.description": "CoderRupee не можа да провери WSL на тази машина.",
   "onboarding.installWsl": "Инсталирайте WSL",
-  "onboarding.windowsRestartRequired": "Рестартирайте Windows, за да завършите инсталирането на WSL, след което отворете отново CoderRupee.",
+  "onboarding.windowsRestartRequired":
+    "Рестартирайте Windows, за да завършите инсталирането на WSL, след което отворете отново CoderRupee.",
   "onboarding.allDistrosAdded": "Всички инсталирани дистрибуции вече са добавени.",
   "onboarding.noDistros": "Все още няма открити дистрибуции.",
   "onboarding.installDistro": "Инсталирайте дистрибуция",
@@ -38,15 +40,19 @@ export default {
   "error.installDistro": "Неуспешно инсталиране на дистрибуция: {{distro}}",
   "error.installOpencode": "Инсталирането на CoderRupee е неуспешно",
   "error.alreadyAdded": "{{distro}} вече е добавен",
-  "error.opencodeMissing": "coderrupee не е инсталиран в тази дистрибуция",
-  "error.opencodeCannotRun": "coderrupee е инсталиран, но не може да стартира",
+  "error.opencodeMissing": "opencode не е инсталиран в тази дистрибуция",
+  "error.opencodeCannotRun": "opencode е инсталиран, но не може да стартира",
   "error.opencodeNotInstalled": "CoderRupee не е инсталиран в {{distro}}",
-  "error.updateVersion": "CoderRupee актуализацията приключи, но {{distro}} все още съобщава {{installed}}; очаквано {{expected}}",
+  "error.updateVersion":
+    "CoderRupee актуализацията приключи, но {{distro}} все още съобщава {{installed}}; очаквано {{expected}}",
   "error.noVersion": "няма версия",
   "error.serverExited": "WSL сървърът излезе след стартиране (код={{code}} сигнал={{signal}})",
-  "error.serverExitedBeforeHealthy": "WSL сървърът излезе, преди да стане здрав (код={{code}} сигнал={{signal}}){{output}}",
-  "error.healthTimeout": "Времето за изчакване на допълнителната кола за {{distro}} проверка на здравето изтече след {{timeout}}ms",
+  "error.serverExitedBeforeHealthy":
+    "WSL сървърът излезе, преди да стане здрав (код={{code}} сигнал={{signal}}){{output}}",
+  "error.healthTimeout":
+    "Времето за изчакване на допълнителната кола за {{distro}} проверка на здравето изтече след {{timeout}}ms",
   "error.commandTimeout": "{{command}} {{args}} времето за изчакване изтече след {{timeout}}ms",
   "error.failedPort": "Неуспешно получаване на порт",
   "menu.remove": "Премахване",
+  "error.busy": "{{distro}} е зает с друга задача. Опитайте отново, когато приключи.",
 }

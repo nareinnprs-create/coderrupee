@@ -30,6 +30,9 @@ export function makeBrowserPaneClient(options: { readonly baseUrl: string; reado
     session: {
       get: (input: Parameters<typeof raw.session.get>[0]) => Effect.tryPromise(() => raw.session.get(input)),
     },
+    plugin: {
+      list: (input?: Parameters<typeof raw.plugin.list>[0]) => Effect.tryPromise(() => raw.plugin.list(input)),
+    },
     rpc: {
       attach: (input: Rpc.Input<(typeof methods)["attach"]["input"]>, callOptions?: RpcCallOptions) =>
         call("attach", input, callOptions),

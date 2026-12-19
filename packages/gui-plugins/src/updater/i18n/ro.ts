@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Ești la zi",
   "toast.latest.description": "Folosești cea mai recentă versiune CoderRupee.",
   "migration.title": "Treci de la Beta la Stabil",
-  "migration.description": "Deocamdată, CoderRupee Beta trece la CoderRupee Stabil. Descarcă versiunea {{version}}, apoi instalează CoderRupee din imaginea de disc pentru a continua să primești actualizări.",
+  "migration.description":
+    "Deocamdată, CoderRupee Beta trece la CoderRupee Stabil. Descarcă versiunea {{version}}, apoi instalează CoderRupee din imaginea de disc pentru a continua să primești actualizări.",
   "section.title": "Actualizări",
   "releaseNotes.title": "Note de lansare",
   "releaseNotes.description": "Afișează notificări cu noutăți după actualizări",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Următorul",
   "releaseNotes.action.hideFuture": "Nu mai arăta acestea pe viitor",
   "releaseNotes.media.alt": "Previzualizare lansare",
+  "action.reload": "Reîncarcă pentru actualizare",
+  "action.reloading": "Se reîncarcă…",
+  "web.ready.title": "Actualizare pregătită",
+  "web.ready.message":
+    "O versiune nouă de CoderRupee este pregătită. Reîncarcă pentru a o folosi în toate ferestrele deschise.",
+  "web.reload": "Reîncarcă",
+  "web.reset.title": "Reîncarcă de pe server",
+  "web.reset.description": "Șterge copia salvată a aplicației și încarcă versiunea curentă de pe server",
+  "web.reset.action": "Reîncarcă de pe server",
 }

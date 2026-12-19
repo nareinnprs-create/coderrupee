@@ -20,7 +20,8 @@ export default {
   "onboarding.needAnotherDistro": "צריך הפצה נוספת?",
   "onboarding.needAnotherDistroHint": "התקנת הפצת Linux מהקטלוג של WSL",
   "onboarding.wslNotInstalled.title": "WSL לא מותקן",
-  "onboarding.wslNotInstalled.description": "WSL (מערכת משנה Windows עבור Linux) נדרשת לפני ש-CoderRupee יוכל להוסיף שרת WSL",
+  "onboarding.wslNotInstalled.description":
+    "WSL (מערכת משנה Windows עבור Linux) נדרשת לפני ש-CoderRupee יוכל להוסיף שרת WSL",
   "onboarding.wslUnavailable.title": "WSL לא זמין",
   "onboarding.wslUnavailable.description": "CoderRupee לא הצליח לאמת את WSL במחשב זה.",
   "onboarding.installWsl": "התקן את WSL",
@@ -38,8 +39,8 @@ export default {
   "error.installDistro": "התקנת ההפצה נכשלה: {{distro}}",
   "error.installOpencode": "התקנת CoderRupee נכשלה",
   "error.alreadyAdded": "{{distro}} כבר נוסף",
-  "error.opencodeMissing": "coderrupee אינו מותקן בהפצה זו",
-  "error.opencodeCannotRun": "coderrupee מותקן אך לא הצליח לפעול",
+  "error.opencodeMissing": "opencode אינו מותקן בהפצה זו",
+  "error.opencodeCannotRun": "opencode מותקן אך לא הצליח לפעול",
   "error.opencodeNotInstalled": "CoderRupee אינו מותקן ב-{{distro}}",
   "error.updateVersion": "עדכון CoderRupee הסתיים אך {{distro}} עדיין מדווח על {{installed}}; צפוי {{expected}}",
   "error.noVersion": "אין גרסה",
@@ -49,4 +50,5 @@ export default {
   "error.commandTimeout": "תם הזמן הקצוב של {{command}} {{args}} לאחר {{timeout}}ms",
   "error.failedPort": "לא ניתן להקצות יציאה",
   "menu.remove": "הסרה",
+  "error.busy": "{{distro}} עסוק במשימה אחרת. נסה שוב כשהיא תסתיים.",
 }

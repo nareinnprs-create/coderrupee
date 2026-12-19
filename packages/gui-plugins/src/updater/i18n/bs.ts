@@ -9,10 +9,11 @@ export default {
   "toast.latest.title": "Sve je ažurno",
   "toast.latest.description": "Koristiš najnoviju verziju CoderRupee-a.",
   "migration.title": "Prelazak sa Beta na Stable",
-  "migration.description": "CoderRupee Beta za sada prelazi na CoderRupee Stable. Preuzmite verziju {{version}}, a zatim instalirajte CoderRupee iz slike diska da biste nastavili primati ažuriranja.",
+  "migration.description":
+    "CoderRupee Beta za sada prelazi na CoderRupee Stable. Preuzmite verziju {{version}}, a zatim instalirajte CoderRupee iz slike diska da biste nastavili primati ažuriranja.",
   "section.title": "Ažuriranja",
   "releaseNotes.title": "Bilješke o izdanju",
-  "releaseNotes.description": "Prikaži iskačuće prozore \"Šta je novo\" nakon ažuriranja",
+  "releaseNotes.description": 'Prikaži iskačuće prozore "Šta je novo" nakon ažuriranja',
   "check.title": "Provjeri ažuriranja",
   "check.description": "Ručno provjeri ažuriranja i instaliraj ako su dostupna",
   "menu.check": "Provjeri ima li ažuriranja…",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Sljedeće",
   "releaseNotes.action.hideFuture": "Ne prikazuj ovo u budućnosti",
   "releaseNotes.media.alt": "Pregled izdanja",
+  "action.reload": "Ponovo učitaj za ažuriranje",
+  "action.reloading": "Ponovno učitavanje…",
+  "web.ready.title": "Ažuriranje je spremno",
+  "web.ready.message":
+    "Nova verzija CoderRupee-a je spremna. Ponovo učitajte da je koristite u svim otvorenim prozorima.",
+  "web.reload": "Ponovo učitaj",
+  "web.reset.title": "Ponovo učitaj sa servera",
+  "web.reset.description": "Obriši sačuvanu kopiju aplikacije i učitaj trenutnu verziju sa servera",
+  "web.reset.action": "Ponovo učitaj sa servera",
 }

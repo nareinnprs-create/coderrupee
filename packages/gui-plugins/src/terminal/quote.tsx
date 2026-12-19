@@ -194,7 +194,7 @@ export function TerminalQuote(props: {
               value={
                 <>
                   {plugin.t("quote.addWithoutComment")}
-                  <Keybind keys={[mac ? "???" : plugin.t("common.key.alt")]} variant="neutral" />
+                  <Keybind keys={[mac ? "⌥" : plugin.t("common.key.alt")]} variant="neutral" />
                 </>
               }
               placement="top"

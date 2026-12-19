@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "თქვენ განახლებული ხართ",
   "toast.latest.description": "თქვენ იყენებთ CoderRupee-ის უახლეს ვერსიას.",
   "migration.title": "Beta-დან Stable-ზე გადასვლა",
-  "migration.description": "ამჟამად CoderRupee Beta გადადის CoderRupee Stable-ზე. ჩამოტვირთეთ ვერსია {{version}}, შემდეგ დააინსტალირეთ CoderRupee დისკის ასლიდან, რათა განახლებების მიღება განაგრძოთ.",
+  "migration.description":
+    "ამჟამად CoderRupee Beta გადადის CoderRupee Stable-ზე. ჩამოტვირთეთ ვერსია {{version}}, შემდეგ დააინსტალირეთ CoderRupee დისკის ასლიდან, რათა განახლებების მიღება განაგრძოთ.",
   "section.title": "განახლებები",
   "releaseNotes.title": "გამოშვების შენიშვნები",
   "releaseNotes.description": "აჩვენე რა არის ახალი ამომხტარი ფანჯარა განახლებების შემდეგ",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "შემდეგი",
   "releaseNotes.action.hideFuture": "მომავალში არ მაჩვენო",
   "releaseNotes.media.alt": "გამოშვების გადახედვა",
+  "action.reload": "განსაახლებლად გადატვირთეთ",
+  "action.reloading": "გადატვირთვა…",
+  "web.ready.title": "განახლება მზადაა",
+  "web.ready.message": "CoderRupee-ის ახალი ვერსია მზადაა. გადატვირთეთ, რომ ის ყველა ღია ფანჯარაში გამოიყენოთ.",
+  "web.reload": "გადატვირთვა",
+  "web.reset.title": "სერვერიდან ხელახლა ჩატვირთვა",
+  "web.reset.description": "აპის შენახული ასლის გასუფთავება და სერვერის მიმდინარე ვერსიის ჩატვირთვა",
+  "web.reset.action": "სერვერიდან ხელახლა ჩატვირთვა",
 }

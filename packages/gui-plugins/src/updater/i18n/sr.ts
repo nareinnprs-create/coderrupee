@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Ажурни сте",
   "toast.latest.description": "Користите најновију верзију CoderRupee.",
   "migration.title": "Прелазак са Beta на Stable",
-  "migration.description": "CoderRupee Beta за сада прелази на CoderRupee Stable. Преузмите верзију {{version}}, а затим инсталирајте CoderRupee из слике диска да бисте наставили да добијате ажурирања.",
+  "migration.description":
+    "CoderRupee Beta за сада прелази на CoderRupee Stable. Преузмите верзију {{version}}, а затим инсталирајте CoderRupee из слике диска да бисте наставили да добијате ажурирања.",
   "section.title": "Ажурирања",
   "releaseNotes.title": "белешке о издању",
   "releaseNotes.description": "Прикажи шта је ново након ажурирања",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Следеће",
   "releaseNotes.action.hideFuture": "Немојте их приказивати у будућности",
   "releaseNotes.media.alt": "Преглед издања",
+  "action.reload": "Поново учитај за ажурирање",
+  "action.reloading": "Поновно учитавање…",
+  "web.ready.title": "Ажурирање је спремно",
+  "web.ready.message":
+    "Нова верзија CoderRupee је спремна. Поново учитајте да бисте је користили у свим отвореним прозорима.",
+  "web.reload": "Поново учитај",
+  "web.reset.title": "Поново учитај са сервера",
+  "web.reset.description": "Обриши сачувану копију апликације и учитај тренутну верзију са сервера",
+  "web.reset.action": "Поново учитај са сервера",
 }

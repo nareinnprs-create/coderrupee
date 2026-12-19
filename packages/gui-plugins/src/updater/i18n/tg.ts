@@ -9,10 +9,11 @@ export default {
   "toast.latest.title": "Шумо навсозӣ доред",
   "toast.latest.description": "Шумо версияи охирини CoderRupee-ро иҷро карда истодаед.",
   "migration.title": "Аз Beta ба Stable гузаред",
-  "migration.description": "Ҳоло CoderRupee Beta ба CoderRupee Stable мегузарад. Версияи {{version}}-ро боргирӣ кунед ва сипас CoderRupee-ро аз тасвири диск насб кунед, то гирифтани навсозиҳоро идома диҳед.",
+  "migration.description":
+    "Ҳоло CoderRupee Beta ба CoderRupee Stable мегузарад. Версияи {{version}}-ро боргирӣ кунед ва сипас CoderRupee-ро аз тасвири диск насб кунед, то гирифтани навсозиҳоро идома диҳед.",
   "section.title": "Навсозиҳо",
   "releaseNotes.title": "Қайдҳои нашр",
-  "releaseNotes.description": "Пас аз навсозиҳо поп-апҳои \"Чӣ нав\"-ро нишон диҳед",
+  "releaseNotes.description": 'Пас аз навсозиҳо поп-апҳои "Чӣ нав"-ро нишон диҳед',
   "check.title": "Барои навсозиҳо санҷед",
   "check.description": "Навсозиро дастӣ тафтиш кунед ва агар дастрас бошад, насб кунед",
   "menu.check": "Навсозиро санҷед…",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Баъдӣ",
   "releaseNotes.action.hideFuture": "Инҳоро дар оянда нишон надиҳед",
   "releaseNotes.media.alt": "Намоиши пешнамоиш",
+  "action.reload": "Барои навсозӣ аз нав бор кунед",
+  "action.reloading": "Аз нав бор карда мешавад…",
+  "web.ready.title": "Навсозӣ омода аст",
+  "web.ready.message":
+    "Версияи нави CoderRupee омода аст. Барои истифодаи он дар ҳамаи тирезаҳои кушода аз нав бор кунед.",
+  "web.reload": "Аз нав бор кардан",
+  "web.reset.title": "Аз нав бор кардан аз сервер",
+  "web.reset.description": "Нусхаи захирашудаи барномаро тоза кунед ва версияи ҷории серверро бор кунед",
+  "web.reset.action": "Аз нав бор кардан аз сервер",
 }

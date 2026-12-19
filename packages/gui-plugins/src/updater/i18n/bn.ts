@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "আপনি আপ টু ডেট",
   "toast.latest.description": "আপনি CoderRupee এর সর্বশেষ সংস্করণ চালাচ্ছেন।",
   "migration.title": "বেটা থেকে স্থিতিশীল সংস্করণে যান",
-  "migration.description": "আপাতত CoderRupee Beta, CoderRupee Stable-এ স্থানান্তরিত হচ্ছে। {{version}} সংস্করণ ডাউনলোড করুন, তারপর আপডেট পাওয়া অব্যাহত রাখতে ডিস্ক ইমেজ থেকে CoderRupee ইনস্টল করুন।",
+  "migration.description":
+    "আপাতত CoderRupee Beta, CoderRupee Stable-এ স্থানান্তরিত হচ্ছে। {{version}} সংস্করণ ডাউনলোড করুন, তারপর আপডেট পাওয়া অব্যাহত রাখতে ডিস্ক ইমেজ থেকে CoderRupee ইনস্টল করুন।",
   "section.title": "আপডেট",
   "releaseNotes.title": "রিলিজ নোট",
   "releaseNotes.description": "আপডেটের পর নতুন কি পপআপ দেখান",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "পরবর্তী",
   "releaseNotes.action.hideFuture": "ভবিষ্যতে এগুলো দেখাবেন না",
   "releaseNotes.media.alt": "রিলিজ পূর্বরূপ",
+  "action.reload": "আপডেট করতে পুনরায় লোড করুন",
+  "action.reloading": "পুনরায় লোড হচ্ছে…",
+  "web.ready.title": "আপডেট প্রস্তুত",
+  "web.ready.message":
+    "CoderRupee-এর একটি নতুন সংস্করণ প্রস্তুত। প্রতিটি খোলা উইন্ডোতে এটি ব্যবহার করতে পুনরায় লোড করুন।",
+  "web.reload": "পুনরায় লোড করুন",
+  "web.reset.title": "সার্ভার থেকে পুনরায় লোড করুন",
+  "web.reset.description": "অ্যাপের সংরক্ষিত কপি মুছে সার্ভারের বর্তমান সংস্করণ লোড করুন",
+  "web.reset.action": "সার্ভার থেকে পুনরায় লোড করুন",
 }

@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "已是最新版本",
   "toast.latest.description": "你正在使用最新版本的 CoderRupee。",
   "migration.title": "从 Beta 版迁移到稳定版",
-  "migration.description": "CoderRupee Beta 目前正在迁移至 CoderRupee 稳定版。请下载 {{version}} 版本，然后从磁盘映像安装 CoderRupee，以继续接收更新。",
+  "migration.description":
+    "CoderRupee Beta 目前正在迁移至 CoderRupee 稳定版。请下载 {{version}} 版本，然后从磁盘映像安装 CoderRupee，以继续接收更新。",
   "section.title": "更新",
   "releaseNotes.title": "发行说明",
   "releaseNotes.description": "更新后显示“新功能”弹窗",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "下一步",
   "releaseNotes.action.hideFuture": "不再显示",
   "releaseNotes.media.alt": "版本说明预览",
+  "action.reload": "重新加载以更新",
+  "action.reloading": "正在重新加载…",
+  "web.ready.title": "更新已就绪",
+  "web.ready.message": "CoderRupee 新版本已就绪。重新加载即可在所有打开的窗口中使用。",
+  "web.reload": "重新加载",
+  "web.reset.title": "从服务器重新加载",
+  "web.reset.description": "清除已保存的应用副本，并加载服务器上的当前版本",
+  "web.reset.action": "从服务器重新加载",
 }

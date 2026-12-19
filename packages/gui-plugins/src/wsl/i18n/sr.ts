@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "Треба вам још један дистро?",
   "onboarding.needAnotherDistroHint": "Инсталирајте Linux дистрибуцију из каталога WSL",
   "onboarding.wslNotInstalled.title": "WSL није инсталиран",
-  "onboarding.wslNotInstalled.description": "WSL (Windows Subsystem for Linux) је потребан да би CoderRupee могао да дода WSL сервер",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows Subsystem for Linux) је потребан да би CoderRupee могао да дода WSL сервер",
   "onboarding.wslUnavailable.title": "WSL недоступан",
   "onboarding.wslUnavailable.description": "CoderRupee није могао да потврди WSL на овој машини.",
   "onboarding.installWsl": "Инсталирај WSL",
-  "onboarding.windowsRestartRequired": "Поново покрените Windows да бисте завршили инсталирање WSL, а затим поново отворите CoderRupee.",
+  "onboarding.windowsRestartRequired":
+    "Поново покрените Windows да бисте завршили инсталирање WSL, а затим поново отворите CoderRupee.",
   "onboarding.allDistrosAdded": "Све инсталиране дистрибуције су већ додате.",
   "onboarding.noDistros": "Још нису откривене дистрибуције.",
   "onboarding.installDistro": "Инсталирајте дистро",
@@ -38,15 +40,18 @@ export default {
   "error.installDistro": "Инсталација дистрибуције није успела: {{distro}}",
   "error.installOpencode": "CoderRupee инсталација није успела",
   "error.alreadyAdded": "{{distro}} је већ додат",
-  "error.opencodeMissing": "coderrupee није инсталиран у овој дистрибуцији",
-  "error.opencodeCannotRun": "coderrupee је инсталиран, али не може да се покрене",
+  "error.opencodeMissing": "opencode није инсталиран у овој дистрибуцији",
+  "error.opencodeCannotRun": "opencode је инсталиран, али не може да се покрене",
   "error.opencodeNotInstalled": "CoderRupee није инсталиран у {{distro}}",
-  "error.updateVersion": "CoderRupee ажурирање је завршено, али {{distro}} и даље извештава {{installed}}; очекивано {{expected}}",
+  "error.updateVersion":
+    "CoderRupee ажурирање је завршено, али {{distro}} и даље извештава {{installed}}; очекивано {{expected}}",
   "error.noVersion": "нема верзије",
   "error.serverExited": "WSL сервер је изашао након покретања (код={{code}} сигнал={{signal}})",
-  "error.serverExitedBeforeHealthy": "WSL сервер је изашао пре него што је постао здрав (код={{code}} сигнал={{signal}}){{output}}",
+  "error.serverExitedBeforeHealthy":
+    "WSL сервер је изашао пре него што је постао здрав (код={{code}} сигнал={{signal}}){{output}}",
   "error.healthTimeout": "Сидецар за {{distro}} проверу здравља истекло је после {{timeout}}мс",
   "error.commandTimeout": "{{command}} {{args}} истекло је после {{timeout}}мс",
   "error.failedPort": "није успело преузимање порта",
   "menu.remove": "Уклони",
+  "error.busy": "{{distro}} је заузет другим задатком. Покушајте поново када се заврши.",
 }

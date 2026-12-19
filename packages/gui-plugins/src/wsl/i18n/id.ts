@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "Perlu distro lain?",
   "onboarding.needAnotherDistroHint": "Instal distribusi Linux dari katalog WSL",
   "onboarding.wslNotInstalled.title": "WSL belum terinstal",
-  "onboarding.wslNotInstalled.description": "WSL (Windows Subsystem for Linux) diperlukan sebelum CoderRupee dapat menambahkan server WSL",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows Subsystem for Linux) diperlukan sebelum CoderRupee dapat menambahkan server WSL",
   "onboarding.wslUnavailable.title": "WSL tidak tersedia",
   "onboarding.wslUnavailable.description": "CoderRupee tidak dapat memverifikasi WSL di komputer ini.",
   "onboarding.installWsl": "Instal WSL",
-  "onboarding.windowsRestartRequired": "Mulai ulang Windows untuk menyelesaikan instalasi WSL, lalu buka kembali CoderRupee.",
+  "onboarding.windowsRestartRequired":
+    "Mulai ulang Windows untuk menyelesaikan instalasi WSL, lalu buka kembali CoderRupee.",
   "onboarding.allDistrosAdded": "Semua distro yang terinstal sudah ditambahkan.",
   "onboarding.noDistros": "Belum ada distro terdeteksi.",
   "onboarding.installDistro": "Instal distro",
@@ -38,10 +40,11 @@ export default {
   "error.installDistro": "Gagal menginstal distro: {{distro}}",
   "error.installOpencode": "Instalasi CoderRupee gagal",
   "error.alreadyAdded": "{{distro}} sudah ditambahkan",
-  "error.opencodeMissing": "coderrupee belum terinstal di distro ini",
-  "error.opencodeCannotRun": "coderrupee telah terinstal, tetapi tidak dapat dijalankan",
+  "error.opencodeMissing": "opencode belum terinstal di distro ini",
+  "error.opencodeCannotRun": "opencode telah terinstal, tetapi tidak dapat dijalankan",
   "error.opencodeNotInstalled": "CoderRupee belum terinstal di {{distro}}",
-  "error.updateVersion": "Pembaruan CoderRupee selesai, tetapi {{distro}} masih melaporkan {{installed}}; seharusnya {{expected}}",
+  "error.updateVersion":
+    "Pembaruan CoderRupee selesai, tetapi {{distro}} masih melaporkan {{installed}}; seharusnya {{expected}}",
   "error.noVersion": "tanpa versi",
   "error.serverExited": "Server WSL berhenti setelah dimulai (kode={{code}} sinyal={{signal}})",
   "error.serverExitedBeforeHealthy": "Server WSL berhenti sebelum siap (kode={{code}} sinyal={{signal}}){{output}}",
@@ -49,4 +52,5 @@ export default {
   "error.commandTimeout": "{{command}} {{args}} kehabisan waktu setelah {{timeout}}ms",
   "error.failedPort": "Gagal mendapatkan porta",
   "menu.remove": "Hapus",
+  "error.busy": "{{distro}} sedang sibuk dengan tugas lain. Coba lagi setelah selesai.",
 }

@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "شما به روز هستید",
   "toast.latest.description": "شما آخرین نسخه CoderRupee را اجرا می کنید.",
   "migration.title": "انتقال از بتا به پایدار",
-  "migration.description": "در حال حاضر CoderRupee Beta به CoderRupee Stable منتقل می‌شود. نسخهٔ ⁨{{version}}⁩ را دانلود کنید، سپس برای ادامهٔ دریافت به‌روزرسانی‌ها CoderRupee را از تصویر دیسک نصب کنید.",
+  "migration.description":
+    "در حال حاضر CoderRupee Beta به CoderRupee Stable منتقل می‌شود. نسخهٔ ⁨{{version}}⁩ را دانلود کنید، سپس برای ادامهٔ دریافت به‌روزرسانی‌ها CoderRupee را از تصویر دیسک نصب کنید.",
   "section.title": "به روز رسانی ها",
   "releaseNotes.title": "یادداشت های انتشار",
   "releaseNotes.description": "نمایش پنجره های بازشو What's New بعد از به روز رسانی",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "بعدی",
   "releaseNotes.action.hideFuture": "اینها را در آینده نشان ندهید",
   "releaseNotes.media.alt": "پیش نمایش انتشار",
+  "action.reload": "بارگیری مجدد برای به‌روزرسانی",
+  "action.reloading": "در حال بارگیری مجدد…",
+  "web.ready.title": "به‌روزرسانی آماده است",
+  "web.ready.message": "نسخه جدید CoderRupee آماده است. برای استفاده از آن در همه پنجره‌های باز، بارگیری مجدد کنید.",
+  "web.reload": "بارگیری مجدد",
+  "web.reset.title": "بارگیری مجدد از سرور",
+  "web.reset.description": "نسخه ذخیره‌شده برنامه را پاک کنید و نسخه فعلی سرور را بارگیری کنید",
+  "web.reset.action": "بارگیری مجدد از سرور",
 }

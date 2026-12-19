@@ -20,7 +20,8 @@ export default {
   "onboarding.needAnotherDistro": "Kas vajate teist distrot?",
   "onboarding.needAnotherDistroHint": "Installige Linux distributsioon kataloogist WSL",
   "onboarding.wslNotInstalled.title": "WSL pole installitud",
-  "onboarding.wslNotInstalled.description": "WSL (Windows alamsüsteem Linux jaoks) on nõutav, enne kui CoderRupee saab lisada WSL serveri",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows alamsüsteem Linux jaoks) on nõutav, enne kui CoderRupee saab lisada WSL serveri",
   "onboarding.wslUnavailable.title": "WSL pole saadaval",
   "onboarding.wslUnavailable.description": "CoderRupee ei saanud selles masinas kontrollida WSL.",
   "onboarding.installWsl": "Installige WSL",
@@ -38,10 +39,11 @@ export default {
   "error.installDistro": "Distro installimine ebaõnnestus: {{distro}}",
   "error.installOpencode": "CoderRupee installimine ebaõnnestus",
   "error.alreadyAdded": "{{distro}} on juba lisatud",
-  "error.opencodeMissing": "coderrupee pole sellesse distrosse installitud",
-  "error.opencodeCannotRun": "coderrupee on installitud, kuid seda ei saa käivitada",
+  "error.opencodeMissing": "opencode pole sellesse distrosse installitud",
+  "error.opencodeCannotRun": "opencode on installitud, kuid seda ei saa käivitada",
   "error.opencodeNotInstalled": "CoderRupee pole installitud asukohta {{distro}}",
-  "error.updateVersion": "CoderRupee värskendus on lõpetatud, kuid {{distro}} teatab endiselt {{installed}}; oodata {{expected}}",
+  "error.updateVersion":
+    "CoderRupee värskendus on lõpetatud, kuid {{distro}} teatab endiselt {{installed}}; oodata {{expected}}",
   "error.noVersion": "versiooni pole",
   "error.serverExited": "WSL-server sulgus pärast käivitamist (code={{code}} signal={{signal}})",
   "error.serverExitedBeforeHealthy": "WSL server väljus enne tervenemist (code={{code}} signal={{signal}}){{output}}",
@@ -49,4 +51,5 @@ export default {
   "error.commandTimeout": "{{command}} {{args}} aegus {{timeout}} ms pärast",
   "error.failedPort": "Pordi hankimine ebaõnnestus",
   "menu.remove": "Eemalda",
+  "error.busy": "{{distro}} on hõivatud teise ülesandega. Proovi uuesti, kui see lõpeb.",
 }

@@ -1,3 +1,6 @@
+/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop-effect/prefer-effect-match --
+   this file parses tool metadata as it did before the New timeline, which only added the optional `context`; the
+   parsing is shared with the current timeline and keeps its shape until it is rewritten on its own. */
 import type { FileDiffInfo } from "@coderrupee/client/promise"
 import { completePatchContents, normalize, type ViewDiff } from "./session-diff"
 
@@ -36,7 +39,8 @@ function status(type: Kind): "added" | "deleted" | "modified" {
   return "modified"
 }
 
-export function patchFile(raw: unknown): ApplyPatchFile | undefined {
+/** `context` is how many unchanged lines the diff keeps around each change. */
+export function patchFile(raw: unknown, context?: number): ApplyPatchFile | undefined {
   if (!raw || typeof raw !== "object") return
 
   const value = raw as Raw
@@ -61,21 +65,24 @@ export function patchFile(raw: unknown): ApplyPatchFile | undefined {
     additions,
     deletions,
     movePath,
-    view: normalize({
-      file: relativePath,
-      patch,
-      before,
-      after,
-      additions,
-      deletions,
-      status: status(type),
-    }),
+    view: normalize(
+      {
+        file: relativePath,
+        patch,
+        before,
+        after,
+        additions,
+        deletions,
+        status: status(type),
+      },
+      context,
+    ),
   }
 }
 
-export function patchFiles(raw: unknown) {
+export function patchFiles(raw: unknown, context?: number) {
   if (!Array.isArray(raw)) return []
-  return raw.map(patchFile).filter((file): file is ApplyPatchFile => !!file)
+  return raw.map((file) => patchFile(file, context)).filter((file): file is ApplyPatchFile => !!file)
 }
 
 // Compat for the FileDiffInfo-based tool renderers (`patch`/`edit`/`write`): the persisted
@@ -109,7 +116,7 @@ export function changedFileDiff(value: unknown): value is FileDiffInfo {
   return value.additions > 0 || value.deletions > 0
 }
 
-function fileDiffPatchFile(value: FileDiffInfo): FileDiffPatchFile {
+function fileDiffPatchFile(value: FileDiffInfo, context?: number): FileDiffPatchFile {
   let view: ViewDiff | undefined
 
   return {
@@ -118,14 +125,14 @@ function fileDiffPatchFile(value: FileDiffInfo): FileDiffPatchFile {
     additions: value.additions,
     deletions: value.deletions,
     get view() {
-      return (view ??= normalize(value))
+      return (view ??= normalize(value, context))
     },
     contents: completePatchContents(value.patch),
   }
 }
 
-export function patchFileGroups(value: unknown): ApplyPatchFileGroup[] {
-  const files = (Array.isArray(value) ? value : []).filter(changedFileDiff).map(fileDiffPatchFile)
+export function patchFileGroups(value: unknown, context?: number): ApplyPatchFileGroup[] {
+  const files = (Array.isArray(value) ? value : []).filter(changedFileDiff).map((file) => fileDiffPatchFile(file, context))
 
   const groups = files.reduce((result, file) => {
     const entries = result.get(file.path)
@@ -159,14 +166,17 @@ export function patchFileGroups(value: unknown): ApplyPatchFileGroup[] {
     const view =
       entries.length === 1
         ? first.view
-        : normalize({
-            file: path,
-            before: first.contents!.before,
-            after: last.contents!.after,
-            status: type === "add" ? "added" : type === "delete" ? "deleted" : "modified",
-            additions: 0,
-            deletions: 0,
-          })
+        : normalize(
+            {
+              file: path,
+              before: first.contents!.before,
+              after: last.contents!.after,
+              status: type === "add" ? "added" : type === "delete" ? "deleted" : "modified",
+              additions: 0,
+              deletions: 0,
+            },
+            context,
+          )
 
     // Parsed hunks already contain net change counts, excluding unchanged context.
     const counts = view.fileDiff.hunks.reduce(

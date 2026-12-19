@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "Nepieciešama cita distribūcija?",
   "onboarding.needAnotherDistroHint": "Instalējiet Linux distribūciju no WSL kataloga",
   "onboarding.wslNotInstalled.title": "WSL nav instalēts",
-  "onboarding.wslNotInstalled.description": "Pirms CoderRupee var pievienot WSL serveri, nepieciešams WSL (Windows Subsystem for Linux)",
+  "onboarding.wslNotInstalled.description":
+    "Pirms CoderRupee var pievienot WSL serveri, nepieciešams WSL (Windows Subsystem for Linux)",
   "onboarding.wslUnavailable.title": "WSL nav pieejams",
   "onboarding.wslUnavailable.description": "CoderRupee neizdevās pārbaudīt WSL šajā datorā.",
   "onboarding.installWsl": "Instalēt WSL",
-  "onboarding.windowsRestartRequired": "Restartējiet Windows, lai pabeigtu WSL instalēšanu, pēc tam atveriet CoderRupee no jauna.",
+  "onboarding.windowsRestartRequired":
+    "Restartējiet Windows, lai pabeigtu WSL instalēšanu, pēc tam atveriet CoderRupee no jauna.",
   "onboarding.allDistrosAdded": "Visas instalētās distribūcijas jau ir pievienotas.",
   "onboarding.noDistros": "Distribūcijas vēl nav atrastas.",
   "onboarding.installDistro": "Instalēt distribūciju",
@@ -38,15 +40,18 @@ export default {
   "error.installDistro": "Neizdevās instalēt distribūciju: {{distro}}",
   "error.installOpencode": "CoderRupee instalēšana neizdevās",
   "error.alreadyAdded": "{{distro}} jau ir pievienota",
-  "error.opencodeMissing": "coderrupee nav instalēts šajā distribūcijā",
-  "error.opencodeCannotRun": "coderrupee ir instalēts, bet to nevar palaist",
+  "error.opencodeMissing": "opencode nav instalēts šajā distribūcijā",
+  "error.opencodeCannotRun": "opencode ir instalēts, bet to nevar palaist",
   "error.opencodeNotInstalled": "CoderRupee nav instalēts {{distro}}",
-  "error.updateVersion": "CoderRupee atjaunināšana pabeigta, bet {{distro}} joprojām rāda {{installed}}; gaidīts {{expected}}",
+  "error.updateVersion":
+    "CoderRupee atjaunināšana pabeigta, bet {{distro}} joprojām rāda {{installed}}; gaidīts {{expected}}",
   "error.noVersion": "nav versijas",
   "error.serverExited": "WSL serveris izslēdzās pēc palaišanas (kods={{code}} signāls={{signal}})",
-  "error.serverExitedBeforeHealthy": "WSL serveris izslēdzās pirms kļuva gatavs darbam (kods={{code}} signāls={{signal}}){{output}}",
+  "error.serverExitedBeforeHealthy":
+    "WSL serveris izslēdzās pirms kļuva gatavs darbam (kods={{code}} signāls={{signal}}){{output}}",
   "error.healthTimeout": "{{distro}} pārbaudes Sidecar laiks beidzās pēc {{timeout}} ms",
   "error.commandTimeout": "{{command}} {{args}} laiks beidzās pēc {{timeout}} ms",
   "error.failedPort": "Neizdevās iegūt portu",
   "menu.remove": "Noņemt",
+  "error.busy": "{{distro}} ir aizņemts ar citu uzdevumu. Mēģiniet vēlreiz, kad tas būs pabeigts.",
 }

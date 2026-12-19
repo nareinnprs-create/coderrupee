@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Ön naprakész",
   "toast.latest.description": "Ön a CoderRupee legújabb verzióját futtatja.",
   "migration.title": "Váltás a Bétáról a Stabil verzióra",
-  "migration.description": "Az CoderRupee Beta egyelőre átkerül az CoderRupee Stable verzióba. Töltse le a(z) {{version}} verziót, majd telepítse az CoderRupee-ot a lemezképből a frissítések további fogadásához.",
+  "migration.description":
+    "Az CoderRupee Beta egyelőre átkerül az CoderRupee Stable verzióba. Töltse le a(z) {{version}} verziót, majd telepítse az CoderRupee-ot a lemezképből a frissítések további fogadásához.",
   "section.title": "Frissítések",
   "releaseNotes.title": "Kiadási megjegyzések",
   "releaseNotes.description": "Az Újdonságok előugró ablakok megjelenítése a frissítések után",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "Következő",
   "releaseNotes.action.hideFuture": "Ne mutasd ezeket a jövőben",
   "releaseNotes.media.alt": "Kiadás előnézete",
+  "action.reload": "Újratöltés a frissítéshez",
+  "action.reloading": "Újratöltés…",
+  "web.ready.title": "A frissítés kész",
+  "web.ready.message": "Az CoderRupee új verziója készen áll. Töltse újra, hogy minden megnyitott ablakban használhassa.",
+  "web.reload": "Újratöltés",
+  "web.reset.title": "Újratöltés a szerverről",
+  "web.reset.description": "Az alkalmazás mentett példányának törlése és a szerver aktuális verziójának betöltése",
+  "web.reset.action": "Újratöltés a szerverről",
 }

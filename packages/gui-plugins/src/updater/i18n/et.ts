@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Oled kursis",
   "toast.latest.description": "Kasutate rakenduse CoderRupee uusimat versiooni.",
   "migration.title": "Liigu beetaversioonilt stabiilsele versioonile",
-  "migration.description": "Praegu liigub CoderRupee Beta versioonile CoderRupee Stable. Laadi alla versioon {{version}} ja installi CoderRupee kettatõmmiselt, et jätkata uuenduste saamist.",
+  "migration.description":
+    "Praegu liigub CoderRupee Beta versioonile CoderRupee Stable. Laadi alla versioon {{version}} ja installi CoderRupee kettatõmmiselt, et jätkata uuenduste saamist.",
   "section.title": "Värskendused",
   "releaseNotes.title": "Väljalaske märkmed",
   "releaseNotes.description": "Kuva Mis on uut hüpikaknad pärast värskendusi",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "Edasi",
   "releaseNotes.action.hideFuture": "Ärge näidake neid tulevikus",
   "releaseNotes.media.alt": "Väljalase eelvaade",
+  "action.reload": "Uuendamiseks laadi uuesti",
+  "action.reloading": "Uuesti laadimine…",
+  "web.ready.title": "Uuendus on valmis",
+  "web.ready.message": "CoderRupee'i uus versioon on valmis. Laadi uuesti, et kasutada seda kõigis avatud akendes.",
+  "web.reload": "Laadi uuesti",
+  "web.reset.title": "Laadi serverist uuesti",
+  "web.reset.description": "Kustuta rakenduse salvestatud koopia ja laadi serveri praegune versioon",
+  "web.reset.action": "Laadi serverist uuesti",
 }

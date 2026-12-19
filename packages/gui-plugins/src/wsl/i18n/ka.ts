@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "გჭირდებათ სხვა დისტრო?",
   "onboarding.needAnotherDistroHint": "დააინსტალირეთ Linux დისტრიბუცია WSL კატალოგიდან",
   "onboarding.wslNotInstalled.title": "WSL არ არის დაინსტალირებული",
-  "onboarding.wslNotInstalled.description": "WSL (Windows ქვესისტემა Linux-ისთვის) საჭიროა, სანამ CoderRupee შეძლებს WSL სერვერის დამატებას",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows ქვესისტემა Linux-ისთვის) საჭიროა, სანამ CoderRupee შეძლებს WSL სერვერის დამატებას",
   "onboarding.wslUnavailable.title": "WSL მიუწვდომელია",
   "onboarding.wslUnavailable.description": "CoderRupee ვერ დაადასტურა WSL ამ მოწყობილობაზე.",
   "onboarding.installWsl": "დააინსტალირეთ WSL",
-  "onboarding.windowsRestartRequired": "გადატვირთეთ Windows WSL-ის ინსტალაციის დასასრულებლად, შემდეგ ხელახლა გახსენით CoderRupee.",
+  "onboarding.windowsRestartRequired":
+    "გადატვირთეთ Windows WSL-ის ინსტალაციის დასასრულებლად, შემდეგ ხელახლა გახსენით CoderRupee.",
   "onboarding.allDistrosAdded": "ყველა დაინსტალირებული დისტრო უკვე დამატებულია.",
   "onboarding.noDistros": "გავრცელება ჯერ არ არის გამოვლენილი.",
   "onboarding.installDistro": "Install Distro",
@@ -38,10 +40,11 @@ export default {
   "error.installDistro": "დისტროს დაყენება ვერ მოხერხდა: {{distro}}",
   "error.installOpencode": "CoderRupee ინსტალაცია ვერ მოხერხდა",
   "error.alreadyAdded": "{{distro}} უკვე დამატებულია",
-  "error.opencodeMissing": "coderrupee არ არის დაინსტალირებული ამ დისტროში",
-  "error.opencodeCannotRun": "coderrupee დაინსტალირებულია, მაგრამ ვერ გაშვება",
+  "error.opencodeMissing": "opencode არ არის დაინსტალირებული ამ დისტროში",
+  "error.opencodeCannotRun": "opencode დაინსტალირებულია, მაგრამ ვერ გაშვება",
   "error.opencodeNotInstalled": "CoderRupee არ არის დაინსტალირებული {{distro}}",
-  "error.updateVersion": "CoderRupee განახლება დასრულდა, მაგრამ {{distro}} კვლავ იუწყება {{installed}}; მოსალოდნელია {{expected}}",
+  "error.updateVersion":
+    "CoderRupee განახლება დასრულდა, მაგრამ {{distro}} კვლავ იუწყება {{installed}}; მოსალოდნელია {{expected}}",
   "error.noVersion": "ვერსიის გარეშე",
   "error.serverExited": "WSL სერვერი გავიდა გაშვების შემდეგ (კოდი={{code}} სიგნალი={{signal}})",
   "error.serverExitedBeforeHealthy": "WSL სერვერი გავიდა გაჯანსაღებამდე (code={{code}} signal={{signal}}){{output}}",
@@ -49,4 +52,5 @@ export default {
   "error.commandTimeout": "{{command}} {{args}} დრო ამოიწურა {{timeout}}ms",
   "error.failedPort": "პორტის მიღება ვერ მოხერხდა",
   "menu.remove": "წაშლა",
+  "error.busy": "{{distro}} სხვა ამოცანითაა დაკავებული. სცადეთ ხელახლა მისი დასრულების შემდეგ.",
 }

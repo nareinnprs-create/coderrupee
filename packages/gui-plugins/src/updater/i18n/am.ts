@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "ዘመኑን ጠብቀዋል",
   "toast.latest.description": "የቅርብ ጊዜውን የCoderRupee እትም እያሄዱ ነው።",
   "migration.title": "ከBeta ወደ Stable ይዛወሩ",
-  "migration.description": "ለጊዜው CoderRupee Beta ወደ CoderRupee Stable እየተዛወረ ነው። ዝማኔዎችን መቀበልዎን ለመቀጠል ስሪት {{version}}ን ያውርዱ፣ ከዚያ CoderRupeeን ከዲስክ ምስሉ ይጫኑ።",
+  "migration.description":
+    "ለጊዜው CoderRupee Beta ወደ CoderRupee Stable እየተዛወረ ነው። ዝማኔዎችን መቀበልዎን ለመቀጠል ስሪት {{version}}ን ያውርዱ፣ ከዚያ CoderRupeeን ከዲስክ ምስሉ ይጫኑ።",
   "section.title": "ዝማኔዎች",
   "releaseNotes.title": "የልቀት ማስታወሻዎች",
   "releaseNotes.description": "ከዝማኔዎች በኋላ ምን አዲስ ብቅ-ባዮችን አሳይ",
@@ -28,4 +29,12 @@ export default {
   "releaseNotes.action.next": "ቀጣይ",
   "releaseNotes.action.hideFuture": "እነዚህን ወደፊት አታሳይ",
   "releaseNotes.media.alt": "የልቀት ቅድመ እይታ",
+  "action.reload": "ለማዘመን ዳግም ጫን",
+  "action.reloading": "ዳግም በመጫን ላይ…",
+  "web.ready.title": "ዝማኔ ዝግጁ ነው",
+  "web.ready.message": "አዲስ የCoderRupee ስሪት ዝግጁ ነው። በሁሉም ክፍት መስኮቶች ለመጠቀም ዳግም ይጫኑ።",
+  "web.reload": "ዳግም ጫን",
+  "web.reset.title": "ከአገልጋዩ ዳግም ጫን",
+  "web.reset.description": "የተቀመጠውን የመተግበሪያ ቅጂ አጽዳ እና የአገልጋዩን የአሁኑን ስሪት ጫን",
+  "web.reset.action": "ከአገልጋዩ ዳግም ጫን",
 }

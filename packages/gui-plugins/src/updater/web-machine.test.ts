@@ -159,7 +159,7 @@ describe("web update machine", () => {
   })
 
   // A check whose request never settled used to hold `checking` for the tab's life, so every later check, the user's
-  // included, joined it and Settings ??? Updates stayed on "Checking???".
+  // included, joined it and Settings › Updates stayed on "Checking…".
   test("a check the browser never answers times out, and the next check runs", () => {
     const quiet = replay([
       { type: "registered", worker: "none" },

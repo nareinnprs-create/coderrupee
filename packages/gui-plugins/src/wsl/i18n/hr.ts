@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "Trebate drugu distribuciju?",
   "onboarding.needAnotherDistroHint": "Instalirajte Linux distribuciju iz WSL kataloga",
   "onboarding.wslNotInstalled.title": "WSL nije instaliran",
-  "onboarding.wslNotInstalled.description": "WSL (Windows podsustav za Linux) je potreban prije nego što CoderRupee može dodati WSL poslužitelj",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows podsustav za Linux) je potreban prije nego što CoderRupee može dodati WSL poslužitelj",
   "onboarding.wslUnavailable.title": "WSL nedostupan",
   "onboarding.wslUnavailable.description": "CoderRupee nije mogao potvrditi WSL na ovom stroju.",
   "onboarding.installWsl": "Instalirajte WSL",
-  "onboarding.windowsRestartRequired": "Ponovo pokrenite Windows da dovršite instalaciju WSL, zatim ponovno otvorite CoderRupee.",
+  "onboarding.windowsRestartRequired":
+    "Ponovo pokrenite Windows da dovršite instalaciju WSL, zatim ponovno otvorite CoderRupee.",
   "onboarding.allDistrosAdded": "Sve instalirane distribucije su već dodane.",
   "onboarding.noDistros": "Još nije otkrivena nijedna distribucija.",
   "onboarding.installDistro": "Instalirajte distro",
@@ -38,15 +40,19 @@ export default {
   "error.installDistro": "Instalacija distribucije nije uspjela: {{distro}}",
   "error.installOpencode": "Instalacija aplikacije CoderRupee nije uspjela",
   "error.alreadyAdded": "Distribucija {{distro}} već je dodana",
-  "error.opencodeMissing": "coderrupee nije instaliran u ovoj distribuciji",
-  "error.opencodeCannotRun": "coderrupee je instaliran, ali se ne može pokrenuti",
+  "error.opencodeMissing": "opencode nije instaliran u ovoj distribuciji",
+  "error.opencodeCannotRun": "opencode je instaliran, ali se ne može pokrenuti",
   "error.opencodeNotInstalled": "CoderRupee nije instaliran u distribuciji {{distro}}",
-  "error.updateVersion": "Ažuriranje aplikacije CoderRupee je završeno, ali {{distro}} i dalje prijavljuje {{installed}}; očekivano je {{expected}}",
+  "error.updateVersion":
+    "Ažuriranje aplikacije CoderRupee je završeno, ali {{distro}} i dalje prijavljuje {{installed}}; očekivano je {{expected}}",
   "error.noVersion": "nema verzije",
   "error.serverExited": "WSL poslužitelj završio je rad nakon pokretanja (code={{code}} signal={{signal}})",
-  "error.serverExitedBeforeHealthy": "WSL poslužitelj završio je rad prije nego što je postao dostupan (code={{code}} signal={{signal}}){{output}}",
-  "error.healthTimeout": "Isteklo je vrijeme provjere dostupnosti komponente Sidecar za {{distro}} nakon {{timeout}} ms",
+  "error.serverExitedBeforeHealthy":
+    "WSL poslužitelj završio je rad prije nego što je postao dostupan (code={{code}} signal={{signal}}){{output}}",
+  "error.healthTimeout":
+    "Isteklo je vrijeme provjere dostupnosti komponente Sidecar za {{distro}} nakon {{timeout}} ms",
   "error.commandTimeout": "Isteklo je vrijeme za {{command}} {{args}} nakon {{timeout}} ms",
   "error.failedPort": "Nije uspjelo dohvaćanje priključka",
   "menu.remove": "Ukloni",
+  "error.busy": "{{distro}} je zauzet drugim zadatkom. Pokušajte ponovno kada završi.",
 }

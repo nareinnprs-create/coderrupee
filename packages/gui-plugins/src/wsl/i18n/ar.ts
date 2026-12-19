@@ -20,7 +20,8 @@ export default {
   "onboarding.needAnotherDistro": "هل تحتاج إلى توزيعة أخرى؟",
   "onboarding.needAnotherDistroHint": "ثبّت توزيعة Linux من كتالوج WSL",
   "onboarding.wslNotInstalled.title": "WSL غير مثبت",
-  "onboarding.wslNotInstalled.description": "يلزم WSL (نظام Windows الفرعي لـ Linux) قبل أن يتمكن CoderRupee من إضافة خادم WSL",
+  "onboarding.wslNotInstalled.description":
+    "يلزم WSL (نظام Windows الفرعي لـ Linux) قبل أن يتمكن CoderRupee من إضافة خادم WSL",
   "onboarding.wslUnavailable.title": "WSL غير متاح",
   "onboarding.wslUnavailable.description": "تعذر على CoderRupee التحقق من WSL على هذا الجهاز.",
   "onboarding.installWsl": "تثبيت WSL",
@@ -38,10 +39,11 @@ export default {
   "error.installDistro": "فشل تثبيت التوزيعة: {{distro}}",
   "error.installOpencode": "فشل تثبيت CoderRupee",
   "error.alreadyAdded": "تمت إضافة {{distro}} بالفعل",
-  "error.opencodeMissing": "coderrupee غير مثبت في هذه التوزيعة",
-  "error.opencodeCannotRun": "coderrupee مثبت، لكن تعذر تشغيله",
+  "error.opencodeMissing": "opencode غير مثبت في هذه التوزيعة",
+  "error.opencodeCannotRun": "opencode مثبت، لكن تعذر تشغيله",
   "error.opencodeNotInstalled": "CoderRupee غير مثبت في {{distro}}",
-  "error.updateVersion": "اكتمل تحديث CoderRupee، لكن {{distro}} ما زالت تعرض الإصدار {{installed}}؛ الإصدار المتوقع هو {{expected}}",
+  "error.updateVersion":
+    "اكتمل تحديث CoderRupee، لكن {{distro}} ما زالت تعرض الإصدار {{installed}}؛ الإصدار المتوقع هو {{expected}}",
   "error.noVersion": "لا يوجد إصدار",
   "error.serverExited": "خرج خادم WSL بعد بدء التشغيل (code={{code}} signal={{signal}})",
   "error.serverExitedBeforeHealthy": "خرج خادم WSL قبل أن يصبح سليمًا (code={{code}} signal={{signal}}){{output}}",
@@ -49,4 +51,5 @@ export default {
   "error.commandTimeout": "انتهت مهلة {{command}} {{args}} بعد {{timeout}}ms",
   "error.failedPort": "فشل الحصول على المنفذ",
   "menu.remove": "إزالة",
+  "error.busy": "{{distro}} مشغولة بمهمة أخرى. حاول مرة أخرى عند انتهائها.",
 }

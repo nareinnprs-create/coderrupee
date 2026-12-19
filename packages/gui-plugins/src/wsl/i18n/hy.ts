@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "Պետք է մեկ այլ բաշխում",
   "onboarding.needAnotherDistroHint": "Տեղադրեք Linux բաշխումը WSL կատալոգից",
   "onboarding.wslNotInstalled.title": "WSL տեղադրված չէ",
-  "onboarding.wslNotInstalled.description": "WSL (Windows Ենթահամակարգը Linux-ի համար) անհրաժեշտ է, որպեսզի CoderRupee-ը կարողանա ավելացնել WSL սերվեր",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Windows Ենթահամակարգը Linux-ի համար) անհրաժեշտ է, որպեսզի CoderRupee-ը կարողանա ավելացնել WSL սերվեր",
   "onboarding.wslUnavailable.title": "WSL անհասանելի է",
   "onboarding.wslUnavailable.description": "CoderRupee-ը չկարողացավ հաստատել WSL-ն այս մեքենայի վրա։",
   "onboarding.installWsl": "Տեղադրեք WSL",
-  "onboarding.windowsRestartRequired": "Վերագործարկեք Windows՝ WSL-ի տեղադրումն ավարտելու համար, այնուհետև նորից բացեք CoderRupee։",
+  "onboarding.windowsRestartRequired":
+    "Վերագործարկեք Windows՝ WSL-ի տեղադրումն ավարտելու համար, այնուհետև նորից բացեք CoderRupee։",
   "onboarding.allDistrosAdded": "Բոլոր տեղադրված բաշխումները արդեն ավելացված են։",
   "onboarding.noDistros": "Դեռևս տարածումներ չեն հայտնաբերվել։",
   "onboarding.installDistro": "Տեղադրել դիստրիբուտիվը",
@@ -38,15 +40,18 @@ export default {
   "error.installDistro": "Չհաջողվեց տեղադրել բաշխում՝ {{distro}}",
   "error.installOpencode": "CoderRupee տեղադրումը ձախողվեց",
   "error.alreadyAdded": "{{distro}} արդեն ավելացված է",
-  "error.opencodeMissing": "coderrupee-ը տեղադրված չէ այս բաշխում",
-  "error.opencodeCannotRun": "coderrupee-ը տեղադրված է, բայց չի կարող գործարկվել",
+  "error.opencodeMissing": "opencode-ը տեղադրված չէ այս բաշխում",
+  "error.opencodeCannotRun": "opencode-ը տեղադրված է, բայց չի կարող գործարկվել",
   "error.opencodeNotInstalled": "CoderRupee տեղադրված չէ {{distro}}",
-  "error.updateVersion": "CoderRupee թարմացումն ավարտված է, բայց {{distro}}-ը դեռ հայտնում է {{installed}}; սպասվում է {{expected}}",
+  "error.updateVersion":
+    "CoderRupee թարմացումն ավարտված է, բայց {{distro}}-ը դեռ հայտնում է {{installed}}; սպասվում է {{expected}}",
   "error.noVersion": "առանց տարբերակ",
   "error.serverExited": "WSL սերվերը դուրս է եկել գործարկումից հետո (code={{code}} signal={{signal}})",
-  "error.serverExitedBeforeHealthy": "WSL սերվերը դուրս է եկել առողջանալուց առաջ (code={{code}} signal={{signal}}){{output}}",
+  "error.serverExitedBeforeHealthy":
+    "WSL սերվերը դուրս է եկել առողջանալուց առաջ (code={{code}} signal={{signal}}){{output}}",
   "error.healthTimeout": "{{distro}} առողջության ստուգման կողային մեքենայի ժամանակը սպառվել է {{timeout}} ms",
   "error.commandTimeout": "{{command}} {{args}} ժամանակը սպառվել է {{timeout}}ms",
   "error.failedPort": "Չհաջողվեց ստանալ միացքը",
   "menu.remove": "Հեռացնել",
+  "error.busy": "{{distro}}-ն զբաղված է այլ առաջադրանքով։ Կրկին փորձեք, երբ այն ավարտվի։",
 }

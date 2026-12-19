@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Všetko je aktuálne",
   "toast.latest.description": "Používate najnovšiu verziu CoderRupee.",
   "migration.title": "Prejsť z Beta na Stable",
-  "migration.description": "CoderRupee Beta zatiaľ prechádza na CoderRupee Stable. Stiahnite verziu {{version}} a potom nainštalujte CoderRupee z obrazu disku, aby ste mohli naďalej dostávať aktualizácie.",
+  "migration.description":
+    "CoderRupee Beta zatiaľ prechádza na CoderRupee Stable. Stiahnite verziu {{version}} a potom nainštalujte CoderRupee z obrazu disku, aby ste mohli naďalej dostávať aktualizácie.",
   "section.title": "Aktualizácie",
   "releaseNotes.title": "Poznámky k vydaniu",
   "releaseNotes.description": "Zobrazovať okná Čo je nové po aktualizáciách",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Ďalej",
   "releaseNotes.action.hideFuture": "Nabudúce nezobrazovať",
   "releaseNotes.media.alt": "Ukážka vydania",
+  "action.reload": "Znova načítať a aktualizovať",
+  "action.reloading": "Znova sa načítava…",
+  "web.ready.title": "Aktualizácia je pripravená",
+  "web.ready.message":
+    "Nová verzia CoderRupee je pripravená. Znova načítajte stránku, aby sa použila vo všetkých otvorených oknách.",
+  "web.reload": "Znova načítať",
+  "web.reset.title": "Znova načítať zo servera",
+  "web.reset.description": "Vymazať uloženú kópiu aplikácie a načítať aktuálnu verziu zo servera",
+  "web.reset.action": "Znova načítať zo servera",
 }

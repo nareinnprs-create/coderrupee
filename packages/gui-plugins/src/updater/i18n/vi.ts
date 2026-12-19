@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Đã cập nhật",
   "toast.latest.description": "Bạn đang chạy phiên bản mới nhất của CoderRupee.",
   "migration.title": "Chuyển từ Beta sang bản ổn định",
-  "migration.description": "Hiện tại, CoderRupee Beta đang chuyển sang CoderRupee ổn định. Hãy tải phiên bản {{version}} xuống, sau đó cài đặt CoderRupee từ ảnh đĩa để tiếp tục nhận bản cập nhật.",
+  "migration.description":
+    "Hiện tại, CoderRupee Beta đang chuyển sang CoderRupee ổn định. Hãy tải phiên bản {{version}} xuống, sau đó cài đặt CoderRupee từ ảnh đĩa để tiếp tục nhận bản cập nhật.",
   "section.title": "Cập nhật",
   "releaseNotes.title": "Ghi chú phát hành",
   "releaseNotes.description": "Hiển thị cửa sổ bật lên Có gì mới sau khi cập nhật",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Tiếp theo",
   "releaseNotes.action.hideFuture": "Không hiển thị lại",
   "releaseNotes.media.alt": "Xem trước bản phát hành",
+  "action.reload": "Tải lại để cập nhật",
+  "action.reloading": "Đang tải lại…",
+  "web.ready.title": "Bản cập nhật đã sẵn sàng",
+  "web.ready.message":
+    "Phiên bản mới của CoderRupee đã sẵn sàng. Tải lại để dùng phiên bản này trong mọi cửa sổ đang mở.",
+  "web.reload": "Tải lại",
+  "web.reset.title": "Tải lại từ máy chủ",
+  "web.reset.description": "Xóa bản sao đã lưu của ứng dụng và tải phiên bản hiện tại từ máy chủ",
+  "web.reset.action": "Tải lại từ máy chủ",
 }

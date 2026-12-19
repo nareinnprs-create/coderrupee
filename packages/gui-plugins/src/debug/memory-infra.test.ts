@@ -6,7 +6,7 @@ const hex = (mib: number) => Math.round(mib * 1024 * 1024).toString(16)
 const size = (mib: number) => ({ type: "scalar", units: "bytes", value: hex(mib) })
 
 // Shaped like Electron's trace: totals and allocators arrive in separate events per dump id, the browser splits its
-// allocators over two events, and shared `global/???` entries carry no attrs.
+// allocators over two events, and shared `global/…` entries carry no attrs.
 const trace = {
   traceEvents: [
     { pid: 10, ph: "M", name: "process_name", args: { name: "Renderer" } },

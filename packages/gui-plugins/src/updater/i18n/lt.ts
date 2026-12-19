@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Jūs esate atnaujintas",
   "toast.latest.description": "Naudojate naujausią CoderRupee versiją.",
   "migration.title": "Pereiti iš beta į stabilią versiją",
-  "migration.description": "Kol kas „CoderRupee Beta“ perkeliama į „CoderRupee Stable“. Atsisiųskite {{version}} versiją, tada įdiekite „CoderRupee“ iš disko atvaizdžio, kad ir toliau gautumėte naujinimus.",
+  "migration.description":
+    "Kol kas „CoderRupee Beta“ perkeliama į „CoderRupee Stable“. Atsisiųskite {{version}} versiją, tada įdiekite „CoderRupee“ iš disko atvaizdžio, kad ir toliau gautumėte naujinimus.",
   "section.title": "Atnaujinimai",
   "releaseNotes.title": "Išleidimo pastabos",
   "releaseNotes.description": "Po atnaujinimų rodyti iššokančius langus „Kas naujo“.",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Kitas",
   "releaseNotes.action.hideFuture": "Nerodykite šių dalykų ateityje",
   "releaseNotes.media.alt": "Išleidimo peržiūra",
+  "action.reload": "Įkelti iš naujo ir atnaujinti",
+  "action.reloading": "Įkeliama iš naujo…",
+  "web.ready.title": "Atnaujinimas paruoštas",
+  "web.ready.message":
+    "Nauja CoderRupee versija paruošta. Įkelkite iš naujo, kad ji būtų naudojama visuose atvertuose languose.",
+  "web.reload": "Įkelti iš naujo",
+  "web.reset.title": "Įkelti iš serverio",
+  "web.reset.description": "Išvalyti išsaugotą programos kopiją ir įkelti dabartinę serverio versiją",
+  "web.reset.action": "Įkelti iš serverio",
 }

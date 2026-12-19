@@ -20,11 +20,13 @@ export default {
   "onboarding.needAnotherDistro": "Potrzebujesz innej dystrybucji?",
   "onboarding.needAnotherDistroHint": "Zainstaluj dystrybucję systemu Linux z katalogu WSL",
   "onboarding.wslNotInstalled.title": "WSL nie jest zainstalowany",
-  "onboarding.wslNotInstalled.description": "WSL (Podsystem Windows dla systemu Linux) jest wymagany, zanim CoderRupee będzie mógł dodać serwer WSL",
+  "onboarding.wslNotInstalled.description":
+    "WSL (Podsystem Windows dla systemu Linux) jest wymagany, zanim CoderRupee będzie mógł dodać serwer WSL",
   "onboarding.wslUnavailable.title": "WSL jest niedostępny",
   "onboarding.wslUnavailable.description": "CoderRupee nie mógł zweryfikować WSL na tym komputerze.",
   "onboarding.installWsl": "Zainstaluj WSL",
-  "onboarding.windowsRestartRequired": "Uruchom ponownie system Windows, aby dokończyć instalację WSL, a następnie ponownie otwórz CoderRupee.",
+  "onboarding.windowsRestartRequired":
+    "Uruchom ponownie system Windows, aby dokończyć instalację WSL, a następnie ponownie otwórz CoderRupee.",
   "onboarding.allDistrosAdded": "Wszystkie zainstalowane dystrybucje zostały już dodane.",
   "onboarding.noDistros": "Nie wykryto jeszcze żadnych dystrybucji.",
   "onboarding.installDistro": "Zainstaluj dystrybucję",
@@ -38,15 +40,19 @@ export default {
   "error.installDistro": "Nie udało się zainstalować dystrybucji: {{distro}}",
   "error.installOpencode": "Nie udało się zainstalować CoderRupee",
   "error.alreadyAdded": "Dystrybucja {{distro}} została już dodana",
-  "error.opencodeMissing": "Program coderrupee nie jest zainstalowany w tej dystrybucji",
-  "error.opencodeCannotRun": "Program coderrupee jest zainstalowany, ale nie można go uruchomić",
+  "error.opencodeMissing": "Program opencode nie jest zainstalowany w tej dystrybucji",
+  "error.opencodeCannotRun": "Program opencode jest zainstalowany, ale nie można go uruchomić",
   "error.opencodeNotInstalled": "CoderRupee nie jest zainstalowany w dystrybucji {{distro}}",
-  "error.updateVersion": "Aktualizacja CoderRupee została ukończona, ale dystrybucja {{distro}} nadal zgłasza wersję {{installed}}; oczekiwano {{expected}}",
+  "error.updateVersion":
+    "Aktualizacja CoderRupee została ukończona, ale dystrybucja {{distro}} nadal zgłasza wersję {{installed}}; oczekiwano {{expected}}",
   "error.noVersion": "brak wersji",
   "error.serverExited": "Serwer WSL zakończył działanie po uruchomieniu (code={{code}} signal={{signal}})",
-  "error.serverExitedBeforeHealthy": "Serwer WSL zakończył działanie przed osiągnięciem gotowości (code={{code}} signal={{signal}}){{output}}",
-  "error.healthTimeout": "Przekroczono limit czasu {{distro}}ms podczas sprawdzania kondycji procesu sidecar dla dystrybucji {{timeout}}",
+  "error.serverExitedBeforeHealthy":
+    "Serwer WSL zakończył działanie przed osiągnięciem gotowości (code={{code}} signal={{signal}}){{output}}",
+  "error.healthTimeout":
+    "Przekroczono limit czasu {{distro}}ms podczas sprawdzania kondycji procesu sidecar dla dystrybucji {{timeout}}",
   "error.commandTimeout": "Polecenie {{command}} {{args}} przekroczyło limit czasu {{timeout}}ms",
   "error.failedPort": "Nie udało się uzyskać portu",
   "menu.remove": "Usuń",
+  "error.busy": "{{distro}} wykonuje inne zadanie. Spróbuj ponownie, gdy się zakończy.",
 }

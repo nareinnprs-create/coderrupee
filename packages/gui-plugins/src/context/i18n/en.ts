@@ -6,7 +6,6 @@ export default {
   "usage.cost": "Cost",
   "usage.view": "View context usage",
   "usage.toggle": "Toggle session context",
-  "systemPrompt.title": "System Prompt",
   "rawMessages.title": "Raw messages",
   "export.session": "Export session",
   "stats.session": "Session",
@@ -29,4 +28,5 @@ export default {
   "export.success.description": "Saved session to {{filename}}",
   "export.failed.title": "Failed to export session",
   "export.failed.description": "An error occurred while exporting the session",
+  "systemPrompt.title": "System Prompt",
 }

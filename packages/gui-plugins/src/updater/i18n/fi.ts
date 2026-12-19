@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Olet ajan tasalla",
   "toast.latest.description": "Käytät CoderRupeen uusinta versiota.",
   "migration.title": "Siirry Betasta vakaaseen versioon",
-  "migration.description": "CoderRupee Beta siirtyy toistaiseksi CoderRupee Stableen. Lataa versio {{version}} ja asenna sitten CoderRupee levykuvasta, jotta saat jatkossakin päivityksiä.",
+  "migration.description":
+    "CoderRupee Beta siirtyy toistaiseksi CoderRupee Stableen. Lataa versio {{version}} ja asenna sitten CoderRupee levykuvasta, jotta saat jatkossakin päivityksiä.",
   "section.title": "Päivitykset",
   "releaseNotes.title": "Julkaisutiedot",
   "releaseNotes.description": "Näytä Mitä uutta -ponnahdusikkunat päivitysten jälkeen",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Seuraava",
   "releaseNotes.action.hideFuture": "Älä näytä näitä jatkossa",
   "releaseNotes.media.alt": "Julkaisun esikatselu",
+  "action.reload": "Päivitä lataamalla uudelleen",
+  "action.reloading": "Ladataan uudelleen…",
+  "web.ready.title": "Päivitys valmis",
+  "web.ready.message":
+    "CoderRupeen uusi versio on valmis. Lataa uudelleen käyttääksesi sitä kaikissa avoimissa ikkunoissa.",
+  "web.reload": "Lataa uudelleen",
+  "web.reset.title": "Lataa palvelimelta uudelleen",
+  "web.reset.description": "Tyhjennä sovelluksen tallennettu kopio ja lataa palvelimen nykyinen versio",
+  "web.reset.action": "Lataa palvelimelta uudelleen",
 }

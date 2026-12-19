@@ -6,8 +6,8 @@ import { loadFace, presentationFace, wordFonts } from "./fonts"
 const eastAsian = [
   "Microsoft YaHei",
   "DengXian",
-  "??????",
-  "?????? Light",
+  "等线",
+  "等线 Light",
   "Microsoft YaHei Light",
   "Yu Gothic Medium",
   "Malgun Gothic Semilight",

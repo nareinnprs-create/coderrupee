@@ -9,7 +9,8 @@ export default {
   "toast.latest.title": "Ən son versiyadan istifadə edirsiniz",
   "toast.latest.description": "CoderRupee-un ən son versiyasından istifadə edirsiniz.",
   "migration.title": "Beta-dan Stable-a keçin",
-  "migration.description": "Hələlik CoderRupee Beta, CoderRupee Stable-a keçir. Yeniləmələri almağa davam etmək üçün {{version}} versiyasını endirin, sonra CoderRupee-u disk obrazından quraşdırın.",
+  "migration.description":
+    "Hələlik CoderRupee Beta, CoderRupee Stable-a keçir. Yeniləmələri almağa davam etmək üçün {{version}} versiyasını endirin, sonra CoderRupee-u disk obrazından quraşdırın.",
   "section.title": "Yeniləmələr",
   "releaseNotes.title": "Buraxılış qeydləri",
   "releaseNotes.description": "Yeniləmələrdən sonra yenilikləri göstər",
@@ -28,4 +29,13 @@ export default {
   "releaseNotes.action.next": "Növbəti",
   "releaseNotes.action.hideFuture": "Gələcəkdə göstərmə",
   "releaseNotes.media.alt": "Buraxılış önbaxışı",
+  "action.reload": "Yeniləmək üçün yenidən yüklə",
+  "action.reloading": "Yenidən yüklənir…",
+  "web.ready.title": "Yeniləmə hazırdır",
+  "web.ready.message":
+    "CoderRupee-un yeni versiyası hazırdır. Bütün açıq pəncərələrdə istifadə etmək üçün yenidən yükləyin.",
+  "web.reload": "Yenidən yüklə",
+  "web.reset.title": "Serverdən yenidən yüklə",
+  "web.reset.description": "Tətbiqin saxlanmış nüsxəsini təmizlə və serverin cari versiyasını yüklə",
+  "web.reset.action": "Serverdən yenidən yüklə",
 }

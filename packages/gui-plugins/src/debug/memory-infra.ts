@@ -18,7 +18,7 @@ export type ProcessMemory = {
   readonly totals: { readonly privateFootprint?: number; readonly resident?: number }
   /**
    * Each allocator's effective size (shared memory counted once, with its owner), largest first: `malloc`, `partition_alloc`, `blink_gc`, `v8`, `skia`, `cc`, `gpu`,
-   * `discardable`, `web_cache`, `font_caches`??? Some overlap: `cc`, `skia`, `gpu` and `web_cache` report memory that
+   * `discardable`, `web_cache`, `font_caches`… Some overlap: `cc`, `skia`, `gpu` and `web_cache` report memory that
    * `malloc`, `discardable` or `shared_memory` also count.
    */
   readonly allocators: Readonly<Record<string, number>>
@@ -49,7 +49,7 @@ const Event = Schema.Struct({
             Schema.Record(
               Schema.String,
               Schema.Struct({
-                // Shared `global/???` entries carry only a guid.
+                // Shared `global/…` entries carry only a guid.
                 attrs: Schema.optional(
                   Schema.Struct({ size: Schema.optional(Size), effective_size: Schema.optional(Size) }),
                 ),
