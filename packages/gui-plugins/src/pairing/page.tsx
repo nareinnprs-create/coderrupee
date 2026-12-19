@@ -248,19 +248,6 @@ export default function PairingPage(props: {
         </ui.SettingsRow>
         <Show when={pageView().mainActive}>
           <ui.SettingsRow
-            id="settings-remote-access"
-            title={ctx.t("remote.title")}
-            description={ctx.t("remote.description")}
-          >
-            <ui.Switch
-              label={ctx.t("remote.title")}
-              hideLabel
-              checked={pageView().remoteChecked}
-              disabled={pageView().remoteDisabled}
-              onChange={(enabled) => dispatch({ type: "toggled", enabled })}
-            />
-          </ui.SettingsRow>
-          <ui.SettingsRow
             id="settings-keep-screen-active"
             title={ctx.t("screenActive.title")}
             description={ctx.t("screenActive.description")}

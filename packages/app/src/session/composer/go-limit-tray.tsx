@@ -30,8 +30,8 @@ function goLimit(locale: string, event: SessionStepFailed): GoLimit {
   return {
     name: metadata?.limitName,
     reset: formatLimitReset(locale, event.created, event.data.error.retryAfterMs),
-    // The Go page is where the workspace turns on Extra Usage to keep going on its balance.
-    link: workspace ? `https://opencode.ai/console/${encodeURIComponent(workspace)}/go` : "https://opencode.ai/console",
+    // The Go page explains how a workspace enables Extra Usage.
+    link: "https://coderrupee.opraiz.com/go",
   }
 }
 

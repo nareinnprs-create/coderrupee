@@ -207,7 +207,11 @@ const layer = Layer.effect(
       const headers: Record<string, string> = {}
       const active = yield* account.active()
       if (Option.isNone(active) || !active.value.active_org_id) {
-        const baseUrl = (yield* cfg.get()).enterprise?.url ?? "https://opncd.ai"
+        const baseUrl = (yield* cfg.get()).enterprise?.url
+        if (!baseUrl)
+          return yield* Effect.fail(
+            new Error("Sharing requires a CoderRupee account with an active workspace or an enterprise share URL"),
+          )
         return { headers, api: legacyApi, baseUrl } satisfies Req
       }
 

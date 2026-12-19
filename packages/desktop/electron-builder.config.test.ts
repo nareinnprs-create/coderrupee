@@ -56,6 +56,25 @@ for (const channel of channels) {
   })
 }
 
+for (const channel of ["beta", "prod"] as const) {
+  test(`publishes ${channel} auto-updates to the CoderRupee GitHub release feed`, async () => {
+    const config = await load(channel)
+
+    expect(config.publish).toEqual({
+      provider: "github",
+      owner: "nareinnprs-create",
+      repo: "coderrupee",
+      channel: "latest",
+    })
+  })
+}
+
+test("does not configure a publish feed for dev builds", async () => {
+  const config = await load("dev")
+
+  expect(config.publish).toBeUndefined()
+})
+
 test("keeps a hidden prod launcher for old Linux pins", async () => {
   const config = await load("prod")
 

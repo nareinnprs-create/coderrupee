@@ -71,11 +71,11 @@ export const layer = Layer.effect(
         )
 
     // Where an engine's sessions start: its provider with the server's key or, for GPT-Live without an OpenAI key,
-    // CoderRupee's hosted GPT-Live with the server's Console connection, whose sign-in works as well as a key.
+    // a configured self-hosted GPT-Live endpoint with the server's CoderRupee connection.
     const source = Effect.fnUntraced(function* (engine: RealtimeEngine) {
       const connection = yield* findConnection(engine.provider)
       if (connection) return { provider: engine.provider, connection }
-      if (engine.id !== "openai-live") return undefined
+      if (engine.id !== "openai-live" || !hostedLiveBaseURL()) return undefined
       const hosted = yield* findConnection(hostedLive.provider, ["key", "oauth"])
       return hosted && { provider: hostedLive.provider, connection: hosted }
     })
@@ -154,26 +154,33 @@ export const node = makeLocationNode({
   deps: [Integration.node, aiRequestExecutor],
 })
 
-/** CoderRupee hosts GPT-Live on its OpenAI account, billed to the workspace whose credential starts a session. */
-const hostedLive = { provider: "coderrupee", baseURL: "https://opencode.ai/inference/openai/v1" } as const
+/** A self-hosted GPT-Live endpoint (OpenAI-compatible `/live/sessions`); unset disables the hosted fallback. */
+const hostedLive = { provider: "coderrupee" } as const
+
+function hostedLiveBaseURL() {
+  const value = process.env.CODERRUPEE_VOICE_LIVE_BASE_URL?.trim()
+  return value || undefined
+}
 
 /**
- * What a credential starts a session with: a provider's API key on its own API, or a CoderRupee Console API key or
- * account sign-in on the hosted GPT-Live, for the workspace the sign-in chose.
+ * What a credential starts a session with: a provider's API key on its own API, or a CoderRupee API key or account
+ * sign-in on a configured self-hosted GPT-Live endpoint, for the workspace the sign-in chose.
  */
 const sessionAccess = (provider: string, credential: Credential.Value) => {
   if (provider !== hostedLive.provider)
     return credential.type === "key" ? { apiKey: Redacted.make(credential.key) } : undefined
+  const baseURL = hostedLiveBaseURL()
+  if (!baseURL) return undefined
   const orgID = credential.metadata?.orgID
   return {
     apiKey: Redacted.make(credential.type === "oauth" ? credential.access : credential.key),
-    baseURL: hostedLive.baseURL,
-    ...(typeof orgID === "string" ? { headers: { "x-opencode-org-id": orgID } } : {}),
+    baseURL,
+    ...(typeof orgID === "string" ? { headers: { "x-org-id": orgID } } : {}),
   }
 }
 
 const missingLiveKeyMessage =
-  "GPT-Live needs an OpenAI API key (a stored key or OPENAI_API_KEY) or a CoderRupee Console connection on the server. ChatGPT sign-in can't start voice sessions."
+  "GPT-Live needs an OpenAI API key (a stored key or OPENAI_API_KEY) on the server. ChatGPT sign-in can't start voice sessions."
 
 const missingKeyMessage: Readonly<Record<string, string>> = {
   openai:

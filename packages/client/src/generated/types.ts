@@ -115,6 +115,12 @@ export type HealthInfoOutput = {
   readonly paths: { readonly tmp: string }
 }
 
+export type HealthPairOutput = { readonly code: string; readonly expires_in: number }
+
+export type HealthConnectInput = { readonly code: { readonly code: string }["code"] }
+
+export type HealthConnectOutput = { readonly token: string }
+
 export type DebugHeapDumpOutput = { readonly path: string; readonly pid: number }
 
 export type DebugListOutput = ReadonlyArray<{

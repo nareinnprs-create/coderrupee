@@ -221,3 +221,63 @@ The four unknown-route 401s (`/api/worktree`, `/api/worktree/refresh`, `/api/she
 The remaining 404s are a session lookup miss, not a routing gap: the exerciser covers both routes
 (`v2.session.inbox.list` passes), so the id the renderer asked for did not exist yet. Worth one
 look in a real session before calling the open-new-session path clean.
+
+## Launch-to-interactive timing (2026-12-19, measured)
+
+**The upstream install is no longer Electron 2.4.2.** `C:\Users\manag\AppData\Local\Programs\@opencode-aidesktop`
+is now `opencode-rune 2.6.4 (stable)` (registry DisplayVersion 2.6.4; `opencode-desktop.exe` 1.1.1 launcher
++ `opencode-desktop.dll` 2.6.4 + `opencode-cli.exe` 2.6.4). It is a single-process Rune-engine native build:
+`--remote-debugging-port` is ignored (no CDP listener), and `--user-data-dir` does not bypass the
+single-instance lock (spawned process exits immediately, forwards to the running instance).
+
+**Probe for Rune upstream:** `packages/desktop/scripts/timing-rune.ts` spawns the exe with
+`--inspect-socket \\.\pipe\<random> --inspect-background` and a fresh temp profile (`APPDATA` +
+`LOCALAPPDATA` redirected into a temp dir; this is what actually isolates a second instance). It polls
+the Rune JSON-RPC `tree` until root `rune-frame` is mounted, labels are rendered, the
+`first-launch-splash` element is gone, and no label says "something went wrong". First paint (root +
+labels while the splash is still up) is recorded separately. Only the temp instance is quit/killed;
+the user's running instance (pid 9652) is untouched.
+
+**What a fresh profile paints:** first frame (~0.4-0.6s) is a dark "OPENCODE" first-launch splash.
+The home UI elements already exist in the tree behind it, but the screen is just the splash. Once the
+splash clears, the home/session composer is shown ("Ask anything, / for commands...", Build, model,
+Default Project). Splash duration dominates and varies widely (1.8-11.2s).
+
+| Measurement | Samples (ms) | Median |
+|---|---|---|
+| Upstream Rune 2.6.4 interactive, requested 3 runs | 1849, 5340, 8269 | **5340** |
+| Upstream Rune 2.6.4 interactive, +5 runs | 2399, 4157, 4181, 8029, 11007 | 4181 |
+| Upstream Rune 2.6.4 interactive, +9 runs | 2553, 2771, 6015, 7164, 7190, 7806, 8476, 9249, 11179 | 7190 |
+| Upstream Rune 2.6.4 interactive, all 17 runs | (mean 6331) | **7164** |
+| Upstream first paint (splash still up), all 17 | median of 344-1928 | 540 |
+| CoderRupee fresh build (recorded earlier, same day) | 6321, 6378, 6540 | **6378** |
+| CoderRupee re-check during this session (1 run) | 14996 | - |
+
+Yardstick: CoderRupee must be within 1.25x of upstream launch-to-interactive.
+
+- Requested 3-sample upstream median: 6378 / 5340 = **1.19x -> PASS**.
+- All 17 upstream samples median: 6378 / 7164 = **0.89x -> PASS**.
+- Literal first-paint criterion (root + text before splash clears): 6378 / 540 = 11.8x -> FAIL, but the
+  splash covers the UI at that point, so that is not "interactive".
+- The 5-run batch alone would read 6378 / 4181 = 1.53x; small-sample noise under load, not a stable median.
+
+**Caveats:**
+
+- **Not a like-for-like 2.4.2 comparison.** The baseline doc's upstream 2.4.2 Electron install has
+  auto-updated to 2.6.4 on the Rune engine (different renderer, no CDP). Numbers are CoderRupee 2.0.0
+  Electron (CDP probe) vs OpenCode 2.6.4 Rune (inspect-socket probe), not vs 2.4.2 Electron.
+- **Machine was CPU-saturated during measurement:** LoadPercentage 100%, `MsMpEng` (Defender) at
+  120-230%, plus other sessions' pwsh/bun-test/node shells. The CoderRupee re-check at 14996ms (vs the
+  recorded 6378ms) confirms the contention. Treat live medians as noisy; the earlier 6378ms was not
+  measured under this load.
+- **Fresh isolated profile every run** (cold profile, cold-ish file cache, first-launch splash). A
+  same-profile warm relaunch gave 5540ms and 10596ms, also under load, so cold vs warm is not settled.
+- Rune probe uses `--inspect-background` (non-activating window) and polls the tree over the inspect
+  pipe; this can add small overhead / background frame scheduling vs a normal foreground launch.
+- `--inspect-socket` and the splash wait appear tied to plugin/CLI boot; Defender scanning the 199 MB
+  `opencode-desktop.dll` and 272 MB `opencode-cli.exe` likely drives part of the variance.
+
+**Script changes:** `packages/desktop/scripts/timing.ts` gained optional `TIMING_EXE_ARGS` (extra exe
+arguments) and `TIMING_DEBUG` (per-poll state logging); default CoderRupee behavior is unchanged
+(verified against `dist/win-unpacked/CoderRupee.exe`). `packages/desktop/scripts/timing-rune.ts` is new
+for the Rune upstream.

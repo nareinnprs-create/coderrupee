@@ -4,6 +4,7 @@ import { Authorization } from "@coderrupee/protocol/middleware/authorization"
 export { Authorization } from "@coderrupee/protocol/middleware/authorization"
 import { hasPtyConnectTicketURL } from "@coderrupee/protocol/groups/pty"
 import { hasPersistentPtyConnectTicketURL } from "@coderrupee/protocol/groups/persistent-pty"
+import { isPairingConnectURL } from "@coderrupee/protocol/groups/health"
 import { Effect, Layer, Redacted } from "effect"
 import { Base64 as Encoding } from "effect/encoding"
 import { HttpEffect, HttpServerRequest, HttpServerResponse } from "effect/http"
@@ -37,6 +38,15 @@ function credentialFromRequest(request: HttpServerRequest.HttpServerRequest) {
   return Effect.succeed(emptyCredential())
 }
 
+function authorizedSessionCookie(request: HttpServerRequest.HttpServerRequest, config: ServerAuth.Info) {
+  const token = request.cookies[ServerAuth.sessionCookieName(request.headers.host)]
+  if (!token) return false
+  // Same-site pages on other ports still send this cookie, so only same-origin requests may use it.
+  const origin = request.headers.origin
+  if (origin !== undefined && URL.parse(origin)?.host !== request.headers.host) return false
+  return ServerAuth.verifySession(token, config)
+}
+
 export const authorizationLayer = Layer.effect(
   Authorization,
   Effect.gen(function* () {
@@ -46,11 +56,18 @@ export const authorizationLayer = Layer.effect(
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest
         // Browsers cannot set headers on WebSocket upgrades, so a ticketed PTY connect skips
-        // credential checks here; the connect handler consumes and validates the ticket.
+        // credential checks here; the connect handler consumes and validates the ticket. Pairing
+        // links skip them too; the connect handler consumes the one-time code.
         const url = new URL(request.url, "http://localhost")
-        if (hasPtyConnectTicketURL(url) || hasPersistentPtyConnectTicketURL(url)) return yield* effect
+        if (
+          isPairingConnectURL(url) ||
+          hasPtyConnectTicketURL(url) ||
+          hasPersistentPtyConnectTicketURL(url)
+        )
+          return yield* effect
         const credential = yield* credentialFromRequest(request)
-        if (ServerAuth.authorized(credential, config)) return yield* effect
+        if (ServerAuth.authorized(credential, config) || authorizedSessionCookie(request, config))
+          return yield* effect
         yield* HttpEffect.appendPreResponseHandler((_request, response) =>
           Effect.succeed(HttpServerResponse.setHeader(response, "www-authenticate", WWW_AUTHENTICATE)),
         )

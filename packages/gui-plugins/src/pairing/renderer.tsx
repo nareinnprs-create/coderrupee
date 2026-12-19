@@ -35,12 +35,6 @@ const setup: Plugin.Setup<typeof definition> = (ctx) => {
       return [
         pairingEntry,
         {
-          id: "settings-remote-access",
-          title: ctx.t("remote.title"),
-          description: ctx.t("remote.description"),
-          keywords: "internet tunnel opentunnel",
-        },
-        {
           id: "settings-keep-screen-active",
           title: ctx.t("screenActive.title"),
           description: ctx.t("screenActive.description"),

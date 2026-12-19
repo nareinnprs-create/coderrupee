@@ -2,6 +2,7 @@
 // D3 launch-to-interactive probe: spawn a packaged desktop app with the CDP port, measure
 // spawn -> first interactive paint (root mounted, text rendered, no fatal page), then close.
 // Usage: bun ./scripts/timing.ts <exe> [runs]
+// Extra exe args (e.g. an upstream build that needs its own flags): TIMING_EXE_ARGS="--foo bar"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -9,6 +10,8 @@ import path from "node:path"
 const exe = process.argv[2]
 const runs = Number(process.argv[3] ?? 3)
 if (!exe) throw new Error("usage: bun ./scripts/timing.ts <exe> [runs]")
+const extraArgs = (process.env.TIMING_EXE_ARGS ?? "").split(/\s+/).filter(Boolean)
+const debug = !!process.env.TIMING_DEBUG
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -70,10 +73,13 @@ for (let run = 1; run <= runs; run++) {
   const userData = mkdtempSync(path.join(tmpdir(), "coderrupee-timing-"))
   const port = 9100 + Math.floor(Math.random() * 800)
   const started = performance.now()
-  const child = Bun.spawn([exe, `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, "--disable-gpu"], {
-    stdout: "ignore",
-    stderr: "ignore",
-  })
+  const child = Bun.spawn(
+    [exe, `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, "--disable-gpu", ...extraArgs],
+    {
+      stdout: "ignore",
+      stderr: "ignore",
+    },
+  )
   let ready = false
   let wsUrl: string | undefined
   const deadline = Date.now() + 120_000
@@ -83,12 +89,13 @@ for (let run = 1; run <= runs; run++) {
       const state = await evaluate(wsUrl, interactive).catch(() => "")
       if (state.startsWith("{")) {
         const value = JSON.parse(state) as { nodes: number; text: number; fatal: boolean }
+        if (debug) console.log(`  t=${Math.round(performance.now() - started)}ms state=${state}`)
         if (value.fatal) throw new Error(`fatal renderer state on run ${run}`)
         if (value.nodes > 0 && value.text > 0) {
           ready = true
           break
         }
-      }
+      } else if (debug && state) console.log(`  t=${Math.round(performance.now() - started)}ms eval=${state.slice(0, 200)}`)
     }
     await sleep(100)
   }

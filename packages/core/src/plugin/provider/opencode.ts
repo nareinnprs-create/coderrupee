@@ -13,7 +13,7 @@ import { ConfigProviderV1 } from "../../v1/config/provider"
 import { ConfigProviderOptionsV1 } from "../../v1/config/provider-options"
 import { ConfigV1 } from "../../v1/config/config"
 
-const defaultServer = process.env.CODERRUPEE_CONSOLE_URL ?? "https://opencode.ai/console"
+const defaultServer = process.env.CODERRUPEE_CONSOLE_URL ?? "https://coderrupee.opraiz.com/account"
 const clientID = "coderrupee-cli"
 const methodID = Integration.MethodID.make("device")
 const RemoteResponse = Schema.Struct({ config: ConfigV1.Info })

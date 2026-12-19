@@ -7,6 +7,8 @@ import { HttpEffect, HttpRouter, HttpServerRequest, HttpServerResponse } from "e
 import { HttpApiError, HttpApiMiddleware } from "effect/http-api"
 import { hasPtyConnectTicketURL } from "@/server/shared/pty-ticket"
 import { hasPersistentPtyConnectTicketURL } from "@coderrupee/protocol/groups/persistent-pty"
+import { isPairingConnectURL } from "@coderrupee/protocol/groups/health"
+import { sessionCookieName, verifySession } from "@coderrupee/server/auth"
 import { isPublicUIPath } from "@/server/shared/public-ui"
 export {
   Authorization as ServerAuthorization,
@@ -41,14 +43,24 @@ function emptyCredential() {
   }
 }
 
+function authorizedSessionCookie(request: HttpServerRequest.HttpServerRequest, config: ServerAuth.Info) {
+  const token = request.cookies[sessionCookieName(request.headers.host)]
+  if (!token) return false
+  // Same-site pages on other ports still send this cookie, so only same-origin requests may use it.
+  const origin = request.headers.origin
+  if (origin !== undefined && URL.parse(origin)?.host !== request.headers.host) return false
+  return verifySession(token, config)
+}
+
 function validateCredential<A, E, R>(
   effect: Effect.Effect<A, E, R>,
   credential: ServerAuth.DecodedCredentials,
+  request: HttpServerRequest.HttpServerRequest,
   config: ServerAuth.Info,
 ) {
   return Effect.gen(function* () {
     if (!ServerAuth.required(config)) return yield* effect
-    if (!ServerAuth.authorized(credential, config)) {
+    if (!ServerAuth.authorized(credential, config) && !authorizedSessionCookie(request, config)) {
       yield* HttpEffect.appendPreResponseHandler((_request, response) =>
         Effect.succeed(HttpServerResponse.setHeader(response, "www-authenticate", WWW_AUTHENTICATE)),
       )
@@ -89,10 +101,11 @@ function credentialFromURL(url: URL, request: HttpServerRequest.HttpServerReques
 function validateRawCredential<A, E, R>(
   effect: Effect.Effect<A, E, R>,
   credential: ServerAuth.DecodedCredentials,
+  request: HttpServerRequest.HttpServerRequest,
   config: ServerAuth.Info,
 ) {
   if (!ServerAuth.required(config)) return effect
-  if (!ServerAuth.authorized(credential, config))
+  if (!ServerAuth.authorized(credential, config) && !authorizedSessionCookie(request, config))
     return Effect.succeed(
       HttpServerResponse.empty({
         status: UNAUTHORIZED,
@@ -143,6 +156,7 @@ export const authorizationRouterMiddleware = HttpRouter.middleware()(
         const request = yield* HttpServerRequest.HttpServerRequest
         const url = new URL(request.url, "http://localhost")
         if (isPublicUIPath(request.method, url.pathname)) return yield* effect
+        if (isPairingConnectURL(url)) return yield* effect
         if (hasPtyConnectTicketURL(url) || hasPersistentPtyConnectTicketURL(url)) return yield* effect
         const identity = yield* attachIdentity(request, team.service, team.required)
         if (!identity.ok)
@@ -151,7 +165,9 @@ export const authorizationRouterMiddleware = HttpRouter.middleware()(
             headers: { "www-authenticate": WWW_AUTHENTICATE },
           })
         return yield* credentialFromURL(url, request).pipe(
-          Effect.flatMap((credential) => validateRawCredential(withOwner(effect, identity.owner), credential, config)),
+          Effect.flatMap((credential) =>
+            validateRawCredential(withOwner(effect, identity.owner), credential, request, config),
+          ),
         )
       })
   }),
@@ -178,7 +194,9 @@ export const authorizationLayer = Layer.effect(
             .touch({ owner: identity.owner, directory: request.headers["x-coderrupee-directory"] })
             .pipe(Effect.ignore)
         return yield* credentialFromRequest(request).pipe(
-          Effect.flatMap((credential) => validateCredential(withOwner(effect, identity.owner), credential, config)),
+          Effect.flatMap((credential) =>
+            validateCredential(withOwner(effect, identity.owner), credential, request, config),
+          ),
         )
       }),
     )
@@ -204,7 +222,9 @@ export const ptyConnectAuthorizationLayer = Layer.effect(
           return yield* new HttpApiError.Unauthorized({})
         }
         return yield* credentialFromURL(url, request).pipe(
-          Effect.flatMap((credential) => validateCredential(withOwner(effect, identity.owner), credential, config)),
+          Effect.flatMap((credential) =>
+            validateCredential(withOwner(effect, identity.owner), credential, request, config),
+          ),
         )
       }),
     )

@@ -12,8 +12,13 @@ test.each([
     ],
     "https://cbf8424f2044b16d.vcybm3xt4hhu.opentunnel.xyz",
   ],
-  ["nothing while the tunnel is off or still connecting", ["http://127.0.0.1:49374", "http://192.168.10.248:49374"], undefined],
+  [
+    "the LAN address when there is no tunnel",
+    ["http://127.0.0.1:49374", "http://192.168.10.248:49374"],
+    "http://192.168.10.248:49374",
+  ],
+  ["the loopback address when that is all the server listens on", ["http://127.0.0.1:49374"], "http://127.0.0.1:49374"],
   ["nothing from a malformed address", ["not a url"], undefined],
 ])("remote address: %s", (_, urls, expected) => {
-  expect(remoteAddress(urls)).toBe(expected)
+  expect(remoteAddress(urls)).toEqual(expected)
 })

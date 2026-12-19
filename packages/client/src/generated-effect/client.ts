@@ -19,7 +19,20 @@ const Endpoint0_0 = (raw: RawClient["server.health"]) => () =>
 const Endpoint0_1 = (raw: RawClient["server.health"]) => () =>
   raw["health.info"]({}).pipe(Effect.mapError(mapClientError))
 
-const adaptGroup0 = (raw: RawClient["server.health"]) => ({ get: Endpoint0_0(raw), info: Endpoint0_1(raw) })
+const Endpoint0_2 = (raw: RawClient["server.health"]) => () =>
+  raw["health.pair"]({}).pipe(Effect.mapError(mapClientError))
+
+type Endpoint0_3Request = Parameters<RawClient["server.health"]["health.connect"]>[0]
+type Endpoint0_3Input = { readonly code: Endpoint0_3Request["params"]["code"] }
+const Endpoint0_3 = (raw: RawClient["server.health"]) => (input: Endpoint0_3Input) =>
+  raw["health.connect"]({ params: { code: input["code"] } }).pipe(Effect.mapError(mapClientError))
+
+const adaptGroup0 = (raw: RawClient["server.health"]) => ({
+  get: Endpoint0_0(raw),
+  info: Endpoint0_1(raw),
+  pair: Endpoint0_2(raw),
+  connect: Endpoint0_3(raw),
+})
 
 const Endpoint1_0 = (raw: RawClient["server.debug"]) => () =>
   raw["debug.heapDump"]({}).pipe(Effect.mapError(mapClientError))

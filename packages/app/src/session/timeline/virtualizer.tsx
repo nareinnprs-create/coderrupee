@@ -454,6 +454,7 @@ export function createTimelineVirtualizer(input: Input) {
       }
       return
     }
+    if (!item) return
     const current = virtualizer.scrollOffset ?? root?.scrollTop ?? 0
     const delta = item.start + anchor.offset - current
     if (Math.abs(delta) < 0.5) return

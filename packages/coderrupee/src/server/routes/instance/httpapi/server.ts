@@ -67,6 +67,8 @@ import { ProjectV2 } from "@coderrupee/core/project"
 import { ProjectCopy } from "@coderrupee/core/project/copy"
 import { PtyTicket } from "@coderrupee/core/pty/ticket"
 import { PersistentPty } from "@coderrupee/core/persistent-pty"
+import { ServerPairing } from "@coderrupee/server/pairing"
+import { ServerInfo } from "@coderrupee/server/server-info"
 import { Ripgrep } from "@coderrupee/core/ripgrep"
 import { SessionProjector } from "@coderrupee/core/session/projector"
 import { SessionV2 } from "@coderrupee/core/session"
@@ -275,10 +277,11 @@ const app = LayerNode.group([
   ProjectCopy.node,
   PtyTicket.node,
   PersistentPty.node,
+  ServerPairing.node,
 ])
 
 export function createRoutes(
-  options?: CorsOptions & { hostname?: string },
+  options?: CorsOptions & { hostname?: string; serverUrl?: () => string | undefined },
 ): Layer.Layer<never, EffectConfig.ConfigError, RouteRequirements> {
   const locationServiceMapV2 = buildLocationServiceMap()
   const teamPolicy = Team.policy(!isLoopbackHost(options?.hostname))
@@ -307,6 +310,8 @@ export function createRoutes(
     Layer.provide([handlers, projectV2Handlers, vcsV2Handlers, mcpV2Handlers, formV2Handlers, configV2Handlers, worktreeV2Handlers, shellV2Handlers]),
     Layer.provideMerge(ShellService.layer),
     Layer.provide(PluginPtyEnvironment.layer),
+    Layer.provide(ServerInfo.layer(() => ServerInfo.connectionURLs(options?.serverUrl?.(), options?.hostname))),
+    Layer.provide(ServerAuth.Config.layer),
     Layer.provide([serverHttpApiAuthLayer, v2SchemaErrorLayer]),
     Layer.provide(authorizationRouterMiddleware.layer.pipe(Layer.provide(ServerAuth.Config.layer))),
     Layer.provide(teamPolicy),

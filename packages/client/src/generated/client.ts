@@ -1,6 +1,9 @@
 import type {
   HealthGetOutput,
   HealthInfoOutput,
+  HealthPairOutput,
+  HealthConnectInput,
+  HealthConnectOutput,
   DebugHeapDumpOutput,
   DebugListOutput,
   LocationGetInput,
@@ -304,6 +307,22 @@ export function make(options: ClientOptions) {
       info: (requestOptions?: RequestOptions) =>
         request<HealthInfoOutput>(
           { method: "GET", path: `/api/info`, successStatus: 200, declaredStatuses: [401, 400], empty: false },
+          requestOptions,
+        ),
+      pair: (requestOptions?: RequestOptions) =>
+        request<HealthPairOutput>(
+          { method: "POST", path: `/api/pair`, successStatus: 200, declaredStatuses: [401, 400], empty: false },
+          requestOptions,
+        ),
+      connect: (input: HealthConnectInput, requestOptions?: RequestOptions) =>
+        request<HealthConnectOutput>(
+          {
+            method: "GET",
+            path: `/auth/connect/${encodeURIComponent(input.code)}`,
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
           requestOptions,
         ),
     },
