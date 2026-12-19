@@ -16,8 +16,6 @@ const it = testEffect(
     [InstanceStore.bootstrapNode, InstanceBootstrap.node],
   ]),
 )
-const wintest = process.platform !== "win32" ? it.instance : it.instance.skip
-
 function normalize(input: string) {
   return input.replace(/\\/g, "/").toLowerCase()
 }
@@ -149,7 +147,7 @@ describe("Worktree", () => {
       }),
     )
 
-    wintest(
+    it.instance(
       "creates detached git worktree when info has no branch",
       () =>
         Effect.gen(function* () {
@@ -241,7 +239,7 @@ describe("Worktree", () => {
   })
 
   describe("createFromInfo", () => {
-    wintest(
+    it.instance(
       "creates git worktree and boots asynchronously",
       () =>
         Effect.gen(function* () {

@@ -28,7 +28,6 @@ const stateLayer = Layer.effectDiscard(
 )
 
 const it = testEffect(stateLayer)
-const worktreeTest = process.platform === "win32" ? it.instance.skip : it.instance
 type TestServer = ReturnType<typeof Server.Default>["app"]
 type CreatedWorktree = { directory: string }
 type ScopedWorktree = { directory: string; body: CreatedWorktree; ready: Effect.Effect<void, Error> }
@@ -41,7 +40,9 @@ function request(server: TestServer, input: string, init?: RequestInit) {
   return Effect.promise(() => Promise.resolve(server.request(input, init)))
 }
 
-function withRequestTimeout(effect: Effect.Effect<Response>, label: string, ms = 5_000) {
+const isWindows = process.platform === "win32"
+
+function withRequestTimeout(effect: Effect.Effect<Response>, label: string, ms = isWindows ? 30_000 : 5_000) {
   return effect.pipe(
     Effect.timeoutOrElse({
       duration: `${ms} millis`,
@@ -160,7 +161,7 @@ function setProjectStartCommand(input: { server: TestServer; directory: string; 
 }
 
 describe("worktree endpoint reproduction", () => {
-  worktreeTest(
+  it.instance(
     "direct HttpApi worktree create returns without waiting for boot",
     () =>
       Effect.gen(function* () {
@@ -184,7 +185,7 @@ describe("worktree endpoint reproduction", () => {
     { git: true },
   )
 
-  worktreeTest(
+  it.instance(
     "direct HttpApi worktree create accepts missing body",
     () =>
       Effect.gen(function* () {
@@ -204,7 +205,7 @@ describe("worktree endpoint reproduction", () => {
     { git: true },
   )
 
-  worktreeTest(
+  it.instance(
     "direct HttpApi worktree create accepts missing content type and body",
     () =>
       Effect.gen(function* () {
@@ -224,7 +225,7 @@ describe("worktree endpoint reproduction", () => {
     { git: true },
   )
 
-  worktreeTest(
+  it.instance(
     "direct HttpApi worktree create treats an explicit null payload as empty",
     () =>
       Effect.gen(function* () {
@@ -250,7 +251,7 @@ describe("worktree endpoint reproduction", () => {
     { git: true },
   )
 
-  worktreeTest(
+  it.instance(
     "workspace worktree create does not hang",
     () =>
       Effect.gen(function* () {
@@ -267,7 +268,7 @@ describe("worktree endpoint reproduction", () => {
             body: JSON.stringify({ type: "worktree", branch: null }),
           },
           timeoutLabel: "workspace worktree create",
-          timeoutMs: 8_000,
+          timeoutMs: isWindows ? 30_000 : 8_000,
         })
 
         expect(response).toMatchObject({
@@ -278,7 +279,7 @@ describe("worktree endpoint reproduction", () => {
     { git: true },
   )
 
-  worktreeTest(
+  it.instance(
     "workspace worktree create returns without waiting for project start command",
     () =>
       Effect.gen(function* () {
@@ -301,7 +302,7 @@ describe("worktree endpoint reproduction", () => {
             body: JSON.stringify({ type: "worktree", branch: null }),
           },
           timeoutLabel: "workspace worktree create with project start command",
-          timeoutMs: 6_000,
+          timeoutMs: isWindows ? 30_000 : 6_000,
         })
 
         expect(Date.now() - started).toBeLessThan(1_500)

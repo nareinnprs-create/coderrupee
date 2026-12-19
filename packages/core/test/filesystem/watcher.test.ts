@@ -232,8 +232,7 @@ describeWatcher("Watcher", () => {
     ),
   )
 
-  const describeSymlink = process.platform !== "win32" ? describe : describe.skip
-  describeSymlink("symlinked .git", () => {
+  describe("symlinked .git", () => {
     it.live("publishes .git/HEAD events through a symlinked .git directory", () =>
       withTmp(
         (directory) =>
@@ -257,7 +256,7 @@ describeWatcher("Watcher", () => {
           init: async (directory) => {
             const actual = path.join(directory, "..", `actual_${path.basename(directory)}`)
             await fs.rename(path.join(directory, ".git"), actual)
-            await fs.symlink(actual, path.join(directory, ".git"))
+            await fs.symlink(actual, path.join(directory, ".git"), process.platform === "win32" ? "junction" : "dir")
           },
         },
       ),

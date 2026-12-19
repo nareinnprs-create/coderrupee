@@ -19,8 +19,8 @@ import { testEffect } from "../lib/effect"
 const it = testEffect(
   Layer.mergeAll(LayerNode.compile(LayerNode.group([Snapshot.node, FSUtil.node])), testInstanceStoreLayer),
 )
-// Windows forbids both * and : in directory names.
-const nonWindowsIt = process.platform === "win32" ? it.live.skip : it.live
+// Windows forbids : in directory names.
+const posixOnlyIt = process.platform === "win32" ? it.live.skip : it.live
 
 // Git always outputs /-separated paths internally. Snapshot.patch() joins them
 // with path.join (which produces \ on Windows) then normalizes back to /.
@@ -493,11 +493,12 @@ it.live(
   }),
 )
 
-nonWindowsIt(
+it.live(
   "subdirectory snapshots treat wildcard characters literally",
   Effect.gen(function* () {
     const dir = yield* scopedGitTmpdir()
-    const subdir = path.join(dir, "src*")
+    // Windows forbids * in directory names; [a] is still a glob class matching "srca".
+    const subdir = path.join(dir, process.platform === "win32" ? "src[a]" : "src*")
     yield* write(`${subdir}/file.txt`, "initial")
     yield* write(`${subdir}/later-ignored.txt`, "initial")
     yield* write(`${dir}/srca/file.txt`, "initial")
@@ -517,14 +518,14 @@ nonWindowsIt(
       expect(patch.files).toContain(fwd(subdir, ".gitignore"))
       expect(patch.files).not.toContain(fwd(subdir, "later-ignored.txt"))
       expect(patch.files).not.toContain(fwd(dir, "srca", "file.txt"))
-      expect(diff).toContain("src*/later-ignored.txt")
+      expect(diff).toContain(`${path.basename(subdir)}/later-ignored.txt`)
       expect(diff).toContain("deleted file mode")
       expect(diff).not.toContain("srca/file.txt")
     }).pipe(provideInstance(subdir))
   }),
 )
 
-nonWindowsIt(
+posixOnlyIt(
   "subdirectory snapshots treat leading colons literally",
   Effect.gen(function* () {
     const dir = yield* scopedGitTmpdir()

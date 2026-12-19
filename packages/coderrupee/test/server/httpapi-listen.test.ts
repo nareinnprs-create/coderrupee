@@ -16,7 +16,8 @@ const original = {
   envUsername: process.env.CODERRUPEE_SERVER_USERNAME,
 }
 const auth = { username: "coderrupee", password: "listen-secret" }
-const testPty = process.platform === "win32" ? test.skip : test
+const isWindows = process.platform === "win32"
+const newline = isWindows ? "\r\n" : "\n"
 
 afterEach(async () => {
   Flag.CODERRUPEE_SERVER_PASSWORD = original.CODERRUPEE_SERVER_PASSWORD
@@ -91,7 +92,15 @@ async function createCat(listener: Awaited<ReturnType<typeof startListener>>, di
       "x-coderrupee-directory": dir,
       "content-type": "application/json",
     },
-    body: JSON.stringify({ command: "/bin/cat", title: "listen-smoke" }),
+    body: JSON.stringify(
+      isWindows
+        ? {
+            command: process.execPath,
+            args: ["-e", "process.stdin.on('data', (d) => process.stdout.write(d))"],
+            title: "listen-smoke",
+          }
+        : { command: "/bin/cat", title: "listen-smoke" },
+    ),
   })
   expect(response.status).toBe(200)
   return (await response.json()) as { id: string }
@@ -167,7 +176,7 @@ async function openPtySocket(listener: Awaited<ReturnType<typeof startListener>>
 }
 
 describe("HttpApi Server.listen", () => {
-  testPty("serves HTTP routes and upgrades PTY websocket through Server.listen", async () => {
+  test("serves HTTP routes and upgrades PTY websocket through Server.listen", async () => {
     await using tmp = await tmpdir({ config: { formatter: false, lsp: false } })
     const listener = await startListener()
     let stopped = false
@@ -193,7 +202,7 @@ describe("HttpApi Server.listen", () => {
       const closed = new Promise<void>((resolve) => ws.addEventListener("close", () => resolve(), { once: true }))
 
       const message = waitForMessage(ws, (message) => message.includes("ping-listen"))
-      ws.send("ping-listen\n")
+      ws.send("ping-listen" + newline)
       expect(await message).toContain("ping-listen")
 
       await stop(listener, "timed out waiting for listener.stop(true)")
@@ -207,7 +216,7 @@ describe("HttpApi Server.listen", () => {
         const nextTicket = await connectTicket(restarted, nextInfo.id, tmp.path)
         const nextWs = await openSocket(socketURL(restarted, nextInfo.id, tmp.path, nextTicket.ticket))
         const nextMessage = waitForMessage(nextWs, (message) => message.includes("ping-restarted"))
-        nextWs.send("ping-restarted\n")
+        nextWs.send("ping-restarted" + newline)
         expect(await nextMessage).toContain("ping-restarted")
         nextWs.close(1000)
       } finally {
@@ -218,7 +227,7 @@ describe("HttpApi Server.listen", () => {
     }
   })
 
-  testPty("stop(true) is safe when called concurrently and repeatedly", async () => {
+  test("stop(true) is safe when called concurrently and repeatedly", async () => {
     await using tmp = await tmpdir({ git: true, config: { formatter: false, lsp: false } })
     const listener = await startListener()
     let stopped = false
@@ -238,7 +247,7 @@ describe("HttpApi Server.listen", () => {
     }
   })
 
-  testPty("stop(true) can force a graceful stop already in progress", async () => {
+  test("stop(true) can force a graceful stop already in progress", async () => {
     await using tmp = await tmpdir({ git: true, config: { formatter: false, lsp: false } })
     const listener = await startListener()
     let stopped = false
@@ -259,7 +268,7 @@ describe("HttpApi Server.listen", () => {
     }
   })
 
-  testPty("graceful stop waits for an overlapping forced stop", async () => {
+  test("graceful stop waits for an overlapping forced stop", async () => {
     await using tmp = await tmpdir({ git: true, config: { formatter: false, lsp: false } })
     const listener = await startListener()
     let stopped = false
@@ -381,7 +390,7 @@ describe("HttpApi Server.listen", () => {
     }
   })
 
-  testPty("rejects unsafe PTY ticket mint and connect requests", async () => {
+  test("rejects unsafe PTY ticket mint and connect requests", async () => {
     await using tmp = await tmpdir({ config: { formatter: false, lsp: false } })
     const listener = await startListener()
     try {
@@ -433,14 +442,14 @@ describe("HttpApi Server.listen", () => {
     }
   })
 
-  testPty("keeps PTY websocket tickets optional when server auth is disabled", async () => {
+  test("keeps PTY websocket tickets optional when server auth is disabled", async () => {
     await using tmp = await tmpdir({ config: { formatter: false, lsp: false } })
     const listener = await startNoAuthListener()
     try {
       const info = await createCat(listener, tmp.path)
       const ws = await openSocket(socketURL(listener, info.id, tmp.path))
       const message = waitForMessage(ws, (message) => message.includes("ping-no-auth"))
-      ws.send("ping-no-auth\n")
+      ws.send("ping-no-auth" + newline)
       expect(await message).toContain("ping-no-auth")
       ws.close(1000)
     } finally {

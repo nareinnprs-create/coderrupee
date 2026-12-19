@@ -949,8 +949,7 @@ describe("workspace CRUD", () => {
     { git: true },
   )
 
-  const itCrossInstance = process.platform === "win32" ? it.instance.skip : it.instance
-  itCrossInstance(
+  it.instance(
     "sessionWarp detaches to the source project when invoked from a workspace instance",
     () =>
       Effect.gen(function* () {
