@@ -37,6 +37,7 @@ export const groupNames = {
   "server.reference": "references",
   "server.projectCopy": "projectCopies",
   "server.stats": "stats",
+  "server.job": "jobs",
 } as const
 
 export const endpointNames = {
@@ -53,5 +54,7 @@ export const endpointNames = {
   "question.request.list": "listRequests",
 } as const
 
-export const omitEndpoints = new Set(["fs.read", "pty.connect", "pty.connectToken", "media.blob"])
+// skill.file is a wildcard binary route; the generator only supports JSON/wildcard paths through its
+// dedicated Effect adapter, which this fork does not emit.
+export const omitEndpoints = new Set(["fs.read", "pty.connect", "pty.connectToken", "media.blob", "skill.file"])
 

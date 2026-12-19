@@ -22,6 +22,7 @@ import { PersistentPtyHandler, PersistentPtySessionHandler } from "@coderrupee/s
 import { agentV2Handlers } from "./agent-v2"
 import { providerV2Handlers } from "./provider-v2"
 import { modelV2Handlers } from "./model-v2"
+import { jobV2Handlers } from "./job-v2"
 
 // Agent, provider and model are served from this package's runtime services instead of the
 // catalog-backed handlers in @coderrupee/server, so configured providers, their models and the
@@ -51,4 +52,5 @@ export const handlers = Layer.mergeAll(
   agentV2Handlers,
   providerV2Handlers,
   modelV2Handlers,
+  jobV2Handlers,
 )

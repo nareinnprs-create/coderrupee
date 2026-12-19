@@ -1,4 +1,12 @@
+import { Location } from "@coderrupee/schema/location"
+import { Skill } from "@coderrupee/schema/skill"
 import { Schema } from "effect"
+
+export class LocationNotFoundError extends Schema.TaggedError<LocationNotFoundError>()(
+  "LocationNotFoundError",
+  { location: Location.PublicRef, message: Schema.String },
+  { httpApiStatus: 404 },
+) {}
 
 export class InvalidRequestError extends Schema.TaggedError<InvalidRequestError>()(
   "InvalidRequestError",
@@ -144,4 +152,22 @@ export class ShellNotFoundError extends Schema.TaggedError<ShellNotFoundError>()
     message: Schema.String,
   },
   { httpApiStatus: 404 },
+) {}
+
+export class SkillNotFoundError extends Schema.TaggedError<SkillNotFoundError>()(
+  "SkillNotFoundError",
+  {
+    skill: Skill.ID,
+    message: Schema.String,
+  },
+  { httpApiStatus: 404 },
+) {}
+
+export class SkillLoadError extends Schema.TaggedError<SkillLoadError>()(
+  "SkillLoadError",
+  {
+    skill: Skill.ID,
+    message: Schema.String,
+  },
+  { httpApiStatus: 502 },
 ) {}

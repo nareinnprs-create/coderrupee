@@ -3,6 +3,7 @@ import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { httpClient } from "@coderrupee/core/effect/app-node-platform"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { EventV2 } from "@coderrupee/core/event"
+import { BackgroundJob } from "@coderrupee/core/background-job"
 import { Credential } from "@coderrupee/core/credential"
 import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { PtyTicket } from "@coderrupee/core/pty/ticket"
@@ -31,6 +32,7 @@ import { ServerInfo } from "./server-info"
 const applicationServices = LayerNode.group([
   Database.node,
   EventV2.node,
+  BackgroundJob.eventNode,
   httpClient,
   ToolOutputStore.cleanupNode,
   SessionV2.node,

@@ -1,9 +1,12 @@
 import { define } from "./internal"
-import type { ModelV2Info } from "@coderrupee/sdk/v2/types"
+import type { ModelV2Info as SdkModelV2Info } from "@coderrupee/sdk/v2/types"
 import { Effect, Stream } from "effect"
 import { EventV2 } from "../event"
 import { ModelsDev } from "../models-dev"
+import { ModelV2 } from "../model"
 import { ProviderV2 } from "../provider"
+
+type ModelV2Info = SdkModelV2Info & { experimental?: { speed?: ModelV2.Speed } }
 
 function released(date: string) {
   const time = Date.parse(date)
@@ -80,9 +83,12 @@ function applyModel(
     readonly name?: string
     readonly cost?: ModelV2Info["cost"]
     readonly request?: NonNullable<NonNullable<ModelsDev.Model["experimental"]>["modes"]>[string]["provider"]
+    readonly speed?: ModelV2.Speed
   } = {},
 ) {
   draft.name = input.name ?? model.name
+  if (input.speed) draft.experimental = { speed: input.speed }
+  else delete draft.experimental
   draft.family = model.family
   draft.api = model.provider?.npm
     ? {
@@ -163,11 +169,13 @@ export const ModelsDevPlugin = define({
             const baseCost = cost(model.cost)
             catalog.model.update(providerID, model.id, (draft) => applyModel(draft, model, { cost: baseCost }))
             for (const [mode, options] of Object.entries(model.experimental?.modes ?? {})) {
+              const speed = ModelV2.speedForMode(ModelV2.ID.make(model.id), mode)
               catalog.model.update(providerID, `${model.id}-${mode}`, (draft) =>
                 applyModel(draft, model, {
                   name: modeName(model, mode),
                   cost: mergeCost(baseCost, options.cost),
                   request: options.provider,
+                  ...(speed ? { speed } : {}),
                 }),
               )
             }

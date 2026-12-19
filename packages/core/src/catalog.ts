@@ -216,7 +216,14 @@ const layer = Layer.effect(
 
         available: Effect.fn("CatalogV2.model.available")(function* () {
           const providers = new Set((yield* result.provider.available()).map((provider) => provider.id))
-          return (yield* result.model.all()).filter((model) => providers.has(model.providerID) && model.enabled)
+          const models = yield* result.model.all()
+          const byId = new Map(models.map((model) => [`${model.providerID}/${model.id}`, model]))
+          return models.filter((model) => {
+            if (!providers.has(model.providerID) || !model.enabled) return false
+            // A model's speeds are offered only while its base model is offered.
+            const base = model.experimental?.speed?.base
+            return !base || byId.get(`${model.providerID}/${base}`)?.enabled === true
+          })
         }),
 
         default: Effect.fn("CatalogV2.model.default")(function* () {

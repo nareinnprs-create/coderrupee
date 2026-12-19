@@ -1161,6 +1161,7 @@ export const Model = Schema.Struct({
   headers: Schema.Record(Schema.String, Schema.String),
   release_date: Schema.String,
   variants: optional(Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Any))),
+  experimental: optional(Schema.Struct({ speed: optional(ModelV2.Speed) })),
 }).annotate({ identifier: "Model" })
 export type Model = Types.DeepMutable<Schema.Schema.Type<typeof Model>>
 
@@ -1398,6 +1399,7 @@ export function fromModelsDevProvider(provider: ModelsDev.Provider): Info {
     for (const [mode, opts] of Object.entries(model.experimental?.modes ?? {})) {
       const id = `${model.id}-${mode}`
       const base = fromModelsDevModel(provider, model)
+      const speed = ModelV2.speedForMode(ModelV2.ID.make(model.id), mode)
       models[id] = {
         ...base,
         id: ModelV2.ID.make(id),
@@ -1405,6 +1407,7 @@ export function fromModelsDevProvider(provider: ModelsDev.Provider): Info {
         cost: opts.cost ? mergeDeep(base.cost, cost(opts.cost)) : base.cost,
         options: modeOptions(base, opts.provider?.body),
         headers: opts.provider?.headers ?? base.headers,
+        ...(speed ? { experimental: { speed } } : {}),
       }
     }
   }

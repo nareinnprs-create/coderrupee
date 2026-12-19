@@ -17,6 +17,18 @@ export type Capabilities = Model.Capabilities
 
 export const Cost = Model.Cost
 
+export const Speed = Model.Speed
+export type Speed = typeof Speed.Type
+
+const SPEED_TIERS = ["standby", "flex", "priority", "fast", "ultrafast"] as const
+const SLOWER = new Set(["standby", "flex"])
+
+/** Marks a models.dev mode as a speed of its base model when its name is a service tier. */
+export function speedForMode(base: ID, mode: string): Speed | undefined {
+  if (!(SPEED_TIERS as readonly string[]).includes(mode)) return undefined
+  return { base, id: mode, faster: !SLOWER.has(mode) }
+}
+
 export const Ref = Model.Ref
 export type Ref = typeof Ref.Type
 

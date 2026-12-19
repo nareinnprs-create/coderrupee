@@ -3,7 +3,7 @@ export * from "./session/schema"
 
 import { DateTime, Effect, Layer, Schema, Context, Stream } from "effect"
 import { ListAnchor } from "@coderrupee/schema/session"
-import { and, asc, desc, eq, gt, like, lt, or, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gt, isNotNull, isNull, like, lt, or, type SQL } from "drizzle-orm"
 import { ProjectV2 } from "./project"
 import { WorkspaceV2 } from "./workspace"
 import { ModelV2 } from "./model"
@@ -59,6 +59,8 @@ export { ListAnchor }
 const ListInputBase = {
   workspaceID: WorkspaceV2.ID.pipe(Schema.optional),
   search: Schema.String.pipe(Schema.optional),
+  parentID: Schema.Union([SessionSchema.ID, Schema.Null]).pipe(Schema.optional),
+  archived: Schema.Boolean.pipe(Schema.optional),
   limit: PositiveInt.pipe(Schema.optional),
   order: Schema.Literals(["asc", "desc"]).pipe(Schema.optional),
   anchor: ListAnchor.pipe(Schema.optional),
@@ -160,7 +162,7 @@ export interface Interface {
     resume?: boolean
   }) => Effect.Effect<SessionInput.Admitted, NotFoundError | PromptConflictError>
   readonly shell: (input: {
-    id?: EventV2.ID
+    id?: SessionMessage.ID
     sessionID: SessionSchema.ID
     command: string
     resume?: boolean
@@ -286,6 +288,10 @@ const layer = Layer.effect(
         if (input.workspaceID) conditions.push(eq(SessionTable.workspace_id, input.workspaceID))
         if ("project" in input) conditions.push(eq(SessionTable.project_id, input.project))
         if (input.search) conditions.push(like(SessionTable.title, `%${input.search}%`))
+        if (input.parentID === null) conditions.push(isNull(SessionTable.parent_id))
+        else if (input.parentID !== undefined) conditions.push(eq(SessionTable.parent_id, input.parentID))
+        if (input.archived === true) conditions.push(isNotNull(SessionTable.time_archived))
+        else if (input.archived === false) conditions.push(isNull(SessionTable.time_archived))
         if (input.anchor) {
           conditions.push(
             order === "asc"
@@ -397,7 +403,7 @@ const layer = Layer.effect(
       ),
       shell: Effect.fn("V2Session.shell")(function* (input) {
         const session = yield* result.get(input.sessionID)
-        const messageID = SessionMessage.ID.create()
+        const messageID = input.id ?? SessionMessage.ID.create()
         const callID = EventV2.ID.create()
         yield* events.publish(SessionEvent.Shell.Started, {
           sessionID: input.sessionID,

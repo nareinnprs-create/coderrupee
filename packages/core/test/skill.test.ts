@@ -90,6 +90,34 @@ describe("SkillV2", () => {
     ),
   )
 
+  it.live("reads a skill body and its files without allowing traversal", () =>
+    Effect.acquireRelease(
+      Effect.promise(() => tmpdir()),
+      (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]()),
+    ).pipe(
+      Effect.flatMap((tmp) =>
+        Effect.gen(function* () {
+          const root = path.join(tmp.path, "skills")
+          yield* Effect.promise(async () => {
+            await fs.mkdir(path.join(root, "demo"), { recursive: true })
+            await write(root, "demo", "Demo skill")
+            await fs.writeFile(path.join(root, "demo", "reference.md"), "reference body")
+            await fs.writeFile(path.join(tmp.path, "secret.txt"), "secret")
+          })
+
+          const skill = yield* SkillV2.Service
+          yield* skill.transform((editor) => editor.source({ type: "directory", path: AbsolutePath.make(root) }))
+
+          expect(new TextDecoder().decode(yield* skill.read("demo", "SKILL.md"))).toBe("# demo")
+          expect(new TextDecoder().decode(yield* skill.read("demo", "reference.md"))).toBe("reference body")
+          expect((yield* skill.read("demo", "missing.md").pipe(Effect.flip))._tag).toBe("Skill.FileNotFoundError")
+          expect((yield* skill.read("demo", "../secret.txt").pipe(Effect.flip))._tag).toBe("Skill.FileNotFoundError")
+          expect((yield* skill.read("missing", "SKILL.md").pipe(Effect.flip))._tag).toBe("Skill.NotFoundError")
+        }),
+      ),
+    ),
+  )
+
   it.live("loads URL sources and filters skills for agents", () =>
     Effect.acquireRelease(
       Effect.promise(() => tmpdir()),

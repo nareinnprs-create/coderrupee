@@ -1,4 +1,5 @@
 import { SessionV2 } from "@coderrupee/core/session"
+import { BackgroundJob } from "@coderrupee/core/background-job"
 import { SessionTransfer } from "@coderrupee/core/session/transfer"
 import { SessionMessage } from "@coderrupee/core/session/message"
 import { Database } from "@coderrupee/core/database/database"
@@ -105,6 +106,8 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
           return {
             data: yield* session.create({
               id: ctx.payload.id,
+              parentID: ctx.payload.parentID,
+              title: ctx.payload.title,
               agent: ctx.payload.agent,
               model: ctx.payload.model,
               location: ctx.payload.location ?? { directory: AbsolutePath.make(process.cwd()) },
@@ -263,12 +266,19 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         Effect.fn(function* (ctx) {
           if (ctx.payload.prompt === undefined && ctx.payload.text === undefined)
             return yield* new InvalidRequestError({ message: "prompt or text is required" })
+          const prompt =
+            ctx.payload.prompt ?? {
+              text: ctx.payload.text ?? "",
+              ...(ctx.payload.files === undefined ? {} : { files: ctx.payload.files }),
+              ...(ctx.payload.agents === undefined ? {} : { agents: ctx.payload.agents }),
+              ...(ctx.payload.skills === undefined ? {} : { skills: ctx.payload.skills }),
+            }
           return {
             data: yield* session
               .prompt({
                 sessionID: ctx.params.sessionID,
                 id: ctx.payload.id,
-                prompt: ctx.payload.prompt ?? { text: ctx.payload.text! },
+                prompt,
                 delivery: ctx.payload.delivery,
                 resume: ctx.payload.resume,
               })
@@ -702,9 +712,39 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         ),
       )
       .handle(
+        "session.background",
+        Effect.fn(function* (ctx) {
+          yield* session.get(ctx.params.sessionID).pipe(
+            Effect.catchTag("Session.NotFoundError", (error) =>
+              Effect.fail(
+                new SessionNotFoundError({
+                  sessionID: error.sessionID,
+                  message: `Session not found: ${error.sessionID}`,
+                }),
+              ),
+            ),
+          )
+          const background = yield* BackgroundJob.Service
+          const jobs = yield* background.list()
+          yield* Effect.forEach(
+            jobs.filter(
+              (job) =>
+                job.type === "task" &&
+                job.status === "running" &&
+                job.metadata?.parentSessionId === ctx.params.sessionID &&
+                job.metadata.background !== true,
+            ),
+            (job) => background.promote(job.id),
+            { concurrency: "unbounded", discard: true },
+          )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
         "session.interrupt",
         Effect.fn(function* (ctx) {
           yield* session.interrupt(ctx.params.sessionID)
+          if (ctx.query.resume === true) yield* session.resume(ctx.params.sessionID).pipe(Effect.ignore)
           return HttpApiSchema.NoContent.make()
         }),
       )

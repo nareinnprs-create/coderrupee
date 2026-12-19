@@ -1,8 +1,11 @@
 export * as BackgroundJob from "./background-job"
 
-import { Cause, Clock, Context, Deferred, Effect, Exit, Layer, Scope, SynchronizedRef } from "effect"
+import { Cause, Clock, Context, Deferred, Effect, Exit, Layer, Option, Scope, SynchronizedRef } from "effect"
+import { Job } from "@coderrupee/schema/job"
 import { Identifier } from "./id/id"
 import { makeGlobalNode } from "./effect/app-node"
+import { EventV2 } from "./event"
+import { toJobInfo } from "./job-info"
 
 export type Status = "running" | "completed" | "error" | "cancelled"
 
@@ -117,11 +120,24 @@ function errorText(error: unknown) {
  * separate durable ownership slice rather than pretending this registry has
  * those semantics.
  */
-export const make = Effect.gen(function* () {
+const makeRegistry = (options?: { readonly onUpdate?: (info: Info) => Effect.Effect<void> }) =>
+  Effect.gen(function* () {
   const state: State = {
     jobs: yield* SynchronizedRef.make(new Map()),
     scope: yield* Scope.Scope,
   }
+  const events = Option.getOrUndefined(yield* Effect.serviceOption(EventV2.Service))
+  const updated = (info: Info | undefined) =>
+    !info
+      ? Effect.void
+      : Effect.suspend(() => {
+          if (options?.onUpdate) return options.onUpdate(info).pipe(Effect.ignore)
+          if (!events) return Effect.void
+          const projected = toJobInfo(info)
+          return projected
+            ? events.publish(Job.Event.Updated, { info: projected }).pipe(Effect.asVoid, Effect.ignore)
+            : Effect.void
+        })
 
   const settle = Effect.fn("BackgroundJob.settle")(function* (
     id: string,
@@ -164,6 +180,7 @@ export const make = Effect.gen(function* () {
       return [{ info: snapshot(next), done: job.done, scope: job.scope }, new Map(jobs).set(id, next)]
     })
     if (result.info && result.done) yield* Deferred.succeed(result.done, result.info).pipe(Effect.ignore)
+    if (result.info) yield* updated(result.info)
     if (result.scope) {
       yield* Scope.close(result.scope, Exit.void).pipe(Effect.forkIn(state.scope, { startImmediately: true }))
     }
@@ -240,7 +257,8 @@ export const make = Effect.gen(function* () {
             ]
           }),
         )
-        if ("scope" in result)
+        if ("scope" in result) {
+          yield* updated(result.info)
           yield* fork(
             result.scope,
             id,
@@ -248,6 +266,7 @@ export const make = Effect.gen(function* () {
             0,
             restore(input.run).pipe(Effect.ensuring(Deferred.succeed(tail, undefined))),
           )
+        }
         return result.info
       }),
     )
@@ -331,6 +350,7 @@ export const make = Effect.gen(function* () {
     )
     if (result.info && result.promoted) yield* Deferred.succeed(result.promoted, result.info).pipe(Effect.ignore)
     if (result.onPromote) yield* result.onPromote.pipe(Effect.ignore)
+    if (result.info) yield* updated(result.info)
     return result.info
   })
 
@@ -353,6 +373,7 @@ export const make = Effect.gen(function* () {
       return [{ info: snapshot(next), done: job.done, scope: job.scope }, new Map(jobs).set(id, next)]
     })
     if (result.info && result.done) yield* Deferred.succeed(result.done, result.info).pipe(Effect.ignore)
+    if (result.info) yield* updated(result.info)
     if (result.scope) yield* Scope.close(result.scope, Exit.void)
     return result.info
   })
@@ -360,6 +381,12 @@ export const make = Effect.gen(function* () {
   return Service.of({ list, get, start, extend, wait, waitForPromotion, promote, cancel })
 })
 
+export const make = makeRegistry()
+export const makeWith = makeRegistry
+
 const layer = Layer.effect(Service, make)
 
 export const node = makeGlobalNode({ service: Service, layer, deps: [] })
+
+/** Node that also publishes `experimental.job.updated` on the shared event stream. */
+export const eventNode = makeGlobalNode({ service: Service, layer, deps: [EventV2.node] })

@@ -1,7 +1,15 @@
 // Fork-era types dropped when the promise client was re-based onto 2.2.7, kept additively
 // for the app's legacy code paths. Shapes copied from packages/app/vendor/coderrupee-ai-client-1.17.13-v2.tgz.
 import type { OpenCode } from "./client.js"
-import type { EventSubscribeOutput, JsonValue, LocationRef, PromptAgentAttachment, PromptFileAttachment, SessionInfo } from "./generated/types.js"
+import type {
+  EventSubscribeOutput,
+  JobInfo,
+  JsonValue,
+  LocationRef,
+  PromptAgentAttachment,
+  PromptFileAttachment,
+  SessionInfo,
+} from "./generated/types.js"
 
 type PromiseClient = ReturnType<typeof OpenCode.make>
 
@@ -189,8 +197,18 @@ export type SessionsResponseFork = {
   cursor: { previous?: string | null; next?: string | null }
 }
 
+export type ExperimentalJobUpdated = {
+  id: string
+  created: number
+  metadata?: { [x: string]: any }
+  type: "experimental.job.updated"
+  location?: LocationRef
+  data: { info: JobInfo }
+}
+
 export type CoderRupeeEventFork =
   | WithExtras<EventSubscribeOutput>
+  | ExperimentalJobUpdated
   | PermissionV2Asked
   | PermissionV2Replied
   | QuestionV2Asked

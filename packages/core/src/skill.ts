@@ -27,6 +27,20 @@ export type Source = typeof Source.Type
 export const Info = Skill.Info
 export type Info = Skill.Info
 
+export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Skill.NotFoundError", {
+  skill: Schema.String,
+}) {}
+
+export class FileNotFoundError extends Schema.TaggedError<FileNotFoundError>()("Skill.FileNotFoundError", {
+  skill: Schema.String,
+  file: Schema.String,
+}) {}
+
+export class LoadError extends Schema.TaggedError<LoadError>()("Skill.LoadError", {
+  skill: Schema.String,
+  message: Schema.String,
+}) {}
+
 export const available = (skills: ReadonlyArray<Info>, agent: AgentV2.Info) =>
   skills.filter((skill) => PermissionV2.evaluate("skill", skill.name, agent.permissions).effect !== "deny")
 
@@ -49,6 +63,14 @@ export type Draft = {
 export interface Interface extends State.Transformable<Draft> {
   readonly sources: () => Effect.Effect<Source[]>
   readonly list: () => Effect.Effect<Info[]>
+  /**
+   * One file of a skill by its path relative to the skill's folder. `SKILL.md` returns the body
+   * without frontmatter. Unsafe paths and missing files are not found.
+   */
+  readonly read: (
+    id: string,
+    file: string,
+  ) => Effect.Effect<Uint8Array, NotFoundError | FileNotFoundError | LoadError>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/v2/Skill") {}
@@ -118,6 +140,18 @@ const layer = Layer.effect(
       return Array.from(skills.values())
     })
 
+    const read: Interface["read"] = Effect.fn("SkillV2.read")(function* (id, file) {
+      const skill = (yield* list()).find((item) => item.name === id)
+      if (!skill) return yield* new NotFoundError({ skill: id })
+      if (file === "SKILL.md") return new TextEncoder().encode(skill.content)
+      const directory = path.dirname(skill.location)
+      const target = resolveSkillFile(directory, file)
+      if (!target) return yield* new FileNotFoundError({ skill: id, file })
+      return yield* fs.readFile(target).pipe(
+        Effect.catch(() => Effect.fail(new FileNotFoundError({ skill: id, file }))),
+      )
+    })
+
     return Service.of({
       transform: state.transform,
       reload: state.reload,
@@ -125,8 +159,17 @@ const layer = Layer.effect(
         return state.get().sources
       }),
       list,
+      read,
     })
   }),
 )
+
+function resolveSkillFile(directory: string, file: string) {
+  if (!file || file.includes("\0") || file.includes("\\") || path.isAbsolute(file)) return undefined
+  const target = path.resolve(directory, file)
+  const relative = path.relative(directory, target)
+  if (!relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return undefined
+  return target
+}
 
 export const node = makeLocationNode({ service: Service, layer, deps: [SkillDiscovery.node, FSUtil.node] })

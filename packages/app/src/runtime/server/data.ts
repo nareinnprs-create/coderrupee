@@ -29,16 +29,6 @@ export function createDesktopData(input: { data: Data; remove: (sessionID: strin
   const [version, setVersion] = createStore({ value: 0 })
   const changed = () => setVersion("value", (value) => value + 1)
 
-  // Per-session send chain for requests the client data layer does not model (shell, command).
-  // The fork's client data predates the upstream chain; keep the ordering contract here.
-  const sending = new Map<string, Promise<unknown>>()
-  const trackSend = (sessionID: string, promise: Promise<unknown>) => {
-    sending.set(sessionID, promise)
-    void promise.finally(() => {
-      if (sending.get(sessionID) === promise) sending.delete(sessionID)
-    })
-  }
-
   const refresh = createSessionRefresh((sessionID) => {
     input.data.session.invalidate(sessionID)
 
@@ -106,24 +96,6 @@ export function createDesktopData(input: { data: Data; remove: (sessionID: strin
       acceptSend: (sessionID: string) => {
         recency.acceptSend(sessionID, session(sessionID), Date.now())
         changed()
-      },
-      sequence<Value>(sessionID: string, send: () => Promise<Value>, prepare?: () => Promise<unknown>) {
-        const previous = sending.get(sessionID)
-        const left = Promise.withResolvers<void>()
-        const request = Promise.resolve()
-          .then(() => previous)
-          .then(async () => {
-            await prepare?.()
-            const next = send()
-            left.resolve()
-            return next
-          })
-        const link = Promise.race([
-          request.catch(() => undefined),
-          left.promise.then(() => new Promise((resolve) => setTimeout(resolve, 250))),
-        ]).then(() => undefined)
-        trackSend(sessionID, link)
-        return request
       },
       remove: (sessionID: string) =>
         mutation.remove(sessionID).then(() => {

@@ -54,6 +54,7 @@ export const modelV2Handlers = HttpApiBuilder.group(Api, "server.model", (handle
                 },
                 request: { headers: {}, body: {} },
                 variants: [],
+                ...(model.experimental ? { experimental: model.experimental } : {}),
                 time: { released: 0 },
                 cost: [],
                 status: "active" as const,

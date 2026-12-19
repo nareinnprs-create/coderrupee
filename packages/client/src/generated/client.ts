@@ -51,6 +51,8 @@ import type {
   SessionsHistoryOutput,
   SessionsEventsInput,
   SessionsEventsOutput,
+  SessionsBackgroundInput,
+  SessionsBackgroundOutput,
   SessionsInterruptInput,
   SessionsInterruptOutput,
   SessionsMessageInput,
@@ -143,6 +145,10 @@ import type {
   ServerVoiceModelsOutput,
   ServerVoiceSessionInput,
   ServerVoiceSessionOutput,
+  JobsListInput,
+  JobsListOutput,
+  JobsCancelInput,
+  JobsCancelOutput,
   ServerPersistentPtySessionListInput,
   ServerPersistentPtySessionListOutput,
   ServerPersistentPtySessionCreateInput,
@@ -395,6 +401,8 @@ export function make(options: ClientOptions) {
               limit: input?.["limit"],
               order: input?.["order"],
               search: input?.["search"],
+              parentID: input?.["parentID"],
+              archived: input?.["archived"],
               directory: input?.["directory"],
               project: input?.["project"],
               subpath: input?.["subpath"],
@@ -413,6 +421,8 @@ export function make(options: ClientOptions) {
             path: `/api/session`,
             body: {
               id: input?.["id"],
+              parentID: input?.["parentID"],
+              title: input?.["title"],
               agent: input?.["agent"],
               model: input?.["model"],
               location: input?.["location"],
@@ -489,6 +499,10 @@ export function make(options: ClientOptions) {
               id: input["id"],
               prompt: input["prompt"],
               text: input["text"],
+              files: input["files"],
+              agents: input["agents"],
+              skills: input["skills"],
+              metadata: input["metadata"],
               delivery: input["delivery"],
               resume: input["resume"],
             },
@@ -643,11 +657,23 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+      background: (input: SessionsBackgroundInput, requestOptions?: RequestOptions) =>
+        request<SessionsBackgroundOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/background`,
+            successStatus: 204,
+            declaredStatuses: [404, 400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
       interrupt: (input: SessionsInterruptInput, requestOptions?: RequestOptions) =>
         request<SessionsInterruptOutput>(
           {
             method: "POST",
             path: `/api/session/${encodeURIComponent(input.sessionID)}/interrupt`,
+            query: { resume: input["resume"] },
             successStatus: 204,
             declaredStatuses: [404, 400, 401],
             empty: true,
@@ -1236,7 +1262,7 @@ export function make(options: ClientOptions) {
             method: "GET",
             path: `/api/experimental/voice/models`,
             successStatus: 200,
-            declaredStatuses: [503, 401, 400],
+            declaredStatuses: [503, 404, 401, 400],
             empty: false,
           },
           requestOptions,
@@ -1248,11 +1274,41 @@ export function make(options: ClientOptions) {
             path: `/api/experimental/voice/session`,
             body: { model: input["model"], session: input["session"], transport: input["transport"] },
             successStatus: 200,
-            declaredStatuses: [400, 503, 401],
+            declaredStatuses: [400, 503, 404, 401],
             empty: false,
           },
           requestOptions,
         ).then((value) => value.data),
+    },
+    jobs: {
+      list: (input?: JobsListInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: JobsListOutput }>(
+          {
+            method: "GET",
+            path: `/api/experimental/job`,
+            query: {
+              sessionID: input?.["sessionID"],
+              kind: input?.["kind"],
+              status: input?.["status"],
+              descendants: input?.["descendants"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 404, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      cancel: (input: JobsCancelInput, requestOptions?: RequestOptions) =>
+        request<JobsCancelOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/job/${encodeURIComponent(input.id)}/cancel`,
+            successStatus: 204,
+            declaredStatuses: [401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
     },
     "server.persistentPty.session": {
       list: (input: ServerPersistentPtySessionListInput, requestOptions?: RequestOptions) =>

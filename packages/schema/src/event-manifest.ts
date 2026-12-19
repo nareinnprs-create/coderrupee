@@ -8,6 +8,7 @@ import { FileSystemWatcher } from "./filesystem-watcher.js"
 import { Goal } from "./goal.js"
 import { InstallationEvent } from "./installation-event.js"
 import { Integration } from "./integration.js"
+import { Job } from "./job.js"
 import { LegacyEvent } from "./legacy-event.js"
 import { LspEvent } from "./lsp-event.js"
 import { McpEvent } from "./mcp-event.js"
@@ -54,6 +55,7 @@ const featureDefinitions = Event.inventory(
   ...FileSystemWatcher.Event.Definitions,
   ...Pty.Event.Definitions,
   ...Question.Event.Definitions,
+  ...Job.Event.Definitions,
 )
 
 export const ServerDefinitions = Event.inventory(

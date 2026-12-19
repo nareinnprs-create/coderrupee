@@ -102,6 +102,20 @@ export const Api = Schema.Union([
   .annotate({ identifier: "Model.Api" })
 export type Api = typeof Api.Type
 
+/**
+ * Set on a model that is another model served faster or slower, such as "gpt-5.5-fast" for "gpt-5.5". Clients offer
+ * it as a speed of that model instead of listing it.
+ */
+export interface Speed extends Schema.Schema.Type<typeof Speed> {}
+export const Speed = Schema.Struct({
+  /** The same provider's model at its standard speed. */
+  base: ID,
+  /** The speed's name, such as "fast" or "flex". */
+  id: Schema.String,
+  /** Whether it is faster than the standard speed. A slower speed trades latency for a lower price. */
+  faster: Schema.Boolean,
+}).annotate({ identifier: "Model.Speed" })
+
 export interface Info extends Schema.Schema.Type<typeof Info> {}
 export const Info = Schema.Struct({
   id: ID,
@@ -118,6 +132,8 @@ export const Info = Schema.Struct({
     id: VariantID,
     ...Provider.Request.fields,
   }).pipe(Schema.Array),
+  /** Experimental: may change without compatibility guarantees. */
+  experimental: Schema.Struct({ speed: Speed.pipe(optional) }).pipe(optional),
   time: Schema.Struct({
     released: Schema.Finite,
   }),

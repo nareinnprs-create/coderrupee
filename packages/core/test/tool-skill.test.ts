@@ -65,6 +65,7 @@ describe("SkillTool", () => {
               reload: () => Effect.die("unused"),
               sources: () => Effect.die("unused"),
               list: () => Effect.succeed(current),
+              read: () => Effect.die("unused"),
             }),
           )
           const skillToolLayer = AppNodeBuilder.build(

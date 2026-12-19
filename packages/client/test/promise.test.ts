@@ -25,6 +25,11 @@ test("exposes every standard HTTP API group", () => {
     "references",
     "projectCopies",
     "stats",
+    "server.usage",
+    "server.voice",
+    "jobs",
+    "server.persistentPty.session",
+    "server.persistentPty",
   ])
   expect(Object.keys(client.messages)).toEqual(["list"])
   expect(Object.keys(client.integrations)).toEqual([
