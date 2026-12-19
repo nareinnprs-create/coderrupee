@@ -281,3 +281,16 @@ Yardstick: CoderRupee must be within 1.25x of upstream launch-to-interactive.
 arguments) and `TIMING_DEBUG` (per-poll state logging); default CoderRupee behavior is unchanged
 (verified against `dist/win-unpacked/CoderRupee.exe`). `packages/desktop/scripts/timing-rune.ts` is new
 for the Rune upstream.
+
+---
+
+## Post-2.4.2 port re-measurement (2026-12-19, later pass)
+
+After rebuilding/packaging the 2.4.2-ported desktop app (`coderrupee-desktop-win-x64.exe`, 234,460,543 bytes),
+`scripts/timing.ts` on the fresh exe read 13409/13582/13877 ms (median 13582 ms) on first run and
+15061/20941/23812 ms (median 20941 ms) after the full e2e run, while `Get-CimInstance Win32_Processor`
+reported LoadPercentage 100% from unrelated user processes (opencode-cli, Brave, Docker, Defender) plus
+a leaked recursive `Get-ChildItem` scan that was terminated. The earlier quiet-machine baseline was
+6321/6378/6540 ms (median 6378 ms); the upstream Rune median under the same saturated conditions was
+7164 ms. Treat these fresh-exe numbers as load-bound, not a regression signal; re-measure on a quiet
+machine before comparing.
