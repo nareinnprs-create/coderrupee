@@ -5,12 +5,24 @@ import { fixture, pageMessages } from "../smoke/session-timeline.fixture"
 import { mockCoderRupeeServer } from "../utils/mock-server"
 import { expectAppVisible } from "../utils/waits"
 
-const NAMES = ["alpha-service", "bravo-web", "charlie-api", "delta-tools", "echo-infra", "foxtrot-docs"]
+const NAMES = [
+  "alpha-service",
+  "bravo-web",
+  "charlie-api",
+  "delta-tools",
+  "echo-infra",
+  "foxtrot-docs",
+  "golf-pay",
+  "hotel-ops",
+  "india-ml",
+  "juliet-mobile",
+  "kilo-search",
+]
 const worktrees = NAMES.map((name) => `/coderrupee-demo/${name}`)
 
-// The sixth project sits outside the five-item recent cap, so it is only reachable through the
+// The eleventh project sits outside the ten-item recent cap, so it is only reachable through the
 // picker's directory search instead of the pre-truncated recent list.
-const OUTSIDE_CAP = "foxtrot-docs"
+const OUTSIDE_CAP = "kilo-search"
 
 // The picker's recent list renders its own buttons; suggestions and the sidebar project list do not share the class.
 const recentRows = (page: Page) => page.locator(".directory-picker-recent-item")
@@ -49,23 +61,30 @@ async function openProjectDialog(page: Page, findFiles: (input: { query: string 
   const add = page.getByRole("button", { name: "Add project" }).first()
   await expectAppVisible(add)
   await add.click()
-  await expect(recentRows(page)).toHaveCount(5)
+  await expect(recentRows(page)).toHaveCount(3)
   return page.getByRole("combobox")
 }
 
 test("searches matching directories beyond the idle recent list", async ({ page }) => {
-  const search = await openProjectDialog(page, ({ query }) => (query.includes("foxtrot") ? [OUTSIDE_CAP] : []))
+  const search = await openProjectDialog(page, ({ query }) => (query.includes("kilo") ? [OUTSIDE_CAP] : []))
   await expect(suggestion(page, OUTSIDE_CAP)).toHaveCount(0)
   await expect(recentRows(page).filter({ hasText: OUTSIDE_CAP })).toHaveCount(0)
+  await page.getByRole("button", { name: "More projects" }).click()
+  await expect(page.getByRole("menuitem").filter({ hasText: OUTSIDE_CAP })).toHaveCount(0)
+  await search.click()
 
-  await search.fill("foxtrot")
+  await search.fill("kilo")
 
   await expect(suggestion(page, OUTSIDE_CAP)).toHaveCount(1)
 })
 
-test("still caps the idle recent list at five projects", async ({ page }) => {
+test("still caps the idle recent list at ten projects", async ({ page }) => {
   await openProjectDialog(page)
 
-  await expect(recentRows(page).filter({ hasText: NAMES[4]! })).toHaveCount(1)
-  await expect(recentRows(page).filter({ hasText: OUTSIDE_CAP })).toHaveCount(0)
+  await expect(recentRows(page).filter({ hasText: NAMES[2]! })).toHaveCount(1)
+  await page.getByRole("button", { name: "More projects" }).click()
+  const menuItems = page.getByRole("menuitem")
+  await expect(menuItems).toHaveCount(7)
+  await expect(menuItems.filter({ hasText: NAMES[4]! })).toHaveCount(1)
+  await expect(menuItems.filter({ hasText: OUTSIDE_CAP })).toHaveCount(0)
 })

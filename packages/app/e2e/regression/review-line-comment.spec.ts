@@ -44,11 +44,15 @@ test.beforeEach(async ({ page }) => {
   await openReview(page)
 })
 
-test("opens the comment editor when code is clicked", async ({ page }) => {
+test("opens the comment editor from the selection toolbar when code text is selected", async ({ page }) => {
   const review = await openReview(page)
   const line = review.getByText("export const value = 'after'", { exact: true })
   await expectAppVisible(line)
-  await line.click()
+  await line.dblclick()
+
+  const add = page.getByRole("toolbar", { name: "Selection actions" }).getByRole("button", { name: "Add comment" })
+  await expectAppVisible(add)
+  await add.click()
 
   await expect(review.getByRole("textbox")).toBeVisible()
 })
@@ -98,7 +102,10 @@ test("stages a submitted line comment in the prompt context", async ({ page }) =
   })
 
   const review = page.locator('#review-panel [data-component="session-review-v2"]')
-  await review.getByText("export const value = 'after'", { exact: true }).click()
+  await review.getByText("export const value = 'after'", { exact: true }).dblclick()
+  const add = page.getByRole("toolbar", { name: "Selection actions" }).getByRole("button", { name: "Add comment" })
+  await expectAppVisible(add)
+  await add.click()
   const textbox = review.getByRole("textbox")
   await expect(textbox).toBeVisible()
   await textbox.fill("Use the existing value instead")

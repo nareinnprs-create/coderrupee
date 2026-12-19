@@ -112,24 +112,24 @@ function modelItems(data: ReturnType<typeof useData>, model: SessionMessageAssis
 
 function MetaItems(props: { items: MetaItem[]; slot: "user-message" | "text-part" }) {
   return (
-    <For each={props.items}>
+    <Index each={props.items}>
       {(item, index) => (
         <>
-          <Show when={index() > 0 && !item.variant}>
+          <Show when={index > 0 && !item().variant}>
             <span data-slot={`${props.slot}-meta-separator`} aria-hidden="true">
               {"\u00B7"}
             </span>
           </Show>
           <span
             data-slot={`${props.slot}-meta-item`}
-            data-variant={item.variant ? "" : undefined}
+            data-variant={item().variant ? "" : undefined}
             dir={props.slot === "text-part" ? "auto" : undefined}
           >
-            {item.label}
+            {item().label}
           </span>
         </>
       )}
-    </For>
+    </Index>
   )
 }
 

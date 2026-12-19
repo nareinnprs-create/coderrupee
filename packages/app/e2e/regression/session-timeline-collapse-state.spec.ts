@@ -251,6 +251,11 @@ test.describe("regression: session timeline local row state", () => {
     const samples = await wrapper.evaluate(async (element) => {
       const root = element.closest<HTMLElement>(".scroll-view__viewport")!
       element.scrollIntoView({ block: "start" })
+      // The viewport's header scroll padding leaves the wrapper below the sticky header's top edge; scroll it to
+      // where the header sticks, keeping the diff just below it.
+      const header = element.querySelector<HTMLElement>('[data-slot="accordion-trigger"]')!.parentElement!
+      const stickyTop = root.getBoundingClientRect().top + parseFloat(getComputedStyle(header).top)
+      root.scrollBy(0, header.getBoundingClientRect().top - stickyTop + 4)
       const result = []
       for (const offset of [0, 120, 240, 360, 480]) {
         root.scrollBy(0, offset - (result.at(-1)?.offset ?? 0))

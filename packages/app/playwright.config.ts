@@ -30,8 +30,8 @@ export default defineConfig({
     reuseExistingServer: reuse,
     timeout: 120_000,
     env: {
-      VITE_CODERRUPEE_SERVER_HOST: serverHost,
-      VITE_CODERRUPEE_SERVER_PORT: serverPort,
+      VITE_OPENCODE_SERVER_HOST: serverHost,
+      VITE_OPENCODE_SERVER_PORT: serverPort,
     },
   },
   use: {

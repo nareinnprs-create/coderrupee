@@ -51,13 +51,21 @@ test.describe("smoke: session timeline", () => {
 
   test("renders prepended history from the top without moving the scroll position", async ({ page }) => {
     const requests: { before?: string; phase: "start" | "end"; at: number }[] = []
+    const history = Promise.withResolvers<void>()
+    const nextHistory = Promise.withResolvers<void>()
+    let olderRequests = 0
     await mockCoderRupeeServer(page, {
       sessions: fixture.sessions,
       provider: fixture.provider,
       directory: fixture.directory,
       project: fixture.project,
       pageMessages,
-      messageDelay: 3_000,
+      beforeMessagesResponse: (request) => {
+        if (!request.before) return Promise.resolve()
+        olderRequests += 1
+
+        return olderRequests === 1 ? history.promise : nextHistory.promise
+      },
       onMessages: (input) => requests.push({ before: input.before, phase: input.phase, at: performance.now() }),
     })
     await configureSmokePage(page, fixture.directory)
@@ -104,6 +112,7 @@ test.describe("smoke: session timeline", () => {
     expect(Object.values(before.positions).every((position) => position !== undefined)).toBe(true)
     expect(requests.some((request) => request.before && request.phase === "end")).toBe(false)
 
+    history.resolve()
     await expect.poll(() => requests.some((request) => request.before && request.phase === "end")).toBe(true)
     await waitForTimelineStable(page)
     await expect
@@ -146,6 +155,7 @@ test.describe("smoke: session timeline", () => {
     }))
     expect(after.scrollTop).toBeGreaterThan(before.scrollTop)
     expect(Math.abs(after.scrollTop - before.scrollTop - (after.scrollHeight - before.scrollHeight))).toBeLessThanOrEqual(1)
+    nextHistory.resolve()
   })
 
   test("preserves the timeline gap above the composer", async ({ page }) => {
@@ -184,20 +194,20 @@ test.describe("smoke: session timeline", () => {
     })
     await configureSmokePage(page, fixture.directory)
     await page.addInitScript(
-      ({ dirBase64, sourceID, targetID }) => {
+      ({ dirBase64, sourceID, targetID, server }) => {
         localStorage.setItem(
           "coderrupee.window.browser.dat:tabs",
           JSON.stringify(
             [sourceID, targetID].map((sessionId) => ({
               type: "session",
-              server: "http://127.0.0.1:4096",
+              server,
               dirBase64,
               sessionId,
             })),
           ),
         )
       },
-      { dirBase64: base64Encode(fixture.directory), sourceID: fixture.sourceID, targetID: fixture.targetID },
+      { dirBase64: base64Encode(fixture.directory), sourceID: fixture.sourceID, targetID: fixture.targetID, server },
     )
 
     await page.goto(`/server/${base64Encode(server)}/session/${fixture.targetID}`)
@@ -312,20 +322,20 @@ test.describe("smoke: session timeline", () => {
     })
     await configureSmokePage(page, fixture.directory)
     await page.addInitScript(
-      ({ dirBase64, sourceID, targetID }) => {
+      ({ dirBase64, sourceID, targetID, server }) => {
         localStorage.setItem(
           "coderrupee.window.browser.dat:tabs",
           JSON.stringify(
             [sourceID, targetID].map((sessionId) => ({
               type: "session",
-              server: "http://127.0.0.1:4096",
+              server,
               dirBase64,
               sessionId,
             })),
           ),
         )
       },
-      { dirBase64: base64Encode(fixture.directory), sourceID: fixture.sourceID, targetID: fixture.targetID },
+      { dirBase64: base64Encode(fixture.directory), sourceID: fixture.sourceID, targetID: fixture.targetID, server },
     )
     await page.goto(`/server/${base64Encode(server)}/session/${fixture.sourceID}`)
     await expectSessionTitle(page, fixture.expected.sourceTitle)

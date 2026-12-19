@@ -145,13 +145,16 @@ test.describe("session timeline projection", () => {
     await scroller.evaluate((element) => (element.scrollTop = 0))
 
     await expect(page.locator('[data-timeline-row="TurnDivider"]')).toHaveCount(1)
-    await expect(page.getByText("Session compacted", { exact: true })).toBeVisible()
+    const compaction = page.locator('[data-component="session-compaction-message"] [data-slot="session-compaction-divider"]')
+    await expect(compaction).toBeVisible()
+    await expect(compaction).toHaveAttribute("data-state", "done")
+    await expect(compaction).toHaveAttribute("aria-label", "Compacted")
     await expect(page.getByText("Visible provider failure")).toBeVisible()
     await scroller.evaluate((element) => (element.scrollTop = element.scrollHeight))
     await expect(page.locator('[data-timeline-row="TurnGap"]')).toBeVisible()
   })
 
-  test("renders inline user comments and expands comment overflow", async ({ page }) => {
+  test("renders inline user comments without collapsing them", async ({ page }) => {
     const timeline = await setupTimeline(page, { messages: [userMessage(), assistantMessage()] })
     const comments = Array.from({ length: 6 }, (_, index) => ({
       type: "file",
@@ -180,9 +183,13 @@ test.describe("session timeline projection", () => {
 
     await expect(page.getByText("Continue after the comment", { exact: true })).toBeVisible()
     await expect(page.getByText("Keep this stable", { exact: true })).toBeVisible()
-    await expect(page.getByText("Comment 6", { exact: true })).toHaveCount(0)
-    await page.getByRole("button", { name: "Show more" }).click()
+    const quotes = page.locator('[data-slot="user-message-quote-group"]')
+    await expect(quotes).toHaveCount(6)
+    await expect(quotes.locator('[data-slot="user-message-quote-reference-label"]')).toHaveText(
+      Array.from({ length: 6 }, () => "a.ts:4-8"),
+    )
     await expect(page.getByText("Comment 6", { exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0)
   })
 
   test("renders interruption independently when the turn is not compacted", async ({ page }) => {

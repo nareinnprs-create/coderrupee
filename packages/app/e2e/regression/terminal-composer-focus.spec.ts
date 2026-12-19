@@ -20,6 +20,7 @@ test("routes typing to the composer unless the open terminal is focused", async 
 
   await page.goto(sessionHref(sessionID))
   await expectSessionTitle(page, title)
+  await openTerminalList(page)
 
   const composer = page.locator('[data-component="composer-editor"]')
   const terminal = page.locator('[data-component="terminal"]')
@@ -50,6 +51,7 @@ test("keeps newer composer focus while an explicit terminal open finishes", asyn
   await setup(page)
   await page.goto(sessionHref(sessionID))
   await expectSessionTitle(page, title)
+  await openTerminalList(page)
 
   const composer = page.locator('[data-component="composer-editor"]')
   const terminal = page.locator('[data-component="terminal"]')
@@ -66,7 +68,7 @@ test("keeps newer composer focus while an explicit terminal open finishes", asyn
 })
 
 test("focuses a terminal created from the command palette", async ({ page }) => {
-  const created = { count: 0 }
+  const terminals = [ptyInfo(ptyID, "Terminal 1")]
   await setup(page, {
     onTerminalRoute(route) {
       if (route.request().method() === "GET") {
@@ -74,21 +76,23 @@ test("focuses a terminal created from the command palette", async ({ page }) => 
           status: 200,
           contentType: "application/json",
           headers: { "access-control-allow-origin": "*" },
-          body: JSON.stringify({ location: ptyLocation(), data: [ptyInfo(ptyID, "Terminal 1")] }),
+          body: JSON.stringify({ location: ptyLocation(), data: terminals }),
         })
       }
-      created.count += 1
+      const created = ptyInfo(newPtyID, "Terminal 2")
+      terminals.push(created)
       return route.fulfill({
         status: 200,
         contentType: "application/json",
         headers: { "access-control-allow-origin": "*" },
-        body: JSON.stringify({ location: ptyLocation(), data: ptyInfo(newPtyID, "Terminal 2") }),
+        body: JSON.stringify({ location: ptyLocation(), data: created }),
       })
     },
   })
 
   await page.goto(sessionHref(sessionID))
   await expectSessionTitle(page, title)
+  await openTerminalList(page)
 
   const composer = page.locator('[data-component="composer-editor"]')
   const terminal = page.locator('[data-component="terminal"]')
@@ -105,6 +109,12 @@ test("focuses a terminal created from the command palette", async ({ page }) => 
     .poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-component="terminal"]')), { timeout: 20_000 })
     .toBe(true)
 })
+
+// Opens the side panel so the session's existing terminals load and list their tabs before a shortcut acts on them.
+async function openTerminalList(page: Page) {
+  await page.getByRole("button", { name: "Toggle review" }).click()
+  await expect(page.getByRole("tab", { name: "Terminal 1" })).toBeVisible()
+}
 
 function sessionHref(sessionID: string) {
   return `/server/${base64Encode(server)}/session/${sessionID}`

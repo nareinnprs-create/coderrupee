@@ -413,6 +413,53 @@ test.each(["child", "unknown", "self-reloading"] as const)(
   },
 )
 
+test("a transcript refresh keeps older history pages already loaded", async () => {
+  const message = (id: string) => ({ id, type: "user" as const, time: { created: 0 }, text: id })
+  const requests: { cursor?: string }[] = []
+  const pages = [
+    { data: [message("m4"), message("m3")], cursor: { next: "c3" } },
+    { data: [message("m2"), message("m1")], cursor: { next: "c1" } },
+    { data: [message("m4"), message("m3")], cursor: { next: "c3" } },
+    { data: [message("m0")], cursor: {} },
+  ]
+  const api = {
+    message: {
+      list: async (input: { cursor?: string }) => {
+        requests.push(input)
+
+        return pages.shift()!
+      },
+    },
+  } as unknown as ReturnType<CreateDataInput["api"]>
+  const data = createRoot((dispose) => {
+    const value = createData({
+      api: () => api,
+      directory: "/project",
+      connection: { status: () => "connected" },
+      event: { on: () => () => {}, listen: () => () => {} },
+    })
+
+    return { value, dispose }
+  })
+
+  try {
+    await data.value.session.message.sync(session.id)
+    await data.value.session.message.loadMore(session.id)
+    expect(data.value.session.message.list(session.id).map((item) => item.id)).toEqual(["m1", "m2", "m3", "m4"])
+
+    // A refresh that races with the loaded older page must not drop it or reset the cursor.
+    data.value.session.message.invalidate(session.id)
+    await data.value.session.message.sync(session.id)
+    expect(data.value.session.message.list(session.id).map((item) => item.id)).toEqual(["m1", "m2", "m3", "m4"])
+
+    await data.value.session.message.loadMore(session.id)
+    expect(requests.at(-1)?.cursor).toBe("c1")
+    expect(data.value.session.message.list(session.id).map((item) => item.id)).toEqual(["m0", "m1", "m2", "m3", "m4"])
+  } finally {
+    data.dispose()
+  }
+})
+
 test("coalesces overlapping refreshes for one session and keeps a queued one", async () => {
   const calls: string[] = []
   const gates = new Map<string, () => void>()

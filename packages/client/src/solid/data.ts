@@ -1843,10 +1843,19 @@ export function createData(config: CreateDataInput) {
                 item.type === "user" || item.type === "synthetic" ? [item.id] : [],
               ),
             )
-            const local = (store.session.message[sessionID] ?? []).filter(
+            const existing = store.session.message[sessionID] ?? []
+            const local = existing.filter(
               (item) => !ids.has(item.id) && (outbox.has(item.id) || admitted.has(item.id)),
             )
-            const messages = local.length === 0 ? fetched : [...fetched, ...local]
+            const localIDs = new Set(local.map((item) => item.id))
+            // Older history pages already loaded before this refresh stay above the latest page.
+            const first = fetched[0]
+            const olderIndex = first ? existing.findIndex((item) => item.id === first.id) : -1
+            const older =
+              olderIndex > 0
+                ? existing.slice(0, olderIndex).filter((item) => !ids.has(item.id) && !localIDs.has(item.id))
+                : []
+            const messages = [...older, ...fetched, ...local]
             // The transcript only holds delivered input, so a pending row it contains missed its
             // inbox.delivered event (and maybe its enqueued echo) while the event stream was down.
             const delivered = [...admitted].filter((id) => ids.has(id))
@@ -1857,7 +1866,12 @@ export function createData(config: CreateDataInput) {
               })
               messageIndex.set(sessionID, new Map(messages.map((message, index) => [message.id, index])))
               setStore("session", "message", sessionID, reconcile(messages))
-              setStore("session", "messageCursor", sessionID, response.cursor.next ?? undefined)
+              setStore(
+                "session",
+                "messageCursor",
+                sessionID,
+                older.length > 0 ? store.session.messageCursor[sessionID] : (response.cursor.next ?? undefined),
+              )
             })
           })
         },
