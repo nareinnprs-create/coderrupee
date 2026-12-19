@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { Option, Redacted } from "effect"
 import { Flag } from "@coderrupee/core/flag/flag"
+import { issueSession, SESSION_TTL_SECONDS, verifySession } from "@coderrupee/server/auth"
 import { ServerAuth } from "../../src/server/auth"
 
 const original = {
@@ -55,5 +56,20 @@ describe("ServerAuth", () => {
     expect(ServerAuth.required(config)).toBe(true)
     expect(ServerAuth.authorized({ username: "alice", password: Redacted.make("secret") }, config)).toBe(true)
     expect(ServerAuth.authorized({ username: "coderrupee", password: Redacted.make("secret") }, config)).toBe(false)
+  })
+
+  test("accepts pairing session tokens as the password and rejects expired, tampered or rotated ones", () => {
+    const config = { password: Option.some("secret"), username: "alice" }
+    const now = Date.now()
+    const token = issueSession(config, now)
+    expect(token).toBeDefined()
+    expect(verifySession(token!, config, now)).toBe(true)
+    expect(verifySession(token!, config, now + SESSION_TTL_SECONDS * 1000)).toBe(false)
+    expect(verifySession(`${token!}x`, config, now)).toBe(false)
+    expect(verifySession(token!, { ...config, password: Option.some("rotated") }, now)).toBe(false)
+    expect(issueSession({ ...config, password: Option.none() }, now)).toBeUndefined()
+
+    expect(ServerAuth.authorized({ username: "alice", password: Redacted.make(token!) }, config)).toBe(true)
+    expect(ServerAuth.authorized({ username: "alice", password: Redacted.make(`${token!}x`) }, config)).toBe(false)
   })
 })

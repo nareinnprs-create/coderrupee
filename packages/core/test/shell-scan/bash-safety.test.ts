@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { ShellScan } from "@coderrupee/core/shell/scan"
-
-// Real-shell differential oracles assume a POSIX shell environment.
-const skipExecTests = process.platform === "win32"
+import { whichShell } from "./shell"
 
 const executions = [
   ['printf safe; "scan_probe"', "scan_probe"],
@@ -23,8 +21,8 @@ const executions = [
 
 describe("Bash execution safety", () => {
   for (const shell of ["bash", "zsh"]) {
-    const executable = Bun.which(shell)
-    test.skipIf(!executable || skipExecTests).each([...executions])(`${shell} command syntax is visible: %s`, (source, head) => {
+    const executable = whichShell(shell)
+    test.skipIf(!executable).each([...executions])(`${shell} command syntax is visible: %s`, (source, head) => {
       const execution = Bun.spawnSync(
         [
           executable!,
@@ -227,14 +225,14 @@ describe("Bash real-shell differential grammar", () => {
   ]
 
   for (const shell of ["bash", "zsh", Bun.which("dash") ? "dash" : "sh"]) {
-    const executable = Bun.which(shell)
+    const executable = whichShell(shell)
     const sources = (
       shell === "bash" || shell === "zsh"
         ? [...words, "scan_first <(scan_second)", 'values=(value "$(scan_second)"); scan_first']
         : words
     ).flatMap((source) => contexts.map((context) => context(source)))
 
-    test.skipIf(!executable || skipExecTests).each(sources)(`${shell}: %s`, (source) => {
+    test.skipIf(!executable).each(sources)(`${shell}: %s`, (source) => {
       const execution = Bun.spawnSync(
         [
           executable!,
@@ -258,9 +256,9 @@ describe("Bash real-shell differential grammar", () => {
 
 describe("Bash real-shell redirect-only statements", () => {
   for (const shell of ["bash", "zsh"]) {
-    const executable = Bun.which(shell)
+    const executable = whichShell(shell)
     test
-      .skipIf(!executable || skipExecTests)
+      .skipIf(!executable)
       .each([
         "VALUE=ok >/dev/null; scan_probe",
         ">/dev/null; scan_probe",

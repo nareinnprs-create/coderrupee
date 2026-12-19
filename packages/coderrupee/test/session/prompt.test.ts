@@ -256,8 +256,8 @@ const withMcpInstructions = testEffect(
     ],
   }),
 )
-const unix = process.platform !== "win32" ? it.instance : it.instance.skip
-const unixNoLLMServer = process.platform !== "win32" ? noLLMServer.instance : noLLMServer.instance.skip
+const win = process.platform === "win32"
+const shellCommand = (posix: string, windows: string) => (win ? windows : posix)
 
 // Config that registers a custom "test" provider with a "test-model" model
 // so provider model lookup succeeds inside the loop.
@@ -340,7 +340,7 @@ const waitForBusy = (sessionID: SessionID, duration: Duration.Input = "10 second
     duration,
   )
 
-const hasBash = Effect.sync(() => Bun.which("bash") !== null)
+const hasBash = Effect.sync(() => (win ? Shell.gitbash() !== undefined : Bun.which("bash") !== null))
 
 const deferredAsPromise = <A>(deferred: Deferred.Deferred<A>): PromiseLike<A> => ({
   then: (onfulfilled, onrejected) => {
@@ -1376,7 +1376,7 @@ it.instance(
   10_000,
 )
 
-unix(
+it.instance(
   "cancel with queued callers resolves all cleanly",
   () =>
     Effect.gen(function* () {
@@ -1401,7 +1401,7 @@ unix(
       }
     }),
   { git: true },
-  10_000,
+  win ? 120_000 : 10_000,
 )
 
 // Queue semantics
@@ -1570,7 +1570,7 @@ it.instance("shell rejects with BusyError when loop running", () =>
   }),
 )
 
-unixNoLLMServer(
+noLLMServer.instance(
   "shell captures stdout and stderr in completed tool output",
   () =>
     Effect.gen(function* () {
@@ -1578,7 +1578,10 @@ unixNoLLMServer(
       const result = yield* prompt.shell({
         sessionID: chat.id,
         agent: "build",
-        command: "printf out && printf err >&2",
+        command: shellCommand(
+          "printf out && printf err >&2",
+          "Write-Output -NoNewline out; [Console]::Error.Write('err')",
+        ),
       })
 
       expect(result.info.role).toBe("assistant")
@@ -1594,23 +1597,24 @@ unixNoLLMServer(
   { config: cfg },
 )
 
-unixNoLLMServer(
+noLLMServer.instance(
   "shell completes a fast command on the preferred shell",
   () =>
     Effect.gen(function* () {
       const { directory: dir } = yield* TestInstance
       const { prompt, run, chat } = yield* boot()
+      const command = shellCommand("pwd", "Write-Output -NoNewline (Get-Location).Path")
       const result = yield* prompt.shell({
         sessionID: chat.id,
         agent: "build",
-        command: "pwd",
+        command,
       })
 
       expect(result.info.role).toBe("assistant")
       const tool = completedTool(result.parts)
       if (!tool) return
 
-      expect(tool.state.input.command).toBe("pwd")
+      expect(tool.state.input.command).toBe(command)
       expect(tool.state.output).toContain(dir)
       expect(tool.state.metadata.output).toContain(dir)
       yield* run.assertNotBusy(chat.id)
@@ -1618,7 +1622,7 @@ unixNoLLMServer(
   { config: cfg },
 )
 
-unixNoLLMServer(
+noLLMServer.instance(
   "shell uses configured shell over env shell",
   () =>
     withSh(() =>
@@ -1638,10 +1642,10 @@ unixNoLLMServer(
       }),
     ),
   { config: { ...cfg, shell: "bash" } },
-  30_000,
+  win ? 120_000 : 30_000,
 )
 
-unixNoLLMServer(
+noLLMServer.instance(
   "shell commands can change directory after startup",
   () =>
     withSh(() =>
@@ -1652,7 +1656,7 @@ unixNoLLMServer(
         const result = yield* prompt.shell({
           sessionID: chat.id,
           agent: "build",
-          command: "cd .. && pwd",
+          command: shellCommand("cd .. && pwd", "Set-Location ..; (Get-Location).Path"),
         })
 
         expect(result.info.role).toBe("assistant")
@@ -1667,7 +1671,7 @@ unixNoLLMServer(
   { config: cfg },
 )
 
-unixNoLLMServer(
+noLLMServer.instance(
   "shell lists files from the project directory",
   () =>
     Effect.gen(function* () {
@@ -1675,17 +1679,18 @@ unixNoLLMServer(
       const { prompt, run, chat } = yield* boot()
       yield* writeText(path.join(dir, "README.md"), "# e2e\n")
 
+      const command = shellCommand("command ls", "Get-ChildItem -Name")
       const result = yield* prompt.shell({
         sessionID: chat.id,
         agent: "build",
-        command: "command ls",
+        command,
       })
 
       expect(result.info.role).toBe("assistant")
       const tool = completedTool(result.parts)
       if (!tool) return
 
-      expect(tool.state.input.command).toBe("command ls")
+      expect(tool.state.input.command).toBe(command)
       expect(tool.state.output).toContain("README.md")
       expect(tool.state.metadata.output).toContain("README.md")
       yield* run.assertNotBusy(chat.id)
@@ -1693,7 +1698,7 @@ unixNoLLMServer(
   { config: cfg },
 )
 
-unixNoLLMServer(
+noLLMServer.instance(
   "shell captures stderr from a failing command",
   () =>
     Effect.gen(function* () {
@@ -1701,7 +1706,10 @@ unixNoLLMServer(
       const result = yield* prompt.shell({
         sessionID: chat.id,
         agent: "build",
-        command: "command -v __nonexistent_cmd_e2e__ || echo 'not found' >&2; exit 1",
+        command: shellCommand(
+          "command -v __nonexistent_cmd_e2e__ || echo 'not found' >&2; exit 1",
+          "if (-not (Get-Command __nonexistent_cmd_e2e__ -ErrorAction SilentlyContinue)) { [Console]::Error.WriteLine('not found') }; exit 1",
+        ),
       })
 
       expect(result.info.role).toBe("assistant")
@@ -1715,7 +1723,7 @@ unixNoLLMServer(
   { config: cfg },
 )
 
-unixNoLLMServer(
+noLLMServer.instance(
   "shell updates running metadata before process exit",
   () =>
     withSh(() =>
@@ -1723,7 +1731,14 @@ unixNoLLMServer(
         const { prompt, chat } = yield* boot()
 
         const fiber = yield* prompt
-          .shell({ sessionID: chat.id, agent: "build", command: "printf first && sleep 0.2 && printf second" })
+          .shell({
+            sessionID: chat.id,
+            agent: "build",
+            command: shellCommand(
+              "printf first && sleep 0.2 && printf second",
+              "[Console]::Out.Write('first'); Start-Sleep -Milliseconds 200; [Console]::Out.Write('second')",
+            ),
+          })
           .pipe(Effect.forkChild)
 
         yield* pollWithTimeout(
@@ -1734,6 +1749,7 @@ unixNoLLMServer(
             if (tool?.state.status === "running" && tool.state.metadata?.output.includes("first")) return true
           }),
           "timed out waiting for running shell metadata",
+          win ? "30 seconds" : "5 seconds",
         )
 
         const exit = yield* Fiber.await(fiber)
@@ -1741,10 +1757,10 @@ unixNoLLMServer(
       }),
     ),
   { config: cfg },
-  30_000,
+  win ? 120_000 : 30_000,
 )
 
-unix(
+it.instance(
   "loop waits while shell runs and starts after shell exits",
   () =>
     Effect.gen(function* () {
@@ -1758,7 +1774,7 @@ unix(
       yield* llm.text("after-shell")
 
       const sh = yield* prompt
-        .shell({ sessionID: chat.id, agent: "build", command: "sleep 0.2" })
+        .shell({ sessionID: chat.id, agent: "build", command: shellCommand("sleep 0.2", "Start-Sleep -Milliseconds 200") })
         .pipe(Effect.forkChild)
       yield* waitForBusy(chat.id)
 
@@ -1778,10 +1794,10 @@ unix(
       expect(yield* llm.calls).toBe(1)
     }),
   { git: true },
-  10_000,
+  win ? 120_000 : 10_000,
 )
 
-unix(
+it.instance(
   "shell completion resumes queued loop callers",
   () =>
     Effect.gen(function* () {
@@ -1795,7 +1811,7 @@ unix(
       yield* llm.text("done")
 
       const sh = yield* prompt
-        .shell({ sessionID: chat.id, agent: "build", command: "sleep 0.2" })
+        .shell({ sessionID: chat.id, agent: "build", command: shellCommand("sleep 0.2", "Start-Sleep -Milliseconds 200") })
         .pipe(Effect.forkChild)
       yield* waitForBusy(chat.id)
 
@@ -1817,10 +1833,10 @@ unix(
       expect(yield* llm.calls).toBe(1)
     }),
   { git: true },
-  10_000,
+  win ? 120_000 : 10_000,
 )
 
-unix(
+it.instance(
   "command ! expansion uses configured shell over env shell",
   () =>
     withSh(() =>
@@ -1850,10 +1866,10 @@ unix(
         expect(JSON.stringify(inputs.at(-1)?.messages)).toContain("configured")
       }),
     ),
-  30_000,
+  win ? 120_000 : 30_000,
 )
 
-unixNoLLMServer(
+noLLMServer.instance(
   "cancel interrupts shell and resolves cleanly",
   () =>
     withSh(() =>
@@ -1864,11 +1880,19 @@ unixNoLLMServer(
         const ready = path.join(dir, ".shell-ready")
 
         const sh = yield* prompt
-          .shell({ sessionID: chat.id, agent: "build", command: ": > '.shell-ready'; sleep 30" })
+          .shell({
+            sessionID: chat.id,
+            agent: "build",
+            command: shellCommand(
+              ": > '.shell-ready'; sleep 30",
+              "New-Item -ItemType File -Path '.shell-ready' -Force | Out-Null; Start-Sleep -Seconds 30",
+            ),
+          })
           .pipe(Effect.forkChild)
         yield* pollWithTimeout(
           afs.existsSafe(ready).pipe(Effect.map((exists) => (exists ? (true as const) : undefined))),
           "shell never created readiness marker",
+          win ? "30 seconds" : "5 seconds",
         )
 
         yield* prompt.cancel(chat.id)
@@ -1890,10 +1914,11 @@ unixNoLLMServer(
       }),
     ),
   { git: true, config: cfg },
-  30_000,
+  win ? 120_000 : 30_000,
 )
 
-unixNoLLMServer(
+// POSIX-only: Windows has no SIGTERM trap; Shell.killTree always terminates with taskkill /F.
+;(win ? noLLMServer.instance.skip : noLLMServer.instance)(
   "cancel persists aborted shell result when shell ignores TERM",
   () =>
     withSh(() =>
@@ -1937,7 +1962,7 @@ unixNoLLMServer(
   30_000,
 )
 
-unix(
+it.instance(
   "cancel finalizes interrupted bash tool output through normal truncation",
   () =>
     Effect.gen(function* () {
@@ -1957,8 +1982,10 @@ unix(
       })
 
       yield* llm.tool("bash", {
-        command:
+        command: shellCommand(
           'i=0; while [ "$i" -lt 4000 ]; do printf "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx %05d\\n" "$i"; i=$((i + 1)); done; printf truncation-ready; sleep 30',
+          "$line = 'x' * 100; for ($i = 0; $i -lt 4000; $i++) { [Console]::Out.WriteLine(('{0} {1:D5}' -f $line, $i)) }; [Console]::Out.Write('truncation-ready'); Start-Sleep -Seconds 30",
+        ),
         timeout: 30_000,
         workdir: path.resolve(dir),
       })
@@ -1973,6 +2000,7 @@ unix(
           if (tool?.state.status === "running" && tool.state.metadata?.output.includes("truncation-ready")) return true
         }),
         "timed out waiting for truncated shell output",
+        win ? "60 seconds" : "5 seconds",
       )
       yield* prompt.cancel(chat.id)
 
@@ -1990,16 +2018,18 @@ unix(
       expect(tool.state.output).not.toContain("Tool execution aborted")
     }),
   { git: true },
-  30_000,
+  win ? 120_000 : 30_000,
 )
 
-unixNoLLMServer(
+noLLMServer.instance(
   "cancel interrupts loop queued behind shell",
   () =>
     Effect.gen(function* () {
       const { prompt, chat } = yield* boot()
 
-      const sh = yield* prompt.shell({ sessionID: chat.id, agent: "build", command: "sleep 30" }).pipe(Effect.forkChild)
+      const sh = yield* prompt
+        .shell({ sessionID: chat.id, agent: "build", command: shellCommand("sleep 30", "Start-Sleep -Seconds 30") })
+        .pipe(Effect.forkChild)
       yield* waitForBusy(chat.id)
 
       const loop = yield* prompt.loop({ sessionID: chat.id }).pipe(Effect.forkChild)
@@ -2017,10 +2047,10 @@ unixNoLLMServer(
       yield* Fiber.await(sh)
     }),
   { git: true, config: cfg },
-  30_000,
+  win ? 120_000 : 30_000,
 )
 
-unixNoLLMServer(
+noLLMServer.instance(
   "shell rejects when another shell is already running",
   () =>
     withSh(() =>
@@ -2028,11 +2058,13 @@ unixNoLLMServer(
         const { prompt, chat } = yield* boot()
 
         const a = yield* prompt
-          .shell({ sessionID: chat.id, agent: "build", command: "sleep 30" })
+          .shell({ sessionID: chat.id, agent: "build", command: shellCommand("sleep 30", "Start-Sleep -Seconds 30") })
           .pipe(Effect.forkChild)
         yield* waitForBusy(chat.id)
 
-        const exit = yield* prompt.shell({ sessionID: chat.id, agent: "build", command: "echo hi" }).pipe(Effect.exit)
+        const exit = yield* prompt
+          .shell({ sessionID: chat.id, agent: "build", command: shellCommand("echo hi", "Write-Output hi") })
+          .pipe(Effect.exit)
         expect(Exit.isFailure(exit)).toBe(true)
         if (Exit.isFailure(exit)) {
           expect(Cause.squash(exit.cause)).toBeInstanceOf(Session.BusyError)
@@ -2043,7 +2075,7 @@ unixNoLLMServer(
       }),
     ),
   { git: true, config: cfg },
-  30_000,
+  win ? 120_000 : 30_000,
 )
 
 // Abort signal propagation tests for inline tool execution

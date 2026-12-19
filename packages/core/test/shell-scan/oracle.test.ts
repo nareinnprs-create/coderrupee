@@ -5,12 +5,13 @@ import os from "os"
 import path from "path"
 import { ShellParse } from "@coderrupee/core/shell/parse"
 import { ShellScan } from "@coderrupee/core/shell/scan"
+import { whichShell } from "./shell"
 
 const shellCandidates = ["/bin/bash", "/opt/homebrew/bin/bash", "/usr/local/bin/bash", "bash", "zsh", "dash"]
 const shells = [
   ...new Set(
     shellCandidates
-      .map((item) => (item.startsWith("/") ? (fs.existsSync(item) ? item : undefined) : Bun.which(item)))
+      .map((item) => (item.startsWith("/") ? (fs.existsSync(item) ? item : undefined) : whichShell(item)))
       .filter((item): item is string => Boolean(item)),
   ),
 ]
@@ -39,8 +40,9 @@ fs.writeFileSync(path.join(root, "a="), "")
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }))
 
 function shellFlags(executable: string) {
-  if (executable.endsWith("/bash")) return ["--noprofile", "--norc"]
-  if (executable.endsWith("/zsh")) return ["-f"]
+  const name = path.basename(executable).toLowerCase()
+  if (name === "bash" || name === "bash.exe") return ["--noprofile", "--norc"]
+  if (name === "zsh" || name === "zsh.exe") return ["-f"]
   return []
 }
 
@@ -724,9 +726,9 @@ const wrappers: Array<[name: string, wrap: (inner: string) => string]> = [
   ["brace group", (inner) => `{ ${inner}\n}`],
 ]
 
-describe.skipIf(process.platform === "win32")("real-shell soundness oracle", () => {
+describe.skipIf(shells.length === 0)("real-shell soundness oracle", () => {
   test("discovers at least bash on PATH", () => {
-    expect(shells.some((item) => item.endsWith("/bash"))).toBe(true)
+    expect(shells.some((item) => path.basename(item).toLowerCase().startsWith("bash"))).toBe(true)
   })
 
   test.each([...fixtures, ...nestedFixtures])("reports or rejects real-shell execution: %j", (source) => {
@@ -741,19 +743,26 @@ describe.skipIf(process.platform === "win32")("real-shell soundness oracle", () 
   )
 })
 
-describe.skipIf(process.platform === "win32")("real-shell directory oracle", () => {
+function shellPath(value: string) {
+  if (process.platform !== "win32") return value
+  return "/" + value.replaceAll("\\", "/").replace(/^([A-Za-z]):/, (_, drive: string) => drive.toLowerCase())
+}
+
+describe.skipIf(shells.length === 0)("real-shell directory oracle", () => {
   test.each(["cd >/dev/null TARGET", "cd 2>/dev/null TARGET", "cd $'TARGET'", 'cd "TARGET"'])(
     "reports the directory a real shell changes to: %s",
     async (template) => {
-      const source = template.replace("TARGET", target)
-      const targets = [target, fs.realpathSync(target)]
+      const targetPath = shellPath(target)
+      const source = template.replace("TARGET", targetPath)
+      const targets = [targetPath, shellPath(fs.realpathSync(target))]
       const changed = shells.filter((executable) =>
         targets.includes(observe(executable, `${source}\npwd >> "$SCAN_PROBE_LOG"`).at(-1) ?? ""),
       )
       expect(changed.length, `Fixture never changed directory in any real shell: ${source}`).toBeGreaterThan(0)
       for (const executable of changed) {
         const parsed = await Effect.runPromiseExit(ShellParse.scan(source, executable, root))
-        if (Exit.isSuccess(parsed)) expect(parsed.value.directories, `${executable} in: ${source}`).toContain(target)
+        if (Exit.isSuccess(parsed))
+          expect(parsed.value.directories, `${executable} in: ${source}`).toContain(targetPath)
       }
     },
   )

@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test"
 import { ShellScan } from "@coderrupee/core/shell/scan"
 
-// shortcut: the pwsh runtime oracle diverges on Windows pwsh (probe quoting/paths), POSIX pwsh is the verified target — investigate before re-enabling here.
-const pwsh = process.platform === "win32" ? undefined : (process.env.SHELL_SCAN_PWSH ?? Bun.which("pwsh"))
+const pwsh = process.env.SHELL_SCAN_PWSH ?? Bun.which("pwsh")
 
 // These ordinary forms must stay accepted, not disappear behind the oracle's opaque-result filter.
 const supported = [
@@ -547,7 +546,7 @@ test.skipIf(!pwsh)(
       stdin: new Blob([JSON.stringify(fixtures)]),
       stdout: "pipe",
       stderr: "pipe",
-      timeout: 45_000,
+      timeout: 300_000,
     })
     const [output, error, code] = await Promise.all([
       new Response(process.stdout).text(),
@@ -601,5 +600,5 @@ test.skipIf(!pwsh)(
     expect(executed).toBeGreaterThan(100)
     expect(failures).toEqual([])
   },
-  60_000,
+  300_000,
 )

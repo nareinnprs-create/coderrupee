@@ -2,9 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 import { ShellParse } from "@coderrupee/core/shell/parse"
 import { ShellScan } from "@coderrupee/core/shell/scan"
-
-// Real-shell differential oracles assume a POSIX shell environment.
-const skipExecTests = process.platform === "win32"
+import { whichShell } from "./shell"
 
 const fixtures = [
   ["if true; then VALUE=$(scan_probe); fi", ["true", "scan_probe"]],
@@ -90,15 +88,14 @@ describe("ordinary Bash and Zsh syntax", () => {
   })
 
   for (const shell of ["bash", "zsh"]) {
-    const executable = Bun.which(shell)
+    const executable = whichShell(shell)
     for (const [source] of fixtures) {
       // These are Bash spellings; Zsh's fd allocation is a standalone statement. Bash parses extglob
       // patterns only when extglob is enabled.
       test.skipIf(
-        skipExecTests ||
-          !executable ||
-          (shell === "zsh" && (source.includes('$"') || source.startsWith("{fd}") || source.includes("$["))) ||
-          (shell === "bash" && source.includes("@(")),
+        !executable ||
+        (shell === "zsh" && (source.includes('$"') || source.startsWith("{fd}") || source.includes("$["))) ||
+        (shell === "bash" && source.includes("@(")),
       )(`${shell} accepts the source grammar: ${source}`, () => {
         const result = Bun.spawnSync([
           executable ?? shell,
@@ -114,7 +111,7 @@ describe("ordinary Bash and Zsh syntax", () => {
     }
 
     test
-      .skipIf(!executable || skipExecTests)
+      .skipIf(!executable)
       .each([
         "if true; then VALUE=$(scan_probe); fi",
         "for value in one; do if true; then scan_probe; fi; done",
@@ -247,9 +244,9 @@ describe("Bash shared heredoc delimiter grammar", () => {
     }
   })
 
-  const bash = Bun.which("bash")
+  const bash = whichShell("bash")
   test
-    .skipIf(!bash || skipExecTests)
+    .skipIf(!bash)
     .each([
       "(cat <<< hello\nprintf done)",
       'printf %s "$(cat <<< hello\nprintf done)"',

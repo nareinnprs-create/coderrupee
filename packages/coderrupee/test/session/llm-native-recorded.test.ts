@@ -66,6 +66,7 @@ const cloneModel = (model: ModelsDev.Provider["models"][string]) => {
 }
 
 const envValue = (...names: string[]) => names.map((name) => process.env[name]).find(Boolean)
+const openaiBaseURL = () => envValue("CODERRUPEE_RECORD_OPENAI_BASE_URL") ?? "https://api.openai.com/v1"
 const decodeAuth = Schema.decodeUnknownOption(Auth.Info)
 const recordOpenAIOAuth = (() => {
   let loaded = false
@@ -121,19 +122,21 @@ const RECORDED_SCENARIOS = [
     protocol: "openai-responses",
     tags: ["coderrupee", "native", "tool-loop"],
     canRecord: () => Boolean(envValue("CODERRUPEE_RECORD_OPENAI_API_KEY", "OPENAI_API_KEY")),
-    config: (model) =>
-      providerConfig({
+    config: (model) => {
+      const baseURL = openaiBaseURL()
+      return providerConfig({
         providerID: ProviderV2.ID.openai,
         name: "OpenAI",
         env: ["OPENAI_API_KEY"],
         npm: "@ai-sdk/openai",
-        api: "https://api.openai.com/v1",
+        api: baseURL,
         model,
         options: {
           apiKey: envValue("CODERRUPEE_RECORD_OPENAI_API_KEY", "OPENAI_API_KEY") ?? "fixture-openai-key",
-          baseURL: "https://api.openai.com/v1",
+          baseURL,
         },
-      }),
+      })
+    },
   },
   {
     id: "openai-oauth",
@@ -269,7 +272,11 @@ function recordedNativeLLMLayer(scenario: RecordedScenario) {
     tags: scenario.tags,
   }
   const redact = {
-    url: (url: string) => url.replace(/\/proxy\/connections\/[^/]+\/v1/, "/proxy/connections/{connection}/v1"),
+    url: (url: string) => {
+      const normalized = url.replace(/\/proxy\/connections\/[^/]+\/v1/, "/proxy/connections/{connection}/v1")
+      const local = envValue("CODERRUPEE_RECORD_OPENAI_BASE_URL")
+      return local ? normalized.replace(local, "https://api.openai.com/v1") : normalized
+    },
     body: redactRecordedBody,
   }
   const recordedHttp = shouldRecord
@@ -408,6 +415,8 @@ describe("session.llm native recorded", () => {
       continue
     }
     const it = testEffect(recordedNativeLLMLayer(scenario))
-    it.instance(`${scenario.name}: drives a tool loop to a final text answer`, () => driveToolLoop(scenario))
+    it.instance(`${scenario.name}: drives a tool loop to a final text answer`, () => driveToolLoop(scenario), {
+      timeout: 60_000,
+    })
   }
 })

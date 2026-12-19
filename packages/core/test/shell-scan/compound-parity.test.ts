@@ -2,9 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 import { ShellParse } from "@coderrupee/core/shell/parse"
 import { ShellScan } from "@coderrupee/core/shell/scan"
-
-// Real-shell differential oracles assume a POSIX shell environment.
-const skipExecTests = process.platform === "win32"
+import { whichShell } from "./shell"
 
 const contexts = [
   (source: string) => source,
@@ -106,9 +104,9 @@ describe("Zsh parenthesized loop acceptance", () => {
 
 describe("real-shell compound syntax", () => {
   for (const shell of ["bash", "zsh"]) {
-    const executable = Bun.which(shell)
+    const executable = whichShell(shell)
     test
-      .skipIf(!executable || skipExecTests)
+      .skipIf(!executable)
       .each([
         ...bodies.map((body) => `probe() ${body}; probe`),
         ...bodies.map((body) => `printf '%s' "$(probe() ${body}; probe)"`),

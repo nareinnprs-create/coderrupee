@@ -13,7 +13,20 @@ import { Pty } from "@coderrupee/core/pty"
 import { runRawFrames } from "@coderrupee/core/util/socket-run"
 import { testEffect } from "../lib/effect"
 
-const testPty = process.platform === "win32" ? test.skip : test
+const isWindows = process.platform === "win32"
+const shellCommand = (command: string) =>
+  isWindows
+    ? { command: process.env.COMSPEC || "cmd.exe", args: ["/d", "/s", "/c", command] }
+    : { command: "/usr/bin/env", args: ["sh", "-c", command] }
+const echoCommand = () =>
+  isWindows
+    ? { command: process.execPath, args: ["-e", "process.stdin.on('data', (d) => process.stdout.write(d))"] }
+    : { command: "/bin/cat", args: [] }
+const sleepCommand = (seconds: number) =>
+  isWindows
+    ? shellCommand(`ping -n ${seconds + 1} 127.0.0.1 >nul`)
+    : { command: "/usr/bin/env", args: ["sh", "-c", `sleep ${seconds}`] }
+const newline = isWindows ? "\r\n" : "\n"
 
 const testStateLayer = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -75,23 +88,24 @@ describe("pty HttpApi bridge", () => {
     )
   })
 
-  testPty("serves PTY JSON routes through experimental Effect routes", async () => {
+  test("serves PTY JSON routes through experimental Effect routes", async () => {
     await using tmp = await tmpdir({ git: true, config: { formatter: false, lsp: false } })
     const headers = { "x-coderrupee-directory": tmp.path }
     const list = await app().request(PtyPaths.list, { headers })
     expect(list.status).toBe(200)
     expect(await list.json()).toEqual([])
 
+    const sleep = sleepCommand(5)
     const created = await app().request(PtyPaths.create, {
       method: "POST",
       headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify({ command: "/usr/bin/env", args: ["sh", "-c", "sleep 5"], title: "demo" }),
+      body: JSON.stringify({ ...sleep, title: "demo" }),
     })
     expect(created.status).toBe(200)
     const info = await created.json()
 
     try {
-      expect(info).toMatchObject({ title: "demo", command: "/usr/bin/env", status: "running" })
+      expect(info).toMatchObject({ title: "demo", command: sleep.command, status: "running" })
 
       const found = await app().request(PtyPaths.get.replace(":ptyID", info.id), { headers })
       expect(found.status).toBe(200)
@@ -137,13 +151,13 @@ describe("pty HttpApi bridge", () => {
     })
   })
 
-  testPty("hides exited sessions on the legacy surface", async () => {
+  test("hides exited sessions on the legacy surface", async () => {
     await using tmp = await tmpdir({ git: true, config: { formatter: false, lsp: false } })
     const headers = { "x-coderrupee-directory": tmp.path }
     const created = await app().request(PtyPaths.create, {
       method: "POST",
       headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify({ command: "/usr/bin/env", args: ["sh", "-c", "exit 0"] }),
+      body: JSON.stringify(shellCommand("exit 0")),
     })
     expect(created.status).toBe(200)
     const info = await created.json()
@@ -164,13 +178,13 @@ describe("pty HttpApi bridge", () => {
     expect(await list.json()).toEqual([])
   })
 
-  testPty("disposes PTY sessions with their legacy instance", async () => {
+  test("disposes PTY sessions with their legacy instance", async () => {
     await using tmp = await tmpdir({ git: true, config: { formatter: false, lsp: false } })
     const headers = { "x-coderrupee-directory": tmp.path }
     const created = await app().request(PtyPaths.create, {
       method: "POST",
       headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify({ command: "/usr/bin/env", args: ["sh", "-c", "sleep 5"] }),
+      body: JSON.stringify(sleepCommand(5)),
     })
     expect(created.status).toBe(200)
 
@@ -253,14 +267,14 @@ describe("pty HttpApi bridge", () => {
       message: `PTY session not found: ${missingID}`,
     })
   })
-  ;(process.platform === "win32" ? effectIt.live.skip : effectIt.live)(
+  effectIt.live(
     "serves PTY websocket output and input through Effect routes",
     () =>
       Effect.gen(function* () {
         const dir = yield* tmpdirScoped({ git: true, config: { formatter: false, lsp: false } })
         const created = yield* HttpClientRequest.post(PtyPaths.create).pipe(
           directoryHeader(dir),
-          HttpClientRequest.bodyJson({ command: "/bin/cat", title: "websocket" }),
+          HttpClientRequest.bodyJson({ ...echoCommand(), title: "websocket" }),
           Effect.flatMap(HttpClient.execute),
         )
         expect(created.status).toBe(200)
@@ -284,7 +298,7 @@ describe("pty HttpApi bridge", () => {
             return yield* takeUntil(expected, next)
           })
 
-        yield* write("ping-route\n")
+        yield* write("ping-route" + newline)
         expect(yield* takeUntil("ping-route")).toContain("ping-route")
         yield* write(new Socket.CloseEvent(1000, "done")).pipe(Effect.catch(() => Effect.void))
 

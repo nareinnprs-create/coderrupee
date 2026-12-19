@@ -10,6 +10,27 @@ import { testEffect } from "./lib/effect"
 
 const it = testEffect(Layer.empty)
 
+function withEnv<A, E, R>(vars: Record<string, string | undefined>, effect: () => Effect.Effect<A, E, R>) {
+  return Effect.acquireUseRelease(
+    Effect.sync(() => {
+      const previous = Object.fromEntries(Object.keys(vars).map((key) => [key, process.env[key]]))
+      for (const [key, value] of Object.entries(vars)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+      return previous
+    }),
+    effect,
+    (previous) =>
+      Effect.sync(() => {
+        for (const [key, value] of Object.entries(previous)) {
+          if (value === undefined) delete process.env[key]
+          else process.env[key] = value
+        }
+      }),
+  )
+}
+
 const credential = (id: string, method: "key" | "oauth") => ({
   type: "credential" as const,
   id: Credential.ID.make(id),
@@ -142,29 +163,38 @@ it.effect("uses the first key or env connection Integration lists and never a Ch
   }),
 )
 
-it.effect("starts GPT-Live on the hosted endpoint with a CoderRupee Console connection only without an OpenAI key", () =>
+it.effect("uses a configured self-hosted GPT-Live endpoint with a CoderRupee connection only without an OpenAI key", () =>
   Effect.gen(function* () {
     const requests: HttpClientRequest.HttpClientRequest[] = []
     const console = { coderrupee: [credential("console", "oauth")] }
 
-    yield* start("gpt-live-1", { openai: [credential("chatgpt", "oauth")], ...console }, requests)
-    yield* start("gpt-live-1", { coderrupee: [{ type: "env", name: "CODERUPEE_API_KEY" }] }, requests)
-    yield* start("gpt-live-1", { openai: [credential("active", "key")], ...console }, requests)
-    expect(
-      requests.map((req): (string | undefined)[] => [
-        req.url,
-        req.headers.authorization,
-        req.headers["x-opencode-org-id"],
-      ]),
-    ).toEqual([
-      ["https://opencode.ai/inference/openai/v1/live/sessions", "Bearer console-access", "wrk_console"],
-      ["https://opencode.ai/inference/openai/v1/live/sessions", "Bearer coderrupee-env-key", undefined],
-      ["https://api.openai.com/v1/live/sessions", "Bearer sk-active", undefined],
-    ])
+    const unconfigured = yield* withEnv({ CODERRUPEE_VOICE_LIVE_BASE_URL: undefined }, () =>
+      start("gpt-live-1", { openai: [credential("chatgpt", "oauth")], ...console }, requests).pipe(Effect.flip),
+    )
+    expect(unconfigured).toMatchObject({ _tag: "Voice.UnavailableError", service: "openai" })
 
-    const realtime = yield* start("gpt-realtime-2.1", console, requests).pipe(Effect.flip)
-    expect(realtime).toMatchObject({ _tag: "Voice.UnavailableError", service: "openai" })
-    expect(requests).toHaveLength(3)
+    yield* withEnv({ CODERRUPEE_VOICE_LIVE_BASE_URL: "https://voice.example.test/v1" }, () =>
+      Effect.gen(function* () {
+        yield* start("gpt-live-1", { openai: [credential("chatgpt", "oauth")], ...console }, requests)
+        yield* start("gpt-live-1", { coderrupee: [{ type: "env", name: "CODERUPEE_API_KEY" }] }, requests)
+        yield* start("gpt-live-1", { openai: [credential("active", "key")], ...console }, requests)
+        expect(
+          requests.map((req): (string | undefined)[] => [
+            req.url,
+            req.headers.authorization,
+            req.headers["x-org-id"],
+          ]),
+        ).toEqual([
+          ["https://voice.example.test/v1/live/sessions", "Bearer console-access", "wrk_console"],
+          ["https://voice.example.test/v1/live/sessions", "Bearer coderrupee-env-key", undefined],
+          ["https://api.openai.com/v1/live/sessions", "Bearer sk-active", undefined],
+        ])
+
+        const realtime = yield* start("gpt-realtime-2.1", console, requests).pipe(Effect.flip)
+        expect(realtime).toMatchObject({ _tag: "Voice.UnavailableError", service: "openai" })
+        expect(requests).toHaveLength(3)
+      }),
+    )
   }),
 )
 
@@ -250,13 +280,29 @@ it.effect("lists voice models with availability and default without resolving cr
       yield* summary({ openai: [credential("chatgpt", "oauth")], coderrupee: [credential("console", "oauth")] }),
     ).toEqual({
       models: [
-        ["gpt-live-1", "coderrupee", true],
+        ["gpt-live-1", "openai", false],
         ["gpt-realtime-2.1", "openai", false],
         ["grok-voice-3.0", "xai", false],
         ["gemini-3.8-live", "google", false],
       ],
-      default: "gpt-live-1",
+      default: undefined,
     })
+
+    yield* withEnv({ CODERRUPEE_VOICE_LIVE_BASE_URL: "https://voice.example.test/v1" }, () =>
+      Effect.gen(function* () {
+        expect(
+          yield* summary({ openai: [credential("chatgpt", "oauth")], coderrupee: [credential("console", "oauth")] }),
+        ).toEqual({
+          models: [
+            ["gpt-live-1", "coderrupee", true],
+            ["gpt-realtime-2.1", "openai", false],
+            ["grok-voice-3.0", "xai", false],
+            ["gemini-3.8-live", "google", false],
+          ],
+          default: "gpt-live-1",
+        })
+      }),
+    )
 
     expect(yield* summary({ openai: [credential("chatgpt", "oauth")] })).toEqual({
       models: [

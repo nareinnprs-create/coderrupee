@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { ShellScan } from "@coderrupee/core/shell/scan"
-
-// Real-shell differential oracles assume a POSIX shell environment.
-const skipExecTests = process.platform === "win32"
+import { whichShell } from "./shell"
 
 describe("Bash arithmetic expansions", () => {
   test.each([
@@ -118,8 +116,8 @@ describe("Bash arithmetic real-shell oracle", () => {
   ] as const
 
   for (const shell of ["bash", "zsh"]) {
-    const executable = Bun.which(shell)
-    test.skipIf(!executable || skipExecTests).each(expressions)(`${shell} evaluates %s independently`, (expression, output) => {
+    const executable = whichShell(shell)
+    test.skipIf(!executable).each(expressions)(`${shell} evaluates %s independently`, (expression, output) => {
       for (const argument of [expression, `"${expression}"`]) {
         const source = `value=2; other=3; third=4; printf '%s\\n' ${argument}`
         const execution = Bun.spawnSync(

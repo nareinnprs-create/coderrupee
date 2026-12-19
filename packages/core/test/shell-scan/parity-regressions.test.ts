@@ -2,9 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 import { ShellParse } from "@coderrupee/core/shell/parse"
 import { ShellScan } from "@coderrupee/core/shell/scan"
-
-// Real-shell differential oracles assume a POSIX shell environment.
-const skipExecTests = process.platform === "win32"
+import { whichShell } from "./shell"
 
 const conditions = ["[[ -n <(scan_probe) ]]", "[[ -n >(scan_probe) ]]"]
 const contexts = [
@@ -77,9 +75,9 @@ describe("legacy-accepted shell syntax regressions", () => {
       },
     )
 
-    const executable = Bun.which(shell)
+    const executable = whichShell(shell)
     test
-      .skipIf(!executable || skipExecTests)
+      .skipIf(!executable)
       .each([
         "probe-name() { scan_probe; }; probe-name",
         "function probe.name { scan_probe; }; probe.name",

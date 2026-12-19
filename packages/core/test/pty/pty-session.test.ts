@@ -1,4 +1,5 @@
 import { describe, expect } from "bun:test"
+import { tmpdir } from "node:os"
 import { Cause, Deferred, Effect, Exit, Layer, Queue } from "effect"
 import { Config } from "@coderrupee/core/config"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
@@ -8,14 +9,17 @@ import { Location } from "@coderrupee/core/location"
 import { Pty } from "@coderrupee/core/pty"
 import type { PtyID } from "@coderrupee/core/pty/schema"
 import { AbsolutePath } from "@coderrupee/core/schema"
+import { Shell } from "@coderrupee/core/shell"
 import { location } from "../fixture/location"
 import { testEffect } from "../lib/effect"
 
 type PtyEvent = { type: "created" | "exited" | "deleted"; id: PtyID }
 
+const testCwd = process.platform === "win32" ? tmpdir() : "/tmp"
+const newline = process.platform === "win32" ? "\r\n" : "\n"
 const locationLayer = Layer.succeed(
   Location.Service,
-  Location.Service.of(location({ directory: AbsolutePath.make("/tmp") })),
+  Location.Service.of(location({ directory: AbsolutePath.make(testCwd) })),
 )
 const configLayer = Layer.mock(Config.Service)({ entries: () => Effect.succeed([]) })
 const it = testEffect(
@@ -24,7 +28,7 @@ const it = testEffect(
     [Location.node, locationLayer],
   ]),
 )
-const ptyTest = process.platform === "win32" ? it.live.skip : it.live
+const ptyTest = it.live
 
 const subscribePtyEvents = Effect.fn("PtySessionTest.subscribePtyEvents")(function* () {
   const source = yield* EventV2.Service
@@ -45,9 +49,25 @@ const subscribePtyEvents = Effect.fn("PtySessionTest.subscribePtyEvents")(functi
 const createPty = Effect.fn("PtySessionTest.createPty")(function* (command: string, args: string[] = []) {
   const pty = yield* Pty.Service
   return yield* Effect.acquireRelease(
-    pty.create({ command, args, cwd: "/tmp", env: { TERM: "xterm-256color", CODERRUPEE_TERMINAL: "1" } }),
+    pty.create({ command, args, cwd: testCwd, env: { TERM: "xterm-256color", CODERRUPEE_TERMINAL: "1" } }),
     (info) => pty.remove(info.id).pipe(Effect.ignore),
   )
+})
+
+const exitPty = Effect.fn("PtySessionTest.exitPty")(function* (code: number) {
+  if (process.platform === "win32")
+    return yield* createPty(process.env.COMSPEC || "cmd.exe", ["/d", "/s", "/c", `exit ${code}`])
+  return yield* createPty("/usr/bin/env", ["sh", "-c", `exit ${code}`])
+})
+
+// Interactive echo process. On Windows bun-pty's ConPTY has no `cat`; bun itself reads stdin.
+const echoPty = Effect.fn("PtySessionTest.echoPty")(function* () {
+  if (process.platform === "win32")
+    return yield* createPty(process.execPath, [
+      "-e",
+      "process.stdin.on('data', (d) => { process.stdout.write(d); if (d.toString().includes('__pty_exit__')) process.exit(0) })",
+    ])
+  return yield* createPty("cat")
 })
 
 const waitForEvents = (events: Queue.Queue<PtyEvent>, id: PtyID, count: number) =>
@@ -114,7 +134,7 @@ describe("pty", () => {
     Effect.gen(function* () {
       const pty = yield* Pty.Service
       const events = yield* subscribePtyEvents()
-      const info = yield* createPty("/usr/bin/env", ["sh", "-c", "exit 3"])
+      const info = yield* exitPty(3)
 
       expect(yield* waitForEvents(events, info.id, 2)).toEqual(["created", "exited"])
       const exited = yield* pty.get(info.id)
@@ -131,13 +151,13 @@ describe("pty", () => {
   ptyTest("replays buffered output and streams live output to attachments", () =>
     Effect.gen(function* () {
       const pty = yield* Pty.Service
-      const info = yield* createPty("cat")
-      yield* pty.write(info.id, "AAA\n")
+      const info = yield* echoPty()
+      yield* pty.write(info.id, "AAA" + newline)
 
       const first = yield* attachCollecting(info.id)
       expect(yield* waitForOutput(first.output, "AAA")).toContain("AAA")
 
-      first.attachment.write("BBB\n")
+      first.attachment.write("BBB" + newline)
       yield* waitForOutput(first.output, "BBB")
 
       // A later attachment replays everything already buffered.
@@ -156,11 +176,11 @@ describe("pty", () => {
   ptyTest("stops delivering output after detach", () =>
     Effect.gen(function* () {
       const pty = yield* Pty.Service
-      const info = yield* createPty("cat")
+      const info = yield* echoPty()
       const attached = yield* attachCollecting(info.id, -1)
 
       attached.attachment.detach()
-      yield* pty.write(info.id, "AAA\n")
+      yield* pty.write(info.id, "AAA" + newline)
 
       const verify = yield* attachCollecting(info.id)
       yield* waitForOutput(verify.output, "AAA")
@@ -172,12 +192,24 @@ describe("pty", () => {
   ptyTest("isolates output between sessions", () =>
     Effect.gen(function* () {
       const pty = yield* Pty.Service
-      const a = yield* createPty("cat")
-      const b = yield* createPty("cat")
+      const a = yield* echoPty()
+      const b = yield* echoPty()
+      // ConPTY emits startup/clear/title sequences asynchronously; wait until the idle
+      // session has finished producing them before asserting it sees no cross-session output.
+      if (process.platform === "win32") {
+        yield* pty.write(b.id, "ready" + newline)
+        yield* Effect.gen(function* () {
+          while (true) {
+            const out = yield* pty.output(b.id)
+            if (out.text.split("ready").length - 1 >= 2) return
+            yield* Effect.sleep("20 millis")
+          }
+        }).pipe(Effect.timeout("5 seconds"))
+      }
       const attachedA = yield* attachCollecting(a.id)
-      const attachedB = yield* attachCollecting(b.id)
+      const attachedB = yield* attachCollecting(b.id, process.platform === "win32" ? -1 : undefined)
 
-      yield* pty.write(a.id, "AAA\n")
+      yield* pty.write(a.id, "AAA" + newline)
       yield* waitForOutput(attachedA.output, "AAA")
 
       const leaked = yield* Queue.poll(attachedB.output)
@@ -189,10 +221,10 @@ describe("pty", () => {
     Effect.gen(function* () {
       const pty = yield* Pty.Service
       const events = yield* subscribePtyEvents()
-      const info = yield* createPty("cat")
+      const info = yield* echoPty()
       const attached = yield* attachCollecting(info.id)
 
-      yield* pty.write(info.id, "\u0004")
+      yield* pty.write(info.id, process.platform === "win32" ? "__pty_exit__" + newline : "\u0004")
       expect(yield* Deferred.await(attached.ended).pipe(Effect.timeout("5 seconds"))).toEqual({ exitCode: 0 })
       yield* waitForEvents(events, info.id, 2)
 
@@ -204,7 +236,7 @@ describe("pty", () => {
   )
 })
 
-const configuredShell = process.platform === "win32" ? undefined : Bun.which("bash")
+const configuredShell = process.platform === "win32" ? Shell.gitbash() : Bun.which("bash")
 const configuredIt = testEffect(
   AppNodeBuilder.build(LayerNode.group([Pty.node, EventV2.node]), [
     [
@@ -221,7 +253,7 @@ const configuredIt = testEffect(
     [Location.node, locationLayer],
   ]),
 )
-const configuredTest = process.platform === "win32" ? configuredIt.live.skip : configuredIt.live
+const configuredTest = configuredIt.live
 
 describe("pty create defaults", () => {
   configuredTest("defaults command, login args, and cwd from config and location", () =>
@@ -233,7 +265,7 @@ describe("pty create defaults", () => {
       )
       expect(info.command).toBe(configuredShell)
       expect(info.args).toEqual(["-l"])
-      expect(info.cwd).toBe("/tmp")
+      expect(info.cwd).toBe(testCwd)
       expect(info.title).toBe("configured")
     }),
   )

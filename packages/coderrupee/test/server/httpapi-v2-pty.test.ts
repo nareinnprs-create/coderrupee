@@ -16,7 +16,20 @@ import { disposeAllInstances, tmpdir, tmpdirScoped } from "../fixture/fixture"
 import { testEffect } from "../lib/effect"
 
 const context = Context.empty() as Context.Context<unknown>
-const testPty = process.platform === "win32" ? test.skip : test
+const isWindows = process.platform === "win32"
+const shellCommand = (command: string) =>
+  isWindows
+    ? { command: process.env.COMSPEC || "cmd.exe", args: ["/d", "/s", "/c", command] }
+    : { command: "/usr/bin/env", args: ["sh", "-c", command] }
+const echoCommand = () =>
+  isWindows
+    ? { command: process.execPath, args: ["-e", "process.stdin.on('data', (d) => process.stdout.write(d))"] }
+    : { command: "/bin/cat", args: [] }
+const sleepCommand = (seconds: number) =>
+  isWindows
+    ? shellCommand(`ping -n ${seconds + 1} 127.0.0.1 >nul`)
+    : { command: "/usr/bin/env", args: ["sh", "-c", `sleep ${seconds}`] }
+const newline = isWindows ? "\r\n" : "\n"
 
 function request(route: string, directory: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers)
@@ -64,7 +77,7 @@ afterEach(async () => {
 })
 
 describe("v2 pty HttpApi", () => {
-  testPty("serves location-wrapped PTY routes and retains exited sessions", async () => {
+  test("serves location-wrapped PTY routes and retains exited sessions", async () => {
     await using tmp = await tmpdir({ git: true, config: { formatter: false, lsp: false } })
 
     const empty = await request("/api/pty", tmp.path)
@@ -74,7 +87,7 @@ describe("v2 pty HttpApi", () => {
     const created = await request("/api/pty", tmp.path, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ command: "/usr/bin/env", args: ["sh", "-c", "exit 4"], title: "v2" }),
+      body: JSON.stringify({ ...shellCommand("exit 4"), title: "v2" }),
     })
     expect(created.status).toBe(200)
     const body = Schema.decodeUnknownSync(Location.response(Pty.Info))(await created.json())
@@ -101,12 +114,12 @@ describe("v2 pty HttpApi", () => {
     expect(await missing.json()).toMatchObject({ _tag: "PtyNotFoundError", ptyID: body.data.id })
   })
 
-  testPty("rejects connect tokens without the CSRF header and connects with a valid ticket", async () => {
+  test("rejects connect tokens without the CSRF header and connects with a valid ticket", async () => {
     await using tmp = await tmpdir({ git: true, config: { formatter: false, lsp: false } })
     const created = await request("/api/pty", tmp.path, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ command: "/usr/bin/env", args: ["sh", "-c", "sleep 5"] }),
+      body: JSON.stringify(sleepCommand(5)),
     })
     expect(created.status).toBe(200)
     const info = Schema.decodeUnknownSync(Location.response(Pty.Info))(await created.json()).data
@@ -130,14 +143,14 @@ describe("v2 pty HttpApi", () => {
       await request(`/api/pty/${info.id}`, tmp.path, { method: "DELETE" })
     }
   })
-  ;(process.platform === "win32" ? effectIt.live.skip : effectIt.live)(
+  effectIt.live(
     "serves PTY websocket output and input through the canonical route",
     () =>
       Effect.gen(function* () {
         const dir = yield* tmpdirScoped({ git: true, config: { formatter: false, lsp: false } })
         const created = yield* HttpClientRequest.post("/api/pty").pipe(
           directoryHeader(dir),
-          HttpClientRequest.bodyJson({ command: "/bin/cat", title: "v2-websocket" }),
+          HttpClientRequest.bodyJson({ ...echoCommand(), title: "v2-websocket" }),
           Effect.flatMap(HttpClient.execute),
         )
         expect(created.status).toBe(200)
@@ -162,7 +175,7 @@ describe("v2 pty HttpApi", () => {
             return yield* takeUntil(expected, next)
           })
 
-        yield* write("ping-v2\n")
+        yield* write("ping-v2" + newline)
         expect(yield* takeUntil("ping-v2")).toContain("ping-v2")
         yield* write(new Socket.CloseEvent(1000, "done")).pipe(Effect.catch(() => Effect.void))
 
@@ -173,7 +186,7 @@ describe("v2 pty HttpApi", () => {
         expect(removed.status).toBe(204)
       }),
   )
-  ;(process.platform === "win32" ? effectIt.live.skip : effectIt.live)(
+  effectIt.live(
     "applies plugin shell environment before forced PTY values",
     () =>
       Effect.gen(function* () {
@@ -207,8 +220,9 @@ describe("v2 pty HttpApi", () => {
         const created = yield* HttpClientRequest.post("/api/pty").pipe(
           directoryHeader(dir),
           HttpClientRequest.bodyJson({
-            command: "/bin/sh",
-            args: ["-c", 'printf "%s|%s|%s|%s|%s\\n" "$CALLER" "$SHARED" "$PLUGIN" "$TERM" "$HOOK_CWD"; sleep 5'],
+            ...(isWindows
+              ? shellCommand("echo %CALLER%^|%SHARED%^|%PLUGIN%^|%TERM%^|%HOOK_CWD% & ping -n 6 127.0.0.1 >nul")
+              : shellCommand('printf "%s|%s|%s|%s|%s\\n" "$CALLER" "$SHARED" "$PLUGIN" "$TERM" "$HOOK_CWD"; sleep 5')),
             cwd,
             env: { CALLER: "caller", SHARED: "caller", TERM: "caller" },
           }),

@@ -101,15 +101,13 @@ describe("ShareNext", () => {
     ),
   )
 
-  it.live("request uses default URL when no enterprise config", () =>
+  it.live("request fails without an account or enterprise share URL instead of calling an upstream host", () =>
     provideTmpdirInstance(() =>
       ShareNext.Service.use((svc) =>
         Effect.gen(function* () {
-          const req = yield* svc.request()
+          const error = yield* svc.request().pipe(Effect.flip)
 
-          expect(req.baseUrl).toBe("https://opncd.ai")
-          expect(req.api.create).toBe("/api/share")
-          expect(req.headers).toEqual({})
+          expect(String(error)).toContain("Sharing requires a CoderRupee account")
         }),
       ).pipe(Effect.provide(requestLayer(none))),
     ),
