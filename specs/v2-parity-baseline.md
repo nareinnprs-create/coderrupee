@@ -294,3 +294,9 @@ a leaked recursive `Get-ChildItem` scan that was terminated. The earlier quiet-m
 6321/6378/6540 ms (median 6378 ms); the upstream Rune median under the same saturated conditions was
 7164 ms. Treat these fresh-exe numbers as load-bound, not a regression signal; re-measure on a quiet
 machine before comparing.
+
+---
+
+## Final re-measurement after remaining-gap pass (2026-12-20)
+
+Fresh CLI (`0.0.0-v2-completion-202612201422`) and desktop package (`coderrupee-desktop-win-x64.exe`, 235,829,208 bytes) rebuilt; packaged smoke GREEN (2 root nodes). `scripts/timing.ts` samples: 7833/7956/8552 ms, median **7956 ms**. Against upstream Rune interactive median 7164 ms this is **1.11x** (passes the 1.25x yardstick); against the earlier quiet-machine CoderRupee baseline 6378 ms it is 1.25x.
