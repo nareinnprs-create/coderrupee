@@ -10,7 +10,7 @@ const CONNECTED = JSON.stringify({ id: "evt_live_connected", type: "server.conne
 const KEEPALIVE_MS = 15_000
 const EVENT_PATHS = ["/api/event", "/event", "/global/event"]
 
-let shared: { clients: Set<ServerResponse>; ready: Promise<void> } | undefined
+let shared: { clients: Set<ServerResponse>; ready: Promise<void>; url: () => string } | undefined
 
 export function liveEventStream() {
   if (shared) return shared
@@ -37,14 +37,28 @@ export function liveEventStream() {
     })
   })
 
-  const port = Number(process.env.PLAYWRIGHT_SERVER_PORT ?? 4096)
-  // Parallel workers share the port: the first one serves it and the rest reach that server, which sends the same
-  // static connected frame.
-  const ready = new Promise<void>((resolve) => {
-    server.once("error", () => resolve())
-    server.listen(port, "127.0.0.1", () => resolve())
+  let url: string | undefined
+  // Each worker binds its own ephemeral port; the mock server routes event-stream requests here via route.continue.
+  const ready = new Promise<void>((resolve, reject) => {
+    server.once("error", reject)
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address()
+      if (!address || typeof address === "string") {
+        reject(new Error("live event stream did not bind a TCP port"))
+        return
+      }
+      url = `http://127.0.0.1:${address.port}`
+      resolve()
+    })
   })
 
-  shared = { clients, ready }
+  shared = {
+    clients,
+    ready,
+    url: () => {
+      if (!url) throw new Error("live event stream is not ready")
+      return url
+    },
+  }
   return shared
 }

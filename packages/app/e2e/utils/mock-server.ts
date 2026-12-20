@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test"
+import { liveEventStream } from "./event-stream"
 
 const emptyList = new Set(["/skill", "/command", "/lsp", "/formatter", "/vcs/status", "/vcs/diff"])
 const emptyObject = new Set(["/global/config", "/config", "/provider/auth", "/mcp", "/experimental/resource"])
@@ -61,7 +62,7 @@ export async function mockCoderRupeeServer(page: Page, config: MockServerConfig)
     const path = url.pathname
     if (path === "/global/event" || path === "/event" || path === "/api/event") {
       // A spec that needs a stable connection serves the stream itself; the request goes to that socket.
-      if (config.liveEvents) return route.fallback()
+      if (config.liveEvents) return route.continue({ url: `${liveEventStream().url()}${path}${url.search}` })
 
       const events = config.events?.()
       return sse(
