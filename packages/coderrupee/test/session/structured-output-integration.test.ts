@@ -1,223 +1,261 @@
 import { describe, expect, test } from "bun:test"
 import { SessionV1 } from "@coderrupee/core/v1/session"
+import { SessionProjector } from "@coderrupee/core/session/projector"
 import { Ripgrep } from "@coderrupee/core/ripgrep"
+import { CrossSpawnSpawner } from "@coderrupee/core/cross-spawn-spawner"
 import { Effect } from "effect"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { Location } from "@coderrupee/core/location"
 import { Session } from "@/session/session"
 import { SessionPrompt } from "../../src/session/prompt"
-import { MessageV2 } from "../../src/session/message-v2"
 import { testEffect } from "../lib/effect"
-import { locationBinding } from "../fixture/location"
+import { provideTmpdirServer, locationFromInstance } from "../fixture/fixture"
+import { TestLLMServer } from "../lib/llm-server"
+import { testProviderConfig } from "../lib/test-provider"
 
-// Skip tests if no API key is available
-const hasApiKey = !!process.env.ANTHROPIC_API_KEY
-const it = testEffect(
-  AppNodeBuilder.build(LayerNode.group([SessionPrompt.node, Session.node, Ripgrep.node]), [locationBinding]),
+const providerCfg = (url: string) => ({
+  ...testProviderConfig(url),
+  model: "test/test-model",
+})
+
+const appLayer = AppNodeBuilder.build(
+  LayerNode.group([SessionPrompt.node, Session.node, SessionProjector.node, Ripgrep.node]),
+  [[Location.node, locationFromInstance]],
 )
-const live = hasApiKey ? it.instance : it.instance.skip
+
+const it = testEffect(
+  LayerNode.compile(
+    LayerNode.group([
+      LayerNode.make({ service: TestLLMServer, layer: TestLLMServer.layer, deps: [] }),
+      CrossSpawnSpawner.node,
+    ]),
+  ),
+)
+
+const bodyIncludes = (text: string) => (hit: { body: Record<string, unknown> }) =>
+  JSON.stringify(hit.body).includes(text)
 
 describe("StructuredOutput Integration", () => {
-  live(
+  it.live(
     "produces structured output with simple schema",
     () =>
-      Effect.gen(function* () {
-        const prompt = yield* SessionPrompt.Service
-        const sessions = yield* Session.Service
-        const session = yield* sessions.create({ title: "Structured Output Test" })
+      provideTmpdirServer(
+        ({ llm }) =>
+          Effect.gen(function* () {
+            const prompt = yield* SessionPrompt.Service
+            const sessions = yield* Session.Service
+            const session = yield* sessions.create({ title: "Structured Output Test" })
 
-        const result = yield* prompt.prompt({
-          sessionID: session.id,
-          parts: [
-            {
-              type: "text",
-              text: "What is 2 + 2? Provide a simple answer.",
-            },
-          ],
-          format: {
-            type: "json_schema",
-            schema: {
-              type: "object",
-              properties: {
-                answer: { type: "number", description: "The numerical answer" },
-                explanation: { type: "string", description: "Brief explanation" },
-              },
-              required: ["answer"],
-            },
-            retryCount: 0,
-          },
-        })
+            yield* llm.toolMatch(bodyIncludes("What is 2 + 2? Provide a simple answer."), "StructuredOutput", {
+              answer: 4,
+              explanation: "2 + 2 equals 4.",
+            })
 
-        // Verify structured output was captured (only on assistant messages)
-        expect(result.info.role).toBe("assistant")
-        if (result.info.role === "assistant") {
-          expect(result.info.structured).toBeDefined()
-          expect(typeof result.info.structured).toBe("object")
-
-          const output = result.info.structured as any
-          expect(output.answer).toBe(4)
-
-          // Verify no error was set
-          expect(result.info.error).toBeUndefined()
-        }
-
-        // Clean up
-        // Note: Not removing session to avoid race with background SessionSummary.summarize
-      }),
-    { git: true },
-    60000,
-  )
-
-  live(
-    "produces structured output with nested objects",
-    () =>
-      Effect.gen(function* () {
-        const prompt = yield* SessionPrompt.Service
-        const sessions = yield* Session.Service
-        const session = yield* sessions.create({ title: "Nested Schema Test" })
-
-        const result = yield* prompt.prompt({
-          sessionID: session.id,
-          parts: [
-            {
-              type: "text",
-              text: "Tell me about Anthropic company in a structured format.",
-            },
-          ],
-          format: {
-            type: "json_schema",
-            schema: {
-              type: "object",
-              properties: {
-                company: {
+            const result = yield* prompt.prompt({
+              sessionID: session.id,
+              parts: [
+                {
+                  type: "text",
+                  text: "What is 2 + 2? Provide a simple answer.",
+                },
+              ],
+              format: new SessionV1.OutputFormatJsonSchema({
+                type: "json_schema",
+                schema: {
                   type: "object",
                   properties: {
-                    name: { type: "string" },
-                    founded: { type: "number" },
+                    answer: { type: "number", description: "The numerical answer" },
+                    explanation: { type: "string", description: "Brief explanation" },
                   },
-                  required: ["name", "founded"],
+                  required: ["answer"],
                 },
-                products: {
-                  type: "array",
-                  items: { type: "string" },
-                },
-              },
-              required: ["company"],
-            },
-            retryCount: 0,
-          },
-        })
+                retryCount: 0,
+              }),
+            })
 
-        // Verify structured output was captured (only on assistant messages)
-        expect(result.info.role).toBe("assistant")
-        if (result.info.role === "assistant") {
-          expect(result.info.structured).toBeDefined()
-          const output = result.info.structured as any
+            // Verify structured output was captured (only on assistant messages)
+            expect(result.info.role).toBe("assistant")
+            if (result.info.role === "assistant") {
+              expect(result.info.structured).toBeDefined()
+              expect(typeof result.info.structured).toBe("object")
 
-          expect(output.company).toBeDefined()
-          expect(output.company.name).toBe("Anthropic")
-          expect(typeof output.company.founded).toBe("number")
+              const output = result.info.structured as any
+              expect(output.answer).toBe(4)
 
-          if (output.products) {
-            expect(Array.isArray(output.products)).toBe(true)
-          }
-
-          // Verify no error was set
-          expect(result.info.error).toBeUndefined()
-        }
-
-        // Clean up
-        // Note: Not removing session to avoid race with background SessionSummary.summarize
-      }),
-    { git: true },
+              // Verify no error was set
+              expect(result.info.error).toBeUndefined()
+            }
+          }).pipe(Effect.provide(appLayer)),
+        { git: true, config: providerCfg },
+      ),
     60000,
   )
 
-  live(
+  it.live(
+    "produces structured output with nested objects",
+    () =>
+      provideTmpdirServer(
+        ({ llm }) =>
+          Effect.gen(function* () {
+            const prompt = yield* SessionPrompt.Service
+            const sessions = yield* Session.Service
+            const session = yield* sessions.create({ title: "Nested Schema Test" })
+
+            yield* llm.toolMatch(bodyIncludes("Tell me about Anthropic company in a structured format."), "StructuredOutput", {
+              company: {
+                name: "Anthropic",
+                founded: 2021,
+              },
+              products: ["Claude"],
+            })
+
+            const result = yield* prompt.prompt({
+              sessionID: session.id,
+              parts: [
+                {
+                  type: "text",
+                  text: "Tell me about Anthropic company in a structured format.",
+                },
+              ],
+              format: new SessionV1.OutputFormatJsonSchema({
+                type: "json_schema",
+                schema: {
+                  type: "object",
+                  properties: {
+                    company: {
+                      type: "object",
+                      properties: {
+                        name: { type: "string" },
+                        founded: { type: "number" },
+                      },
+                      required: ["name", "founded"],
+                    },
+                    products: {
+                      type: "array",
+                      items: { type: "string" },
+                    },
+                  },
+                  required: ["company"],
+                },
+                retryCount: 0,
+              }),
+            })
+
+            // Verify structured output was captured (only on assistant messages)
+            expect(result.info.role).toBe("assistant")
+            if (result.info.role === "assistant") {
+              expect(result.info.structured).toBeDefined()
+              const output = result.info.structured as any
+
+              expect(output.company).toBeDefined()
+              expect(output.company.name).toBe("Anthropic")
+              expect(typeof output.company.founded).toBe("number")
+
+              if (output.products) {
+                expect(Array.isArray(output.products)).toBe(true)
+              }
+
+              // Verify no error was set
+              expect(result.info.error).toBeUndefined()
+            }
+          }).pipe(Effect.provide(appLayer)),
+        { git: true, config: providerCfg },
+      ),
+    60000,
+  )
+
+  it.live(
     "works with text outputFormat (default)",
     () =>
-      Effect.gen(function* () {
-        const prompt = yield* SessionPrompt.Service
-        const sessions = yield* Session.Service
-        const session = yield* sessions.create({ title: "Text Output Test" })
+      provideTmpdirServer(
+        ({ llm }) =>
+          Effect.gen(function* () {
+            const prompt = yield* SessionPrompt.Service
+            const sessions = yield* Session.Service
+            const session = yield* sessions.create({ title: "Text Output Test" })
 
-        const result = yield* prompt.prompt({
-          sessionID: session.id,
-          parts: [
-            {
-              type: "text",
-              text: "Say hello.",
-            },
-          ],
-          format: {
-            type: "text",
-          },
-        })
+            yield* llm.textMatch(bodyIncludes("Say hello."), "hello")
 
-        // Verify no structured output (text mode) and no error
-        expect(result.info.role).toBe("assistant")
-        if (result.info.role === "assistant") {
-          expect(result.info.structured).toBeUndefined()
-          expect(result.info.error).toBeUndefined()
-        }
+            const result = yield* prompt.prompt({
+              sessionID: session.id,
+              parts: [
+                {
+                  type: "text",
+                  text: "Say hello.",
+                },
+              ],
+              format: new SessionV1.OutputFormatText({
+                type: "text",
+              }),
+            })
 
-        // Verify we got a response with parts
-        expect(result.parts.length).toBeGreaterThan(0)
+            // Verify no structured output (text mode) and no error
+            expect(result.info.role).toBe("assistant")
+            if (result.info.role === "assistant") {
+              expect(result.info.structured).toBeUndefined()
+              expect(result.info.error).toBeUndefined()
+            }
 
-        // Clean up
-        // Note: Not removing session to avoid race with background SessionSummary.summarize
-      }),
-    { git: true },
+            // Verify we got a response with parts
+            expect(result.parts.length).toBeGreaterThan(0)
+          }).pipe(Effect.provide(appLayer)),
+        { git: true, config: providerCfg },
+      ),
     60000,
   )
 
-  live(
+  it.live(
     "stores outputFormat on user message",
     () =>
-      Effect.gen(function* () {
-        const prompt = yield* SessionPrompt.Service
-        const sessions = yield* Session.Service
-        const session = yield* sessions.create({ title: "OutputFormat Storage Test" })
+      provideTmpdirServer(
+        ({ llm }) =>
+          Effect.gen(function* () {
+            const prompt = yield* SessionPrompt.Service
+            const sessions = yield* Session.Service
+            const session = yield* sessions.create({ title: "OutputFormat Storage Test" })
 
-        yield* prompt.prompt({
-          sessionID: session.id,
-          parts: [
-            {
-              type: "text",
-              text: "What is 1 + 1?",
-            },
-          ],
-          format: {
-            type: "json_schema",
-            schema: {
-              type: "object",
-              properties: {
-                result: { type: "number" },
-              },
-              required: ["result"],
-            },
-            retryCount: 3,
-          },
-        })
+            yield* llm.toolMatch(bodyIncludes("What is 1 + 1?"), "StructuredOutput", {
+              result: 2,
+            })
 
-        // Get all messages from session
-        const messages = yield* sessions.messages({ sessionID: session.id })
-        const userMessage = messages.find((m) => m.info.role === "user")
+            yield* prompt.prompt({
+              sessionID: session.id,
+              parts: [
+                {
+                  type: "text",
+                  text: "What is 1 + 1?",
+                },
+              ],
+              format: new SessionV1.OutputFormatJsonSchema({
+                type: "json_schema",
+                schema: {
+                  type: "object",
+                  properties: {
+                    result: { type: "number" },
+                  },
+                  required: ["result"],
+                },
+                retryCount: 3,
+              }),
+            })
 
-        // Verify outputFormat was stored on user message
-        expect(userMessage).toBeDefined()
-        if (userMessage?.info.role === "user") {
-          expect(userMessage.info.format).toBeDefined()
-          expect(userMessage.info.format?.type).toBe("json_schema")
-          if (userMessage.info.format?.type === "json_schema") {
-            expect(userMessage.info.format.retryCount).toBe(3)
-          }
-        }
+            // Get all messages from session
+            const messages = yield* sessions.messages({ sessionID: session.id })
+            const userMessage = messages.find((m) => m.info.role === "user")
 
-        // Clean up
-        // Note: Not removing session to avoid race with background SessionSummary.summarize
-      }),
-    { git: true },
+            // Verify outputFormat was stored on user message
+            expect(userMessage).toBeDefined()
+            if (userMessage?.info.role === "user") {
+              expect(userMessage.info.format).toBeDefined()
+              expect(userMessage.info.format?.type).toBe("json_schema")
+              if (userMessage.info.format?.type === "json_schema") {
+                expect(userMessage.info.format.retryCount).toBe(3)
+              }
+            }
+          }).pipe(Effect.provide(appLayer)),
+        { git: true, config: providerCfg },
+      ),
     60000,
   )
 

@@ -8,6 +8,11 @@ import path from "path"
 import { Effect, Fiber, Layer } from "effect"
 import { Snapshot } from "../../src/snapshot"
 import {
+  decodeCheckIgnorePaths,
+  encodeCheckIgnorePaths,
+  encodeTopLevelLiteralPathspecs,
+} from "../../src/snapshot/pathspec"
+import {
   disposeAllInstances,
   provideInstance,
   testInstanceStoreLayer,
@@ -19,8 +24,6 @@ import { testEffect } from "../lib/effect"
 const it = testEffect(
   Layer.mergeAll(LayerNode.compile(LayerNode.group([Snapshot.node, FSUtil.node])), testInstanceStoreLayer),
 )
-// Windows forbids : in directory names.
-const posixOnlyIt = process.platform === "win32" ? it.live.skip : it.live
 
 // Git always outputs /-separated paths internally. Snapshot.patch() joins them
 // with path.join (which produces \ on Windows) then normalizes back to /.
@@ -34,11 +37,18 @@ afterEach(async () => {
   await disposeAllInstances()
 })
 
-const exec = (cwd: string, command: string[]) =>
+const exec = (cwd: string, command: string[], stdin?: string) =>
   Effect.promise(async () => {
-    const proc = Bun.spawn(command, { cwd, stdout: "ignore", stderr: "pipe" })
+    const proc = Bun.spawn(command, {
+      cwd,
+      stdin: stdin === undefined ? "ignore" : Buffer.from(stdin),
+      stdout: "pipe",
+      stderr: "pipe",
+    })
     const code = await proc.exited
+    const stdout = await new Response(proc.stdout).text()
     if (code !== 0) throw new Error(`${command.join(" ")} failed: ${await new Response(proc.stderr).text()}`)
+    return stdout
   })
 
 const write = (file: string, content: string | Uint8Array) =>
@@ -525,10 +535,34 @@ it.live(
   }),
 )
 
-posixOnlyIt(
+it.live(
   "subdirectory snapshots treat leading colons literally",
   Effect.gen(function* () {
     const dir = yield* scopedGitTmpdir()
+    if (process.platform === "win32") {
+      // NTFS forbids : in file names, so exercise the same leading-colon
+      // check-ignore and literal pathspec handling with fake path strings.
+      yield* write(`${dir}/.gitignore`, ":src/later-ignored.txt\n")
+      const ignored = yield* exec(
+        dir,
+        ["git", "check-ignore", "--no-index", "--stdin", "-z"],
+        encodeCheckIgnorePaths([":src/kept.txt", ":src/later-ignored.txt"]),
+      )
+      expect(decodeCheckIgnorePaths(ignored)).toEqual([":src/later-ignored.txt"])
+
+      yield* exec(dir, ["git", "config", "core.protectNTFS", "false"])
+      const blob = (yield* exec(dir, ["git", "hash-object", "-w", "--stdin"], "colon test\n")).trim()
+      yield* exec(dir, ["git", "update-index", "--add", "--cacheinfo", `100644,${blob},:src/kept.txt`])
+      yield* exec(dir, ["git", "update-index", "--add", "--cacheinfo", `100644,${blob},:src/later-ignored.txt`])
+      yield* exec(
+        dir,
+        ["git", "rm", "--cached", "-f", "--ignore-unmatch", "--pathspec-from-file=-", "--pathspec-file-nul"],
+        encodeTopLevelLiteralPathspecs([":src/later-ignored.txt"]),
+      )
+      const files = (yield* exec(dir, ["git", "ls-files", "-z"])).split("\0").filter(Boolean)
+      expect(files).toEqual([":src/kept.txt"])
+      return
+    }
     const subdir = path.join(dir, ":src")
     yield* write(`${subdir}/kept.txt`, "initial")
     yield* write(`${subdir}/later-ignored.txt`, "initial")
@@ -550,6 +584,7 @@ posixOnlyIt(
       expect(diff).toContain("deleted file mode")
     }).pipe(provideInstance(subdir))
   }),
+  30_000,
 )
 
 it.instance(

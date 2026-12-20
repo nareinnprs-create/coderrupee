@@ -10,6 +10,11 @@ import { Hash } from "@coderrupee/core/util/hash"
 import { Config } from "@/config/config"
 import { Global } from "@coderrupee/core/global"
 import { Info } from "@coderrupee/schema/file-diff"
+import {
+  decodeCheckIgnorePaths,
+  encodeCheckIgnorePaths,
+  encodeTopLevelLiteralPathspecs,
+} from "./pathspec"
 
 export const Patch = Schema.Struct({
   hash: Schema.String,
@@ -74,10 +79,6 @@ const layer: Layer.Layer<Service, never, FSUtil.Service | AppProcess.Service | C
 
         const args = (cmd: string[]) => ["--git-dir", state.gitdir, "--work-tree", state.worktree, ...cmd]
 
-        const encodeNulTerminatedPaths = (files: string[]) => files.join("\0") + "\0"
-        const encodeTopLevelLiteralPathspecs = (files: string[]) =>
-          encodeNulTerminatedPaths(files.map((file) => `:(top,literal)${file}`))
-
         const git = Effect.fnUntraced(
           function* (cmd: string[], opts?: { cwd?: string; env?: Record<string, string>; stdin?: string }) {
             const result = yield* appProcess.run(
@@ -101,8 +102,6 @@ const layer: Layer.Layer<Service, never, FSUtil.Service | AppProcess.Service | C
 
         const ignore = Effect.fnUntraced(function* (files: string[]) {
           if (!files.length) return new Set<string>()
-          // check-ignore treats a leading colon as pathspec magic but accepts and echoes a protective ./ prefix.
-          const checkIgnorePaths = files.map((item) => (item.startsWith(":") ? `./${item}` : item))
           const check = yield* git(
             [
               ...quote,
@@ -117,16 +116,11 @@ const layer: Layer.Layer<Service, never, FSUtil.Service | AppProcess.Service | C
             ],
             {
               cwd: state.worktree,
-              stdin: encodeNulTerminatedPaths(checkIgnorePaths),
+              stdin: encodeCheckIgnorePaths(files),
             },
           )
           if (check.code !== 0 && check.code !== 1) return new Set<string>()
-          return new Set(
-            check.text
-              .split("\0")
-              .filter(Boolean)
-              .map((item) => (item.startsWith("./:") ? item.slice(2) : item)),
-          )
+          return new Set(decodeCheckIgnorePaths(check.text))
         })
 
         const drop = Effect.fnUntraced(function* (files: string[]) {

@@ -1917,8 +1917,9 @@ noLLMServer.instance(
   win ? 120_000 : 30_000,
 )
 
-// POSIX-only: Windows has no SIGTERM trap; Shell.killTree always terminates with taskkill /F.
-;(win ? noLLMServer.instance.skip : noLLMServer.instance)(
+// POSIX ignores TERM; Windows has no SIGTERM trap and taskkill /F cannot be ignored,
+// so the Windows branch registers a Ctrl+C handler to mirror a stubborn shell.
+noLLMServer.instance(
   "cancel persists aborted shell result when shell ignores TERM",
   () =>
     withSh(() =>
@@ -1935,7 +1936,10 @@ noLLMServer.instance(
             // Touch marker AFTER trap installs so the test waits for the actual
             // ignore-TERM state before cancelling; otherwise SIGTERM can arrive
             // before `trap` runs and the escalation path is never exercised.
-            command: `trap '' TERM; touch "${ready}"; sleep 30`,
+            command: shellCommand(
+              `trap '' TERM; touch "${ready}"; sleep 30`,
+              `$handler = [System.ConsoleCancelEventHandler]{ param($s,$e) $e.Cancel = $true }; [Console]::add_CancelKeyPress($handler); New-Item -ItemType File -Path '${ready}' -Force | Out-Null; Start-Sleep -Seconds 30`,
+            ),
           })
           .pipe(Effect.forkChild)
 
@@ -1943,7 +1947,7 @@ noLLMServer.instance(
           while (!(yield* afs.existsSafe(ready))) {
             yield* Effect.sleep(Duration.millis(10))
           }
-        }).pipe(Effect.timeout(Duration.seconds(5)))
+        }).pipe(Effect.timeout(Duration.seconds(win ? 30 : 5)))
 
         yield* prompt.cancel(chat.id)
 
@@ -1959,7 +1963,7 @@ noLLMServer.instance(
       }),
     ),
   { git: true, config: cfg },
-  30_000,
+  win ? 120_000 : 30_000,
 )
 
 it.instance(
