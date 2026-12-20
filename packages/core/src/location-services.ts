@@ -19,6 +19,7 @@ import { LocationServiceMap } from "./location-service-map"
 import { PermissionV2 } from "./permission"
 import { PluginV2 } from "./plugin"
 import { PluginInternal } from "./plugin/internal"
+import { SdkPluginTools } from "./plugin/sdk-tools"
 import { Policy } from "./policy"
 import { ProjectCopy } from "./project/copy"
 import { Pty } from "./pty"
@@ -53,6 +54,7 @@ export const locationServiceNodes = [
   AISDK.node,
   PluginV2.node,
   PluginInternal.node,
+  SdkPluginTools.node,
   ProjectCopy.node,
   ProjectCopy.refreshNode,
   FileSystemSearch.node,

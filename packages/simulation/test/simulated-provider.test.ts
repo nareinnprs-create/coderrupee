@@ -2,21 +2,18 @@ import { expect, test } from "bun:test"
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Agent } from "@coderrupee/core/agent"
-import { Config } from "@coderrupee/core/config"
+import { AgentV2 as Agent } from "@coderrupee/core/agent"
 import { Database } from "@coderrupee/core/database/database"
-import { makeGlobalNode } from "@coderrupee/util/effect/app-node"
+import { makeGlobalNode } from "@coderrupee/core/effect/app-node"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
-import { LayerNode } from "@coderrupee/util/effect/layer-node"
-import { Bus } from "@coderrupee/core/bus"
+import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { Location } from "@coderrupee/core/location"
 import { LocationServiceMap } from "@coderrupee/core/location-services"
-import { Plugin } from "@coderrupee/core/plugin"
-import { SdkPlugins } from "@coderrupee/core/plugin/sdk"
+import { SdkPlugins } from "../src/backend/sdk-plugins"
 import { AbsolutePath } from "@coderrupee/core/schema"
-import { Session } from "@coderrupee/core/session"
+import { SessionV2 as Session } from "@coderrupee/core/session"
 import { SessionMessage } from "@coderrupee/core/session/message"
-import { Tool } from "@coderrupee/core/tool"
+import { ToolRegistry } from "@coderrupee/core/tool/registry"
 import { Deferred, Effect, Fiber, Layer, Queue, Stream } from "effect"
 import type { Scope } from "effect/Scope"
 import { SimulatedProvider } from "../src/backend/simulated-provider"
@@ -240,9 +237,6 @@ test("controls arbitrary tools through scoped SDK overlays", async () => {
           Layer.build(locations.get(Location.Ref.make({ directory: AbsolutePath.make(directory) }))),
           Layer.build(locations.get(Location.Ref.make({ directory: AbsolutePath.make(secondDirectory) }))),
         ])
-        yield* Effect.forEach([primary, secondary], (context) =>
-          Plugin.Service.use((plugins) => plugins.awaitActivation).pipe(Effect.provide(context)),
-        )
 
         yield* Effect.gen(function* () {
           socket.send(
@@ -254,26 +248,26 @@ test("controls arbitrary tools through scoped SDK overlays", async () => {
             }),
           )
           expect(yield* Queue.take(messages)).toMatchObject({ id: 1, result: { attached: true } })
-          const registry = yield* Tool.Service
-          const toolSet = yield* registry.snapshot()
+          const registry = yield* ToolRegistry.Service
+          const toolSet = yield* registry.materialize()
           expect(toolSet.definitions).toContainEqual(
             expect.objectContaining({ name: "lookup", description: "Look up a value" }),
           )
           expect(
-            (yield* registry.snapshot([{ action: "simulate_lookup", resource: "*", effect: "deny" }])).definitions,
+            (yield* registry.materialize([{ action: "simulate_lookup", resource: "*", effect: "deny" }])).definitions,
           ).not.toContainEqual(expect.objectContaining({ name: "lookup" }))
-          const secondaryToolSet = yield* Tool.Service.use((secondaryRegistry) => secondaryRegistry.snapshot()).pipe(
-            Effect.provide(secondary),
-          )
+          const secondaryToolSet = yield* ToolRegistry.Service.use((secondaryRegistry) =>
+            secondaryRegistry.materialize(),
+          ).pipe(Effect.provide(secondary))
           expect(secondaryToolSet.definitions).toContainEqual(
             expect.objectContaining({ name: "lookup", description: "Look up a value" }),
           )
-          const progress: Tool.Metadata[] = []
+          const progress: Readonly<Record<string, unknown>>[] = []
           const executeCall = (id: string, query: string) =>
-            toolSet.execute({
+            toolSet.settle({
               sessionID: Session.ID.make("ses_simulated_tools"),
               agent: Agent.ID.make("build"),
-              messageID: SessionMessage.ID.make("msg_simulated_tools"),
+              assistantMessageID: SessionMessage.ID.make("msg_simulated_tools"),
               progress: (update) => Effect.sync(() => progress.push(update)),
               call: {
                 type: "tool-call",
@@ -380,12 +374,11 @@ test("controls arbitrary tools through scoped SDK overlays", async () => {
           )
           expect(yield* Queue.take(messages)).toMatchObject({ id: 23, result: { ok: true } })
           expect(yield* Fiber.join(successful)).toMatchObject({
-            output: { answer: 42 },
-            content: [{ type: "text", text: "42" }],
+            output: { structured: { answer: 42 }, content: [{ type: "text", text: "42" }] },
           })
           expect(progress).toEqual([{ phase: "searching" }])
 
-          const failed = yield* executeCall("call_failure", "missing").pipe(Effect.exit, Effect.forkScoped)
+          const failed = yield* executeCall("call_failure", "missing").pipe(Effect.forkScoped)
           const failedInvocation = yield* takeToolInvocation(messages)
           const failedID = requireString(requireRecord(failedInvocation.params).id)
           socket.send(
@@ -397,9 +390,9 @@ test("controls arbitrary tools through scoped SDK overlays", async () => {
             }),
           )
           expect(yield* Queue.take(messages)).toMatchObject({ id: 4, result: { ok: true } })
-          const failedExit = yield* Fiber.join(failed)
-          expect(failedExit).toMatchObject({ _tag: "Failure" })
-          expect(failedExit.toString()).toContain("lookup failed")
+          const failedSettlement = yield* Fiber.join(failed)
+          expect(failedSettlement).toMatchObject({ result: { type: "error" } })
+          expect(failedSettlement.result.value).toContain("lookup failed")
 
           const concurrent = [
             yield* executeCall("call_first", "first").pipe(Effect.forkScoped),
@@ -431,12 +424,10 @@ test("controls arbitrary tools through scoped SDK overlays", async () => {
             expect(yield* Queue.take(messages)).toMatchObject({ id: requestID, result: { ok: true } })
           }
           expect(yield* Fiber.join(concurrent[0])).toMatchObject({
-            output: "first result",
-            content: [{ type: "text", text: "first result" }],
+            output: { structured: "first result", content: [{ type: "text", text: "first result" }] },
           })
           expect(yield* Fiber.join(concurrent[1])).toMatchObject({
-            output: "second result",
-            content: [{ type: "text", text: "second result" }],
+            output: { structured: "second result", content: [{ type: "text", text: "second result" }] },
           })
 
           const cancelled = yield* executeCall("call_cancelled", "slow").pipe(Effect.forkScoped)
@@ -491,7 +482,7 @@ test("controls arbitrary tools through scoped SDK overlays", async () => {
             error: { message: expect.stringContaining("already attached") },
           })
           yield* closeSocket(socket)
-          const disconnected = yield* registry.snapshot()
+          const disconnected = yield* registry.materialize()
           expect(disconnected.definitions).toContainEqual(expect.objectContaining({ name: "lookup" }))
           replacement.send(
             JSON.stringify({
@@ -550,8 +541,7 @@ test("controls arbitrary tools through scoped SDK overlays", async () => {
           )
           expect(yield* Queue.take(replacementMessages)).toMatchObject({ id: 10, result: { ok: true } })
           expect(yield* Fiber.join(replayed)).toMatchObject({
-            output: "replayed result",
-            content: [{ type: "text", text: "replayed result" }],
+            output: { structured: "replayed result", content: [{ type: "text", text: "replayed result" }] },
           })
 
           const preserved = yield* executeCall("call_preserved", "same generation").pipe(Effect.forkScoped)
@@ -570,8 +560,7 @@ test("controls arbitrary tools through scoped SDK overlays", async () => {
           )
           expect(yield* Queue.take(replacementMessages)).toMatchObject({ id: 27, result: { ok: true } })
           expect(yield* Fiber.join(preserved)).toMatchObject({
-            output: "preserved",
-            content: [{ type: "text", text: "preserved" }],
+            output: { structured: "preserved", content: [{ type: "text", text: "preserved" }] },
           })
 
           const namespaced = [
@@ -587,21 +576,21 @@ test("controls arbitrary tools through scoped SDK overlays", async () => {
             }),
           )
           expect(yield* Queue.take(replacementMessages)).toMatchObject({ id: 11, result: { attached: true } })
-          const replaced = yield* registry.snapshot()
+          const replaced = yield* registry.materialize()
           const replacedNames = replaced.definitions.map((definition) => definition.name)
           expect(replacedNames).toEqual(expect.arrayContaining(["github_search", "web_search"]))
           expect(replacedNames).not.toContain("lookup")
-          const secondaryReplaced = yield* Tool.Service.use((secondaryRegistry) => secondaryRegistry.snapshot()).pipe(
-            Effect.provide(secondary),
-          )
+          const secondaryReplaced = yield* ToolRegistry.Service.use((secondaryRegistry) =>
+            secondaryRegistry.materialize(),
+          ).pipe(Effect.provide(secondary))
           const secondaryNames = secondaryReplaced.definitions.map((definition) => definition.name)
           expect(secondaryNames).toEqual(expect.arrayContaining(["github_search", "web_search"]))
           expect(secondaryNames).not.toContain("lookup")
           const routed = yield* replaced
-            .execute({
+            .settle({
               sessionID: Session.ID.make("ses_simulated_tools"),
               agent: Agent.ID.make("build"),
-              messageID: SessionMessage.ID.make("msg_simulated_tools"),
+              assistantMessageID: SessionMessage.ID.make("msg_simulated_tools"),
               call: {
                 type: "tool-call",
                 id: "call_namespaced",
@@ -626,29 +615,26 @@ test("controls arbitrary tools through scoped SDK overlays", async () => {
           )
           expect(yield* Queue.take(replacementMessages)).toMatchObject({ id: 12, result: { ok: true } })
           expect(yield* Fiber.join(routed)).toMatchObject({
-            output: "routed",
-            content: [{ type: "text", text: "routed" }],
+            output: { structured: "routed", content: [{ type: "text", text: "routed" }] },
           })
-          const stale = yield* toolSet
-            .execute({
-              sessionID: Session.ID.make("ses_simulated_tools"),
-              agent: Agent.ID.make("build"),
-              messageID: SessionMessage.ID.make("msg_simulated_tools"),
-              call: {
-                type: "tool-call",
-                id: "call_stale",
-                name: "lookup",
-                input: { query: "stale" },
-              },
-            })
-            .pipe(Effect.exit)
-          expect(stale).toMatchObject({ _tag: "Failure" })
-          expect(stale.toString()).toContain("no longer active")
+          const stale = yield* toolSet.settle({
+            sessionID: Session.ID.make("ses_simulated_tools"),
+            agent: Agent.ID.make("build"),
+            assistantMessageID: SessionMessage.ID.make("msg_simulated_tools"),
+            call: {
+              type: "tool-call",
+              id: "call_stale",
+              name: "lookup",
+              input: { query: "stale" },
+            },
+          })
+          expect(stale).toMatchObject({ result: { type: "error" } })
+          expect(stale.result.value).toBe("Stale tool call: lookup")
         }).pipe(Effect.provide(primary))
       }).pipe(Effect.provide(toolLifecycleLayer(endpoint)), Effect.scoped),
     )
   } finally {
-    await rm(directory, { recursive: true, force: true })
+    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => undefined)
   }
 }, 15_000)
 
@@ -678,7 +664,10 @@ function runProvider<E>(
 const providerLayer = (endpoint: string) =>
   SimulatedProvider.layerDrive({ endpoint, version: "test" }).pipe(
     Layer.provide(
-      Layer.succeed(SdkPlugins.Service, SdkPlugins.Service.of({ register: () => Effect.void, all: () => [] })),
+      Layer.succeed(
+        SdkPlugins.Service,
+        SdkPlugins.Service.of({ register: () => Effect.void, all: () => Effect.succeed([]), changes: Stream.empty }),
+      ),
     ),
   )
 
@@ -689,8 +678,8 @@ const toolLifecycleLayer = (endpoint: string) => {
     deps: [SdkPlugins.node],
   })
   return AppNodeBuilder.build(
-    LayerNode.group([Database.node, Bus.node, SdkPlugins.node, LocationServiceMap.node, provider]),
-    [Config.node.replace(Config.testLayer())],
+    LayerNode.group([Database.node, SdkPlugins.node, LocationServiceMap.node, provider]),
+    [],
   )
 }
 

@@ -59,8 +59,18 @@ export const create = Effect.fn("SimulationRenderer.create")(function* (
     (setup) =>
       Effect.promise(async () => {
         if (!setup.renderer.isDestroyed) setup.renderer.destroy()
+        await (setup.renderer as unknown as { closed?: Promise<void> }).closed
       }),
   )
+  if (recording && options.screenMode === "alternate-screen") {
+    const destroy = setup.renderer.destroy.bind(setup.renderer)
+    setup.renderer.destroy = () => {
+      if (setup.renderer.isDestroyed) return
+      destroy()
+      // Opentui 0.4.5 does not emit the alternate-screen restore sequence on destroy.
+      recording.write("\u001b[?1049l\u001b[?25h")
+    }
+  }
   yield* Effect.tryPromise(() => setup.renderer.setupTerminal())
   setups.set(setup.renderer, setup)
   if (recording) recordings.set(setup.renderer, recording)
@@ -82,7 +92,10 @@ export function setupFor(renderer: CliRenderer): TestRendererSetup | undefined {
 export function finish(renderer: CliRenderer) {
   const recording = recordings.get(renderer)
   if (!recording) return Effect.fail(new Error("UI recording is not available"))
-  return Effect.tryPromise(async () => recording.finish())
+  return Effect.tryPromise(async () => {
+    if (renderer.isDestroyed) await (renderer as unknown as { closed?: Promise<void> }).closed
+    return recording.finish()
+  })
 }
 
 export * as SimulationRenderer from "./renderer"

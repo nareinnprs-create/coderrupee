@@ -1,6 +1,6 @@
-import { LayerNode } from "@coderrupee/util/effect/layer-node"
-import { makeGlobalNode } from "@coderrupee/util/effect/app-node"
-import { httpClient } from "@coderrupee/util/effect/app-node-platform"
+import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { makeGlobalNode } from "@coderrupee/core/effect/app-node"
+import { httpClient } from "@coderrupee/core/effect/app-node-platform"
 import { Config, Effect, FileSystem, Layer } from "effect"
 import { HttpClient } from "effect/http"
 import { SdkPlugins } from "./sdk-plugins"
@@ -29,7 +29,7 @@ export const simulationReplacements: (app: {
     // an empty catalog; providers come from seeded config instead.
     const models = SimulationNetwork.json("GET", "https://models.opencode.ai/experimental/v2.0/api.json", {})
     const drive = yield* Config.String("OPENCODE_DRIVE").pipe(Config.withDefault(undefined))
-    if (!drive) return [httpClient.replace(SimulationNetwork.layer([models]))] satisfies LayerNode.Replacements
+    if (!drive) return [[httpClient, SimulationNetwork.layer([models])]] satisfies LayerNode.Replacements
 
     const manifest = yield* DriveManifest.resolve()
     const networkLayer = Layer.effect(
@@ -54,7 +54,7 @@ export const simulationReplacements: (app: {
       layer: networkLayer,
       deps: [SdkPlugins.node],
     })
-    return [httpClient.replace(networkNode)] satisfies LayerNode.Replacements
+    return [[httpClient, networkNode]] satisfies LayerNode.Replacements
   },
 )
 

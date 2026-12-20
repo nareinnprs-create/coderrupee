@@ -17,6 +17,7 @@ export type ExecuteInput = {
   readonly sessionID: SessionSchema.ID
   readonly agent: AgentV2.ID
   readonly assistantMessageID: SessionMessage.ID
+  readonly progress?: (update: Readonly<Record<string, unknown>>) => Effect.Effect<void>
   readonly call: ToolCall
 }
 
@@ -64,6 +65,7 @@ const registryLayer = Layer.effect(
         agent: input.agent,
         assistantMessageID: input.assistantMessageID,
         toolCallID: input.call.id,
+        ...(input.progress === undefined ? {} : { progress: input.progress }),
       }).pipe(
         Effect.map((output) => ({ output })),
         Effect.catchTag("LLM.ToolFailure", (failure) =>
