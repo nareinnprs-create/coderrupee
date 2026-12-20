@@ -10,7 +10,7 @@ const slide = figma.getNodeById("SLIDE_ID");
 // Read
 const isSkipped = slide.isSkippedSlide;
 
-// Set ??? skip a slide
+// Set — skip a slide
 slide.isSkippedSlide = true;
 
 // Unskip
@@ -87,7 +87,7 @@ The following markdown is **not supported** and will be stored as raw text (the 
 
 ## InteractiveSlideElementNode
 
-Interactive elements embedded in slides (polls, embeds, etc.). These are read-only ??? you cannot create them via the Plugin API, but you can detect and inspect them.
+Interactive elements embedded in slides (polls, embeds, etc.). These are read-only — you cannot create them via the Plugin API, but you can detect and inspect them.
 
 ```js
 const slide = figma.getNodeById("SLIDE_ID");
@@ -103,7 +103,7 @@ Possible `interactiveSlideElementType` values: `'POLL'`, `'EMBED'`, `'FACEPILE'`
 ## Known Limitations
 
 - **`getSlideTransition()` / `setSlideTransition()`**: These methods are declared in the type definitions but throw "not implemented" at runtime. Do not use them.
-- **`SlideGridNode.clone()`**: Throws at runtime ??? you cannot copy the slide grid.
+- **`SlideGridNode.clone()`**: Throws at runtime — you cannot copy the slide grid.
 - **Slide themes**: `slideThemeId` is available as a read-only property on slide nodes for identifying which theme is applied, but theme manipulation APIs are limited.
 - **`figma.createTable()` and `figma.createGif()`**: These FigJam node types (TABLE, MEDIA) are currently blocked in Slides mode by the Plugin API, even though the Slides editor supports tables and media. To work with tables and media in Slides, use the editor UI directly. This is a pre-existing Plugin API limitation, not specific to `use_figma`.
 

@@ -21,7 +21,7 @@
 const createdNodeIds = []
 const mutatedNodeIds = []
 
-// Your code here ??? track every node you create or mutate
+// Your code here — track every node you create or mutate
 // createdNodeIds.push(newNode.id)
 // mutatedNodeIds.push(existingNode.id)
 
@@ -57,7 +57,7 @@ return { nodeId: rect.id }
 
 ## Create a Text Node
 
-Canonical text-edit recipe: load font ??? `await` ??? mutate ??? return affected IDs. Inter is preloaded in most environments; for any other family/style you would have hit `Cannot write to node with unloaded font "<family> <style>"` without the load step ??? the recipe is identical regardless of font.
+Canonical text-edit recipe: load font → `await` → mutate → return affected IDs. Inter is preloaded in most environments; for any other family/style you would have hit `Cannot write to node with unloaded font "<family> <style>"` without the load step — the recipe is identical regardless of font.
 
 ```js
 // Find clear space to the right of existing content
@@ -67,7 +67,7 @@ for (const child of page.children) {
   maxX = Math.max(maxX, child.x + child.width)
 }
 
-// Load font BEFORE any text mutation ??? required for every font, not just Inter
+// Load font BEFORE any text mutation — required for every font, not just Inter
 await figma.loadFontAsync({ family: "Inter", style: "Regular" })
 const text = figma.createText()
 text.characters = "Hello World"
@@ -140,7 +140,7 @@ const variable = await figma.variables.getVariableByIdAsync("VariableID:1:2")
 const rect = figma.createRectangle()
 const basePaint = { type: 'SOLID', color: { r: 0, g: 0, b: 0 } }
 
-// setBoundVariableForPaint returns a NEW paint ??? capture it!
+// setBoundVariableForPaint returns a NEW paint — capture it!
 const boundPaint = figma.variables.setBoundVariableForPaint(basePaint, "color", variable)
 rect.fills = [boundPaint]
 
@@ -175,7 +175,7 @@ for (const variant of variants) {
   comp.cornerRadius = 6
   comp.itemSpacing = 8
 
-  // TEXT property ??? label
+  // TEXT property — label
   const labelKey = comp.addComponentProperty('Label', 'TEXT', 'Button')
   const label = figma.createText()
   label.characters = "Button"
@@ -183,7 +183,7 @@ for (const variant of variants) {
   comp.appendChild(label)
   label.componentPropertyReferences = { characters: labelKey }
 
-  // BOOLEAN + INSTANCE_SWAP ??? icon slot
+  // BOOLEAN + INSTANCE_SWAP — icon slot
   const showIconKey = comp.addComponentProperty('Show Icon', 'BOOLEAN', false)
   const iconSlotKey = comp.addComponentProperty('Icon', 'INSTANCE_SWAP', defaultIconComp.id)
   const iconInstance = defaultIconComp.createInstance()
@@ -205,7 +205,7 @@ componentSet.children.forEach((child, i) => {
   child.x = i * colW
   child.y = 0
 })
-// Resize from actual child bounds ??? formula-based sizing is error-prone
+// Resize from actual child bounds — formula-based sizing is error-prone
 let maxX = 0, maxY = 0
 for (const c of componentSet.children) {
   maxX = Math.max(maxX, c.x + c.width)
@@ -224,7 +224,7 @@ return {
 `importComponentByKeyAsync` and `importComponentSetByKeyAsync` import components from **team libraries** (not the same file you're working in). For components in the current file, use `figma.getNodeByIdAsync()` or `findOne()`/`findAll()` to locate them directly.
 
 ```js
-// Batch independent imports with Promise.all ??? these are independent IPC
+// Batch independent imports with Promise.all — these are independent IPC
 // calls; awaiting them one after another doubles the round-trip latency.
 const [comp, compSet] = await Promise.all([
   figma.importComponentByKeyAsync("COMPONENT_KEY"),
@@ -357,7 +357,7 @@ for (const [name, values] of Object.entries(colorData)) {
   varIds[name] = v.id;
 }
 
-// Return ALL IDs ??? needed by subsequent calls
+// Return ALL IDs — needed by subsequent calls
 return { collId: coll.id, modeIds, varIds };
 ```
 
@@ -394,7 +394,7 @@ for (const mode of ["mode1", "mode2"]) {
   }
 }
 
-// Combine ??? all children stack at (0,0)!
+// Combine — all children stack at (0,0)!
 const cs = figma.combineAsVariants(components, figma.currentPage);
 cs.name = "MyComponent";
 
@@ -434,7 +434,7 @@ return { csId: cs.id, count: components.length };
 ```js
 const page = figma.currentPage
 // findAllWithCriteria is hundreds of times faster than findAll for a pure
-// type filter ??? the engine uses an internal type index instead of running
+// type filter — the engine uses an internal type index instead of running
 // a JS predicate on every node.
 const nodes = page.findAllWithCriteria({ types: ['FRAME'] })
 const data = nodes.map(n => ({
@@ -443,7 +443,7 @@ const data = nodes.map(n => ({
   width: n.width,
   height: n.height,
   // `n.children` is safe here because the findAll predicate restricts to FRAME.
-  // Do NOT use `n.children?.length` defensively on an unfiltered node ??? the
+  // Do NOT use `n.children?.length` defensively on an unfiltered node — the
   // property access itself throws `no such property 'children'` on leaf types
   // like TEXT/RECTANGLE, and optional chaining does not catch that.
   childCount: n.children.length

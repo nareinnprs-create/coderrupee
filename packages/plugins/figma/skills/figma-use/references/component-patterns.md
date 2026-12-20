@@ -37,9 +37,9 @@ comp.fills = [{ type: "SOLID", color: { r: 0.2, g: 0.36, b: 0.96 } }];
 
 ## Combining Components into a Component Set (Variants)
 
-`figma.combineAsVariants(components, parent)` takes an array of `ComponentNode`s (not frames ??? frames will throw) and groups them into a `ComponentSetNode`.
+`figma.combineAsVariants(components, parent)` takes an array of `ComponentNode`s (not frames — frames will throw) and groups them into a `ComponentSetNode`.
 
-Variant names use a `Property=Value` format. Every unique combination must exist as a child component ??? missing ones show as blank gaps in the variant picker.
+Variant names use a `Property=Value` format. Every unique combination must exist as a child component — missing ones show as blank gaps in the variant picker.
 
 ```javascript
 // Each component's name encodes its variant properties
@@ -76,7 +76,7 @@ for (const child of cs.children) {
 cs.resizeWithoutConstraints(maxX + 40, maxY + 40);
 ```
 
-For multi-axis variants (e.g., size ?? style ?? state), parse the child's name to determine grid position:
+For multi-axis variants (e.g., size × style × state), parse the child's name to determine grid position:
 
 ```javascript
 for (const child of cs.children) {
@@ -92,10 +92,10 @@ for (const child of cs.children) {
 
 ## Component Properties: addComponentProperty API
 
-`addComponentProperty` adds a TEXT, BOOLEAN, or INSTANCE_SWAP property to a component. It returns a **string key** (e.g., `"label#4:0"`) ??? never hardcode or guess this key.
+`addComponentProperty` adds a TEXT, BOOLEAN, or INSTANCE_SWAP property to a component. It returns a **string key** (e.g., `"label#4:0"`) — never hardcode or guess this key.
 
 ```javascript
-// Returns the key as a string ??? capture it!
+// Returns the key as a string — capture it!
 const labelKey = comp.addComponentProperty('Label', 'TEXT', 'Default text');
 const showIconKey = comp.addComponentProperty('Show Icon', 'BOOLEAN', true);
 const iconSlotKey = comp.addComponentProperty('Icon', 'INSTANCE_SWAP', iconComponentId);
@@ -107,20 +107,20 @@ const iconSlotKey = comp.addComponentProperty('Icon', 'INSTANCE_SWAP', iconCompo
 
 A property that is added but not linked to a child node does **nothing**. You must set `componentPropertyReferences` on the child:
 
-Follows the [canonical text-edit recipe](gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids) ??? load the font for every (family, style) you'll mutate (here `Inter Regular`; same rule for every other font) before any `characters`/`fontName`/`fontSize` write.
+Follows the [canonical text-edit recipe](gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids) — load the font for every (family, style) you'll mutate (here `Inter Regular`; same rule for every other font) before any `characters`/`fontName`/`fontSize` write.
 
 ```javascript
 // Load required font BEFORE any text mutation
 await figma.loadFontAsync({ family: "Inter", style: "Regular" });
 
-// TEXT property ??? link to a text node's characters
+// TEXT property → link to a text node's characters
 const labelKey = comp.addComponentProperty('Label', 'TEXT', 'Button');
 const textNode = figma.createText();
 textNode.characters = "Button";
 comp.appendChild(textNode);
 textNode.componentPropertyReferences = { characters: labelKey };
 
-// BOOLEAN + INSTANCE_SWAP ??? link to an instance node
+// BOOLEAN + INSTANCE_SWAP → link to an instance node
 const showIconKey = comp.addComponentProperty('Show Icon', 'BOOLEAN', true);
 const iconSlotKey = comp.addComponentProperty('Icon', 'INSTANCE_SWAP', iconComp.id);
 const iconInstance = iconComp.createInstance();
@@ -132,15 +132,15 @@ iconInstance.componentPropertyReferences = {
 ```
 
 **Valid `componentPropertyReferences` keys:**
-- `characters` ??? TEXT property on a TextNode
-- `visible` ??? BOOLEAN property (any node)
-- `mainComponent` ??? INSTANCE_SWAP property on an InstanceNode
+- `characters` — TEXT property on a TextNode
+- `visible` — BOOLEAN property (any node)
+- `mainComponent` — INSTANCE_SWAP property on an InstanceNode
 
 ## Slots: createSlot and SLOT Properties
 
-Slots are designated drop zones inside a component where designers can place arbitrary content in instances ??? more flexible than INSTANCE_SWAP (which only swaps component instances). They appear as `SlotNode` (type `'SLOT'`) in the Plugin API and as a `SLOT`-typed component property.
+Slots are designated drop zones inside a component where designers can place arbitrary content in instances — more flexible than INSTANCE_SWAP (which only swaps component instances). They appear as `SlotNode` (type `'SLOT'`) in the Plugin API and as a `SLOT`-typed component property.
 
-### Option 1 ??? `component.createSlot()` (preferred)
+### Option 1 — `component.createSlot()` (preferred)
 
 Creates a `SlotNode` as a direct child of the component and automatically creates a linked `SLOT` component property. No manual wiring needed.
 
@@ -163,7 +163,7 @@ const slotPropKey = contentSlot.componentPropertyReferences["slotContentId"];
 // e.g. "Content#7:1"
 ```
 
-Multiple slots are supported ??? each call to `createSlot()` produces a separate slot and property:
+Multiple slots are supported — each call to `createSlot()` produces a separate slot and property:
 
 ```javascript
 const contentSlot = card.createSlot();
@@ -174,10 +174,10 @@ footerSlot.name = "Footer";
 
 // Component now has two SLOT properties automatically
 return Object.keys(card.componentPropertyDefinitions);
-// ??? ["Content#7:1", "Footer#7:2"]
+// → ["Content#7:1", "Footer#7:2"]
 ```
 
-### Option 2 ??? Manual binding via addComponentProperty
+### Option 2 — Manual binding via addComponentProperty
 
 Link a regular frame to a `SLOT` property with `componentPropertyReferences`:
 
@@ -217,12 +217,12 @@ contentSlot.appendChild(btn);
 - `GRID` layoutMode is not allowed on slot nodes
 - Widgets, Stickies, and ComponentNodes cannot be appended directly to a slot
 - Frames nested inside another slot cannot themselves be bound to a slot property
-- `instance.setProperties({ [slotPropKey]: ... })` throws ??? slot content is set by appending children, not via `setProperties`
+- `instance.setProperties({ [slotPropKey]: ... })` throws — slot content is set by appending children, not via `setProperties`
 - `slotNode.resetSlot()` (in an instance) reverts the slot to its default empty state
 
 ## INSTANCE_SWAP: Avoiding Variant Explosion
 
-When a component has many possible sub-elements (e.g., 30 different icons), **never** create a variant per sub-element. Use a single INSTANCE_SWAP property instead ??? the user picks from any compatible component at design time.
+When a component has many possible sub-elements (e.g., 30 different icons), **never** create a variant per sub-element. Use a single INSTANCE_SWAP property instead — the user picks from any compatible component at design time.
 
 ```javascript
 // Create icon as its own ComponentNode
@@ -247,28 +247,28 @@ This works for icons, avatars, badges, or any swappable nested element.
 
 ### List all existing components across all pages
 
-`search_design_system` (MCP tool) is an option for published components. For on-canvas components, **don't loop pages inside one script** ??? even for read-only discovery.
+`search_design_system` (MCP tool) is an option for published components. For on-canvas components, **don't loop pages inside one script** — even for read-only discovery.
 
 **Prefer the two-step fan-out:**
 
 ```javascript
-// Step 1 ??? one cheap use_figma call, no page switch. Returns the page IDs to fan out over.
+// Step 1 — one cheap use_figma call, no page switch. Returns the page IDs to fan out over.
 return figma.root.children.map(p => ({ id: p.id, name: p.name }));
 ```
 
 Then issue one `use_figma` call per page in parallel. Each script runs:
 
 ```javascript
-// Step 2 ??? one call per page, currentPage set exactly once.
+// Step 2 — one call per page, currentPage set exactly once.
 // Issue these calls in parallel; do not loop pages inside the script.
 const page = await figma.getNodeByIdAsync(PAGE_ID); // PAGE_ID supplied by caller
 await figma.setCurrentPageAsync(page);
-// Indexed type lookup ??? much faster than findAll with a side-effect predicate.
+// Indexed type lookup — much faster than findAll with a side-effect predicate.
 const matches = page.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] });
 return matches.map(n => ({ pageName: page.name, name: n.name, type: n.type, id: n.id }));
 ```
 
-See [gotchas.md ??? Set current page once per `use_figma` call](gotchas.md#set-current-page-once-per-use_figma-call--split-multi-page-work-into-parallel-calls) for the full rule.
+See [gotchas.md → Set current page once per `use_figma` call](gotchas.md#set-current-page-once-per-use_figma-call--split-multi-page-work-into-parallel-calls) for the full rule.
 
 ### Inspect an existing component set's variant naming pattern
 
@@ -284,20 +284,20 @@ return { variantNames, propDefs };
 
 ### Find existing components in the file
 
-`search_design_system` is an option for published components. For on-canvas components, use the two-step fan-out from the section above ??? **don't loop pages inside one script.**
+`search_design_system` is an option for published components. For on-canvas components, use the two-step fan-out from the section above — **don't loop pages inside one script.**
 
-**Step 1** ??? one cheap `use_figma` call returns page IDs:
+**Step 1** — one cheap `use_figma` call returns page IDs:
 
 ```javascript
 return figma.root.children.map(p => ({ id: p.id, name: p.name }));
 ```
 
-**Step 2** ??? issue one `use_figma` call per page in parallel. Each script:
+**Step 2** — issue one `use_figma` call per page in parallel. Each script:
 
 ```javascript
 const page = await figma.getNodeByIdAsync(PAGE_ID);
 await figma.setCurrentPageAsync(page);
-// Indexed type lookup ??? much faster than findAll with a side-effect predicate.
+// Indexed type lookup — much faster than findAll with a side-effect predicate.
 const components = page.findAllWithCriteria({ types: ['COMPONENT'] });
 return components.map(n => ({ name: n.name, id: n.id, page: page.name, w: n.width, h: n.height }));
 ```
@@ -307,7 +307,7 @@ return components.map(n => ({ name: n.name, id: n.id, page: page.name, w: n.widt
 `importComponentByKeyAsync` and `importComponentSetByKeyAsync` import components from **team libraries** (not the same file you're working in). For components in the current file, use `figma.getNodeByIdAsync()` or `findOne()`/`findAll()` to locate them directly.
 
 ```javascript
-// Batch independent imports with Promise.all ??? sequential awaits multiply
+// Batch independent imports with Promise.all — sequential awaits multiply
 // IPC latency by the number of imports for no benefit.
 const [comp, set] = await Promise.all([
   figma.importComponentByKeyAsync("COMPONENT_KEY"),
@@ -366,7 +366,7 @@ const propDefs = instance.componentProperties;
 return propDefs;
 ```
 
-Also check nested instances ??? a parent component may not expose text properties directly, but its nested child instances might:
+Also check nested instances — a parent component may not expose text properties directly, but its nested child instances might:
 
 ```javascript
 const nestedInstances = instance.findAllWithCriteria({ types: ["INSTANCE"] });
@@ -401,7 +401,7 @@ if (nestedHeading) {
 }
 ```
 
-**Step 3: Only fall back to direct node.characters for unmanaged text.** If text is NOT controlled by any component property, find text nodes directly. **Always load the node's actual font first** ??? instance text nodes inherit fonts from the source component, so don't assume Inter Regular:
+**Step 3: Only fall back to direct node.characters for unmanaged text.** If text is NOT controlled by any component property, find text nodes directly. **Always load the node's actual font first** — instance text nodes inherit fonts from the source component, so don't assume Inter Regular:
 
 ```javascript
 const textNodes = instance.findAllWithCriteria({ types: ["TEXT"] });
@@ -422,19 +422,19 @@ for (const t of textNodes) {
 **Warning:** When `detachInstance()` is called on a nested instance inside a library component instance, the parent instance may also get implicitly detached (converted from INSTANCE to FRAME with a **new ID**). Subsequent `getNodeByIdAsync(oldParentId)` returns null.
 
 ```javascript
-// WRONG ??? cached parent ID becomes invalid after child detach
+// WRONG — cached parent ID becomes invalid after child detach
 const parentId = parentInstance.id;
 nestedChild.detachInstance();
 const parent = await figma.getNodeByIdAsync(parentId); // null!
 
-// CORRECT ??? re-discover nodes by traversal from a stable (non-instance) parent
+// CORRECT — re-discover nodes by traversal from a stable (non-instance) parent
 const stableFrame = await figma.getNodeByIdAsync(manualFrameId); // a frame YOU created
 nestedChild.detachInstance();
 // Re-find the parent by traversing from the stable frame
 const parent = stableFrame.findOne(n => n.name === "ParentName");
 ```
 
-If you must detach multiple nested instances across sibling components, do it in a **single** `use_figma` call ??? discover all targets by traversal at the start before any detachment mutates the tree.
+If you must detach multiple nested instances across sibling components, do it in a **single** `use_figma` call — discover all targets by traversal at the start before any detachment mutates the tree.
 
 ## Inspecting Component Metadata (Deep Traversal)
 

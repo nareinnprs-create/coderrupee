@@ -1,12 +1,12 @@
 ---
 name: figma-generative-plugins
-description: "**MANDATORY prerequisite** ??? load this skill before calling `create_generative_plugin` or `update_generative_plugin`. Use when the user asks to create, author, change, fix, or extend a reusable generative Figma plugin."
+description: "**MANDATORY prerequisite** — load this skill before calling `create_generative_plugin` or `update_generative_plugin`. Use when the user asks to create, author, change, fix, or extend a reusable generative Figma plugin."
 disable-model-invocation: false
 ---
 
 # Create and update generative Figma plugins
 
-Load this skill before every `create_generative_plugin` or `update_generative_plugin` call. In user-facing language, call the result a ???plugin.??? The ???generative??? qualifier only distinguishes this account-library tool from other plugin systems.
+Load this skill before every `create_generative_plugin` or `update_generative_plugin` call. In user-facing language, call the result a “plugin.” The “generative” qualifier only distinguishes this account-library tool from other plugin systems.
 
 ## Preflight
 
@@ -37,7 +37,7 @@ Never stop after `create_generative_plugin`: the starter must be replaced with t
 ## Authoring rules
 
 - Before writing replacement files, read [Plugin source authoring](references/authoring.md). It covers the file replacement contract, UI/message lifecycle, PropsKit controls, dynamic-page compatibility, fonts, relaunch behavior, bounded work, geometry, and Plugin API gotchas.
-- Keep the plugin???s primary action obvious and make invalid selection or input states understandable.
+- Keep the plugin’s primary action obvious and make invalid selection or input states understandable.
 - `update_generative_plugin` can replace existing `code.ts` and `ui.html` files, but cannot replace `manifest.json` or create new files. Keep `figma.showUI(__html__, ...)` in `code.ts` and replace `ui.html` when the requested workflow needs different controls.
 - Avoid destructive canvas changes unless they are the explicit purpose of the plugin and the UI makes that clear.
 - Do not close before asynchronous work and UI messages have completed.

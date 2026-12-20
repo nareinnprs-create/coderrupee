@@ -99,7 +99,7 @@ const spacing = {
 
 ### Color palette
 
-For the canonical FigJam palettes (sticky / section / connector / shape / label), see [figjam-colors](figjam-colors.md). The palette below is a derived set of accent colors and section tints used specifically for board-content layouts (templates, retros, brainstorms) ??? they're not exact FigJam palette swatches.
+For the canonical FigJam palettes (sticky / section / connector / shape / label), see [figjam-colors](figjam-colors.md). The palette below is a derived set of accent colors and section tints used specifically for board-content layouts (templates, retros, brainstorms) — they're not exact FigJam palette swatches.
 
 ```js
 const black = { r: 0.07, g: 0.07, b: 0.07 }
@@ -155,7 +155,7 @@ const card = figma.createSection();
 card.name = '';
 card.resizeWithoutConstraints(width, height);
 card.fills = [{ type: 'SOLID', color: white }];
-// Sections don't support auto-layout ??? position children with absolute x/y
+// Sections don't support auto-layout — position children with absolute x/y
 // inside the card, accounting for your own padding.
 ```
 
@@ -163,7 +163,7 @@ Sections nest. A board is a section that contains zone sections, which contain c
 
 ### Text
 
-Canonical recipe: load every (family, style) you'll mutate ??? `await` ??? mutate ??? return IDs. Inter is preloaded in most environments but every style still needs an explicit load ??? and any non-Inter family (e.g. `Merriweather`, `Roboto Mono`, `Figma Hand`) absolutely does. See [figma-use ??? gotchas.md ??? Canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids).
+Canonical recipe: load every (family, style) you'll mutate → `await` → mutate → return IDs. Inter is preloaded in most environments but every style still needs an explicit load — and any non-Inter family (e.g. `Merriweather`, `Roboto Mono`, `Figma Hand`) absolutely does. See [figma-use → gotchas.md → Canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids).
 
 ```js
 // Load every (family, style) you'll mutate before any createText / characters write
@@ -203,7 +203,7 @@ Use sparingly. One or two per section max. They work by breaking the visual patt
 **Centering text over shapes:** Always use a frame container. Never position text with manual x/y math.
 
 ```js
-// Load font BEFORE the text.characters write ??? required for every font, not just Inter
+// Load font BEFORE the text.characters write — required for every font, not just Inter
 await figma.loadFontAsync({ family: 'Inter', style: 'Bold' });
 const container = figma.createFrame();
 container.resize(56, 56); container.fills = []; container.clipsContent = false;
@@ -246,8 +246,8 @@ Outline beats/sections in plain text before writing code.
 
 Then for each sub-section:
 
-1. Create cards and content first ??? size cards to fit their text
-2. Create the container section sized to wrap those cards (card count ?? card width + gaps + padding)
+1. Create cards and content first — size cards to fit their text
+2. Create the container section sized to wrap those cards (card count × card width + gaps + padding)
 3. Validate with `get_screenshot`. Fix before moving on.
 
 ### 3. Reflow pass
@@ -336,4 +336,4 @@ Vertical flowchart. Green Yes / Red No pills on connector paths. Distinct fills 
 - Don't stretch cards to fill their parent. Width should serve readability.
 - Don't size participatory zones to their pre-filled content. Size for expected activity.
 - Don't scatter or stagger stickies. Always a grid with consistent gap.
-- Don't split a bulleted list across multiple text nodes ??? one node per bullet. Put the whole list in a single multi-line text node (`\n`-separated) so line spacing, alignment, and reflow are handled by the text engine. Separate nodes drift, mis-space, and force you to position each one manually.
+- Don't split a bulleted list across multiple text nodes — one node per bullet. Put the whole list in a single multi-line text node (`\n`-separated) so line spacing, alignment, and reflow are handled by the text engine. Separate nodes drift, mis-space, and force you to position each one manually.

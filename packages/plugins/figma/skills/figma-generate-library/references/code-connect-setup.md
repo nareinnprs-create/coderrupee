@@ -18,7 +18,7 @@ Code Connect links a Figma component node to its code implementation so that:
 
 ## 2. The Three MCP Tools
 
-### 2a. add_code_connect_map ??? single mapping
+### 2a. add_code_connect_map — single mapping
 
 Maps one Figma node to one code component.
 
@@ -30,13 +30,13 @@ Maps one Figma node to one code component.
 | `fileKey` | string | Yes (remote) | The Figma file key. |
 | `source` | string | Yes | Path in the codebase (e.g. `src/components/Button.tsx`) or a URL. |
 | `componentName` | string | Yes | The code component name (e.g. `Button`). |
-| `label` | enum | Yes | Framework label ??? see Section 4 for valid values. |
-| `template` | string | Optional | Executable JS template code. Providing this creates a **template** mapping instead of a simple **component-path** mapping. Gated behind a server-side feature flag ??? falls back to a simple mapping when disabled. |
+| `label` | enum | Yes | Framework label — see Section 4 for valid values. |
+| `template` | string | Optional | Executable JS template code. Providing this creates a **template** mapping instead of a simple **component-path** mapping. Gated behind a server-side feature flag — falls back to a simple mapping when disabled. |
 | `templateDataJson` | string | Optional | JSON string with optional fields: `isParserless`, `imports`, `nestable`, `props`. |
 
 **Two mapping tiers:**
 
-1. **Simple mapping (component-path):** Only `source`, `componentName`, and `label` provided. Associates the Figma component with a code path + name. Dev Mode generates a basic JSX snippet from Figma prop names. This is the default ??? use it first.
+1. **Simple mapping (component-path):** Only `source`, `componentName`, and `label` provided. Associates the Figma component with a code path + name. Dev Mode generates a basic JSX snippet from Figma prop names. This is the default — use it first.
 
 2. **Template mapping:** `template` is also provided. The template is executed in a sandboxed QuickJS environment and dynamically renders the snippet based on the actual instance's property values. Use this when precise prop-level Code Connect is required by the user.
 
@@ -64,7 +64,7 @@ Args: {
 
 ---
 
-### 2b. get_code_connect_map ??? verification
+### 2b. get_code_connect_map — verification
 
 Retrieves the current Code Connect mapping for a node. Use this immediately after `add_code_connect_map` to confirm the mapping was saved, and before `send_code_connect_mappings` to audit existing state.
 
@@ -89,7 +89,7 @@ Retrieves the current Code Connect mapping for a node. Use this immediately afte
 
 ---
 
-### 2c. send_code_connect_mappings ??? bulk application
+### 2c. send_code_connect_mappings — bulk application
 
 Applies multiple Code Connect mappings in one call. Use after `get_code_connect_suggestions` returns a batch of unmapped components, or when doing a final-pass bulk mapping at the end of Phase 4.
 
@@ -115,7 +115,7 @@ Applies multiple Code Connect mappings in one call. Use after `get_code_connect_
 **Behavior:**
 
 - All mappings are processed in parallel via POSTs to the backend.
-- If any mapping fails, errors are reported per mapping ??? the rest succeed.
+- If any mapping fails, errors are reported per mapping — the rest succeed.
 - On full success, `get_design_context` is called for the nodes and fresh design context is returned.
 
 **Bulk workflow:**
@@ -142,15 +142,15 @@ variable.setVariableCodeSyntax('ANDROID', 'Theme.colorBgPrimary');
 variable.setVariableCodeSyntax('iOS', 'Color.bgPrimary');
 ```
 
-- `WEB` ??? used for CSS custom properties, design token JSON, and any web framework.
-- `ANDROID` ??? used for Jetpack Compose theme references and Android resource names.
-- `iOS` ??? used for SwiftUI Color extensions and UIKit color methods.
+- `WEB` — used for CSS custom properties, design token JSON, and any web framework.
+- `ANDROID` — used for Jetpack Compose theme references and Android resource names.
+- `iOS` — used for SwiftUI Color extensions and UIKit color methods.
 
 **Derivation rules (in priority order):**
 
 1. **Best:** Use the exact token name from the codebase. Search the codebase for CSS custom properties (`--`), Swift color extensions, or Kotlin theme references and use those exact strings.
 2. **Good:** Derive from the Figma variable name with a consistent transformation: replace `/` and spaces with `-`, prefix with `var(--` and suffix with `)`.
-   - Example: `color/bg/primary` ??? `var(--color-bg-primary)`
+   - Example: `color/bg/primary` → `var(--color-bg-primary)`
 3. **Avoid:** Guessing or inventing names that don't exist in the codebase.
 
 **Consistency rule:** The transformation must be uniform. If you use `var(--color-bg-primary)` for one variable, use the same `var(--{path-with-hyphens})` pattern for all variables in that collection.
@@ -158,9 +158,9 @@ variable.setVariableCodeSyntax('iOS', 'Color.bgPrimary');
 **WEB syntax bulk example:**
 
 ```javascript
-// In use_figma ??? set WEB code syntax on every variable in matching collections.
+// In use_figma — set WEB code syntax on every variable in matching collections.
 // flatMap all variable IDs across matching collections into a single
-// Promise.all so the lookups run in parallel across collections too ??? same
+// Promise.all so the lookups run in parallel across collections too — same
 // pattern as `listVariableCollectionsAndVariables` in variable-patterns.md.
 // setVariableCodeSyntax is sync, so the writes don't need to be batched.
 const collections = await figma.variables.getLocalVariableCollectionsAsync();
@@ -172,7 +172,7 @@ const vars = await Promise.all(
 );
 for (const v of vars) {
   if (!v) continue;
-  // Derive: "color/bg/primary" ??? "var(--color-bg-primary)"
+  // Derive: "color/bg/primary" → "var(--color-bg-primary)"
   const cssName = 'var(--' + v.name.toLowerCase().replace(/\//g, '-').replace(/\s+/g, '-') + ')';
   v.setVariableCodeSyntax('WEB', cssName);
 }
@@ -244,7 +244,7 @@ After mapping:
 
 1. Open the Figma file in the browser or desktop app.
 2. Switch to Dev Mode (the `</>` icon in the toolbar).
-3. Select a component instance (not the main component ??? an instance placed on a page).
+3. Select a component instance (not the main component — an instance placed on a page).
 4. In the Inspect panel, the code snippet should show the Code Connect output instead of auto-generated code.
 5. If the snippet is missing or shows `[auto-generated]`, run `get_code_connect_map` via MCP to confirm the mapping exists, then check that the component is published.
 

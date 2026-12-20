@@ -25,7 +25,7 @@ When creating or placing a node relative to an existing node:
 3. **Position within parent**: Position the new node within the parent. The x / y coordinates of the new node will be with respect to the top-left corner of the parent.
 4. **Ensure parent sections encompass their children**: If the parent is a section:
    a. Resize the section to encompass the new node
-   b. (see [create-section](create-section.md) ??? "Resizing an Existing Section" for more info)
+   b. (see [create-section](create-section.md) — "Resizing an Existing Section" for more info)
 
 Example helper function:
 
@@ -48,7 +48,7 @@ async function placeNodeRelativeToOtherNode(existingNodeId, nodeToPosition) {
 
   // 4: if the parent is a section: resize the section if needed
   if (parent.type === 'SECTION') {
-    // ... resize if needed, (see [create-section](create-section.md) ??? "Resizing an Existing Section" for more info)
+    // ... resize if needed, (see [create-section](create-section.md) — "Resizing an Existing Section" for more info)
   }
 }
 ```
@@ -57,7 +57,7 @@ async function placeNodeRelativeToOtherNode(existingNodeId, nodeToPosition) {
 
 Use `appendChild` to move existing nodes into a section.
 
-**CRITICAL**: when you call `appendChild`, the node's x/y coordinates become relative to the **section's local coordinate space**, where (0,0) is the top-left corner of the section ??? NOT absolute board coordinates. Always call `appendChild` **first**, then set the node's position using section-local coordinates.
+**CRITICAL**: when you call `appendChild`, the node's x/y coordinates become relative to the **section's local coordinate space**, where (0,0) is the top-left corner of the section — NOT absolute board coordinates. Always call `appendChild` **first**, then set the node's position using section-local coordinates.
 
 **IMPORTANT:** After adding nodes to a section, you MUST check that the section encompasses its children. Refer to the `Resizing an Existing Section` code snippet for reference. This is _crucial_ for a high-quality output.
 
@@ -67,7 +67,7 @@ Steps:
 2. **Position within parent**: Position the new node within the parent. The x / y coordinates of the new node will be with respect to the TL of the parent.
 3. **Clean up any layout consequences**: If the parent is a section:
    a. Resize the section to encompass the new node
-   b. (see [create-section](create-section.md) ??? "Resizing an Existing Section" for more info)
+   b. (see [create-section](create-section.md) — "Resizing an Existing Section" for more info)
 
 Example helper function:
 
@@ -85,6 +85,6 @@ function addNodeToSection(node, section) {
   node.y = 32
   console.log(`Moved ${node.name} into ${section.name}`)
 
-  // ... resize section if needed, (see [create-section](create-section.md) ??? "Resizing an Existing Section" for more info)
+  // ... resize section if needed, (see [create-section](create-section.md) — "Resizing an Existing Section" for more info)
 }
 ```

@@ -53,7 +53,7 @@ export function computeTailHeal(input: string): TailHeal {
 
   let heal: TailHeal = { strip: 0, append: "" }
 
-  // 1. An unfinished inline link or image at the very end: `[label](https://???` shows just the label.
+  // 1. An unfinished inline link or image at the very end: `[label](https://…` shows just the label.
   const lastOpen = text.lastIndexOf("[")
   if (lastOpen >= 0 && (lastOpen === 0 || text[lastOpen - 1] !== "\\")) {
     const m = reLinkTail.exec(text.slice(lastOpen > 0 && text[lastOpen - 1] === "!" ? lastOpen - 1 : lastOpen))
@@ -240,7 +240,7 @@ export function applyTailHeal(text: string, heal: TailHeal): string {
 
 /**
  * Repairs incomplete inline markers at the tail of an actively streaming block without touching closed spans.
- * `**bold` ??? `**bold**`, `` `code `` ??? `` `code` ``, `[label](https://???` ??? `label`, and a trailing `**` with
+ * `**bold` → `**bold**`, `` `code `` → `` `code` ``, `[label](https://…` → `label`, and a trailing `**` with
  * nothing after it yet is hidden rather than doubled.
  */
 export function healStreamingInline(raw: string): string {

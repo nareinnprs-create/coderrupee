@@ -20,7 +20,7 @@ type StoryObject = {
   parameters?: { layout?: string; themes?: { themeOverride?: string } }
 }
 
-// `?id=<story id>&args=key:value;???&globals=theme:dark;direction:rtl`, the query Storybook's iframe took.
+// `?id=<story id>&args=key:value;…&globals=theme:dark;direction:rtl`, the query Storybook's iframe took.
 const query = new URLSearchParams(location.search)
 const globals = pairs(query.get("globals"))
 const story = findStory(query.get("id") ?? "")

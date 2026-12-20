@@ -20,25 +20,25 @@ Once you know the family, resolve it against `listAvailableFontsAsync()`. Real f
 
 ## Verify the font after building
 
-After building, read back the actual font on every text node and compare it against the product's expected families. The script runs without error when the font is wrong, so a mismatch is invisible at a glance ??? assert it explicitly and treat any mismatch as a failed validation.
+After building, read back the actual font on every text node and compare it against the product's expected families. The script runs without error when the font is wrong, so a mismatch is invisible at a glance — assert it explicitly and treat any mismatch as a failed validation.
 
 ```js
 // Verify rendered text uses the product font(s) discovered above.
 const wrapper = await figma.getNodeByIdAsync("WRAPPER_ID");
-// The product font(s) ??? NOT a default like "Inter". Include every family the
+// The product font(s) — NOT a default like "Inter". Include every family the
 // product legitimately uses (e.g. a primary plus a mono for code).
 const EXPECTED_FAMILIES = new Set(["SF Pro", "SF Mono"]);
 
-// Text governed by the design system ??? inside an instance, or carrying a
-// published text style ??? sets its own family. Flag mismatches there as a
+// Text governed by the design system — inside an instance, or carrying a
+// published text style — sets its own family. Flag mismatches there as a
 // library gap; don't override them.
 const inInstance = (node) => {
   for (let p = node.parent; p; p = p.parent) if (p.type === "INSTANCE") return true;
   return false;
 };
 
-const offenders = []; // free-standing text you built ??? fix these
-const dsGaps = [];     // design-system-governed text (instance or text style) ??? flag, don't override
+const offenders = []; // free-standing text you built — fix these
+const dsGaps = [];     // design-system-governed text (instance or text style) — flag, don't override
 for (const node of wrapper.findAll(n => n.type === "TEXT")) {
   for (const seg of node.getStyledTextSegments(["fontName", "textStyleId"])) {
     if (EXPECTED_FAMILIES.has(seg.fontName.family)) continue;

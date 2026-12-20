@@ -22,7 +22,7 @@ const row = figma.createSlideRow();
 const row = figma.createSlideRow(0);
 ```
 
-`createSlideRow` returns a `SlideRowNode`. New rows start empty ??? create slides within them using `createSlide(rowIndex, colIndex)`.
+`createSlideRow` returns a `SlideRowNode`. New rows start empty — create slides within them using `createSlide(rowIndex, colIndex)`.
 
 ## Slide sections
 
@@ -46,7 +46,7 @@ const copy = original.clone();
 
 Cloned slides are appended to the current page by default. Use `setSlideGrid` to position them in the grid.
 
-**Important:** `SlideGridNode.clone()` throws at runtime ??? you cannot copy the slide grid itself.
+**Important:** `SlideGridNode.clone()` throws at runtime — you cannot copy the slide grid itself.
 
 ## Deleting slides
 

@@ -42,7 +42,7 @@ Before coding, define:
 - The primary action and whether it creates, transforms, or inspects layers.
 - Required selection and input states.
 - UI controls, defaults, validation, and status copy.
-- Messages sent UI ??? sandbox and sandbox ??? UI.
+- Messages sent UI → sandbox and sandbox → UI.
 - Which operations are repeatable and which close the plugin.
 - The exact created/modified layers, placement, selection, and viewport behavior.
 - Maximum expected work and how it is bounded.
@@ -133,7 +133,7 @@ Do not close the plugin before asynchronous operations and messages finish. Keep
 Use PropsKit `fig-*` controls rather than raw HTML equivalents where available. Structure the panel as `<fig-content>` followed by `<fig-footer>`.
 
 - Wrap controls in `<fig-field>` with a child `<label>`.
-- Group related controls with `<fig-group name="???">`.
+- Group related controls with `<fig-group name="…">`.
 - Put status and actions in `<fig-footer>`; disable actions when selection/input requirements are unmet.
 - Use sentence case for labels, groups, status, actions, notifications, and relaunch names.
 - Use Figma's canonical property wording when a control maps directly to an editor property.
@@ -180,7 +180,7 @@ The create scaffold already uses dynamic-page access. Keep source compatible:
 - Handle every promise. Avoid `forEach(async ...)`; use `for...of` or bounded `Promise.all`.
 - Do not bypass deprecated APIs with `as any` or computed property access.
 
-If the fetched manifest lacks dynamic-page access, write source using the compatible APIs anyway, but do not claim the manifest was migrated???the MCP update cannot modify it.
+If the fetched manifest lacks dynamic-page access, write source using the compatible APIs anyway, but do not claim the manifest was migrated—the MCP update cannot modify it.
 
 ## Authoring rules
 
@@ -222,7 +222,7 @@ Call `await figma.loadFontAsync(fontName)` before changing text characters or fo
 
 ### Relaunch and persistence
 
-Every plugin must be re-runnable. Call `figma.root.setRelaunchData(...)` when the plugin opens so it remains discoverable when nothing is selected. After a run creates or modifies a layer, also attach relaunch data to the outermost affected layer???such as the selected parent or newly created top-level frame???not each generated child.
+Every plugin must be re-runnable. Call `figma.root.setRelaunchData(...)` when the plugin opens so it remains discoverable when nothing is selected. After a run creates or modifies a layer, also attach relaunch data to the outermost affected layer—such as the selected parent or newly created top-level frame—not each generated child.
 
 Persist only small, non-sensitive preferences with plugin data. Do not persist uploaded files, credentials, stale selection-derived IDs, or destructive confirmations. Keep schemas versioned and tolerate missing/old data.
 
@@ -240,7 +240,7 @@ Before calling `update_generative_plugin`, check:
 8. Paint arrays are cloned/reassigned and colors are normalized.
 9. Reparented/new output has intentional coordinates and viewport placement.
 10. Work is bounded and no secrets are embedded.
-11. Success/error/status behavior is user-visible and uses ???plugin??? and ???layer,??? not internal jargon.
+11. Success/error/status behavior is user-visible and uses “plugin” and “layer,” not internal jargon.
 12. The plugin stays open or closes according to the actual interaction model.
 
 On a build error, fix the reported source issue with the smallest change and retry once.

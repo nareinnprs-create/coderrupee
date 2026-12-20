@@ -39,7 +39,7 @@ return results;
 
 ## Creating a Drop Shadow Style
 
-Colors are **RGBA 0???1 range**. `effects` is a read-only array ??? always reassign, never mutate in place.
+Colors are **RGBA 0–1 range**. `effects` is a read-only array — always reassign, never mutate in place.
 
 ```javascript
 /**

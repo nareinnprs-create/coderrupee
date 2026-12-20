@@ -50,7 +50,7 @@ interface PluginAPI {
    *
    * For example, suppose that a portion of the document tree looks like this:
    *
-   * Frame (visible) ??? Instance (visible) ??? Frame (invisible) ??? Text (visible)
+   * Frame (visible) → Instance (visible) → Frame (invisible) → Text (visible)
    *
    * The last two frame and text nodes cannot be accessed after setting `figma.skipInvisibleInstanceChildren = true`.
    *
@@ -259,7 +259,7 @@ interface PluginAPI {
    * // Set solid red fill
    * ellipse.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }]
    *
-   * // Arc from 0?? to 180?? clockwise
+   * // Arc from 0° to 180° clockwise
    * ellipse.arcData = {startingAngle: 0, endingAngle: Math.PI, innerRadius: 0.5}
    * ```
    */
@@ -770,7 +770,7 @@ interface PluginAPI {
    *
    * @remarks
    *
-   * A shader applies either as an effect (`node.effects`) or as a fill (`node.fills` / `node.strokes`), depending on its `type`. Owned or subscribed shaders that aren't materialized in the file yet are returned with `imported: false` ??? call {@link PluginAPI.importShaderById} on the shader's `id` before applying it (this mirrors `loadFontAsync` for fonts).
+   * A shader applies either as an effect (`node.effects`) or as a fill (`node.fills` / `node.strokes`), depending on its `type`. Owned or subscribed shaders that aren't materialized in the file yet are returned with `imported: false` — call {@link PluginAPI.importShaderById} on the shader's `id` before applying it (this mirrors `loadFontAsync` for fonts).
    *
    * ```ts
    * const shaders = await figma.listAvailableShaders()
@@ -819,7 +819,7 @@ interface PluginAPI {
    *
    * **Variable fonts**
    *
-   * You can pass a {@link FontNameInput} and omit `style` to load every style of the family in one call. This works for both variable and static families, and is convenient when you plan to drive the font with {@link FontName.variationSettings} rather than enumerating named instances. {@link FontName.variationSettings} on the argument is ignored ??? variation values affect what gets rendered, not what gets loaded ??? so you can pass the same object you later assign to `node.fontName`.
+   * You can pass a {@link FontNameInput} and omit `style` to load every style of the family in one call. This works for both variable and static families, and is convenient when you plan to drive the font with {@link FontName.variationSettings} rather than enumerating named instances. {@link FontName.variationSettings} on the argument is ignored — variation values affect what gets rendered, not what gets loaded — so you can pass the same object you later assign to `node.fontName`.
    *
    * ```ts title="Loading and applying a variable font"
    * (async () => {
@@ -919,7 +919,7 @@ interface PluginAPI {
    *
    * @remarks
    *
-   * This API is roughly the equivalent of pressing Ctrl-G/???G in the editor, but groups the specified list of nodes rather than the current selection. You may still, of course, group the current selection by passing it as an argument:
+   * This API is roughly the equivalent of pressing Ctrl-G/⌘G in the editor, but groups the specified list of nodes rather than the current selection. You may still, of course, group the current selection by passing it as an argument:
    *
    * ```ts title="Group nodes"
    * figma.group(figma.currentPage.selection, parent)
@@ -955,7 +955,7 @@ interface PluginAPI {
    *
    * @remarks
    *
-   * This API is roughly the equivalent of pressing Ctrl-E/???E in the editor, but flattens the specified list of nodes rather than the current selection. You may still, of course, flatten the current selection by passing it as an argument:
+   * This API is roughly the equivalent of pressing Ctrl-E/⌘E in the editor, but flattens the specified list of nodes rather than the current selection. You may still, of course, flatten the current selection by passing it as an argument:
    *
    * ```ts title="Flatten nodes"
    * figma.flatten(figma.currentPage.selection, parent)
@@ -1005,7 +1005,7 @@ interface PluginAPI {
    *
    * @remarks
    *
-   * This API is roughly the equivalent of pressing Ctrl-Shift-G/??????G in the editor, but ungroups the given node rather than all nodes in the current selection.
+   * This API is roughly the equivalent of pressing Ctrl-Shift-G/⌘⇧G in the editor, but ungroups the given node rather than all nodes in the current selection.
    *
    * If the ungrouped node is part of the current selection, the ungrouped node's children will become part of the selection. Otherwise the selection is unchanged.
    *
@@ -1473,7 +1473,7 @@ interface UtilAPI {
    */
   normalizeMarkdown(markdown: string): string
   /**
-   * Returns the single-character Private Use Area string for an Apple SF Symbol, given the symbol's canonical name (e.g. `'square.and.arrow.up'`). Assigning the returned character to a text node's `characters` ??? after loading the SF Pro font ??? causes the symbol to render in the text layer.
+   * Returns the single-character Private Use Area string for an Apple SF Symbol, given the symbol's canonical name (e.g. `'square.and.arrow.up'`). Assigning the returned character to a text node's `characters` — after loading the SF Pro font — causes the symbol to render in the text layer.
    *
    * Throws if `name` is not a string or does not match a known SF Symbol.
    *
@@ -2936,7 +2936,7 @@ interface ExportSettingsSVGBase {
    *
    * Rendering text elements as outlines guarantees that the text looks exactly the same in the SVG as it does in the browser/inside Figma.
    *
-   * Exporting as `<text>` allows text to be selectable inside SVGs and generally makes the SVG easier to read. However, this relies on the browser???s rendering engine which can vary between browsers and/or operating systems. As such, visual accuracy is not guaranteed as the result could look different than in Figma.
+   * Exporting as `<text>` allows text to be selectable inside SVGs and generally makes the SVG easier to read. However, this relies on the browser’s rendering engine which can vary between browsers and/or operating systems. As such, visual accuracy is not guaranteed as the result could look different than in Figma.
    */
   readonly svgOutlineText?: boolean
   /**
@@ -3123,7 +3123,7 @@ interface VectorPath {
    * Winding rules work off a concept called the winding number, which tells you for a given point how many times the path winds around that point. This is described in much more detail [here](https://oreillymedia.github.io/Using_SVG/extras/ch06-fill-rule.html). This field can have three possible values:
    * - `"NONZERO"`: The point is considered inside the path if the winding number is NONZERO.
    * - `"EVENODD"`: The point is considered inside the path if the winding number is odd.
-   * - `"NONE"`: An open path won???t have a fill.
+   * - `"NONE"`: An open path won’t have a fill.
    */
   readonly windingRule: WindingRule | 'NONE'
   /**
@@ -4047,12 +4047,12 @@ interface PluginDataMixin {
    *
    * The data is specific to your plugin ID. Plugins with other IDs won't be able to read this data. You can retrieve it later by calling `getPluginData` with the same key. To find all data stored on a node or style by your plugin use `getPluginDataKeys`.
    *
-   * Caution: ??? The data is stored privately for **stability**, not **security**. It prevents other plugins from accessing with your data. It does not, however, prevent users from seeing the data given sufficient effort. For example, they could export the document as a .fig file and try to decode it.
+   * Caution: ⚠ The data is stored privately for **stability**, not **security**. It prevents other plugins from accessing with your data. It does not, however, prevent users from seeing the data given sufficient effort. For example, they could export the document as a .fig file and try to decode it.
    *
-   * Caution: ??? Data will become inaccessible if your plugin ID changes.
+   * Caution: ⚠ Data will become inaccessible if your plugin ID changes.
    *
    *
-   * Caution: ??? Total entry size cannot exceed 100 kB.
+   * Caution: ⚠ Total entry size cannot exceed 100 kB.
    */
   setPluginData(key: string, value: string): void
   /**
@@ -4078,7 +4078,7 @@ interface PluginDataMixin {
    *
    * You must also provide a `namespace` argument to avoid key collisions with other plugins. This argument is mandatory to prevent multiple plugins from using generic key names like `data` and overwriting one another. We recommend passing a value that identifies your plugin. This namespace can be given to authors of other plugins so that they can read data from your plugin.
    *
-   * Caution: ??? Total entry size cannot exceed 100 kB.
+   * Caution: ⚠ Total entry size cannot exceed 100 kB.
    */
   setSharedPluginData(namespace: string, key: string, value: string): void
   /**
@@ -4561,7 +4561,7 @@ interface ChildrenMixin {
    * const colors = figma.currentPage.findAll(n => n.name === "Color")
    * ```
    *
-   * Caution: ??? Large documents in Figma can have tens of thousands of nodes. Be careful using this function as it could be very slow.
+   * Caution: ⚠ Large documents in Figma can have tens of thousands of nodes. Be careful using this function as it could be very slow.
    * If you only need to search immediate children, it is much faster to call `node.children.filter(callback)` or `node.findChildren(callback)`.
    * Please refer to our [recommendations](https://developers.figma.com/docs/plugins/accessing-document#full-document-traversal) for how to optimize document traversals.
    */
@@ -4583,7 +4583,7 @@ interface ChildrenMixin {
    * const template = figma.currentPage.findOne(n => n.name === "Template")
    * ```
    *
-   * Caution: ??? Large documents in Figma can have tens of thousands of nodes. Be careful using this function as it could be very slow.
+   * Caution: ⚠ Large documents in Figma can have tens of thousands of nodes. Be careful using this function as it could be very slow.
    * If you only need to search immediate children, it is much faster to call `node.children.find(callback)` or `node.findChild(callback)`.
    * Please refer to our [recommendations](https://developers.figma.com/docs/plugins/accessing-document#full-document-traversal) for how to optimize document traversals.
    */
@@ -4800,7 +4800,7 @@ interface DimensionAndPositionMixin {
    * One implication is that to calculate the absolute position of a node, you have to either use the {@link DimensionAndPositionMixin.absoluteTransform} property or multiply relative transform matrices while traversing up the node hierarchy while ignoring groups and boolean operations.
    *
    * Note: Why this complication? We do it this way because groups and boolean operations automatically resize to fit their children. While you _can_ set the relative transform of a group to move it, it's a property derived from the position and size of its children.
-   * If the relative transform was always relative to it???s immediate parent, you could get into confusing situations where moving a layer inside a group by setting the relative transform changes the position of the parent, which then requires changing the relative transform of the child in order to preserve its on-screen position!
+   * If the relative transform was always relative to it’s immediate parent, you could get into confusing situations where moving a layer inside a group by setting the relative transform changes the position of the parent, which then requires changing the relative transform of the child in order to preserve its on-screen position!
    *
    * ### Skew
    *
@@ -4933,7 +4933,7 @@ interface LayoutMixin
    *
    * Since this function applies constraints recursively (when there are multiple levels of nested frames with constraints), calls to this function could be expensive. Use {@link LayoutMixin.resizeWithoutConstraints} if you don't need to apply constraints.
    *
-   * Caution: ?????? If this node is a text node with a missing font or contains a text node with a missing font, the text node will be resized but the text will not re-layout until the next time the text node is opened on a machine that _has_ the font. This can cause the text node to re-layout immediately and be surprising to your user. Consider checking if the document {@link PluginAPI.hasMissingFont} before using this function.
+   * Caution: ⚠️ If this node is a text node with a missing font or contains a text node with a missing font, the text node will be resized but the text will not re-layout until the next time the text node is opened on a machine that _has_ the font. This can cause the text node to re-layout immediately and be surprising to your user. Consider checking if the document {@link PluginAPI.hasMissingFont} before using this function.
    *
    * Ignores `targetAspectRatio`. If `targetAspectRatio` has been set, it will be updated to correspond to the post-resize value.
    */
@@ -4948,7 +4948,7 @@ interface LayoutMixin
    *
    * This function will not cause its children to resize. Use {@link LayoutMixin.resize} if you need to apply constraints.
    *
-   * Caution: ?????? If this node is a text node with a missing font, the text node will be resized but the text will not re-layout until the next time the text node is opened on a machine that _has_ the font. This can cause the text node to re-layout immediately and be surprising to your user. Consider checking the text node property [`hasMissingFont`](https://developers.figma.com/docs/plugins/api/TextNode#hasmissingfont) before using this function.
+   * Caution: ⚠️ If this node is a text node with a missing font, the text node will be resized but the text will not re-layout until the next time the text node is opened on a machine that _has_ the font. This can cause the text node to re-layout immediately and be surprising to your user. Consider checking the text node property [`hasMissingFont`](https://developers.figma.com/docs/plugins/api/TextNode#hasmissingfont) before using this function.
    *
    * Ignores `targetAspectRatio`. If `targetAspectRatio` has been set, it will be updated to correspond to the post-resize value.
    */
@@ -5004,7 +5004,7 @@ interface AspectRatioLockMixin {
    * // Image maintains the 2:3 ratio even as it grew with auto layout!
    * ```
    *
-   * Caution: ?????? `targetAspectRatio` cannot be used with auto-resizing text (TextNodes where textAutoResize !== NONE).
+   * Caution: ⚠️ `targetAspectRatio` cannot be used with auto-resizing text (TextNodes where textAutoResize !== NONE).
    */
   readonly targetAspectRatio: Vector | null
   /**
@@ -5025,7 +5025,7 @@ interface BlendMixin extends MinimalBlendMixin {
    *
    * @remarks
    *
-   * Since a mask node masks all of its subsequent siblings, enabling `isMask` on a node that is not in a group-like container designed to stop mask propagation can have unintented consequences ??? that is, it may "mask" (often in practice, hide) more siblings than you intend. When enabling `isMask`, ensure you have contained its propagation propertly. ("Subsequent siblings" are siblings listed _after_ this node in a `children` array in the plugin API; this corresponds to layers shown _above_ this node in the layers panel.)
+   * Since a mask node masks all of its subsequent siblings, enabling `isMask` on a node that is not in a group-like container designed to stop mask propagation can have unintented consequences — that is, it may "mask" (often in practice, hide) more siblings than you intend. When enabling `isMask`, ensure you have contained its propagation propertly. ("Subsequent siblings" are siblings listed _after_ this node in a `children` array in the plugin API; this corresponds to layers shown _above_ this node in the layers panel.)
    *
    * Example:
    * ```ts
@@ -5177,10 +5177,10 @@ interface AutoLayoutMixin {
    *
    * Auto-layout frames have a **primary axis**, which is the axis that resizes when you add new items into the frame. For example, frames with "VERTICAL" {@link AutoLayoutMixin.layoutMode} resize in the y-axis.
    *
-   * - `"FIXED"`: The primary axis length is determined by the user or plugins, unless the {@link AutoLayoutChildrenMixin.layoutAlign} is set to ???STRETCH??? or {@link AutoLayoutChildrenMixin.layoutGrow} is 1.
+   * - `"FIXED"`: The primary axis length is determined by the user or plugins, unless the {@link AutoLayoutChildrenMixin.layoutAlign} is set to “STRETCH” or {@link AutoLayoutChildrenMixin.layoutGrow} is 1.
    * - `"AUTO"`: The primary axis length is determined by the size of the children. If set, the auto-layout frame will automatically resize along the counter axis to fit its children.
    *
-   * Note: `???AUTO???` should not be used in any axes where {@link AutoLayoutChildrenMixin.layoutAlign} = ???STRETCH??? or {@link AutoLayoutChildrenMixin.layoutGrow} = 1. Either use `???FIXED???` or disable {@link AutoLayoutChildrenMixin.layoutAlign}/{@link AutoLayoutChildrenMixin.layoutGrow}.
+   * Note: `“AUTO”` should not be used in any axes where {@link AutoLayoutChildrenMixin.layoutAlign} = “STRETCH” or {@link AutoLayoutChildrenMixin.layoutGrow} = 1. Either use `“FIXED”` or disable {@link AutoLayoutChildrenMixin.layoutAlign}/{@link AutoLayoutChildrenMixin.layoutGrow}.
    */
   primaryAxisSizingMode: 'FIXED' | 'AUTO'
   /**
@@ -5191,10 +5191,10 @@ interface AutoLayoutMixin {
    * Auto-layout frames have a **primary axis**, which is the axis that resizes when you add new items into the frame. For example, frames with "VERTICAL" {@link AutoLayoutMixin.layoutMode} resize in the y-axis.
    *
    * The other axis is called the **counter axis**.
-   * - `"FIXED"`: The counter axis length is determined by the user or plugins, unless the {@link AutoLayoutChildrenMixin.layoutAlign} is set to ???STRETCH??? or {@link AutoLayoutChildrenMixin.layoutGrow} is 1.
+   * - `"FIXED"`: The counter axis length is determined by the user or plugins, unless the {@link AutoLayoutChildrenMixin.layoutAlign} is set to “STRETCH” or {@link AutoLayoutChildrenMixin.layoutGrow} is 1.
    * - `"AUTO"`: The counter axis length is determined by the size of the children. If set, the auto-layout frame will automatically resize along the counter axis to fit its children.
    *
-   * Note: `???AUTO???` cannot be used in any axes where {@link AutoLayoutChildrenMixin.layoutAlign} = ???STRETCH??? or {@link AutoLayoutChildrenMixin.layoutGrow} = 1. Either use `???FIXED???` or disable {@link AutoLayoutChildrenMixin.layoutAlign}/{@link AutoLayoutChildrenMixin.layoutGrow}.
+   * Note: `“AUTO”` cannot be used in any axes where {@link AutoLayoutChildrenMixin.layoutAlign} = “STRETCH” or {@link AutoLayoutChildrenMixin.layoutGrow} = 1. Either use `“FIXED”` or disable {@link AutoLayoutChildrenMixin.layoutAlign}/{@link AutoLayoutChildrenMixin.layoutGrow}.
    *
    * ```ts title="Horizontal auto-layout frame with different counterAxisSizingMode values"
    * const parentFrame = figma.createFrame()
@@ -5282,17 +5282,17 @@ interface AutoLayoutMixin {
    */
   layoutWrap: 'NO_WRAP' | 'WRAP'
   /**
-   * Applicable only on "HORIZONTAL" or "VERTICAL" auto-layout frames. Determines how the auto-layout frame???s children should be aligned in the primary axis direction.
+   * Applicable only on "HORIZONTAL" or "VERTICAL" auto-layout frames. Determines how the auto-layout frame’s children should be aligned in the primary axis direction.
    *
    * @remarks
    *
    * Changing this property will cause all the children to update their `x` and `y` values.
    *
-   * - In horizontal auto-layout frames, `???MIN???` and `???MAX???` correspond to left and right respectively.
-   * - In vertical auto-layout frames, `???MIN???` and `???MAX???` correspond to top and bottom respectively.
-   * - `???SPACE_BETWEEN???` will space the children evenly along the primary axis, only putting the extra space between the children. The first and last child are flush with the edges of the frame.
-   * - `???SPACE_EVENLY???` will space the children evenly along the primary axis, dividing the extra space equally in the spaces before the first child, between each pair of items, and after the last child.
-   * - `???SPACE_AROUND???` will space the children evenly along the primary axis such that the spacing between each pair of items is equal, and the empty space before the first and after the last child is equal to half the space between items.
+   * - In horizontal auto-layout frames, `“MIN”` and `“MAX”` correspond to left and right respectively.
+   * - In vertical auto-layout frames, `“MIN”` and `“MAX”` correspond to top and bottom respectively.
+   * - `“SPACE_BETWEEN”` will space the children evenly along the primary axis, only putting the extra space between the children. The first and last child are flush with the edges of the frame.
+   * - `“SPACE_EVENLY”` will space the children evenly along the primary axis, dividing the extra space equally in the spaces before the first child, between each pair of items, and after the last child.
+   * - `“SPACE_AROUND”` will space the children evenly along the primary axis such that the spacing between each pair of items is equal, and the empty space before the first and after the last child is equal to half the space between items.
    *
    * The corresponding property for the counter axis direction is {@link AutoLayoutMixin.counterAxisAlignItems}.
    *
@@ -5370,14 +5370,14 @@ interface AutoLayoutMixin {
   primaryAxisAlignItems:
     'MIN' | 'MAX' | 'CENTER' | 'SPACE_BETWEEN' | 'SPACE_EVENLY' | 'SPACE_AROUND'
   /**
-   * Applicable only on "HORIZONTAL" or "VERTICAL" auto-layout frames. Determines how the auto-layout frame???s children should be aligned in the counter axis direction.
+   * Applicable only on "HORIZONTAL" or "VERTICAL" auto-layout frames. Determines how the auto-layout frame’s children should be aligned in the counter axis direction.
    *
    * @remarks
    *
    * Changing this property will cause all the children to update their `x` and `y` values.
    *
-   * - In horizontal auto-layout frames, `???MIN???` and `???MAX???` correspond to top and bottom respectively.
-   * - In vertical auto-layout frames, `???MIN???` and `???MAX???` correspond to left and right respectively.
+   * - In horizontal auto-layout frames, `“MIN”` and `“MAX”` correspond to top and bottom respectively.
+   * - In vertical auto-layout frames, `“MIN”` and `“MAX”` correspond to left and right respectively.
    * - `"BASELINE"` can only be set on horizontal auto-layout frames, and aligns all children along the [text baseline](https://help.figma.com/hc/en-us/articles/360040451373-Explore-auto-layout-properties#Text_baseline_alignment).
    *
    * The corresponding property for the primary axis direction is {@link AutoLayoutMixin.primaryAxisAlignItems}.
@@ -5638,8 +5638,8 @@ interface GridTrackReorderOptions {
    * fromIndices could be 0 to 3 (inclusive), and insertionIndex could be 0 to 4 (inclusive).
    *
    * ```
-   *   0         1         2         3         4 ??? possible insertion indices
-   * ---- 0 --- --- 1 --- --- 2 --- --- 3 ----   ??? track indices
+   *   0         1         2         3         4 ← possible insertion indices
+   * ---- 0 --- --- 1 --- --- 2 --- --- 3 ----   ← track indices
    * +-------------------+---------+---------+
    * |                   |         |         |
    * |                   |         |         |
@@ -5675,7 +5675,7 @@ interface GridLayoutMixin {
    * Users cannot remove rows from a grid if they are occupied by children, so if you try to reduce the count of rows in a grid and some of those rows have children, it will throw an error.
    * By default, when the row count is increased, the new rows will be added as {@link GridTrackSize} objects with type `"FLEX"`. If you want to change the type of the new rows, you can use the setters on GridTrackSize objects returned by {@link GridLayoutMixin.gridRowSizes} or {@link GridLayoutMixin.gridColumnSizes}.
    *
-   * Caution: ?????? Setting `gridRowCount` will throw an error if {@link GridLayoutMixin.gridAutoTracks} is set to `"ROWS"`, since the row count is managed automatically.
+   * Caution: ⚠️ Setting `gridRowCount` will throw an error if {@link GridLayoutMixin.gridAutoTracks} is set to `"ROWS"`, since the row count is managed automatically.
    * Add or remove children to change the number of rows instead, or set `gridAutoTracks` to `NONE` before setting `gridRowCount`.
    *
    * ```ts title="Grid layout with 2 rows and 3 columns"
@@ -5834,7 +5834,7 @@ interface GridLayoutMixin {
    * - `"ROW_AUTO_FLOW"`: children are placed by layer order into the next available cell in
    *   row-major order (left to right, top to bottom), similar to CSS
    *   [`grid-auto-flow: row`](https://developer.mozilla.org/en-US/docs/Web/CSS/grid-auto-flow).
-   *   Calling {@link GridChildrenMixin.setGridChildPosition} will throw an error in this mode ???
+   *   Calling {@link GridChildrenMixin.setGridChildPosition} will throw an error in this mode —
    *   reorder children using {@link ChildrenMixin.insertChild} instead.
    *
    * ```ts title="Grid with automatic item positioning"
@@ -5925,27 +5925,27 @@ interface GridLayoutMixin {
  */
 interface AutoLayoutChildrenMixin {
   /**
-   * Applicable only on direct children of auto-layout frames. Determines if the layer should stretch along the parent???s counter axis. Defaults to `???INHERIT???`.
+   * Applicable only on direct children of auto-layout frames. Determines if the layer should stretch along the parent’s counter axis. Defaults to `“INHERIT”`.
    *
    * @remarks
    *
    * Changing this property will cause the `x`, `y`, `size`, and `relativeTransform` properties on this node to change, if applicable (inside an auto-layout frame).
    *
    * - Setting `"STRETCH"` will make the node "stretch" to fill the width of the parent vertical auto-layout frame, or the height of the parent horizontal auto-layout frame excluding the frame's padding.
-   * - If the current node is an auto layout frame (e.g. an auto layout frame inside a parent auto layout frame) if you set layoutAlign to `???STRETCH???` you should set the corresponding axis ??? either {@link AutoLayoutMixin.primaryAxisSizingMode} or {@link AutoLayoutMixin.counterAxisSizingMode} ??? to be`???FIXED???`. This is because an auto-layout frame cannot simultaneously stretch to fill its parent and shrink to hug its children.
+   * - If the current node is an auto layout frame (e.g. an auto layout frame inside a parent auto layout frame) if you set layoutAlign to `“STRETCH”` you should set the corresponding axis – either {@link AutoLayoutMixin.primaryAxisSizingMode} or {@link AutoLayoutMixin.counterAxisSizingMode} – to be`“FIXED”`. This is because an auto-layout frame cannot simultaneously stretch to fill its parent and shrink to hug its children.
    * - Setting `"INHERIT"` does not "stretch" the node.
    *
-   * Caution: ?????? Previously, layoutAlign also determined counter axis alignment of auto-layout frame children. Counter axis alignment is now set on the auto-layout frame itself through {@link AutoLayoutMixin.counterAxisAlignItems}. Note that this means all layers in an auto-layout frame must now have the same counter axis alignment. This means `"MIN"`, `"CENTER"`,  and `"MAX"` are now deprecated values of `layoutAlign`.
+   * Caution: ⚠️ Previously, layoutAlign also determined counter axis alignment of auto-layout frame children. Counter axis alignment is now set on the auto-layout frame itself through {@link AutoLayoutMixin.counterAxisAlignItems}. Note that this means all layers in an auto-layout frame must now have the same counter axis alignment. This means `"MIN"`, `"CENTER"`,  and `"MAX"` are now deprecated values of `layoutAlign`.
    */
   layoutAlign: 'MIN' | 'CENTER' | 'MAX' | 'STRETCH' | 'INHERIT'
   /**
-   * This property is applicable only for direct children of auto-layout frames. Determines whether a layer should stretch along the parent???s primary axis. 0 corresponds to a fixed size and 1 corresponds to stretch.
+   * This property is applicable only for direct children of auto-layout frames. Determines whether a layer should stretch along the parent’s primary axis. 0 corresponds to a fixed size and 1 corresponds to stretch.
    *
    * @remarks
    *
    * 0 and 1 are currently the only supported values.
    *
-   * Note: If the current node is an auto-layout frame (e.g. an auto-layout frame inside a parent auto-layout frame) if you set `layoutGrow` to 1 you should set the corresponding axis ??? either {@link AutoLayoutMixin.primaryAxisSizingMode} or {@link AutoLayoutMixin.counterAxisSizingMode} ??? to be `???FIXED???`. This is because an auto-layout frame cannot simultaneously stretch to fill its parent and shrink to hug its children.
+   * Note: If the current node is an auto-layout frame (e.g. an auto-layout frame inside a parent auto-layout frame) if you set `layoutGrow` to 1 you should set the corresponding axis – either {@link AutoLayoutMixin.primaryAxisSizingMode} or {@link AutoLayoutMixin.counterAxisSizingMode} – to be `“FIXED”`. This is because an auto-layout frame cannot simultaneously stretch to fill its parent and shrink to hug its children.
    */
   layoutGrow: number
   /**
@@ -5996,7 +5996,7 @@ interface GridChildrenMixin {
    * If the specified row or column index is out of bounds, it will throw an error.
    * If the specified row or column index is occupied by another node, it will throw an error.
    *
-   * Caution: ?????? This method will throw an error if the parent grid has {@link GridLayoutMixin.gridItemsPositioning} set to `"ROW_AUTO_FLOW"`, since child positions are managed automatically. Use {@link ChildrenMixin.insertChild} to change the order of children instead.
+   * Caution: ⚠️ This method will throw an error if the parent grid has {@link GridLayoutMixin.gridItemsPositioning} set to `"ROW_AUTO_FLOW"`, since child positions are managed automatically. Use {@link ChildrenMixin.insertChild} to change the order of children instead.
    * ```ts title="Setting the position of a node in a grid"
    * const grid = figma.createFrame()
    * grid.layoutMode = 'GRID'
@@ -6506,7 +6506,7 @@ interface ExportMixin {
    * })()
    * ```
    *
-   * Passing an {@link ExportSettingsMP4}, {@link ExportSettingsGIF}, or {@link ExportSettingsWEBM} exports a video (returned as a `Uint8Array`). The exported node must be a top-level frame (a frame placed directly on a page) whose content is animated; the entire frame is encoded across the animation's duration. Calling video export on any other node ??? including a nested animated frame, or an individual layer that has keyframes but is not itself a top-level frame ??? rejects with an error. To export the animation a layer participates in, first resolve its enclosing top-level frame with {@link BaseNodeMixin.getTopLevelFrame}. Video export is only available when running in Figma.
+   * Passing an {@link ExportSettingsMP4}, {@link ExportSettingsGIF}, or {@link ExportSettingsWEBM} exports a video (returned as a `Uint8Array`). The exported node must be a top-level frame (a frame placed directly on a page) whose content is animated; the entire frame is encoded across the animation's duration. Calling video export on any other node — including a nested animated frame, or an individual layer that has keyframes but is not itself a top-level frame — rejects with an error. To export the animation a layer participates in, first resolve its enclosing top-level frame with {@link BaseNodeMixin.getTopLevelFrame}. Video export is only available when running in Figma.
    *
    * ```ts title="Export the selected layer's top-level frame as an MP4 and a GIF"
    * (async () => {
@@ -6769,7 +6769,7 @@ interface PublishableMixin {
    *
    * To set a rich-text description using markdown, see {@link PublishableMixin.descriptionMarkdown}
    *
-   * Caution: ?????? There is a currently a bug in Figma where the description field will appear to be missing or not up to date. Until this is fixed, the workaround is to re-publish nodes for which the description is missing.
+   * Caution: ⚠️ There is a currently a bug in Figma where the description field will appear to be missing or not up to date. Until this is fixed, the workaround is to re-publish nodes for which the description is missing.
    */
   description: string
   /**
@@ -6778,7 +6778,7 @@ interface PublishableMixin {
    * @remarks
    *
    *
-   * Caution: ?????? There is a currently a bug in Figma where the description field will appear to be missing or not up to date. Until this is fixed, the workaround is to re-publish nodes for which the description is missing.
+   * Caution: ⚠️ There is a currently a bug in Figma where the description field will appear to be missing or not up to date. Until this is fixed, the workaround is to re-publish nodes for which the description is missing.
    */
   descriptionMarkdown: string
   /**
@@ -6875,7 +6875,7 @@ interface BaseFrameMixin
   /**
    * Returns inferred auto layout properties of a {@link FrameNode} if applicable. Otherwise, returns `null`.
    *
-   * This is what Figma uses to power Dev Mode???s [code snippets](https://help.figma.com/hc/en-us/articles/15023124644247#Build_faster_with_customizable_code_snippets) feature, as it makes sure the generated code is more useful.
+   * This is what Figma uses to power Dev Mode’s [code snippets](https://help.figma.com/hc/en-us/articles/15023124644247#Build_faster_with_customizable_code_snippets) feature, as it makes sure the generated code is more useful.
    *
    * Note: This method uses a heuristic to infer the auto layout properties.
    */
@@ -7028,7 +7028,7 @@ interface MeasurementsMixin {
     },
   ): Measurement
   /**
-   * Edit a measurement???s offset.
+   * Edit a measurement’s offset.
    *
    * See the [Measurement type](https://developers.figma.com/docs/plugins/api/Measurement) for usage examples.
    *
@@ -7316,7 +7316,7 @@ interface BaseNonResizableTextMixin {
    *
    * ```ts title="Getting OpenType features from the currently-selected text node"
    * // For a node that uses the Inter font with
-   * // "Contextual alternates" disabled (shows -> instead of ???):
+   * // "Contextual alternates" disabled (shows -> instead of ➔):
    * // { CALT: false }
    * console.log(figma.currentPage.selection[0].openTypeFeatures)
    * ```
@@ -7353,7 +7353,7 @@ interface BaseNonResizableTextMixin {
    *
    * The style of the inserted characters will be copied from the preceding character if `useStyle` is "BEFORE" or not provided. Otherwise, the style of inserted characters will be copied from the following character. If there is no preceding or following character (i.e. `start` is at the boundary of the string), then the style will be copied from the closest existing character.
    *
-   * Caution: ??? Did you know: not all glyphs that you might think as a "character" are actually stored as a single character in JavaScript string? JavaScript strings are UTF-16 encoded. Some characters like "????" are stored using two characters! Try it in the JavaScript console: "????".length is 2! The two characters are called "surrogate pairs". Even more mindblowing: some characters are made of multiple _emojis_. For example, "???????????", which you should see in your browser as a single character, has length 5. "???????????".substring(0, 2) is "????" and "???????????".substring(3, 5) is "????".
+   * Caution: ⚠ Did you know: not all glyphs that you might think as a "character" are actually stored as a single character in JavaScript string? JavaScript strings are UTF-16 encoded. Some characters like "👍" are stored using two characters! Try it in the JavaScript console: "👍".length is 2! The two characters are called "surrogate pairs". Even more mindblowing: some characters are made of multiple _emojis_. For example, "👨‍👧", which you should see in your browser as a single character, has length 5. "👨‍👧".substring(0, 2) is "👨" and "👨‍👧".substring(3, 5) is "👧".
    */
   insertCharacters(start: number, characters: string, useStyle?: 'BEFORE' | 'AFTER'): void
   /**
@@ -7363,7 +7363,7 @@ interface BaseNonResizableTextMixin {
    *
    * This API allows you to remove characters in a text node while preserving the styles of the existing characters. However, you still need to call {@link PluginAPI.loadFontAsync} before using this API.
    *
-   * Caution: ??? Did you know: not all glyphs that you might think as a "character" are actually stored as a single character in JavaScript string? JavaScript strings are UTF-16 encoded. Some characters like "????" are stored using two characters! Try it in the JavaScript console: "????".length is 2! The two characters are called "surrogate pairs". Even more mindblowing: some characters are made of multiple _emojis_. For example, "???????????", which you should see in your browser as a single character, has length 5. "???????????".substring(0, 2) is "????" and "???????????".substring(3, 5) is "????".
+   * Caution: ⚠ Did you know: not all glyphs that you might think as a "character" are actually stored as a single character in JavaScript string? JavaScript strings are UTF-16 encoded. Some characters like "👍" are stored using two characters! Try it in the JavaScript console: "👍".length is 2! The two characters are called "surrogate pairs". Even more mindblowing: some characters are made of multiple _emojis_. For example, "👨‍👧", which you should see in your browser as a single character, has length 5. "👨‍👧".substring(0, 2) is "👨" and "👨‍👧".substring(3, 5) is "👧".
    */
   deleteCharacters(start: number, end: number): void
   /**
@@ -7579,20 +7579,20 @@ interface BaseNonResizableTextMixin {
    * ]
    * ```
    *
-   * Node containing "???? ???? ????????????????":
+   * Node containing "😁 😭 😅😂😳😎":
    * ```js
    * textNode.getStyledTextSegments(['letterSpacing'])
    *
    * // Output: many emoji have length 2 in Javascript
    * [
    *   {
-   *     characters: '????????',
+   *     characters: '😁😭',
    *     start: 0,
    *     end: 4,
    *     letterSpacing: { unit: 'PERCENT', value: 50 }
    *   },
    *   {
-   *     characters: '????????????????',
+   *     characters: '😅😂😳😎',
    *     start: 4,
    *     end: 12,
    *     letterSpacing: { unit: 'PERCENT', value: 0 }
@@ -8009,7 +8009,7 @@ interface DocumentNode extends BaseNodeMixin {
    * const colors = figma.root.findAll(n => n.name === "Color")
    * ```
    *
-   * Caution: ??? Large documents in Figma can have tens of thousands of nodes. Be careful using this function as it could be very slow.
+   * Caution: ⚠ Large documents in Figma can have tens of thousands of nodes. Be careful using this function as it could be very slow.
    * Please refer to our [recommendations](https://developers.figma.com/docs/plugins/accessing-document#full-document-traversal) for how to optimize document traversals.
    */
   findAll(callback?: (node: PageNode | SceneNode) => boolean): Array<PageNode | SceneNode>
@@ -8032,7 +8032,7 @@ interface DocumentNode extends BaseNodeMixin {
    * const template = figma.root.findOne(n => n.name === "Template")
    * ```
    *
-   * Caution: ??? Large documents in Figma can have tens of thousands of nodes. Be careful using this function as it could be very slow.
+   * Caution: ⚠ Large documents in Figma can have tens of thousands of nodes. Be careful using this function as it could be very slow.
    * Please refer to our [recommendations](https://developers.figma.com/docs/plugins/accessing-document#full-document-traversal) for how to optimize document traversals.
    */
   findOne(callback: (node: PageNode | SceneNode) => boolean): PageNode | SceneNode | null
@@ -9300,7 +9300,7 @@ interface Variable extends PluginDataMixin {
    * Add or modify a platform definition on {@link Variable.codeSyntax}. Acceptable platforms are `'WEB'`, `'ANDROID'`, and `'iOS'`.
    * @remarks
    *
-   * Here???s an example of adding code syntax definitions to a variable:
+   * Here’s an example of adding code syntax definitions to a variable:
    *
    * ```ts
    *  const collection = figma.variables.createVariableCollection(
@@ -10176,7 +10176,7 @@ interface PageNode {
    * Computes optimal placement bounds for a new top-level node,
    * avoiding collisions with existing nodes on the page.
    *
-   * Only callable on the current page ??? throws if called on a
+   * Only callable on the current page — throws if called on a
    * non-active page reference.
    *
    * @param size - The size of the node to be placed

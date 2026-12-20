@@ -62,34 +62,34 @@ red/500
 green/500
 ```
 
-Step numbers follow the convention of the target codebase. If the codebase uses `100???900`, use that. If it uses `50???950`, use that. If there is no codebase convention, use `100???900` in increments of 100.
+Step numbers follow the convention of the target codebase. If the codebase uses `100–900`, use that. If it uses `50–950`, use that. If there is no codebase convention, use `100–900` in increments of 100.
 
 ### Semantic collection
 
 Semantic variables alias primitives. They use the role-based `{category}/{role}` or `{category}/{subcategory}/{role}` pattern:
 
 ```
-color/bg/primary         ??? alias: primitives/white (light), primitives/gray/900 (dark)
-color/bg/secondary       ??? alias: primitives/gray/100 (light), primitives/gray/800 (dark)
-color/text/primary       ??? alias: primitives/gray/900 (light), primitives/white (dark)
-color/text/secondary     ??? alias: primitives/gray/600 (light), primitives/gray/400 (dark)
-color/border/default     ??? alias: primitives/gray/200 (light), primitives/gray/700 (dark)
+color/bg/primary         → alias: primitives/white (light), primitives/gray/900 (dark)
+color/bg/secondary       → alias: primitives/gray/100 (light), primitives/gray/800 (dark)
+color/text/primary       → alias: primitives/gray/900 (light), primitives/white (dark)
+color/text/secondary     → alias: primitives/gray/600 (light), primitives/gray/400 (dark)
+color/border/default     → alias: primitives/gray/200 (light), primitives/gray/700 (dark)
 ```
 
-**Rule:** Semantic variables must never hold raw hex values ??? they always alias a primitive. If you need a new color value, create the primitive first, then create the semantic alias.
+**Rule:** Semantic variables must never hold raw hex values — they always alias a primitive. If you need a new color value, create the primitive first, then create the semantic alias.
 
 ### Casing
 
 **Default:** Use **lowercase** with forward slashes: `color/bg/primary`, `spacing/2xl`.
 
 **When to deviate:**
-- If the existing file uses PascalCase (e.g., Material 3 uses `Schemes/Primary`) ??? match it.
-- If the design team prefers PascalCase for readability in the Variables panel ??? acceptable as long as the code syntax is separately defined and uses the platform-correct case.
-- Mode names can use spaces and mixed case (e.g., `SDS Light`, `Mode 1 ??? Light`) ??? these are labels, not identifiers.
+- If the existing file uses PascalCase (e.g., Material 3 uses `Schemes/Primary`) — match it.
+- If the design team prefers PascalCase for readability in the Variables panel — acceptable as long as the code syntax is separately defined and uses the platform-correct case.
+- Mode names can use spaces and mixed case (e.g., `SDS Light`, `Mode 1 → Light`) — these are labels, not identifiers.
 
-**Never:** camelCase inside variable names (`colorBgPrimary` as a Figma name is wrong ??? that belongs in Android code syntax only). Never use spaces inside a path segment: `color/bg primary` is wrong; `color/bg/primary` is correct.
+**Never:** camelCase inside variable names (`colorBgPrimary` as a Figma name is wrong — that belongs in Android code syntax only). Never use spaces inside a path segment: `color/bg primary` is wrong; `color/bg/primary` is correct.
 
-**Key distinction:** The casing rule applies to *Figma variable names*. Code syntax names follow *platform conventions* regardless of the Figma name case ??? see ??9 for the full picture.
+**Key distinction:** The casing rule applies to *Figma variable names*. Code syntax names follow *platform conventions* regardless of the Figma name case — see §9 for the full picture.
 
 ---
 
@@ -127,7 +127,7 @@ _Slider/Handle         (UI3 pattern: _{ParentName}/{SubPart})
 ```
 
 Pattern rules:
-- Use `_` prefix for ALL internal sub-components ??? no exceptions.
+- Use `_` prefix for ALL internal sub-components — no exceptions.
 - Use slash namespacing to group sub-components under their parent: `_Button/IconSlot`.
 - For sub-components shared by multiple parents, use `_Parts/{ComponentName}.{SubPart}`.
 
@@ -212,14 +212,14 @@ Use this pattern only when building a large, multi-team design system where life
 A lighter version of the UI3 pattern without status circles.
 
 ```
-???? Cover
-?????? About
-???? Getting started
-????????? THEME ?????????
+📔 Cover
+ℹ️ About
+🚀 Getting started
+——— THEME ———
 Color
 Typography
 Spacing
-????????? COMPONENTS ?????????
+——— COMPONENTS ———
 Button
 Input
 Card
@@ -327,7 +327,7 @@ Separator pages are empty pages whose sole purpose is to create visual breaks in
 | Convention | Example | Used by |
 |------------|---------|---------|
 | Three dashes | `---` | Simple DS, UI3, Polaris, Material 3 |
-| Decorated text | `????????? COMPONENTS ?????????` | Shop Minis |
+| Decorated text | `——— COMPONENTS ———` | Shop Minis |
 
 The three-dash convention (`---`) is the most common and the default for new files. Use it unless the target file uses the decorated-text style.
 
@@ -335,12 +335,12 @@ The three-dash convention (`---`) is the most common and the default for new fil
 
 ```
 Cover
----                    ??? after cover
+---                    ← after cover
 Foundations
 Icons
----                    ??? before components
+---                    ← before components
 [component pages]
----                    ??? before utilities
+---                    ← before utilities
 Utilities
 ```
 
@@ -368,11 +368,11 @@ Code readiness is communicated via brackets appended to the component name:
 
 If building a UI3-style system, each documentation frame gets a status banner with one of these labels:
 
-- `APPROVED` ??? fully vetted
-- `READY FOR REVIEW` ??? awaiting sign-off
-- `WORK IN PROGRESS` ??? actively being designed
-- `NEEDS UPDATE` ??? outdated, requires revision
-- `DO NOT REFERENCE` ??? should not be used
+- `APPROVED` — fully vetted
+- `READY FOR REVIEW` — awaiting sign-off
+- `WORK IN PROGRESS` — actively being designed
+- `NEEDS UPDATE` — outdated, requires revision
+- `DO NOT REFERENCE` — should not be used
 
 This system is only recommended for large, multi-team systems where lifecycle tracking provides real value. For smaller systems, skip the emoji status indicators and use plain page names.
 
@@ -406,51 +406,51 @@ If the codebase uses `button-primary` but Figma has a component named `Button`, 
 
 ---
 
-## 9. Figma Variable Names vs Code Names ??? The Full Picture
+## 9. Figma Variable Names vs Code Names — The Full Picture
 
-This is one of the most misunderstood areas. Figma names and code names follow **different conventions on purpose** ??? they serve different audiences and live in different environments.
+This is one of the most misunderstood areas. Figma names and code names follow **different conventions on purpose** — they serve different audiences and live in different environments.
 
 ### Why they differ
 
 | | Figma variable name | Code syntax (WEB) |
 |---|---|---|
 | **Audience** | Designers in the Variables panel | Developers in CSS/Swift/Kotlin |
-| **Separator** | `/` (slash) ??? creates visual grouping in Figma UI | `-` (hyphen) ??? required by CSS custom property syntax |
-| **Case** | lowercase (or PascalCase for display ??? see below) | kebab-case for CSS; camelCase for JS/Android |
-| **Depth** | 2???4 levels | Flat for CSS; dot-notation for JS |
+| **Separator** | `/` (slash) — creates visual grouping in Figma UI | `-` (hyphen) — required by CSS custom property syntax |
+| **Case** | lowercase (or PascalCase for display — see below) | kebab-case for CSS; camelCase for JS/Android |
+| **Depth** | 2–4 levels | Flat for CSS; dot-notation for JS |
 | **Namespace** | Implicit (by collection) | Explicit prefix (`--p-`, `--md-`, `--cds-`) |
 
 ### The transformation
 
 ```
 Figma variable name              Code syntax (WEB)
-??????????????????????????????????????????????????????               ???????????????????????????????????????????????????
-color/bg/primary          ???      var(--color-bg-primary)
-spacing/xs                ???      var(--spacing-xs)
-radius/md                 ???      var(--radius-md)
-typography/body/font-size ???      var(--typography-body-font-size)
+──────────────────               ─────────────────
+color/bg/primary          →      var(--color-bg-primary)
+spacing/xs                →      var(--spacing-xs)
+radius/md                 →      var(--radius-md)
+typography/body/font-size →      var(--typography-body-font-size)
 
 Pattern: replace "/" with "-", wrap in var(--)
 
-**CRITICAL: The `var()` wrapper is REQUIRED for WEB code syntax.** Figma expects the full CSS function syntax ??? not just the property name. If you set `--color-bg-primary` (without `var()`), Dev Mode will show raw hex values instead of the variable reference. Always set `var(--color-bg-primary)`.
+**CRITICAL: The `var()` wrapper is REQUIRED for WEB code syntax.** Figma expects the full CSS function syntax — not just the property name. If you set `--color-bg-primary` (without `var()`), Dev Mode will show raw hex values instead of the variable reference. Always set `var(--color-bg-primary)`.
 ```
 
 ```
 Figma variable name              Code syntax (ANDROID)
-??????????????????????????????????????????????????????               ???????????????????????????????????????????????????????????????
-color/bg/primary          ???      colorBgPrimary
-spacing/xs                ???      spacingXs
-radius/md                 ???      radiusMd
+──────────────────               ─────────────────────
+color/bg/primary          →      colorBgPrimary
+spacing/xs                →      spacingXs
+radius/md                 →      radiusMd
 
 Pattern: replace "/" with "", capitalize each word after first
 ```
 
 ```
 Figma variable name              Code syntax (iOS)
-??????????????????????????????????????????????????????               ???????????????????????????????????????????????????
-color/bg/primary          ???      Color.bgPrimary
-spacing/xs                ???      Spacing.xs
-radius/md                 ???      Radius.md
+──────────────────               ─────────────────
+color/bg/primary          →      Color.bgPrimary
+spacing/xs                →      Spacing.xs
+radius/md                 →      Radius.md
 
 Pattern: first segment becomes class name, remainder becomes property (camelCase)
 ```
@@ -463,9 +463,9 @@ Pattern: first segment becomes class name, remainder becomes property (camelCase
 | Simple DS | `spacing/sm` | `var(--spacing-sm)` | `spacingSm` |
 | Material 3 | `Schemes/Primary` | `var(--md-sys-color-primary)` | `colorPrimary` |
 | Material 3 | `Corner/Extra-small` | `var(--md-sys-shape-corner-extra-small)` | `shapeCornerExtraSmall` |
-| Polaris | `color/bg/surface` | `var(--p-color-bg-surface)` | ??? |
+| Polaris | `color/bg/surface` | `var(--p-color-bg-surface)` | — |
 
-**Key observation from Material 3:** The Figma name `Schemes/Primary` uses PascalCase with a space, but the WEB code syntax is `var(--md-sys-color-primary)` ??? entirely kebab-case with a vendor prefix `md-sys-`. The Figma name and the code syntax bear almost no resemblance. This is intentional and common in mature design systems.
+**Key observation from Material 3:** The Figma name `Schemes/Primary` uses PascalCase with a space, but the WEB code syntax is `var(--md-sys-color-primary)` — entirely kebab-case with a vendor prefix `md-sys-`. The Figma name and the code syntax bear almost no resemblance. This is intentional and common in mature design systems.
 
 ### Casing in Figma: lowercase is default, PascalCase is valid for display
 
@@ -473,7 +473,7 @@ The guideline to use lowercase is a default, not a universal rule. Evidence from
 
 | File | Figma case | Code output case | Why |
 |------|-----------|------------------|-----|
-| Simple DS | `color/bg/primary` (lowercase) | `var(--color-bg-primary)` | Direct mapping ??? simple |
+| Simple DS | `color/bg/primary` (lowercase) | `var(--color-bg-primary)` | Direct mapping — simple |
 | Material 3 | `Schemes/Primary` (PascalCase) | `var(--md-sys-color-primary)` | PascalCase reads better in Variables panel; code name is independently defined |
 | Polaris | `color/bg/surface` (lowercase) | `var(--p-color-bg-surface)` | Direct mapping with vendor prefix |
 
@@ -484,9 +484,9 @@ The guideline to use lowercase is a default, not a universal rule. Evidence from
 Some JavaScript-first systems (Chakra, Ant Design, MUI) don't use CSS `var(--...)` at all. Their tokens live in JS theme objects:
 
 ```
-Chakra:    colors.gray[500]         ???  JS: theme.colors.gray[500]
-Ant:       colorPrimary             ???  JS: token.colorPrimary
-MUI:       palette.primary.main     ???  JS: theme.palette.primary.main
+Chakra:    colors.gray[500]         →  JS: theme.colors.gray[500]
+Ant:       colorPrimary             →  JS: token.colorPrimary
+MUI:       palette.primary.main     →  JS: theme.palette.primary.main
 ```
 
 In these cases, set WEB code syntax to the JS property path rather than a CSS variable:
@@ -504,10 +504,10 @@ The number of slash levels should mirror the codebase's nesting depth:
 
 | Codebase pattern | Figma depth | Example |
 |-----------------|------------|---------|
-| `--primary` (flat) | 1???2 levels | `color/primary` |
+| `--primary` (flat) | 1–2 levels | `color/primary` |
 | `--color-bg-surface` (3-part) | 3 levels | `color/bg/surface` |
 | `--md-sys-color-primary` (vendor + 3-part) | 3 levels (vendor prefix goes in code syntax only) | `color/primary` |
-| `theme.palette.primary.main` (4-part) | 3???4 levels | `color/palette/primary/main` |
+| `theme.palette.primary.main` (4-part) | 3–4 levels | `color/palette/primary/main` |
 
 **Important:** Vendor prefixes (`--p-`, `--md-sys-`, `--cds-`) belong in the **code syntax**, not the Figma variable name. The Figma name `color/bg/surface` + code syntax `var(--p-color-bg-surface)` is the correct pattern.
 
@@ -524,4 +524,4 @@ For each token found in the codebase:
   iOS syntax:     Color.backgroundBrandDefault    (dot-notation)
 ```
 
-Store this mapping in the state ledger. Use it when calling `setVariableCodeSyntax` in Phase 1. Never derive the code syntax from the Figma name if you have the original CSS variable name ??? always use the original.
+Store this mapping in the state ledger. Use it when calling `setVariableCodeSyntax` in Phase 1. Never derive the code syntax from the Figma name if you have the original CSS variable name — always use the original.

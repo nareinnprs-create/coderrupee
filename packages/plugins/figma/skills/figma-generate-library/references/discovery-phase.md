@@ -6,7 +6,7 @@ This document covers everything needed for Phase 0 of a design system build: ana
 
 ---
 
-## 1. Codebase Analysis ??? Finding Token Sources
+## 1. Codebase Analysis — Finding Token Sources
 
 ### Search Priority Order
 
@@ -24,7 +24,7 @@ Look for token sources in this order. Stop as soon as you find a definitive sour
 
 ```
 :root { ... }
-@theme { ... }          ??? Tailwind v4
+@theme { ... }          ← Tailwind v4
 --color-*, --spacing-*, --radius-*, --shadow-*, --font-*
 ```
 
@@ -42,29 +42,29 @@ Look for token sources in this order. Stop as soon as you find a definitive sour
 | `--radius-md: 8px` | `radius/md` | FLOAT | `var(--radius-md)` |
 | `--font-body: "Inter"` | `typography/body/font-family` | STRING | `var(--font-body)` |
 
-**Naming rule:** Replace hyphens with slashes at category boundaries. Keep hyphens within the final path segment: `--color-bg-primary` ??? `color/bg/primary`, but `--color-bg-primary-hover` ??? `color/bg/primary-hover`.
+**Naming rule:** Replace hyphens with slashes at category boundaries. Keep hyphens within the final path segment: `--color-bg-primary` → `color/bg/primary`, but `--color-bg-primary-hover` → `color/bg/primary-hover`.
 
-**Always store the original CSS variable name** as the code syntax value ??? never derive it from the Figma variable name. If the codebase uses `--sds-color-background-brand-default`, use exactly that string in `setVariableCodeSyntax('WEB', '--sds-color-background-brand-default')`.
+**Always store the original CSS variable name** as the code syntax value — never derive it from the Figma variable name. If the codebase uses `--sds-color-background-brand-default`, use exactly that string in `setVariableCodeSyntax('WEB', '--sds-color-background-brand-default')`.
 
 ### Tailwind Configuration
 
 **What to look for in `tailwind.config.js` or `tailwind.config.ts`:**
 
 ```javascript
-// theme.extend.colors ??? Figma color variables
+// theme.extend.colors → Figma color variables
 { primary: { DEFAULT: '#3366FF', light: '#6699FF', dark: '#0033CC' } }
-// ??? color/primary/default, color/primary/light, color/primary/dark
+// → color/primary/default, color/primary/light, color/primary/dark
 
-// theme.extend.spacing ??? Figma FLOAT variables
+// theme.extend.spacing → Figma FLOAT variables
 { 'xs': '4px', 'sm': '8px', 'md': '16px' }
-// ??? spacing/xs = 4, spacing/sm = 8, spacing/md = 16
+// → spacing/xs = 4, spacing/sm = 8, spacing/md = 16
 
-// theme.extend.borderRadius ??? Figma FLOAT variables
+// theme.extend.borderRadius → Figma FLOAT variables
 { 'sm': '4px', 'md': '8px', 'lg': '16px' }
-// ??? radius/sm = 4, radius/md = 8, radius/lg = 16
+// → radius/sm = 4, radius/md = 8, radius/lg = 16
 ```
 
-Tailwind utility class names (`bg-blue-500`, `p-4`) are not tokens ??? extract values from the config object, not the class names.
+Tailwind utility class names (`bg-blue-500`, `p-4`) are not tokens — extract values from the config object, not the class names.
 
 ### Design Token Community Group (DTCG) Format
 
@@ -84,16 +84,16 @@ Tailwind utility class names (`bg-blue-500`, `p-4`) are not tokens ??? extract v
 }
 ```
 
-Nested keys map to slash-separated Figma names: `color.bg.primary` ??? `color/bg/primary`.
+Nested keys map to slash-separated Figma names: `color.bg.primary` → `color/bg/primary`.
 
 ### CSS-in-JS / Theme Objects
 
 **What to search for:** `createTheme`, `ThemeProvider`, `theme = {}`, styled-components, Emotion, Stitches, vanilla-extract
 
 ```typescript
-// theme.colors.bg.primary ??? Figma variable: color/bg/primary
-// theme.spacing.sm        ??? Figma variable: spacing/sm
-// Multiple theme objects (lightTheme, darkTheme) ??? modes in the same collection
+// theme.colors.bg.primary → Figma variable: color/bg/primary
+// theme.spacing.sm        → Figma variable: spacing/sm
+// Multiple theme objects (lightTheme, darkTheme) → modes in the same collection
 ```
 
 ### iOS Token Sources
@@ -123,11 +123,11 @@ Nested keys map to slash-separated Figma names: `color.bg.primary` ??? `color/bg
 | iOS | `Color(uiColor:)` with `traitCollection.userInterfaceStyle`, dual-appearance asset catalog |
 | Android | `themes.xml` with `Theme.*.Night`, `isSystemInDarkTheme()` in Compose, `values-night/` folder |
 
-**Figma mapping:** If dark mode exists ??? minimum 2 modes (Light/Dark) in the semantic color collection. Primitive collections stay single-mode.
+**Figma mapping:** If dark mode exists → minimum 2 modes (Light/Dark) in the semantic color collection. Primitive collections stay single-mode.
 
 ### Shadow/Elevation Extraction
 
-Shadows cannot be Figma variables ??? they become **Effect Styles**.
+Shadows cannot be Figma variables — they become **Effect Styles**.
 
 ```css
 /* Look for: box-shadow, --shadow-* */
@@ -136,7 +136,7 @@ Shadows cannot be Figma variables ??? they become **Effect Styles**.
 --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.10);
 ```
 
-CSS `0 4px 6px -1px rgba(0,0,0,0.1)` ??? Figma:
+CSS `0 4px 6px -1px rgba(0,0,0,0.1)` → Figma:
 ```
 { type: "DROP_SHADOW", offset: {x:0, y:4}, radius: 6, spread: -1, color: {r:0, g:0, b:0, a:0.1} }
 ```
@@ -147,32 +147,32 @@ CSS `0 4px 6px -1px rgba(0,0,0,0.1)` ??? Figma:
 |---|---|
 | `font-size: 16px` | FLOAT variable (scope `FONT_SIZE`) or Text Style `fontSize` |
 | `line-height: 1.5` | Text Style `lineHeight: {value: 24, unit: "PIXELS"}` |
-| `font-weight: 600` | STRING variable (scope `FONT_STYLE`, holds a font-specific style name like `"Regular"` ??? discover via `listAvailableFontsAsync()`) or Text Style `fontName.style` |
+| `font-weight: 600` | STRING variable (scope `FONT_STYLE`, holds a font-specific style name like `"Regular"` — discover via `listAvailableFontsAsync()`) or Text Style `fontName.style` |
 | `letter-spacing: -0.02em` | Text Style `letterSpacing: {value: -2, unit: "PERCENT"}` |
 | `font-family: "Inter"` | STRING variable (scope `FONT_FAMILY`) or Text Style `fontName.family` |
 
-Composite text styles (all properties bundled) ??? Figma Text Styles. Individual properties ??? Figma variables with appropriate scopes.
+Composite text styles (all properties bundled) → Figma Text Styles. Individual properties → Figma variables with appropriate scopes.
 
 ### Component Extraction
 
 For each component, extract:
 
-1. **Name** ??? Figma component set name
-2. **Union-type props** ??? VARIANT properties
-3. **String content props** ??? TEXT properties
-4. **Boolean props** ??? BOOLEAN properties (and VARIANT State when combined with interaction states)
-5. **Child/slot props** ??? INSTANCE_SWAP properties
+1. **Name** → Figma component set name
+2. **Union-type props** → VARIANT properties
+3. **String content props** → TEXT properties
+4. **Boolean props** → BOOLEAN properties (and VARIANT State when combined with interaction states)
+5. **Child/slot props** → INSTANCE_SWAP properties
 
 ```typescript
 // React example:
 interface ButtonProps {
-  size: 'sm' | 'md' | 'lg';          // ??? VARIANT: Size = sm|md|lg
-  variant: 'primary' | 'secondary';   // ??? VARIANT: Style = primary|secondary
-  disabled?: boolean;                  // ??? VARIANT: State (combine: default|hover|pressed|disabled)
-  label: string;                       // ??? TEXT: Label
-  icon?: ReactNode;                    // ??? INSTANCE_SWAP: Icon + BOOLEAN: Show Icon
+  size: 'sm' | 'md' | 'lg';          // → VARIANT: Size = sm|md|lg
+  variant: 'primary' | 'secondary';   // → VARIANT: Style = primary|secondary
+  disabled?: boolean;                  // → VARIANT: State (combine: default|hover|pressed|disabled)
+  label: string;                       // → TEXT: Label
+  icon?: ReactNode;                    // → INSTANCE_SWAP: Icon + BOOLEAN: Show Icon
 }
-// ??? Component Set "Button", variant count: 3 sizes ?? 2 styles ?? 4 states = 24
+// → Component Set "Button", variant count: 3 sizes × 2 styles × 4 states = 24
 ```
 
 ---
@@ -257,7 +257,7 @@ const result = componentSets.map(cs => ({
 return { componentSets: result, count: result.length };
 ```
 
-Note: to search ALL pages, **do not iterate `figma.root.children` and `setCurrentPageAsync` inside one script.** Run a cheap discovery call first (`figma.root.children.map(p => ({id: p.id, name: p.name}))`), then in the next assistant turn emit **one `use_figma` per page in parallel** ??? a single message with N tool-use blocks ??? each setting `currentPage` once. See [figma-use ??? gotchas.md ??? Set current page once per `use_figma` call](../../figma-use/references/gotchas.md#set-current-page-once-per-use_figma-call--split-multi-page-work-into-parallel-calls).
+Note: to search ALL pages, **do not iterate `figma.root.children` and `setCurrentPageAsync` inside one script.** Run a cheap discovery call first (`figma.root.children.map(p => ({id: p.id, name: p.name}))`), then in the next assistant turn emit **one `use_figma` per page in parallel** — a single message with N tool-use blocks — each setting `currentPage` once. See [figma-use → gotchas.md → Set current page once per `use_figma` call](../../figma-use/references/gotchas.md#set-current-page-once-per-use_figma-call--split-multi-page-work-into-parallel-calls).
 
 ### List All Styles
 
@@ -316,9 +316,9 @@ get_libraries({ fileKey: "abc123" })
 ```
 
 Returns:
-- **`libraries_added_to_file`** ??? libraries currently subscribed (team libraries, community UI kits already enabled)
-- **`libraries_available_to_add`** ??? community UI kits and org libraries not yet subscribed
-- **`libraries_available_to_add_next_offset`** ??? non-null when more org libraries are available; pass it back as `offset` to fetch the next page
+- **`libraries_added_to_file`** — libraries currently subscribed (team libraries, community UI kits already enabled)
+- **`libraries_available_to_add`** — community UI kits and org libraries not yet subscribed
+- **`libraries_available_to_add_next_offset`** — non-null when more org libraries are available; pass it back as `offset` to fetch the next page
 
 Each library entry includes `name`, `libraryKey`, `description`, and `source` ("team", "community", or "organization"). Use the `libraryKey` values to scope searches in the next step.
 
@@ -327,20 +327,20 @@ Each library entry includes `name`, `libraryKey`, `description`, and `source` ("
 ```
 // Page 1
 get_libraries({ fileKey: "abc123" })
-// ??? { ..., libraries_available_to_add_next_offset: 20 }
+// → { ..., libraries_available_to_add_next_offset: 20 }
 
 // Page 2
 get_libraries({ fileKey: "abc123", offset: 20 })
-// ??? { ..., libraries_available_to_add_next_offset: 40 | null }
+// → { ..., libraries_available_to_add_next_offset: 40 | null }
 ```
 
 ### Step 2: Search with `search_design_system`
 
 `search_design_system` searches design libraries for the given file. Each `queries` entry names one entity type:
 
-1. **Components** ??? published library components, searched by name/description via a recommendation engine (relevance-ranked, not exact match)
-2. **Variables** ??? design tokens (colors, spacing, etc.) across subscribed libraries
-3. **Styles** ??? paint styles, text styles, and effect styles
+1. **Components** — published library components, searched by name/description via a recommendation engine (relevance-ranked, not exact match)
+2. **Variables** — design tokens (colors, spacing, etc.) across subscribed libraries
+3. **Styles** — paint styles, text styles, and effect styles
 
 By default it searches all accessible libraries. Pass `includeLibraryKeys` to search within specific libraries only. This is useful when you have many libraries and want targeted results.
 
@@ -354,7 +354,7 @@ search_design_system({
     { entity: "variable", query: "color" },
     { entity: "style", query: "heading" }
   ],
-  fileKey: "abc123"            // required ??? your file key
+  fileKey: "abc123"            // required — your file key
 })
 
 // Search a specific library only (use libraryKey from get_libraries)
@@ -444,7 +444,7 @@ const componentSet = await figma.importComponentSetByKeyAsync("abc123def");
 
 After codebase analysis and Figma inspection, produce a mapping table and present it to the user.
 
-### Token ??? Variable Mapping Table
+### Token → Variable Mapping Table
 
 For each token found in code, record:
 
@@ -454,23 +454,23 @@ For each token found in code, record:
 | `theme.colors.bg.primary` | `--color-bg-primary` | (light: blue/50, dark: gray/900) | Color | `color/bg/primary` | COLOR | Light, Dark |
 | `theme.spacing.sm` | `--spacing-sm` | `8px` | Spacing | `spacing/sm` | FLOAT | Value |
 | `theme.radii.md` | `--radius-md` | `8px` | Spacing | `radius/md` | FLOAT | Value |
-| `theme.shadows.md` | `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | ??? | ??? | Effect Style | ??? |
+| `theme.shadows.md` | `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | — | — | Effect Style | — |
 
-### Component ??? Component Set Mapping Table
+### Component → Component Set Mapping Table
 
-| Code Component | Props ??? Variant Axes | Variant Count | Figma Page | Reuse? |
+| Code Component | Props → Variant Axes | Variant Count | Figma Page | Reuse? |
 |---|---|---|---|---|
-| `Button` | size (sm/md/lg) ?? variant (primary/secondary) ?? state (default/hover/disabled) | 18 | Buttons | Search first |
-| `Avatar` | size (sm/md/lg) ?? type (image/initials/icon) | 9 | Avatars | Search first |
+| `Button` | size (sm/md/lg) × variant (primary/secondary) × state (default/hover/disabled) | 18 | Buttons | Search first |
+| `Avatar` | size (sm/md/lg) × type (image/initials/icon) | 9 | Avatars | Search first |
 
 ### Gap Identification
 
 Compare what was found in code vs what already exists in Figma:
 
-- **New:** tokens or components that exist in code but not in Figma ??? create
-- **Existing:** tokens or components already in Figma with matching names ??? verify scope/code-syntax, skip or update
-- **Conflict:** same name, different value ??? escalate to user (see section 5)
-- **Figma-only:** exists in Figma but not in code ??? flag for user, likely skip
+- **New:** tokens or components that exist in code but not in Figma → create
+- **Existing:** tokens or components already in Figma with matching names → verify scope/code-syntax, skip or update
+- **Conflict:** same name, different value → escalate to user (see section 5)
+- **Figma-only:** exists in Figma but not in code → flag for user, likely skip
 
 ### User-Facing Discovery Summary Template
 
@@ -483,7 +483,7 @@ CODEBASE ANALYSIS
   Colors: {N} primitives ({families}), {M} semantic tokens ({light/dark if applicable})
   Spacing: {N} tokens ({range})
   Typography: {N} text styles, {M} individual scale tokens
-  Shadows: {N} levels ??? will become Effect Styles
+  Shadows: {N} levels → will become Effect Styles
   Components: {list of component names}
 
 EXISTING FIGMA FILE
@@ -500,7 +500,7 @@ PLAN
   Reusable library results for the selected inventory: {list}
 
 GAPS / CONFLICTS NEEDING DECISIONS
-  ??? {conflict description} ??? Code says X, Figma already has Y. Which wins?
+  ⚠ {conflict description} — Code says X, Figma already has Y. Which wins?
 
 WHAT I WON'T BUILD (and why)
   - {item}: already exists in Figma with matching conventions
@@ -509,7 +509,7 @@ WHAT I WON'T BUILD (and why)
 
 ---
 
-## 5. Conflict Resolution ??? When Code and Figma Disagree
+## 5. Conflict Resolution — When Code and Figma Disagree
 
 When the same token/component exists in both code and Figma but with different values, names, or structures, **always ask the user**. Never silently pick one.
 

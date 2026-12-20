@@ -194,7 +194,7 @@ const toVerify = {
   'button-componentset': '4567:1',
 };
 
-// Batch the lookups ??? awaiting getNodeByIdAsync per entry serializes the
+// Batch the lookups — awaiting getNodeByIdAsync per entry serializes the
 // round-trips. Resolve them all in parallel with Promise.all, then walk the
 // results.
 const entries = Object.entries(toVerify);
@@ -247,10 +247,10 @@ Match names only within their expected entity type and parent page or collection
 
 Example mapping:
 ```
-collection named 'Color' on the planned foundations page ??? entities.collections.color
-variable named 'color/bg/primary' in that collection      ??? entities.variables['color/bg/primary']
-page named 'Button'                                      ??? entities.pages.Button
-component set named 'Button' on that page                ??? entities.componentSets.Button
+collection named 'Color' on the planned foundations page → entities.collections.color
+variable named 'color/bg/primary' in that collection      → entities.variables['color/bg/primary']
+page named 'Button'                                      → entities.pages.Button
+component set named 'Button' on that page                → entities.componentSets.Button
 ```
 
 ### Step 3: Identify the resume point
@@ -307,17 +307,17 @@ These errors leave the file in a state where continuing forward is unreliable:
 | `"Cannot create component from node"` | Tried to call `createComponentFromNode` on a node inside a component | Create a fresh component instead: `figma.createComponent()` |
 | `"in addMode: Limited to N modes only"` | Plan mode limit hit (Starter=1, Professional=4) | Redesign to use fewer modes or upgrade plan |
 | `"setCurrentPageAsync: page does not exist"` | Page was deleted or wrong ID | Re-create the page using the idempotency pattern |
-| `"Cannot read properties of null"` | `getNodeByIdAsync` returned null ??? node was deleted | Run the resume protocol to find what exists, update state ledger |
+| `"Cannot read properties of null"` | `getNodeByIdAsync` returned null — node was deleted | Run the resume protocol to find what exists, update state ledger |
 | `"Expected nodes to be component nodes"` | Passed a non-ComponentNode to `combineAsVariants` | Filter the array: `nodes.filter(n => n.type === 'COMPONENT')` |
 | `"in createVariable: Cannot create variable"` | Collection was deleted or ID is wrong | Verify collection exists with `getVariableCollectionByIdAsync` |
 | `"font not loaded"` | Called a text property setter without `loadFontAsync` first | Call `await figma.listAvailableFontsAsync()` to discover available fonts and verify the font name, then `await figma.loadFontAsync({ family, style })` before the text operation |
 | `"Cannot set properties of a read-only array"` | Tried to mutate fills/strokes in-place | Clone first: `const fills = JSON.parse(JSON.stringify(node.fills))` |
-| `"Expected RGBA color"` | Color value out of 0???1 range | Divide RGB 0???255 values by 255: `{ r: 65/255, g: 85/255, b: 143/255 }` |
+| `"Expected RGBA color"` | Color value out of 0–1 range | Divide RGB 0–255 values by 255: `{ r: 65/255, g: 85/255, b: 143/255 }` |
 | `"Cannot add children to a non-parent node"` | Tried to append a child to a leaf node (text, rect) | Ensure the parent is a FrameNode, ComponentNode, or GroupNode |
 | `"in combineAsVariants: nodes must be in the same parent"` | Components are on different pages | Move all components to the same page before combining |
 | `"Script exceeded time limit"` | Loop creating too many nodes in one call | Split the work: create N/2 variants per call |
-| Component set deletes itself | Tried to create a component set with no children | `combineAsVariants` requires at least 1 node ??? always pass 1+ |
-| `addComponentProperty` returns unexpected name | This is normal ??? `BOOLEAN`/`TEXT`/`INSTANCE_SWAP` get `#id:id` suffix | Save the returned key immediately and use that, not the input name |
+| Component set deletes itself | Tried to create a component set with no children | `combineAsVariants` requires at least 1 node — always pass 1+ |
+| `addComponentProperty` returns unexpected name | This is normal — `BOOLEAN`/`TEXT`/`INSTANCE_SWAP` get `#id:id` suffix | Save the returned key immediately and use that, not the input name |
 
 ---
 
@@ -328,7 +328,7 @@ These errors leave the file in a state where continuing forward is unreliable:
 - If `safeToRetryWithoutCanvasRead` is `true`, fix the error and retry.
 - If `false`, inventory variables, determine what changed, then resume idempotently. Do not build an in-scope dependent asset until its required variables are correct.
 
-**The most common variable-creation failure:** script timeout when creating many variables. Fix: batch variable creation ??? create at most 20???30 variables per call.
+**The most common variable-creation failure:** script timeout when creating many variables. Fix: batch variable creation — create at most 20–30 variables per call.
 
 ### In-scope page or file structure fails
 

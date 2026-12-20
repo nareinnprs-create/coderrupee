@@ -16,23 +16,23 @@ One collection, 2 modes. Appropriate for small projects or brand kits.
 
 ```
 Collection: "Tokens"    modes: ["Light", "Dark"]
-  color/bg/primary ??? Light: #FFFFFF, Dark: #1A1A1A
+  color/bg/primary → Light: #FFFFFF, Dark: #1A1A1A
   spacing/sm = 8
 ```
 
-### Standard Pattern (50???200 tokens) ??? Recommended Starting Point
+### Standard Pattern (50–200 tokens) — Recommended Starting Point
 
 Separate primitives from semantics. The real-world reference is Figma's Simple Design System (SDS): 7 collections, 368 variables, light/dark modes on semantic colors, single-mode primitives.
 
 ```
-Collection: "Primitives"    modes: ["Value"]       ??? raw hex values, no modes
+Collection: "Primitives"    modes: ["Value"]       ← raw hex values, no modes
   blue/500 = #3B82F6
   gray/900 = #111827
   white/1000 = #FFFFFF
 
-Collection: "Color"         modes: ["Light", "Dark"] ??? aliases to Primitives
-  color/bg/primary ??? Light: alias Primitives/white/1000, Dark: alias Primitives/gray/900
-  color/text/primary ??? Light: alias Primitives/gray/900, Dark: alias Primitives/white/1000
+Collection: "Color"         modes: ["Light", "Dark"] ← aliases to Primitives
+  color/bg/primary → Light: alias Primitives/white/1000, Dark: alias Primitives/gray/900
+  color/text/primary → Light: alias Primitives/gray/900, Dark: alias Primitives/white/1000
 
 Collection: "Spacing"       modes: ["Value"]
   spacing/xs = 4, spacing/sm = 8, spacing/md = 16, spacing/lg = 24, spacing/xl = 32
@@ -40,19 +40,19 @@ Collection: "Spacing"       modes: ["Value"]
 Collection: "Typography Primitives"  modes: ["Value"]
   family/sans = "Inter", scale/01 = 12, scale/02 = 14, scale/03 = 16, weight/regular = 400
 
-Collection: "Typography"    modes: ["Value"]        ??? aliases to Typography Primitives
-  body/font-family ??? alias family/sans
-  body/size-md ??? alias scale/03
+Collection: "Typography"    modes: ["Value"]        ← aliases to Typography Primitives
+  body/font-family → alias family/sans
+  body/size-md → alias scale/03
 ```
 
-### Advanced Pattern (200+ tokens) ??? M3 Model
+### Advanced Pattern (200+ tokens) — M3 Model
 
-Multiple semantic collections, 4???8 modes. Use when you need light/dark ?? contrast ?? brand or responsive breakpoints.
+Multiple semantic collections, 4–8 modes. Use when you need light/dark × contrast × brand or responsive breakpoints.
 
 ```
 Collection: "M3"           modes: ["Light", "Dark", "Light High Contrast", "Dark High Contrast", ...]
 Collection: "Typeface"     modes: ["Baseline", "Wireframe"]
-Collection: "Typescale"    modes: ["Value"]  ??? aliases into Typeface
+Collection: "Typescale"    modes: ["Value"]  ← aliases into Typeface
 Collection: "Shape"        modes: ["Value"]
 ```
 
@@ -88,7 +88,7 @@ const colorColl = figma.variables.createVariableCollection("Color");
 colorColl.renameMode(colorColl.modes[0].modeId, "Light");
 const lightModeId = colorColl.modes[0].modeId;
 
-// Add "Dark" mode ??? requires Professional plan or higher
+// Add "Dark" mode — requires Professional plan or higher
 // Throws "in addMode: Limited to N modes only" on Starter plan
 const darkModeId = colorColl.addMode("Dark");
 
@@ -100,7 +100,7 @@ return {
 };
 ```
 
-**Mode plan limits:** Starter = 1 mode, Professional = 4 modes, Organization/Enterprise = 40 modes. If `addMode` throws, the file is on a Starter plan ??? tell the user and ask how to proceed.
+**Mode plan limits:** Starter = 1 mode, Professional = 4 modes, Organization/Enterprise = 40 modes. If `addMode` throws, the file is on a Starter plan — tell the user and ask how to proceed.
 
 ### Creating a Spacing Collection (single mode)
 
@@ -120,9 +120,9 @@ return {
 
 ## 3. Creating All Variable Types
 
-### hex ??? {r, g, b} Conversion Helper
+### hex → {r, g, b} Conversion Helper
 
-Colors in the Figma Plugin API are 0???1 range, not 0???255. Embed this helper in any script that creates color variables:
+Colors in the Figma Plugin API are 0–1 range, not 0–255. Embed this helper in any script that creates color variables:
 
 ```javascript
 function hexToRgb(hex) {
@@ -147,9 +147,9 @@ function hexToRgba(hex) {
 }
 
 // Usage:
-// hexToRgb('#3B82F6')        ??? {r: 0.231, g: 0.510, b: 0.965}
-// hexToRgb('#14AE5C')        ??? {r: 0.078, g: 0.682, b: 0.361}
-// hexToRgba('#0c0c0d1a')     ??? {r: 0.047, g: 0.047, b: 0.051, a: 0.102}
+// hexToRgb('#3B82F6')        → {r: 0.231, g: 0.510, b: 0.965}
+// hexToRgb('#14AE5C')        → {r: 0.078, g: 0.682, b: 0.361}
+// hexToRgba('#0c0c0d1a')     → {r: 0.047, g: 0.047, b: 0.051, a: 0.102}
 ```
 
 ### Creating Primitive Color Variables (Real SDS Data)
@@ -165,10 +165,10 @@ function hexToRgb(hex) {
 // Get the Primitives collection created in the previous step
 const collections = await figma.variables.getLocalVariableCollectionsAsync();
 const primColl = collections.find(c => c.name === 'Primitives');
-if (!primColl) throw new Error("Primitives collection not found ??? run collection creation first");
+if (!primColl) throw new Error("Primitives collection not found — run collection creation first");
 const valueMode = primColl.modes[0].modeId;
 
-    // Define primitives ??? use real values from your codebase
+    // Define primitives — use real values from your codebase
     const primitiveColors = [
       // Blue scale
       { name: 'blue/100', hex: '#EFF6FF' },
@@ -199,7 +199,7 @@ const valueMode = primColl.modes[0].modeId;
     for (const { name, hex } of primitiveColors) {
       const v = figma.variables.createVariable(name, primColl, 'COLOR');
       v.setValueForMode(valueMode, hexToRgb(hex));
-      // Primitives: EMPTY scopes (hidden from all pickers ??? designers use semantics)
+      // Primitives: EMPTY scopes (hidden from all pickers — designers use semantics)
       v.scopes = [];
       // Code syntax from the actual CSS variable name
       v.setVariableCodeSyntax('WEB', `var(--color-${name.replace('/', '-')})`);
@@ -209,7 +209,7 @@ const valueMode = primColl.modes[0].modeId;
 return { created, count: created.length };
 ```
 
-**Critical scope rule for primitives:** Set `v.scopes = []`. This hides primitives from every picker. Designers should only see semantic tokens. The exception is semi-transparent overlay primitives (Black/White with alpha) ??? those get `["EFFECT_COLOR"]` so they appear in shadow pickers.
+**Critical scope rule for primitives:** Set `v.scopes = []`. This hides primitives from every picker. Designers should only see semantic tokens. The exception is semi-transparent overlay primitives (Black/White with alpha) — those get `["EFFECT_COLOR"]` so they appear in shadow pickers.
 
 ### Creating FLOAT Variables (Spacing, Radius, Font Size)
 
@@ -259,7 +259,7 @@ const valueMode = typoPrimColl.modes[0].modeId;
 const fontTokens = [
   { name: 'family/sans',  value: 'Inter',       scope: 'FONT_FAMILY', cssVar: '--font-family-sans' },
   { name: 'family/mono',  value: 'Roboto Mono',  scope: 'FONT_FAMILY', cssVar: '--font-family-mono' },
-  // Font style strings ??? these are the Figma fontName.style values:
+  // Font style strings — these are the Figma fontName.style values:
   { name: 'weight/regular',  value: 'Regular',   scope: 'FONT_STYLE',  cssVar: '--font-weight-regular' },
   { name: 'weight/medium',   value: 'Medium',    scope: 'FONT_STYLE',  cssVar: '--font-weight-medium' },
   { name: 'weight/semibold', value: 'Semi Bold', scope: 'FONT_STYLE',  cssVar: '--font-weight-semibold' },
@@ -290,26 +290,26 @@ const valueMode = coll.modes[0].modeId;
 
 const v = figma.variables.createVariable('feature-flags/show-beta-badge', coll, 'BOOLEAN');
 v.setValueForMode(valueMode, false);
-// No scopes ??? BOOLEAN does not support scopes
+// No scopes — BOOLEAN does not support scopes
 
 return { id: v.id, name: v.name };
 ```
 
 ---
 
-## 4. Variable Aliasing (VARIABLE_ALIAS) ??? Primitive ??? Semantic Chain
+## 4. Variable Aliasing (VARIABLE_ALIAS) — Primitive → Semantic Chain
 
 Semantic tokens reference primitives via `VARIABLE_ALIAS`. This is the core pattern that makes light/dark theming work.
 
 **Architecture:**
 ```
 Color Primitives collection (1 mode: Value)
-  blue/500 = #3B82F6          ??? raw value
+  blue/500 = #3B82F6          ← raw value
 
 Color collection (2 modes: Light, Dark)
   color/bg/accent/default:
-    Light ??? VARIABLE_ALIAS ??? Primitives/blue/500
-    Dark  ??? VARIABLE_ALIAS ??? Primitives/blue/300
+    Light → VARIABLE_ALIAS → Primitives/blue/500
+    Dark  → VARIABLE_ALIAS → Primitives/blue/300
 ```
 
 ### Complete Semantic Alias Creation Script (SDS-style)
@@ -324,7 +324,7 @@ const collections = await figma.variables.getLocalVariableCollectionsAsync();
 
 const primColl = collections.find(c => c.name === 'Primitives');
 const colorColl = collections.find(c => c.name === 'Color');
-if (!primColl || !colorColl) throw new Error("Collections not found ??? run primitive/color collection creation first");
+if (!primColl || !colorColl) throw new Error("Collections not found — run primitive/color collection creation first");
 
 const primValueMode = primColl.modes[0].modeId;
 const lightModeId = colorColl.modes.find(m => m.name === 'Light').modeId;
@@ -345,7 +345,7 @@ function getPrim(name) {
   return v;
 }
 
-// Define semantic ??? [lightPrimitiveName, darkPrimitiveName]
+// Define semantic → [lightPrimitiveName, darkPrimitiveName]
 // Following the SDS pattern: Background/{Intent}/{Emphasis}
 const semanticColors = [
   // Background
@@ -376,7 +376,7 @@ for (const { name, lightPrim, darkPrim, cssVar, scopes } of semanticColors) {
   v.setValueForMode(lightModeId, figma.variables.createVariableAlias(getPrim(lightPrim)));
   // Alias to primitive in Dark mode
   v.setValueForMode(darkModeId, figma.variables.createVariableAlias(getPrim(darkPrim)));
-  // Set scopes (semantic layer ??? these ARE shown in pickers)
+  // Set scopes (semantic layer — these ARE shown in pickers)
   v.scopes = scopes;
   // Code syntax
   v.setVariableCodeSyntax('WEB', `var(${cssVar})`);
@@ -387,17 +387,17 @@ return { created, count: created.length };
 ```
 
 **Key API points:**
-- `figma.variables.createVariableAlias(variable)` ??? takes a Variable object, returns `{type:'VARIABLE_ALIAS', id: variable.id}`
+- `figma.variables.createVariableAlias(variable)` — takes a Variable object, returns `{type:'VARIABLE_ALIAS', id: variable.id}`
 - The aliased variable MUST have the same `resolvedType` as the semantic variable
-- Never duplicate raw values in the semantic layer ??? always alias
+- Never duplicate raw values in the semantic layer — always alias
 
 ---
 
-## 5. Variable Scopes ??? Complete Reference Table
+## 5. Variable Scopes — Complete Reference Table
 
 | Semantic Role | Recommended Scopes | Variable Type |
 |---|---|---|
-| Primitive colors (raw) | `[]` ??? empty, hidden from all pickers | COLOR |
+| Primitive colors (raw) | `[]` — empty, hidden from all pickers | COLOR |
 | Semi-transparent overlay primitives | `["EFFECT_COLOR"]` | COLOR |
 | Background fills (frame, shape) | `["FRAME_FILL", "SHAPE_FILL"]` | COLOR |
 | Text color | `["TEXT_FILL"]` | COLOR |
@@ -417,12 +417,12 @@ return { created, count: created.length };
 | Effect blur radius | `["EFFECT_FLOAT"]` | FLOAT |
 | Opacity | `["OPACITY"]` | FLOAT |
 | Font family | `["FONT_FAMILY"]` | STRING |
-| Font style (font-specific name, e.g. `"Regular"` ??? varies per font) | `["FONT_STYLE"]` | STRING |
+| Font style (font-specific name, e.g. `"Regular"` — varies per font) | `["FONT_STYLE"]` | STRING |
 | Boolean flags | *(scopes not supported)* | BOOLEAN |
 
 **Never use `ALL_SCOPES`** on any variable. It pollutes every picker with irrelevant tokens. The Simple Design System (SDS), the gold standard, uses targeted scopes on every variable.
 
-**`ALL_FILLS` note:** `ALL_FILLS` is exclusive among fill scopes ??? it covers `FRAME_FILL`, `SHAPE_FILL`, and `TEXT_FILL` together. If set, you cannot also add individual fill scopes. Prefer specifying individual scopes for precision.
+**`ALL_FILLS` note:** `ALL_FILLS` is exclusive among fill scopes — it covers `FRAME_FILL`, `SHAPE_FILL`, and `TEXT_FILL` together. If set, you cannot also add individual fill scopes. Prefer specifying individual scopes for precision.
 
 ### Batch Scope-Setting (After Variables are Created)
 
@@ -431,7 +431,7 @@ If you created variables without scopes and need to set them in batch:
 ```javascript
 const allVars = await figma.variables.getLocalVariablesAsync();
 
-// Scope mapping: partial name match ??? scopes
+// Scope mapping: partial name match → scopes
 const scopeRules = [
   { match: 'color/bg/',     scopes: ['FRAME_FILL', 'SHAPE_FILL'] },
   { match: 'color/text/',   scopes: ['TEXT_FILL'] },
@@ -439,7 +439,7 @@ const scopeRules = [
   { match: 'color/border/', scopes: ['STROKE_COLOR'] },
   { match: 'spacing/',      scopes: ['GAP'] },
   { match: 'radius/',       scopes: ['CORNER_RADIUS'] },
-  { match: 'blue/',         scopes: [] },   // primitives ??? hide
+  { match: 'blue/',         scopes: [] },   // primitives — hide
   { match: 'gray/',         scopes: [] },
   { match: 'white/',        scopes: [] },
   { match: 'black/',        scopes: [] },
@@ -462,38 +462,38 @@ return { updated, count: updated.length };
 
 ---
 
-## 6. Code Syntax ??? WEB/ANDROID/iOS
+## 6. Code Syntax — WEB/ANDROID/iOS
 
 Every variable must have code syntax set. This is what powers the developer handoff experience:
 
-**What code syntax does:** When a developer inspects any element in Figma Dev Mode that has a variable-bound property (fill, padding, radius, etc.), the code snippet shown uses the variable's code syntax name ??? not the Figma variable name. For example, a button's background fill bound to `color/bg/primary` will show `background: var(--color-bg-primary)` in the CSS snippet, not `color/bg/primary`. Without code syntax set, Dev Mode shows raw hex values or nothing useful.
+**What code syntax does:** When a developer inspects any element in Figma Dev Mode that has a variable-bound property (fill, padding, radius, etc.), the code snippet shown uses the variable's code syntax name — not the Figma variable name. For example, a button's background fill bound to `color/bg/primary` will show `background: var(--color-bg-primary)` in the CSS snippet, not `color/bg/primary`. Without code syntax set, Dev Mode shows raw hex values or nothing useful.
 
-You can set up to **3 syntaxes per variable** ??? one per platform (Web, iOS, Android). Set all three if the codebase targets multiple platforms; set only WEB if it's a web-only project.
+You can set up to **3 syntaxes per variable** — one per platform (Web, iOS, Android). Set all three if the codebase targets multiple platforms; set only WEB if it's a web-only project.
 
 ```javascript
-// WEB: MUST include the var() wrapper ??? this is the full CSS function syntax
+// WEB: MUST include the var() wrapper — this is the full CSS function syntax
 variable.setVariableCodeSyntax('WEB', 'var(--color-bg-primary)');
 //                                     ^^^^                   ^
 //                              var() wrapper is REQUIRED
 
-// ANDROID: Kotlin property name ??? camelCase, no wrapper
+// ANDROID: Kotlin property name — camelCase, no wrapper
 variable.setVariableCodeSyntax('ANDROID', 'colorBgPrimary');
 
-// iOS: Swift property ??? dot-notation, no wrapper
+// iOS: Swift property — dot-notation, no wrapper
 variable.setVariableCodeSyntax('iOS', 'Color.bgPrimary');
 ```
 
-> **CRITICAL ??? WEB code syntax MUST use the `var()` wrapper.** Setting just `--color-bg-primary` (without `var()`) will cause Dev Mode to show raw hex values instead of the CSS variable reference. Always use the full `var(--name)` form. ANDROID and iOS do NOT use a wrapper.
+> **CRITICAL — WEB code syntax MUST use the `var()` wrapper.** Setting just `--color-bg-primary` (without `var()`) will cause Dev Mode to show raw hex values instead of the CSS variable reference. Always use the full `var(--name)` form. ANDROID and iOS do NOT use a wrapper.
 
 **Platform derivation rules from the CSS variable name:**
 
 | Platform | Pattern | Example |
 |---|---|---|
-| WEB | **`var(--{css-var-name})`** ??? `var()` wrapper required | `var(--sds-color-bg-primary)` |
+| WEB | **`var(--{css-var-name})`** — `var()` wrapper required | `var(--sds-color-bg-primary)` |
 | ANDROID | camelCase, no wrapper, strip `--` prefix | `sdsColorBgPrimary` |
 | iOS | PascalCase after `.`, no wrapper, strip `--` prefix | `Color.SdsColorBgPrimary` or `Color.bgPrimary` |
 
-**Always use the actual CSS variable name from the codebase** ??? do not derive it from the Figma variable name. If the code uses `--sds-color-background-brand-default`, that exact string is the WEB code syntax (minus the `var()` wrapper that you add).
+**Always use the actual CSS variable name from the codebase** — do not derive it from the Figma variable name. If the code uses `--sds-color-background-brand-default`, that exact string is the WEB code syntax (minus the `var()` wrapper that you add).
 
 ### Batch Code Syntax Setting
 
@@ -506,7 +506,7 @@ for (const v of allVars) {
   // If code syntax already set, skip
   if (v.codeSyntax['WEB']) continue;
 
-  // FALLBACK: derive from Figma name: color/bg/primary ??? var(--color-bg-primary)
+  // FALLBACK: derive from Figma name: color/bg/primary → var(--color-bg-primary)
   // PREFERRED: pass in a cssVarMap built from actual codebase CSS variable names
   // e.g. cssVarMap = { 'color/bg/primary': '--color-bg-primary', ... }
   const cssName = cssVarMap?.[v.name]
@@ -524,14 +524,14 @@ Note: derived names are a fallback only. Always prefer overriding with actual CS
 
 ## 7. Effect Styles (Shadows) and Text Styles
 
-Shadows and composite typography cannot be variables ??? they are Styles.
+Shadows and composite typography cannot be variables — they are Styles.
 
 ### Creating Effect Styles (Shadows)
 
 Reference from SDS (15 effect styles) and the SDS shadow pattern `Shadow/{Level}`:
 
 ```javascript
-// Shadow definitions ??? CSS equivalent in comments
+// Shadow definitions — CSS equivalent in comments
 // CSS: 0 1px 2px rgba(0,0,0,0.05)
 const shadows = [
   {
@@ -637,7 +637,7 @@ return { created, count: created.length };
 Fonts must be loaded before creating text styles.
 
 ```javascript
-// Define text styles ??? based on SDS typography hierarchy
+// Define text styles — based on SDS typography hierarchy
 const textStyles = [
   // Display / Hero
   { name: 'Display/Hero',    family: 'Inter', style: 'Bold',      size: 72, lineHeight: 80, letterSpacing: -1.5 },
@@ -687,7 +687,7 @@ return { created, count: created.length };
 
 ---
 
-## 8. Idempotency ??? Check-Before-Create Pattern
+## 8. Idempotency — Check-Before-Create Pattern
 
 Every creation script should check whether the entity already exists before creating it. This prevents duplicates when a script is re-run after partial failure.
 
@@ -748,7 +748,7 @@ return { removed, count: removed.length };
 
 ---
 
-## 9. Validation ??? Verify Counts, Aliases, and Scopes
+## 9. Validation — Verify Counts, Aliases, and Scopes
 
 Run the applicable scripts after creating or updating the selected tokens. Use the results to stop a token-only workflow or to continue to an in-scope dependent asset.
 
@@ -778,9 +778,9 @@ return {
 };
 ```
 
-Interpret: `missingScopes > 0` (for non-primitives and non-BOOLEANs) ??? scope-setting failed, re-run scope script. `missingCodeSyntax > 0` ??? code syntax not set, run batch code syntax script.
+Interpret: `missingScopes > 0` (for non-primitives and non-BOOLEANs) → scope-setting failed, re-run scope script. `missingCodeSyntax > 0` → code syntax not set, run batch code syntax script.
 
-Note: primitives correctly have `scopes = []` (empty, hidden). `missingScopes` above counts non-BOOLEAN variables with empty scopes ??? review the list to confirm they are all primitives.
+Note: primitives correctly have `scopes = []` (empty, hidden). `missingScopes` above counts non-BOOLEAN variables with empty scopes — review the list to confirm they are all primitives.
 
 ### Verify Aliases Resolve
 

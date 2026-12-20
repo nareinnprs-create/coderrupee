@@ -6,7 +6,7 @@
  * names and variable counts), all component sets, all local text styles,
  * and all local effect styles.
  *
- * This is a read-only discovery function ??? it never creates or mutates nodes.
+ * This is a read-only discovery function — it never creates or mutates nodes.
  * Run it at the start of Phase 0 to understand what already exists before
  * planning any creation work.
  *
@@ -66,7 +66,7 @@ async function inspectFileStructure() {
   for (const page of figma.root.children) {
     await figma.setCurrentPageAsync(page)
 
-    // findAllWithCriteria.types accepts an array ??? one indexed scan returns
+    // findAllWithCriteria.types accepts an array — one indexed scan returns
     // both COMPONENT_SET and standalone COMPONENT nodes.
     const found = page.findAllWithCriteria({ types: ['COMPONENT_SET', 'COMPONENT'] })
     for (const node of found) {

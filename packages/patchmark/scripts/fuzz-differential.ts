@@ -49,9 +49,9 @@ for (let i = 0; i < gfmCases; i++) {
 
 const t2 = performance.now()
 
-console.log(`Core CommonMark: ${coreCases} cases in ${((t1 - t0) / 1000).toFixed(1)}s ??? ${coreDiffs} diffs`)
+console.log(`Core CommonMark: ${coreCases} cases in ${((t1 - t0) / 1000).toFixed(1)}s — ${coreDiffs} diffs`)
 console.log(
-  `GFM: ${gfmCases} cases in ${((t2 - t1) / 1000).toFixed(1)}s ??? ${gfmDiffs} unexpected diffs (${gfmKnown} known narrow divergences)`,
+  `GFM: ${gfmCases} cases in ${((t2 - t1) / 1000).toFixed(1)}s — ${gfmDiffs} unexpected diffs (${gfmKnown} known narrow divergences)`,
 )
 
 if (coreDiffs > 0 || gfmDiffs > 0) process.exit(1)

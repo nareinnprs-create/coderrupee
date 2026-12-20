@@ -1,6 +1,6 @@
 # Create Connectors
 
-> Part of the [figma-use-figjam skill](../SKILL.md). Creating connectors between nodes ??? endpoints, arrows, line types, labels, and colors.
+> Part of the [figma-use-figjam skill](../SKILL.md). Creating connectors between nodes — endpoints, arrows, line types, labels, and colors.
 
 **Scope:** Connectors are FigJam-specific nodes created with `figma.createConnector()`. They connect shapes, stickies, sections, and other nodes to show relationships. For creating shapes to connect, see [create-shape-with-text](create-shape-with-text.md). For stickies, see [create-sticky](create-sticky.md). For sections, see [create-section](create-section.md).
 
@@ -42,7 +42,7 @@ connector.connectorStart = { position: { x: 100, y: 200 } }
 connector.connectorEnd = { position: { x: 400, y: 200 } }
 ```
 
-### Attached to a node at a specific position (relative, 0???1)
+### Attached to a node at a specific position (relative, 0–1)
 
 ```javascript
 connector.connectorStart = { endpointNodeId: nodeA.id, position: { x: 1, y: 0.5 } }
@@ -78,11 +78,11 @@ figma.closePlugin()
 ### Common arrow configurations
 
 ```javascript
-// One-way arrow (A ??? B)
+// One-way arrow (A → B)
 connector.connectorStartStrokeCap = 'NONE'
 connector.connectorEndStrokeCap = 'ARROW_LINES'
 
-// Two-way arrow (A ??? B)
+// Two-way arrow (A ↔ B)
 connector.connectorStartStrokeCap = 'ARROW_LINES'
 connector.connectorEndStrokeCap = 'ARROW_LINES'
 
@@ -104,9 +104,9 @@ connector.connectorStartStrokeCap = 'CIRCLE_FILLED'
 
 Connectors have a `text` sublayer for visible labels. You must load fonts before setting text.
 
-**CRITICAL**: To display text on a connector, set `connector.text.characters` ??? NOT `connector.name`. Setting `connector.name` only changes the layer name in the layers panel and is NOT visible on the canvas.
+**CRITICAL**: To display text on a connector, set `connector.text.characters` — NOT `connector.name`. Setting `connector.name` only changes the layer name in the layers panel and is NOT visible on the canvas.
 
-**CRITICAL**: A newly created connector's `text.fontName` is **invalid by default** ??? calling `figma.loadFontAsync(connector.text.fontName)` will fail. You must explicitly set `connector.text.fontName` to a known font (after loading it), then set `connector.text.characters`.
+**CRITICAL**: A newly created connector's `text.fontName` is **invalid by default** — calling `figma.loadFontAsync(connector.text.fontName)` will fail. You must explicitly set `connector.text.fontName` to a known font (after loading it), then set `connector.text.characters`.
 
 ```javascript
 const font = { family: 'Inter', style: 'Medium' }
@@ -138,9 +138,9 @@ figma.closePlugin()
 
 ## Color Presets
 
-Connectors use a 13-color stroke palette ??? the same hue family used by `createShapeWithText`. The line color is set via `strokes`. The connector's text label has its own background and its color does **not** change when the line color changes ??? only set the stroke. For the canonical palette across all FigJam node types, see [figjam-colors](figjam-colors.md).
+Connectors use a 13-color stroke palette — the same hue family used by `createShapeWithText`. The line color is set via `strokes`. The connector's text label has its own background and its color does **not** change when the line color changes — only set the stroke. For the canonical palette across all FigJam node types, see [figjam-colors](figjam-colors.md).
 
-**CRITICAL**: Use `hex/255` notation (e.g. `0x66/255`) for exact palette matching ??? rounded decimals cause FigJam to treat the color as "custom".
+**CRITICAL**: Use `hex/255` notation (e.g. `0x66/255`) for exact palette matching — rounded decimals cause FigJam to treat the color as "custom".
 
 | Color      | Hex       |
 | ---------- | --------- |
@@ -225,7 +225,7 @@ figma.closePlugin()
 
 ```javascript
 const nodeIds = ['1:10', '1:20', '1:30', '1:40']
-const labels = ['Step 1???2', 'Step 2???3', 'Step 3???4']
+const labels = ['Step 1→2', 'Step 2→3', 'Step 3→4']
 const font = { family: 'Inter', style: 'Regular' }
 await figma.loadFontAsync(font)
 
@@ -262,7 +262,7 @@ const spacing = 80
 const totalWidth = steps.length * shapeW + (steps.length - 1) * spacing
 const startX = 0
 
-// Every shape uses the same default font ??? load once before the loop
+// Every shape uses the same default font — load once before the loop
 // rather than awaiting per-iteration.
 const probe = figma.createShapeWithText()
 await figma.loadFontAsync(probe.text.fontName)
@@ -322,11 +322,11 @@ figma.closePlugin()
 
 - **Always wrap code in an async IIFE:** `(async () => { ... })();`
 - **Always call `figma.closePlugin()`** at the end of every code path.
-- **Visible text = `connector.text.characters`**, NOT `connector.name`. `name` is only the layer name in the panel ??? it does not appear on the canvas.
-- **Connector text needs explicit font setup.** A new connector's `text.fontName` is invalid by default ??? load a known font, set `connector.text.fontName`, then set `connector.text.characters`. For existing connectors with text, `text.fontName` is valid and can be loaded directly.
-- **Use `magnet: 'AUTO'`** for most cases ??? Figma picks the best attachment point.
-- **Only set `strokes` for connector color** ??? the text label color does not change with the line color.
-- **Default caps**: start = `'NONE'`, end = `'ARROW_LINES'` ??? explicitly set both if you want a different configuration.
+- **Visible text = `connector.text.characters`**, NOT `connector.name`. `name` is only the layer name in the panel — it does not appear on the canvas.
+- **Connector text needs explicit font setup.** A new connector's `text.fontName` is invalid by default — load a known font, set `connector.text.fontName`, then set `connector.text.characters`. For existing connectors with text, `text.fontName` is valid and can be loaded directly.
+- **Use `magnet: 'AUTO'`** for most cases — Figma picks the best attachment point.
+- **Only set `strokes` for connector color** — the text label color does not change with the line color.
+- **Default caps**: start = `'NONE'`, end = `'ARROW_LINES'` — explicitly set both if you want a different configuration.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
 - **Use `attachedConnectors`** to find existing connectors on a node.
 - **Verify changes** by logging before/after values and exporting images when supported.

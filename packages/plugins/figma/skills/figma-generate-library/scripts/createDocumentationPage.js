@@ -8,7 +8,7 @@
  *
  * This function is used for standalone documentation pages (e.g. a Foundations
  * page, a Getting Started page, or a component page with documentation).
- * It does not handle component sets ??? those live on separate pages created by
+ * It does not handle component sets — those live on separate pages created by
  * createComponentWithVariants.
  *
  * @param {string} pageName - The Figma page name (e.g. "Foundations", "Getting Started").
@@ -57,7 +57,7 @@ async function createDocumentationPage(pageName, config) {
 
   const frameIds = []
 
-  // Root scroll container ??? 1440px wide, auto-height
+  // Root scroll container — 1440px wide, auto-height
   const root = figma.createAutoLayout('VERTICAL')
   root.name = pageName
   root.primaryAxisAlignItems = 'MIN'

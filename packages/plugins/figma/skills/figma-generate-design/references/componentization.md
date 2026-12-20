@@ -1,9 +1,9 @@
 # Componentize repeated and reusable elements
 
-Componentization is part of the **default** workflow, not an optional follow-up. Produce a componentized structure on the first pass ??? do not emit a flat tree of one-off frames and wait for a second "now make it componentized" prompt.
+Componentization is part of the **default** workflow, not an optional follow-up. Produce a componentized structure on the first pass — do not emit a flat tree of one-off frames and wait for a second "now make it componentized" prompt.
 
 - **Design-system instances are already componentized.** Where Step 2 found a published component, instancing it satisfies this and is the preferred path.
-- **For anything the design system does not cover, create a local component when the element repeats or maps to a reusable source component.** If the source defines a reusable component (`<ListRow>`, `<StatCard>`, `<NavItem>`) or the same element appears more than once, build it **once** with `figma.createComponent()`, then place instances with `.createInstance()` and override per-instance content ??? instead of hand-building N near-identical frames.
+- **For anything the design system does not cover, create a local component when the element repeats or maps to a reusable source component.** If the source defines a reusable component (`<ListRow>`, `<StatCard>`, `<NavItem>`) or the same element appears more than once, build it **once** with `figma.createComponent()`, then place instances with `.createInstance()` and override per-instance content — instead of hand-building N near-identical frames.
 - **Mirror the source's component boundaries.** One source component maps to one Figma main component. This keeps the output editable and matches what designers expect to receive.
 
 ```js

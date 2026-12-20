@@ -2,9 +2,9 @@
 
 # Documentation Creation Reference
 
-This reference covers Phase 2 of the design system build: the cover page, foundations documentation page (color swatches, type specimens, spacing bars, shadow cards, radius demo), page layout dimensions, and inline component documentation. Every code block is complete `use_figma`-ready JavaScript (helper-function form ??? meant to be embedded in a larger script that uses `return` to send results back).
+This reference covers Phase 2 of the design system build: the cover page, foundations documentation page (color swatches, type specimens, spacing bars, shadow cards, radius demo), page layout dimensions, and inline component documentation. Every code block is complete `use_figma`-ready JavaScript (helper-function form — meant to be embedded in a larger script that uses `return` to send results back).
 
-> **Every text mutation in this file follows the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids):** load font ??? `await` ??? mutate ??? return affected IDs. Examples use `Inter` because it's available everywhere, but `loadFontAsync` is required for every (family, style) pair you mutate ??? not just Inter.
+> **Every text mutation in this file follows the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids):** load font → `await` → mutate → return affected IDs. Examples use `Inter` because it's available everywhere, but `loadFontAsync` is required for every (family, style) pair you mutate — not just Inter.
 
 > **Design files only.** Every snippet here (including `figma.createPage()`) targets Figma Design files (`figma.com/design/...`). `figma.createPage()` throws in both FigJam (`figma.com/board/...`) and Slides (`figma.com/slides/...`).
 
@@ -16,14 +16,14 @@ The cover page is always the first page in the file. It is a branded title card 
 
 ### What to include
 
-- File/system name as a large heading (48???72px)
+- File/system name as a large heading (48–72px)
 - Version string or date
 - Brief tagline (1 sentence)
 - Optional: color block background using the primary brand color variable
 
 ### Cover page dimensions
 
-The cover frame should be **1440 ?? 900px** ??? this matches the default Figma canvas and looks correct in the page thumbnail.
+The cover frame should be **1440 × 900px** — this matches the default Figma canvas and looks correct in the page thumbnail.
 
 ### use_figma for cover page
 
@@ -34,7 +34,7 @@ async function createCoverPage(systemName, tagline, version, primaryColorVar) {
   page.name = 'Cover';
   await figma.setCurrentPageAsync(page);
 
-  // Batch the font loads ??? sequential awaits would serialize three IPC
+  // Batch the font loads — sequential awaits would serialize three IPC
   // round-trips that can run in parallel.
   await Promise.all([
     figma.loadFontAsync({ family: 'Inter', style: 'Bold' }),
@@ -101,11 +101,11 @@ async function createCoverPage(systemName, tagline, version, primaryColorVar) {
 
 ## 2. Foundations Page
 
-The Foundations page is always placed **before any component pages**. It visually documents the design tokens ??? colors, typography, spacing, shadows, and border radii ??? so designers and engineers can see available primitives at a glance.
+The Foundations page is always placed **before any component pages**. It visually documents the design tokens — colors, typography, spacing, shadows, and border radii — so designers and engineers can see available primitives at a glance.
 
 ### Page layout dimensions
 
-The outer documentation frame should be **1440px wide**. Sections stack vertically with **64???100px gaps** between them. Each section frame fills the full 1440px width and hugs its content vertically.
+The outer documentation frame should be **1440px wide**. Sections stack vertically with **64–100px gaps** between them. Each section frame fills the full 1440px width and hugs its content vertically.
 
 ### Full Foundations page skeleton
 
@@ -115,7 +115,7 @@ async function createFoundationsPage() {
   page.name = 'Foundations';
   await figma.setCurrentPageAsync(page);
 
-  // Batch the font loads ??? sequential awaits would serialize three IPC
+  // Batch the font loads — sequential awaits would serialize three IPC
   // round-trips that can run in parallel.
   await Promise.all([
     figma.loadFontAsync({ family: 'Inter', style: 'Bold' }),
@@ -146,7 +146,7 @@ async function createFoundationsPage() {
 
 ## 3. Color Swatches (bound to variables)
 
-Color swatches must be **bound to actual Figma variables** ??? never hardcode hex values in swatch fills. This keeps documentation in sync automatically when variable values change.
+Color swatches must be **bound to actual Figma variables** — never hardcode hex values in swatch fills. This keeps documentation in sync automatically when variable values change.
 
 ### Single color swatch
 
@@ -172,7 +172,7 @@ async function createColorSwatch(parent, varName, variable) {
   swatchFrame.layoutSizingHorizontal = 'FIXED';
   swatchFrame.fills = [];
 
-  // Color rectangle ??? bound to variable
+  // Color rectangle — bound to variable
   const rect = figma.createRectangle();
   rect.resize(88, 88);
   rect.cornerRadius = 8;
@@ -243,7 +243,7 @@ async function createColorSection(root, primitiveVars, semanticVars) {
   // Description
   const desc = figma.createText();
   desc.fontName = { family: 'Inter', style: 'Regular' };
-  desc.characters = 'Primitive color palette and semantic color tokens. Semantic tokens reference primitives ??? always use semantic tokens in components.';
+  desc.characters = 'Primitive color palette and semantic color tokens. Semantic tokens reference primitives — always use semantic tokens in components.';
   desc.fontSize = 14;
   desc.fills = [{ type: 'SOLID', color: { r: 0.4, g: 0.4, b: 0.4 } }];
   section.appendChild(desc);
@@ -306,7 +306,7 @@ Typography specimens show each text style rendered at its actual size with a sam
 ```javascript
 /**
  * Creates a single type specimen row: style name (small label) + sample text +
- * specification line (family ?? style ?? size ?? line-height).
+ * specification line (family · style · size · line-height).
  *
  * @param {FrameNode} parent - The parent vertical stack.
  * @param {string} styleName - The text style name (e.g. "Display Large").
@@ -354,7 +354,7 @@ async function createTypeSpecimen(parent, styleName, fontFamily, fontStyle, font
   // Specification line
   const specs = figma.createText();
   specs.fontName = { family: 'Inter', style: 'Regular' };
-  specs.characters = `${fontFamily} ${fontStyle} ?? ${fontSize}px ?? ${lineHeight}px line height`;
+  specs.characters = `${fontFamily} ${fontStyle} · ${fontSize}px · ${lineHeight}px line height`;
   specs.fontSize = 11;
   specs.fills = [{ type: 'SOLID', color: { r: 0.65, g: 0.65, b: 0.65 } }];
   row.appendChild(specs);
@@ -410,7 +410,7 @@ async function createTypographySection(root, typeStyles) {
 
 ## 5. Spacing Bars
 
-Spacing bars show each spacing token as a filled rectangle whose width equals the spacing value. Shorter bars for small values, longer bars for large values ??? the visual encoding is immediate.
+Spacing bars show each spacing token as a filled rectangle whose width equals the spacing value. Shorter bars for small values, longer bars for large values — the visual encoding is immediate.
 
 ### Spacing bar row
 
@@ -436,7 +436,7 @@ async function createSpacingBar(parent, name, value, variable, codeSyntax) {
   parent.appendChild(row);
   row.layoutSizingHorizontal = 'FILL';
 
-  // The bar rectangle ??? width bound to spacing variable
+  // The bar rectangle — width bound to spacing variable
   const bar = figma.createRectangle();
   bar.resize(value, 16);
   bar.cornerRadius = 3;
@@ -584,7 +584,7 @@ async function createShadowSection(root, shadowTokens) {
   heading.fills = [{ type: 'SOLID', color: { r: 0.07, g: 0.07, b: 0.07 } }];
   section.appendChild(heading);
 
-  // Cards row ??? extra top padding so shadows are visible
+  // Cards row — extra top padding so shadows are visible
   const row = figma.createAutoLayout();
   row.name = 'Elevation/Row';
   row.itemSpacing = 32;
@@ -645,7 +645,7 @@ async function createRadiusCard(parent, name, value, variable) {
   rect.strokes = [{ type: 'SOLID', color: { r: 0.22, g: 0.47, b: 0.98 } }];
   rect.strokeWeight = 1.5;
 
-  // Cap display value ??? 9999 is how Figma represents "full/pill"
+  // Cap display value — 9999 is how Figma represents "full/pill"
   const displayRadius = Math.min(value, 36);
   rect.cornerRadius = displayRadius;
 
@@ -760,7 +760,7 @@ async function createComponentDocFrame(page, componentName, description, usageNo
   doc.y = 0;
   page.appendChild(doc);
 
-  // Component name ??? large heading
+  // Component name — large heading
   const title = figma.createText();
   title.fontName = { family: 'Inter', style: 'Bold' };
   title.characters = componentName;
@@ -798,7 +798,7 @@ async function createComponentDocFrame(page, componentName, description, usageNo
     for (const note of usageNotes) {
       const noteText = figma.createText();
       noteText.fontName = { family: 'Inter', style: 'Regular' };
-      noteText.characters = `??? ${note}`;
+      noteText.characters = `• ${note}`;
       noteText.fontSize = 12;
       noteText.lineHeight = { value: 18, unit: 'PIXELS' };
       noteText.fills = [{ type: 'SOLID', color: { r: 0.4, g: 0.4, b: 0.4 } }];
@@ -815,10 +815,10 @@ async function createComponentDocFrame(page, componentName, description, usageNo
 
 ## 9. Critical Rules
 
-1. **Bind swatches to variables** ??? use `setBoundVariableForPaint` for color fills, `setBoundVariable('width', ...)` for spacing bars, and `setBoundVariable('cornerRadius', ...)` for radius cards. Never hardcode values that have corresponding variables.
-2. **Foundations page comes before component pages** ??? always insert it between the file structure separators and the first component page.
-3. **Show both primitive and semantic layers** ??? if the system has a Primitives collection and a semantic Color collection, document both on the Foundations page with clear section labels.
-4. **Page frame width = 1440px** ??? this is the convention across Simple DS, Polaris, and Material 3. Use it unless you detect a different existing convention via `get_metadata`.
-5. **Section spacing = 64???80px** ??? the gap between color / typography / spacing / shadow / radius sections should be at minimum 64px so the page is scannable.
-6. **Match existing page style** ??? if the target file uses emoji page name prefixes or a decorative separator style, carry that through to the Foundations page name.
-7. **Include code syntax in labels** ??? where variables have code syntax set, display the CSS variable name in the swatch/bar label so developers can copy it directly.
+1. **Bind swatches to variables** — use `setBoundVariableForPaint` for color fills, `setBoundVariable('width', ...)` for spacing bars, and `setBoundVariable('cornerRadius', ...)` for radius cards. Never hardcode values that have corresponding variables.
+2. **Foundations page comes before component pages** — always insert it between the file structure separators and the first component page.
+3. **Show both primitive and semantic layers** — if the system has a Primitives collection and a semantic Color collection, document both on the Foundations page with clear section labels.
+4. **Page frame width = 1440px** — this is the convention across Simple DS, Polaris, and Material 3. Use it unless you detect a different existing convention via `get_metadata`.
+5. **Section spacing = 64–80px** — the gap between color / typography / spacing / shadow / radius sections should be at minimum 64px so the page is scannable.
+6. **Match existing page style** — if the target file uses emoji page name prefixes or a decorative separator style, carry that through to the Foundations page name.
+7. **Include code syntax in labels** — where variables have code syntax set, display the CSS variable name in the swatch/bar label so developers can copy it directly.

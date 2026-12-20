@@ -18,8 +18,8 @@ export function getFilenameTruncated(path: string | undefined, maxLength = 20) {
   const lastDot = filename.lastIndexOf(".")
   const extension = lastDot <= 0 ? "" : filename.slice(lastDot)
   const available = maxLength - extension.length - 1
-  if (available <= 0) return filename.slice(0, maxLength - 1) + "???"
-  return filename.slice(0, available) + "???" + extension
+  if (available <= 0) return filename.slice(0, maxLength - 1) + "…"
+  return filename.slice(0, available) + "…" + extension
 }
 
 export function truncateMiddle(text: string, maxLength = 20) {
@@ -28,8 +28,8 @@ export function truncateMiddle(text: string, maxLength = 20) {
   const available = maxLength - 1
   const start = Math.ceil(available / 2)
   const end = Math.floor(available / 2)
-  if (end <= 0) return text.slice(0, start) + "???"
-  return text.slice(0, start) + "???" + text.slice(-end)
+  if (end <= 0) return text.slice(0, start) + "…"
+  return text.slice(0, start) + "…" + text.slice(-end)
 }
 
 const isDrive = (value: string) => {

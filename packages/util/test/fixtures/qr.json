@@ -283,7 +283,7 @@
   },
   {
     "version": 5,
-    "text": "http://192.168.1.2:4096/auth/connect/abc?path=/Users/zo??/??????????????????/????",
+    "text": "http://192.168.1.2:4096/auth/connect/abc?path=/Users/zoë/プロジェクト/😀",
     "rows": [
       "3fc4452e7f",
       "3048813641",

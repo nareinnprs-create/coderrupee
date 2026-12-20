@@ -97,7 +97,7 @@ async function createComponentWithVariants(config) {
     componentSet.description = config.description
   }
 
-  // Grid layout ??? variants stack at (0, 0) after combineAsVariants; reposition them.
+  // Grid layout — variants stack at (0, 0) after combineAsVariants; reposition them.
   const GRID_GAP = 16
   const cols = Math.max(1, axisValues[axisValues.length - 1]?.length ?? 1)
   const variantWidth = baseProps.width
@@ -128,7 +128,7 @@ async function createComponentWithVariants(config) {
 
 /**
  * Computes the Cartesian product of multiple arrays.
- * cartesianProduct([[A, B], [1, 2]]) ??? [[A,1], [A,2], [B,1], [B,2]]
+ * cartesianProduct([[A, B], [1, 2]]) → [[A,1], [A,2], [B,1], [B,2]]
  *
  * @param {Array<string[]>} arrays
  * @returns {string[][]}

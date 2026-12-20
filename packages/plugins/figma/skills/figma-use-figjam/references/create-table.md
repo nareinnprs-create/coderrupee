@@ -68,9 +68,9 @@ figma.closePlugin()
 ## TableNode Properties
 
 - **type**: `'TABLE'` (readonly)
-- **numRows**, **numColumns**: number (readonly) ??? number of rows and columns
+- **numRows**, **numColumns**: number (readonly) — number of rows and columns
 - **cellAt(rowIndex, columnIndex)**: returns the `TableCellNode` at that position
-- **width**, **height**: number (readonly) ??? use `resizeRow` / `resizeColumn` to change size
+- **width**, **height**: number (readonly) — use `resizeRow` / `resizeColumn` to change size
 
 ### Adding and Removing Rows/Columns
 
@@ -95,7 +95,7 @@ figma.closePlugin()
 ```javascript
 const table = await figma.getNodeByIdAsync('123:456')
 if (table && table.type === 'TABLE') {
-  // moveRow(fromIndex, toIndex) ??? move row from fromIndex to toIndex
+  // moveRow(fromIndex, toIndex) — move row from fromIndex to toIndex
   table.moveRow(2, 0)
 
   // moveColumn(fromIndex, toIndex)
@@ -122,9 +122,9 @@ figma.closePlugin()
 ## TableCellNode Properties
 
 - **type**: `'TABLE_CELL'` (readonly)
-- **text**: TextSublayerNode (readonly) ??? the cell???s text; load font then set `text.characters`
-- **rowIndex**, **columnIndex**: number (readonly) ??? cell position in the table
-- **width**, **height**: number (readonly) ??? determined by table layout
+- **text**: TextSublayerNode (readonly) — the cell’s text; load font then set `text.characters`
+- **rowIndex**, **columnIndex**: number (readonly) — cell position in the table
+- **width**, **height**: number (readonly) — determined by table layout
 - **fills**: set cell background (e.g. header row styling)
 
 ### Setting Cell Fills
@@ -166,15 +166,15 @@ figma.closePlugin()
 
 FigJam tables use the same color palette as sections and shapes. You can style:
 
-- **Table fill** ??? `table.fills` (overall table background)
-- **Cell fill** ??? `table.cellAt(row, col).fills` (per-cell background, e.g. header row)
-- **Cell text color** ??? `cell.text.fills` (set after loading fonts)
+- **Table fill** — `table.fills` (overall table background)
+- **Cell fill** — `table.cellAt(row, col).fills` (per-cell background, e.g. header row)
+- **Cell text color** — `cell.text.fills` (set after loading fonts)
 
 Tables do **not** have strokes. When applying colors, set **fill and text together** so contrast is correct: dark fills use white text; light fills use dark text. Strongly prefer colors from this list so the table matches the FigJam editor palette.
 
 ### Color Preset Map
 
-Use this map for table fills and cell fills. For **cell text**, use the `text` value (white on dark fills, dark on light fills). **CRITICAL**: Use `hex/255` notation (e.g. `0x66/255`) for exact palette matching ??? rounded decimals cause FigJam to treat the color as "custom" instead of a palette color.
+Use this map for table fills and cell fills. For **cell text**, use the `text` value (white on dark fills, dark on light fills). **CRITICAL**: Use `hex/255` notation (e.g. `0x66/255`) for exact palette matching — rounded decimals cause FigJam to treat the color as "custom" instead of a palette color.
 
 If the user asks for a color by a similar but different name, identify the closest option available from this map, keeping in mind the cell context (e.g. header row, body cell, etc). For example, choose `violet` if asked for a purple header or `lightGreen` if asked for green rows.
 
@@ -184,7 +184,7 @@ const WHITE = h(0xff, 0xff, 0xff)
 const DARK = h(0x1e, 0x1e, 0x1e)
 
 const TABLE_COLOR_PRESETS = {
-  // Dark fills (e.g. header row) ??? use white text
+  // Dark fills (e.g. header row) — use white text
   black: { fill: h(0x1e, 0x1e, 0x1e), text: WHITE },
   darkGray: { fill: h(0x75, 0x75, 0x75), text: WHITE },
   green: { fill: h(0x66, 0xd5, 0x75), text: WHITE },
@@ -195,7 +195,7 @@ const TABLE_COLOR_PRESETS = {
   red: { fill: h(0xf2, 0x48, 0x22), text: WHITE },
   orange: { fill: h(0xff, 0x9e, 0x42), text: WHITE },
 
-  // Light fills (e.g. table background, body cells) ??? use dark text
+  // Light fills (e.g. table background, body cells) — use dark text
   gray: { fill: h(0xb3, 0xb3, 0xb3), text: DARK },
   lightGray: { fill: h(0xd9, 0xd9, 0xd9), text: DARK },
   lightGreen: { fill: h(0xcd, 0xf4, 0xd3), text: DARK },
@@ -335,10 +335,10 @@ figma.closePlugin()
 - **Always wrap code in an async IIFE:** `(async () => { ... })();`
 - **Always call `figma.closePlugin()`** at the end of every code path.
 - **Initial table content:** Prefer empty tables unless the user provides data; then include all of it (no placeholders) and do not delete source data when converting. Use a dark header row and default fill elsewhere.
-- **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `cell.text.characters` and `cell.text.fills` ??? load `cell.text.fontName` (use the first cell???s, or each cell???s if they differ).
-- **Set fill and text color together** when styling cells ??? use the color presets so light fills get dark text and dark fills get white text.
+- **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `cell.text.characters` and `cell.text.fills` — load `cell.text.fontName` (use the first cell’s, or each cell’s if they differ).
+- **Set fill and text color together** when styling cells — use the color presets so light fills get dark text and dark fills get white text.
 - **Use `hex/255` notation** for palette colors (e.g. `h(0xC2, 0xE5, 0xFF)`) so FigJam treats them as palette colors, not custom.
-- **Table API is FigJam-only** ??? `figma.createTable()` is not available in Figma Design or other editor types.
+- **Table API is FigJam-only** — `figma.createTable()` is not available in Figma Design or other editor types.
 - **Indices are zero-based**: `cellAt(0, 0)` is the top-left cell.
 - **Table dimensions**: `width` and `height` are readonly; use `resizeRow` and `resizeColumn` to change size. Rows/columns cannot be resized below their minimum.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.

@@ -4,12 +4,12 @@
 
 ## Adding text to a slide
 
-Canonical recipe: load font ??? `await` ??? mutate ??? return affected IDs. Inter is preloaded; for any other family the same `loadFontAsync` step is required or you'll hit `Cannot write to node with unloaded font "<family> <style>"`. See [figma-use ??? gotchas.md ??? Canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids).
+Canonical recipe: load font → `await` → mutate → return affected IDs. Inter is preloaded; for any other family the same `loadFontAsync` step is required or you'll hit `Cannot write to node with unloaded font "<family> <style>"`. See [figma-use → gotchas.md → Canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids).
 
 ```js
 const slide = figma.getNodeById("SLIDE_ID");
 
-// Load font BEFORE any text mutation ??? required for every font, not just Inter
+// Load font BEFORE any text mutation — required for every font, not just Inter
 await figma.loadFontAsync({ family: "Inter", style: "Semi Bold" });
 const title = figma.createText();
 title.fontName = { family: "Inter", style: "Semi Bold" };
@@ -23,11 +23,11 @@ title.y = 80;
 return { createdNodeIds: [title.id] };
 ```
 
-Use `listAvailableFontsAsync()` to discover exact style strings. Note: "Inter" uses "Semi Bold" (with a space), not "SemiBold" ??? guessing style names is a common cause of the unloaded-font error even when `loadFontAsync` is called.
+Use `listAvailableFontsAsync()` to discover exact style strings. Note: "Inter" uses "Semi Bold" (with a space), not "SemiBold" — guessing style names is a common cause of the unloaded-font error even when `loadFontAsync` is called.
 
 ## Bulleted and numbered lists
 
-Slides are bullet-heavy by nature. Use a **single TextNode** with `\n`-separated lines and `setRangeListOptions(start, end, { type: 'UNORDERED' | 'ORDERED' })` for native bulleted text ??? it gives proper hanging indents on wrapped lines.
+Slides are bullet-heavy by nature. Use a **single TextNode** with `\n`-separated lines and `setRangeListOptions(start, end, { type: 'UNORDERED' | 'ORDERED' })` for native bulleted text — it gives proper hanging indents on wrapped lines.
 
 ```js
 await figma.loadFontAsync({ family: "Inter", style: "Regular" });
@@ -39,7 +39,7 @@ text.fontSize = 20;
 text.characters = [
   "Explore ideal outputs",
   "Eval: benchmark vs current on large files",
-  "Eval: DS context into code generation ?? React / Vue / iOS / Android",
+  "Eval: DS context into code generation · React / Vue / iOS / Android",
 ].join("\n");
 text.fills = [{ type: "SOLID", color: { r: 0.07, g: 0.09, b: 0.13 } }];
 text.lineHeight = { unit: "PERCENT", value: 145 };
@@ -48,7 +48,7 @@ text.setRangeListOptions(0, text.characters.length, { type: "UNORDERED" });
 return { createdNodeIds: [text.id] };
 ```
 
-**Do NOT** build bullets by laying out an ellipse + text in a horizontal auto-layout row. That pattern misaligns when text wraps to multiple lines (the wrapped line starts at the dot's x, not the first character's x ??? no hanging indent), and it produces a tree of vector nodes instead of a single editable text block. Use `setRangeListOptions` instead.
+**Do NOT** build bullets by laying out an ellipse + text in a horizontal auto-layout row. That pattern misaligns when text wraps to multiple lines (the wrapped line starts at the dot's x, not the first character's x — no hanging indent), and it produces a tree of vector nodes instead of a single editable text block. Use `setRangeListOptions` instead.
 
 If only some lines should be bullets (e.g. a heading line followed by bullet items), pass a partial range: `text.setRangeListOptions(headingLength + 1, text.characters.length, { type: "UNORDERED" })`. Pass `{ type: "NONE" }` to remove list formatting from a range.
 
@@ -73,7 +73,7 @@ return { createdNodeIds: [rect.id] };
 
 **`upload_assets` is the ONLY supported way to put images on slides.** Call `upload_assets` with the Slides `fileKey`; the tool returns single-use upload URLs that you POST raw image bytes to, and each image is committed and placed automatically. Pass `nodeIds` (with one entry per upload) to attach uploads to existing slide nodes as fills (e.g. rectangles already on the slide); omit `nodeIds` to drop the images onto slides as new layers.
 
-For the full request/response shape, see [figma-use ??? api-reference.md ??? Images](../../figma-use/references/api-reference.md#images).
+For the full request/response shape, see [figma-use → api-reference.md → Images](../../figma-use/references/api-reference.md#images).
 
 ## Using auto-layout within slides
 
@@ -120,9 +120,9 @@ return { createdNodeIds: [component.id, instance.id] };
 
 Slides have a fixed canvas size (typically 1920x1080). Position content using absolute `x`/`y` coordinates within the slide, or use auto-layout containers to handle positioning automatically.
 
-**Critical: MUST set `x`/`y` AFTER `appendChild` ??? at every level of nesting.** Setting position before parenting causes a `(???240, ???240)` shift because new nodes are silently auto-parented to a slide context at absolute `(240, 240)`. The rule applies to frames inside other frames, not just the slide root. See [slide-gotchas.md](slide-gotchas.md#position-after-appendchild-critical) for the helper pattern (`addFrame` / `addText` / `addRect`) you should use to make the order impossible to write wrong.
+**Critical: MUST set `x`/`y` AFTER `appendChild` — at every level of nesting.** Setting position before parenting causes a `(−240, −240)` shift because new nodes are silently auto-parented to a slide context at absolute `(240, 240)`. The rule applies to frames inside other frames, not just the slide root. See [slide-gotchas.md](slide-gotchas.md#position-after-appendchild-critical) for the helper pattern (`addFrame` / `addText` / `addRect`) you should use to make the order impossible to write wrong.
 
-Recommended pattern ??? append first, then configure:
+Recommended pattern — append first, then configure:
 
 ```js
 const slide = figma.getNodeById("SLIDE_ID");

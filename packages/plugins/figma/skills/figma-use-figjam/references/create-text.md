@@ -2,7 +2,7 @@
 
 > Part of the [figma-use-figjam skill](../SKILL.md). Creating and styling standalone text nodes and mind map operations.
 
-Use this skill when creating, modifying, or styling standalone text in FigJam (text created with the **Text** tool, not text inside stickies, shapes, or connectors). Also use this skill for mind map operations ??? adding, inserting, or extending connected text nodes.
+Use this skill when creating, modifying, or styling standalone text in FigJam (text created with the **Text** tool, not text inside stickies, shapes, or connectors). Also use this skill for mind map operations — adding, inserting, or extending connected text nodes.
 
 **Scope:** Text nodes are created with `figma.createText()` and have type `'TEXT'`. For editing existing text content or mixed styles, see [edit-text](edit-text.md).
 
@@ -25,11 +25,11 @@ figma.closePlugin()
 
 ## Text Wrapping and Width Constraints
 
-By default, text nodes auto-resize in both width and height (`textAutoResize = 'WIDTH_AND_HEIGHT'`), meaning they never wrap ??? text extends in one line until it ends.
+By default, text nodes auto-resize in both width and height (`textAutoResize = 'WIDTH_AND_HEIGHT'`), meaning they never wrap — text extends in one line until it ends.
 
 To make text wrap within a specific width (e.g., instructional text inside sections):
 
-1. Set `textAutoResize = 'HEIGHT'` ??? text will grow vertically but respect the width constraint
+1. Set `textAutoResize = 'HEIGHT'` — text will grow vertically but respect the width constraint
 2. Use `resize(width, height)` to set the desired width
 
    ```javascript
@@ -52,13 +52,13 @@ text.resize(maxWidth, text.height)
 
 **Important**: Call `resize()` AFTER setting `characters` and `textAutoResize`, so the height adjusts correctly based on the wrapped content.
 
-**When to wrap vs not**: Use text wrapping for body text and instructions inside sections. Leave headers and short labels at the default `WIDTH_AND_HEIGHT` so they size naturally ??? wrapping a short H1 title into a narrow column looks worse than letting it extend.
+**When to wrap vs not**: Use text wrapping for body text and instructions inside sections. Leave headers and short labels at the default `WIDTH_AND_HEIGHT` so they size naturally — wrapping a short H1 title into a narrow column looks worse than letting it extend.
 
 ## Loading Fonts
 
 **Critical:** Changing text content or any property that affects layout (e.g. `characters`, `fontSize`, `fontName`, `textCase`, `lineHeight`) requires the font to be loaded first. Call `figma.loadFontAsync(fontName)` before such operations.
 
-- **Single font:** Use the node???s `fontName` (or the new font when changing font).
+- **Single font:** Use the node’s `fontName` (or the new font when changing font).
 - **Mixed styles:** Text can have different fonts per range. Load every font used in the node:
 
 ```javascript
@@ -109,11 +109,11 @@ figma.closePlugin()
 
 ## Color Palette
 
-**CRITICAL**: When creating text for board templates, ALWAYS use the default **Charcoal (#1E1E1E)** color. Do not use grey (#757575, #B3B3B3) or light grey (#D9D9D9) for body text, headers, or descriptions ??? these make content look unfinished and hard to read.
+**CRITICAL**: When creating text for board templates, ALWAYS use the default **Charcoal (#1E1E1E)** color. Do not use grey (#757575, #B3B3B3) or light grey (#D9D9D9) for body text, headers, or descriptions — these make content look unfinished and hard to read.
 
-In FigJam, text created with the **Text** tool uses a specific color palette. Prefer these colors so text matches FigJam???s default palette.
+In FigJam, text created with the **Text** tool uses a specific color palette. Prefer these colors so text matches FigJam’s default palette.
 
-**CRITICAL:** Use `hex/255` notation (e.g. `0x1E/255`) for exact palette matching ??? rounded decimals can make FigJam treat the color as custom.
+**CRITICAL:** Use `hex/255` notation (e.g. `0x1E/255`) for exact palette matching — rounded decimals can make FigJam treat the color as custom.
 
 | Color        | Hex                   |
 | ------------ | --------------------- |
@@ -142,7 +142,7 @@ In FigJam, text created with the **Text** tool uses a specific color palette. Pr
 
 The default color for new text in FigJam is **Charcoal** (`#1E1E1E`). Use this for new text nodes unless the user specifies otherwise.
 
-**Do not use color to create text hierarchy** ??? rely on font size (H1???64, H2???40, H3???24, body???16). All text MUST use Charcoal (#1E1E1E) unless the user specifically requests otherwise.
+**Do not use color to create text hierarchy** — rely on font size (H1→64, H2→40, H3→24, body→16). All text MUST use Charcoal (#1E1E1E) unless the user specifically requests otherwise.
 
 ### Color Helper and Preset Map
 
@@ -151,7 +151,7 @@ const h = (r, g, b) => ({ r: r / 255, g: g / 255, b: b / 255 })
 
 const FIGJAM_TEXT_COLORS = {
   white: h(0xff, 0xff, 0xff),
-  black: h(0x1e, 0x1e, 0x1e), // Charcoal ??? default for new text
+  black: h(0x1e, 0x1e, 0x1e), // Charcoal — default for new text
   darkGray: h(0x75, 0x75, 0x75),
   gray: h(0xb3, 0xb3, 0xb3),
   lightGray: h(0xd9, 0xd9, 0xd9),
@@ -176,7 +176,7 @@ const FIGJAM_TEXT_COLORS = {
 
 ### Setting Text Color
 
-Set the text fill via the node???s `fills` property (after loading the font if you also change content):
+Set the text fill via the node’s `fills` property (after loading the font if you also change content):
 
 ```javascript
 const h = (r, g, b) => ({ r: r / 255, g: g / 255, b: b / 255 })
@@ -243,7 +243,7 @@ const FIGJAM_FONT_SIZES = {
 }
 ```
 
-Users can also pick custom sizes (e.g. 1???2000); the presets are the standard choices.
+Users can also pick custom sizes (e.g. 1–2000); the presets are the standard choices.
 
 ### Setting Size and Alignment
 
@@ -253,7 +253,7 @@ Load the font before changing layout-related properties:
 const text = figma.createText()
 await figma.loadFontAsync(text.fontName)
 text.characters = 'Heading'
-text.fontSize = FIGJAM_FONT_SIZES.medium // 24 ??? matches FigJam "Medium"
+text.fontSize = FIGJAM_FONT_SIZES.medium // 24 — matches FigJam "Medium"
 text.textAlignHorizontal = 'CENTER'
 text.textAlignVertical = 'CENTER'
 
@@ -264,11 +264,11 @@ figma.closePlugin()
 
 When creating content with numbered or bulleted lines, generate it line-by-line as a list by using `setRangeListOptions` and `setRangeIndentation` to properly render bullet points and numbers with indentation.
 
-When creating lists with bullets or numbers, **do not** put literal bullet or number characters in the text (e.g. `"??? Item 1\n??? Item 2"` or `"1. First\n2. Second"`). Also **do not** build indentation in manually to items by including spaces (e.g. `    indented sub point`).
+When creating lists with bullets or numbers, **do not** put literal bullet or number characters in the text (e.g. `"• Item 1\n• Item 2"` or `"1. First\n2. Second"`). Also **do not** build indentation in manually to items by including spaces (e.g. `    indented sub point`).
 
-1. Set `characters` to the **content only** ??? one line per item, **no** leading `"??? "`, `"1. "`, `A.`, `i.` or white space to manually create an indent.
+1. Set `characters` to the **content only** — one line per item, **no** leading `"• "`, `"1. "`, `A.`, `i.` or white space to manually create an indent.
 2. Every line must have a list item type set, either 'ORDERED' for numbered/lettered lists, and 'UNORDERED' for bulleted lists. For each line that should be a list item, call **`setRangeListOptions(start, end, value)`** with the character range of that line (include the newline at the end of the line).
-3. Every line must have an indentation level set. This is an integer **0???5**; use **1** for top-level list items. Use **`setRangeIndentation(start, end, level)`** to set this value for each line.
+3. Every line must have an indentation level set. This is an integer **0–5**; use **1** for top-level list items. Use **`setRangeIndentation(start, end, level)`** to set this value for each line.
 
 `setRangeListSpacing(start, end, value)` can optionally be used to add spacing between list items.
 `getRangeListOptions(start, end)` or `getRangeIndentation(start, end)` can be used to inspect list options and indentation.
@@ -279,7 +279,7 @@ When creating lists with bullets or numbers, **do not** put literal bullet or nu
 const text = figma.createText()
 await figma.loadFontAsync(text.fontName)
 
-// Content only ??? no number characters. Each entry: [line content, indentation level 0???5]
+// Content only — no number characters. Each entry: [line content, indentation level 0–5]
 const items = [
   ['First main point', 1],
   ['Sub-point under first', 2],
@@ -311,7 +311,7 @@ figma.closePlugin()
 const text = figma.createText()
 await figma.loadFontAsync(text.fontName)
 
-// Each entry: [line content, indentation level 0???5]
+// Each entry: [line content, indentation level 0–5]
 const items = [
   ['Top-level item', 1],
   ['Nested under first', 2],
@@ -352,12 +352,12 @@ figma.closePlugin()
 
 ### Modifying existing structures (mind maps, connected text)
 
-Mind maps and similar structures use text nodes connected by connectors. When adding or inserting nodes, you must **shift existing nodes to make room** ??? otherwise nodes will overlap.
+Mind maps and similar structures use text nodes connected by connectors. When adding or inserting nodes, you must **shift existing nodes to make room** — otherwise nodes will overlap.
 
 **Shift direction depends on the layout:**
 
 - **Left-to-right flows:** shift downstream nodes along the **x-axis**
-- **Tree / mind map branches:** shift sibling nodes along the **y-axis** ??? branches spread vertically, so new children need vertical space
+- **Tree / mind map branches:** shift sibling nodes along the **y-axis** — branches spread vertically, so new children need vertical space
 
 #### Adding child nodes to a mind map branch
 
@@ -455,7 +455,7 @@ conn2.connectorEndStrokeCap = 'ARROW_LINES'
 parent.appendChild(conn2)
 ```
 
-If the parent is a section, resize it afterward to encompass the new content (see [create-section](create-section.md) ??? "Resizing an Existing Section").
+If the parent is a section, resize it afterward to encompass the new content (see [create-section](create-section.md) — "Resizing an Existing Section").
 
 ## Key Points
 
@@ -465,6 +465,6 @@ If the parent is a section, resize it afterward to encompass the new content (se
 - **Check `hasMissingFont`** when editing existing text; do not assume fonts are available.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
 - **Use the FigJam palette** with `hex/255` for text color.
-- **Prefer FigJam font presets** (Inter, Merriweather, Roboto Mono, Figma Hand ??? UI labels: Simple, Bookish, Technical, Scribbled) and **preset font sizes** (16, 24, 40, 64, 96) so created text aligns with the font and size dropdowns in the UI.
+- **Prefer FigJam font presets** (Inter, Merriweather, Roboto Mono, Figma Hand — UI labels: Simple, Bookish, Technical, Scribbled) and **preset font sizes** (16, 24, 40, 64, 96) so created text aligns with the font and size dropdowns in the UI.
 - **For bulleted/numbered lists:** use `setRangeListOptions` and `setRangeIndentation` on line ranges; do not embed bullet or number characters in the text if it will be formatted as an ordered or unordered list.
 - **Verify changes** by logging before/after values and exporting images when supported.

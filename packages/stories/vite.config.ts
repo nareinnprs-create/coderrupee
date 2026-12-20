@@ -14,7 +14,7 @@ const app = path.resolve(packages, "app/src")
 const mocks = path.resolve(here, "mocks")
 const roots = ["ui", "session-ui", "app", "gui-plugins"].map((name) => path.resolve(packages, name, "src"))
 
-// Component tests import real modules by URL (`source("../src/???")`, `new URL("./x.fixture.tsx", import.meta.url)`),
+// Component tests import real modules by URL (`source("../src/…")`, `new URL("./x.fixture.tsx", import.meta.url)`),
 // past the mock aliases. Read those paths from the specs so the dependency optimizer crawls exactly what they load.
 const componentTestModules = readdirSync(packages)
   .map((name) => path.join(packages, name, "component-tests"))
@@ -36,7 +36,7 @@ export default defineConfig({
   publicDir: path.resolve(packages, "app/public"),
   optimizeDeps: {
     // Vite finds a dependency on its first import and reloads every open page, which would abort a component test
-    // mid-import. Crawl the stories, the workers (the scan does not follow `new Worker(new URL(???))`), the modules the
+    // mid-import. Crawl the stories, the workers (the scan does not follow `new Worker(new URL(…))`), the modules the
     // component tests load, and the frame, so the first browser request never discovers a new dependency.
     entries: [
       "../{ui,session-ui,app,gui-plugins}/src/**/*.{stories.tsx,worker.ts}",

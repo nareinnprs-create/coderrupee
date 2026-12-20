@@ -33,7 +33,7 @@ async function bindVariablesToComponent(component, bindings) {
   }
 
   // Batch every getVariableByIdAsync call upfront in a single Promise.all rather
-  // than awaiting per-property ??? the lookups are independent and IPC-bound.
+  // than awaiting per-property — the lookups are independent and IPC-bound.
   const floatBindings = [
     ['paddingTop', 'paddingTop'],
     ['paddingBottom', 'paddingBottom'],
@@ -73,7 +73,7 @@ async function bindVariablesToComponent(component, bindings) {
       const boundFill = figma.variables.setBoundVariableForPaint(existingFills[0], 'color', fillVar)
       component.fills = [boundFill, ...existingFills.slice(1)]
     } else {
-      // No existing fill ??? create a solid fill bound to the variable
+      // No existing fill — create a solid fill bound to the variable
       const boundFill = figma.variables.setBoundVariableForPaint(
         { type: 'SOLID', color: { r: 0.5, g: 0.5, b: 0.5 } },
         'color',

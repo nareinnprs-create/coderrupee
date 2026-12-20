@@ -18,7 +18,7 @@ async function createVariableCollection(name, modeNames) {
     throw new Error('createVariableCollection: modeNames must have at least one entry.')
   }
 
-  // Create the collection ??? Figma always creates it with one mode named "Mode 1".
+  // Create the collection — Figma always creates it with one mode named "Mode 1".
   const collection = figma.variables.createVariableCollection(name)
 
   // modeIds accumulator

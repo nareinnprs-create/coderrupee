@@ -120,7 +120,7 @@ export namespace EffectFlock {
 
       const forceRemove = (target: string) => fs.remove(target, { recursive: true }).pipe(Effect.ignore)
 
-      /** Atomic mkdir ??? returns true if created, false if already exists, dies on other errors. */
+      /** Atomic mkdir — returns true if created, false if already exists, dies on other errors. */
       const atomicMkdir = (dir: string) =>
         fs.makeDirectory(dir, { mode: 0o700 }).pipe(
           Effect.as(true),
@@ -131,7 +131,7 @@ export namespace EffectFlock {
           Effect.orDie,
         )
 
-      /** Write with exclusive create ??? compromised error if file already exists. */
+      /** Write with exclusive create — compromised error if file already exists. */
       const exclusiveWrite = (filePath: string, content: string, lockDir: string, detail: string) =>
         fs.writeFileString(filePath, content, { flag: "wx" }).pipe(
           Effect.catch(() =>
@@ -184,13 +184,13 @@ export namespace EffectFlock {
           const metaPath = path.join(lockDir, "meta.json")
           const heartbeatPath = path.join(lockDir, "heartbeat")
 
-          // Atomic mkdir ??? the POSIX lock primitive
+          // Atomic mkdir — the POSIX lock primitive
           const created = yield* atomicMkdir(lockDir)
 
           if (!created) {
             if (!(yield* isStale(lockDir, heartbeatPath, metaPath, staleMs))) return yield* new NotAcquired()
 
-            // Stale ??? race for breaker ownership
+            // Stale — race for breaker ownership
             const breakerPath = lockDir + ".breaker"
 
             const claimed = yield* fs.makeDirectory(breakerPath, { mode: 0o700 }).pipe(
@@ -205,7 +205,7 @@ export namespace EffectFlock {
 
             if (!claimed) return yield* new NotAcquired()
 
-            // We own the breaker ??? double-check staleness, nuke, recreate
+            // We own the breaker — double-check staleness, nuke, recreate
             const recreated = yield* Effect.gen(function* () {
               if (!(yield* isStale(lockDir, heartbeatPath, metaPath, staleMs))) return false
               yield* forceRemove(lockDir)
@@ -215,7 +215,7 @@ export namespace EffectFlock {
             if (!recreated) return yield* new NotAcquired()
           }
 
-          // We own the lock dir ??? write heartbeat + meta with exclusive create
+          // We own the lock dir — write heartbeat + meta with exclusive create
           yield* exclusiveWrite(heartbeatPath, "", lockDir, "heartbeat already existed")
 
           const metaJson = encodeMeta({ token, pid: process.pid, hostname, createdAt: new Date().toISOString() })
@@ -283,7 +283,7 @@ export namespace EffectFlock {
           release(handle),
         )
 
-        // Heartbeat fiber ??? scoped, so it's interrupted before release runs
+        // Heartbeat fiber — scoped, so it's interrupted before release runs
         yield* Effect.suspend(() => {
           const now = new Date()
           return fs.utimes(handle.heartbeatPath, now, now)

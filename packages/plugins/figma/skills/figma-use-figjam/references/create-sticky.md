@@ -6,9 +6,9 @@
 
 ## When to use a Sticky
 
-Use sticky notes for individual ideas, responses, or pieces of input ??? keep each sticky to one idea.
+Use sticky notes for individual ideas, responses, or pieces of input — keep each sticky to one idea.
 
-Do not use stickies for prompts, instructions, guiding questions, labels, or pre-written analysis ??? even if the content is short. If the content is there to guide or inform, use a text node instead.
+Do not use stickies for prompts, instructions, guiding questions, labels, or pre-written analysis — even if the content is short. If the content is there to guide or inform, use a text node instead.
 
 For an interactive board, you can also think of a sticky as something an active participant or collaborator would have placed, whereas text is often a part of the board's structure.
 
@@ -54,7 +54,7 @@ figma.closePlugin()
 
 FigJam sticky notes use a fixed palette of 10 colors. Set via the `fills` property. For the canonical palette across all FigJam node types, see [figjam-colors](figjam-colors.md).
 
-**CRITICAL**: Use `hex/255` notation (e.g. `0xA8/255`) for exact palette matching ??? rounded decimals cause FigJam to treat the color as "custom" instead of a palette color.
+**CRITICAL**: Use `hex/255` notation (e.g. `0xA8/255`) for exact palette matching — rounded decimals cause FigJam to treat the color as "custom" instead of a palette color.
 
 | Color  | Hex       |
 | ------ | --------- |
@@ -100,12 +100,12 @@ figma.closePlugin()
 
 Stickies have two shapes controlled by `isWideWidth`:
 
-- **Square** (default): `isWideWidth = false` ??? **240 ?? 240 px**
-- **Wide rectangular**: `isWideWidth = true` ??? **416 ?? 240 px**
+- **Square** (default): `isWideWidth = false` — **240 × 240 px**
+- **Wide rectangular**: `isWideWidth = true` — **416 × 240 px**
 
-The `width` and `height` properties are **read-only**. Stickies do not support `resize()` ??? use `isWideWidth` to toggle between square and wide shapes.
+The `width` and `height` properties are **read-only**. Stickies do not support `resize()` — use `isWideWidth` to toggle between square and wide shapes.
 
-**Auto-grow:** Stickies automatically grow taller when text overflows the default height. The width stays fixed (240 or 416), but height can exceed 240. When positioning multiple stickies, always read the actual `sticky.height` after setting text ??? don't assume 240.
+**Auto-grow:** Stickies automatically grow taller when text overflows the default height. The width stays fixed (240 or 416), but height can exceed 240. When positioning multiple stickies, always read the actual `sticky.height` after setting text — don't assume 240.
 
 Default to square stickies; only use wide stickies if the text is approximately 100 words or more.
 
@@ -135,17 +135,17 @@ figma.closePlugin()
 
 ## Layout & Spacing (REQUIRED for batch creation)
 
-**Use a grid, not a vertical stack.** When placing multiple stickies inside a section, arrange them in a **grid** (cols ?? rows) with 64 px spacing ??? do not stack them in a single column. See "Grid of Stickies" below.
+**Use a grid, not a vertical stack.** When placing multiple stickies inside a section, arrange them in a **grid** (cols × rows) with 64 px spacing — do not stack them in a single column. See "Grid of Stickies" below.
 
-**CRITICAL ??? Two-pass layout:** When creating multiple stickies, you MUST use a two-pass approach. Measuring one sticky and assuming all are the same size **will cause overlapping**.
+**CRITICAL — Two-pass layout:** When creating multiple stickies, you MUST use a two-pass approach. Measuring one sticky and assuming all are the same size **will cause overlapping**.
 
-**Pass 1 ??? Create all stickies:** Create every sticky, set its text and color. Do NOT position yet.
+**Pass 1 — Create all stickies:** Create every sticky, set its text and color. Do NOT position yet.
 
-**Pass 2 ??? Position using actual dimensions:** Read each sticky's real `.width` and `.height`, compute per-row max heights, then assign x/y coordinates.
+**Pass 2 — Position using actual dimensions:** Read each sticky's real `.width` and `.height`, compute per-row max heights, then assign x/y coordinates.
 
 **Row-based positioning for grids:** When laying out stickies in a grid, position each row independently. Within a row, place stickies left-to-right using each sticky's actual `.width` plus uniform spacing. Rows should align vertically (use per-row max height for the y offset), but columns do NOT need to align across rows. This keeps uniform gaps between stickies even when widths vary (e.g., mixing square and wide stickies).
 
-**Recommended spacing:** 20px minimum between stickies at all times. Use 30???40px for more breathing room. Default to 64px when laying out stickies in a grid pattern.
+**Recommended spacing:** 20px minimum between stickies at all times. Use 30–40px for more breathing room. Default to 64px when laying out stickies in a grid pattern.
 
 ## Author Properties
 
@@ -208,7 +208,7 @@ figma.closePlugin()
 
 ### Grid of Stickies
 
-Rows align vertically, but columns don't need to line up ??? each row flows left-to-right with uniform spacing.
+Rows align vertically, but columns don't need to line up — each row flows left-to-right with uniform spacing.
 
 ```javascript
 const h = (r, g, b) => ({ r: r / 255, g: g / 255, b: b / 255 })
@@ -217,7 +217,7 @@ const cols = 3
 const spacing = 64
 
 // Pass 1: Create all stickies and set content.
-// All stickies share the same default font ??? load once outside the loop
+// All stickies share the same default font — load once outside the loop
 // instead of awaiting per-iteration.
 const probe = figma.createSticky()
 await figma.loadFontAsync(probe.text.fontName)
@@ -290,6 +290,6 @@ Please see [position-figjam-nodes](position-figjam-nodes.md) - "Positioning Node
 
 - **Always wrap code in an async IIFE:** `(async () => { ... })();`
 - **Always call `figma.closePlugin()`** at the end of every code path.
-- **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `sticky.text.characters` ??? load `sticky.text.fontName` (FigJam sticky default is `Inter Medium`, not Inter Regular), `await`, mutate, return IDs.
+- **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `sticky.text.characters` — load `sticky.text.fontName` (FigJam sticky default is `Inter Medium`, not Inter Regular), `await`, mutate, return IDs.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
 - **Verify changes** by logging before/after values and exporting images when supported.

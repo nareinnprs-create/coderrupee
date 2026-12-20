@@ -27,7 +27,7 @@ test("URL normalization rejects filesystem paths instead of treating them as hos
 })
 
 test("URL normalization fails fast when percent-encoding exceeds the command bound", () => {
-  const input = `https://example.com/${"??".repeat(400)}`
+  const input = `https://example.com/${"é".repeat(400)}`
   expect(input.length).toBeLessThan(2_048)
   expect(new URL(input).href.length).toBeGreaterThan(2_048)
   expect(() => navigate(input)).toThrow()

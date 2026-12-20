@@ -22,7 +22,7 @@
 ```javascript
 const collection = figma.variables.createVariableCollection("MyCollection");
 
-// A new collection starts with 1 mode named "Mode 1" ??? always rename it
+// A new collection starts with 1 mode named "Mode 1" — always rename it
 collection.renameMode(collection.modes[0].modeId, "Light");
 
 // Add additional modes (returns the new modeId)
@@ -34,18 +34,18 @@ const lightModeId = collection.modes[0].modeId;
 
 ## Creating Variables (All Types)
 
-`figma.variables.createVariable(name, collection, resolvedType)` ??? the second argument accepts a collection object or ID string (object preferred).
+`figma.variables.createVariable(name, collection, resolvedType)` — the second argument accepts a collection object or ID string (object preferred).
 
 ```javascript
-// COLOR ??? values use {r, g, b, a} (all 0???1 range, includes alpha)
+// COLOR — values use {r, g, b, a} (all 0–1 range, includes alpha)
 const colorVar = figma.variables.createVariable("my-color", collection, "COLOR");
 colorVar.setValueForMode(modeId, { r: 0.2, g: 0.36, b: 0.96, a: 1 });
 
-// FLOAT ??? for spacing, radii, sizing, numeric values
+// FLOAT — for spacing, radii, sizing, numeric values
 const floatVar = figma.variables.createVariable("my-spacing", collection, "FLOAT");
 floatVar.setValueForMode(modeId, 16);
 
-// STRING ??? for font families, font style names, any text value
+// STRING — for font families, font style names, any text value
 const stringVar = figma.variables.createVariable("my-font", collection, "STRING");
 stringVar.setValueForMode(modeId, "Inter");
 
@@ -53,11 +53,11 @@ stringVar.setValueForMode(modeId, "Inter");
 const boolVar = figma.variables.createVariable("my-flag", collection, "BOOLEAN");
 boolVar.setValueForMode(modeId, true);
 
-// TIMING ??? for motion animation durations (value in seconds)
+// TIMING — for motion animation durations (value in seconds)
 const timingVar = figma.variables.createVariable("motion/duration-fast", collection, "TIMING");
 timingVar.setValueForMode(modeId, 0.2);
 
-// EASING ??? for motion animation easing curves
+// EASING — for motion animation easing curves
 const easingVar = figma.variables.createVariable("motion/ease-out", collection, "EASING");
 easingVar.setValueForMode(modeId, {
   type: "CUSTOM_CUBIC_BEZIER",
@@ -67,13 +67,13 @@ easingVar.setValueForMode(modeId, {
 
 **Note:** Paint colors use `{r, g, b}` (no alpha), but COLOR variable values use `{r, g, b, a}` (with alpha). Don't mix them up.
 
-**Note:** TIMING values are durations in seconds (e.g., `0.2` for 200ms). EASING values use the same shape as keyframe easing objects ??? see [motion-easing.md](../../figma-use-motion/references/motion-easing.md) for the full easing object shape.
+**Note:** TIMING values are durations in seconds (e.g., `0.2` for 200ms). EASING values use the same shape as keyframe easing objects — see [motion-easing.md](../../figma-use-motion/references/motion-easing.md) for the full easing object shape.
 
 ## Binding Variables to Node Properties
 
 ### Color Bindings (Fills, Strokes)
 
-`setBoundVariableForPaint` returns a **NEW paint** ??? you must capture the return value:
+`setBoundVariableForPaint` returns a **NEW paint** — you must capture the return value:
 
 ```javascript
 // Create a base paint, bind the variable, assign the result
@@ -81,7 +81,7 @@ const basePaint = { type: 'SOLID', color: { r: 0, g: 0, b: 0 } };
 const boundPaint = figma.variables.setBoundVariableForPaint(basePaint, "color", colorVar);
 node.fills = [boundPaint];
 
-// Only SOLID paints support color variable binding ??? gradients/images will throw
+// Only SOLID paints support color variable binding — gradients/images will throw
 ```
 
 ### Numeric Bindings (Spacing, Radii, Sizing)
@@ -99,7 +99,7 @@ node.setBoundVariable("paddingRight", spacingVar);
 node.setBoundVariable("itemSpacing", gapVar);
 node.setBoundVariable("counterAxisSpacing", gapVar);
 
-// Corner radius ??? use individual corners, NOT cornerRadius
+// Corner radius — use individual corners, NOT cornerRadius
 node.setBoundVariable("topLeftRadius", radiusVar);
 node.setBoundVariable("topRightRadius", radiusVar);
 node.setBoundVariable("bottomLeftRadius", radiusVar);
@@ -116,14 +116,14 @@ node.setBoundVariable("opacity", opacityVar);
 node.setBoundVariable("strokeWeight", strokeVar);
 ```
 
-**Not bindable via setBoundVariable:** `fontSize`, `fontWeight`, `lineHeight` ??? set these directly on text nodes.
+**Not bindable via setBoundVariable:** `fontSize`, `fontWeight`, `lineHeight` — set these directly on text nodes.
 
 ### Effect Bindings
 
 ```javascript
 const effectCopy = JSON.parse(JSON.stringify(node.effects[0]));
 const newEffect = figma.variables.setBoundVariableForEffect(effectCopy, "color", colorVar);
-// ?????? Returns a NEW effect ??? must capture return value!
+// ⚠️ Returns a NEW effect — must capture return value!
 node.effects = [newEffect];
 // Valid fields: "color" (COLOR), "radius" | "spread" | "offsetX" | "offsetY" (FLOAT)
 ```
@@ -139,7 +139,7 @@ Without this, all nodes use the collection's default (first) mode.
 
 ## Variable Scopes: What They Are and How to Set Them
 
-`variable.scopes` controls which Figma property pickers show the variable. The default is `["ALL_SCOPES"]` which shows it everywhere ??? this is almost never what you want.
+`variable.scopes` controls which Figma property pickers show the variable. The default is `["ALL_SCOPES"]` which shows it everywhere — this is almost never what you want.
 
 ```javascript
 variable.scopes = ["FRAME_FILL", "SHAPE_FILL"];  // only fill pickers
@@ -152,9 +152,9 @@ variable.scopes = [];                              // hidden from all pickers
 **All valid scope values:**
 `ALL_SCOPES`, `TEXT_CONTENT`, `CORNER_RADIUS`, `WIDTH_HEIGHT`, `GAP`, `ALL_FILLS`, `FRAME_FILL`, `SHAPE_FILL`, `TEXT_FILL`, `STROKE_COLOR`, `STROKE_FLOAT`, `EFFECT_FLOAT`, `EFFECT_COLOR`, `OPACITY`, `FONT_FAMILY`, `FONT_STYLE`, `FONT_WEIGHT`, `FONT_SIZE`, `LINE_HEIGHT`, `LETTER_SPACING`, `PARAGRAPH_SPACING`, `PARAGRAPH_INDENT`
 
-**Always set scopes explicitly** ??? `ALL_SCOPES` is the default but almost never what you want. For a comprehensive scope-to-use-case mapping table, see [token-creation.md ?? Variable Scopes ??? Complete Reference Table](../../figma-generate-library/references/token-creation.md).
+**Always set scopes explicitly** — `ALL_SCOPES` is the default but almost never what you want. For a comprehensive scope-to-use-case mapping table, see [token-creation.md § Variable Scopes — Complete Reference Table](../../figma-generate-library/references/token-creation.md).
 
-**Always check the existing file's scope patterns before creating variables** ??? match whatever convention is already in use. See "Discovering Existing Variables" below.
+**Always check the existing file's scope patterns before creating variables** — match whatever convention is already in use. See "Discovering Existing Variables" below.
 
 ## Variable Aliasing (VARIABLE_ALIAS)
 
@@ -179,19 +179,19 @@ variable.setVariableCodeSyntax('WEB', 'var(--color-bg-default)');
 variable.setVariableCodeSyntax('ANDROID', 'colorBgDefault');
 variable.setVariableCodeSyntax('iOS', 'Color.bgDefault');
 
-// Read back: variable.codeSyntax ??? { WEB: '...', ANDROID: '...', iOS: '...' }
+// Read back: variable.codeSyntax → { WEB: '...', ANDROID: '...', iOS: '...' }
 ```
 
 **When deriving CSS names from Figma names**, replace both slashes AND spaces with hyphens:
 
 ```javascript
-// WRONG ??? leaves spaces in CSS variable name
+// WRONG — leaves spaces in CSS variable name
 `var(--${figmaName.replace(/\//g, '-').toLowerCase()})`
 
-// CORRECT ??? replace all whitespace and slashes
+// CORRECT — replace all whitespace and slashes
 `var(--${figmaName.replace(/[\s\/]+/g, '-').toLowerCase()})`
 
-// BEST ??? use the original CSS variable name from the source, not a derived one
+// BEST — use the original CSS variable name from the source, not a derived one
 `var(${token.cssVar})`
 ```
 
@@ -223,7 +223,7 @@ const libVars = await figma.teamLibrary.getVariablesInLibraryCollectionAsync(lib
 const imported = await figma.variables.importVariableByKeyAsync(libVars[0].key);
 ```
 
-**When to import vs. use local:** If `variable.remote === true`, it's from a library ??? you can reference it directly if already imported, or import by key. If `remote === false`, it's local to the file ??? use `getVariableByIdAsync` directly.
+**When to import vs. use local:** If `variable.remote === true`, it's from a library — you can reference it directly if already imported, or import by key. If `remote === false`, it's local to the file — use `getVariableByIdAsync` directly.
 
 ## Discovering Existing Variables in the File
 
@@ -246,7 +246,7 @@ return results;
 
 ```javascript
 const collections = await figma.variables.getLocalVariableCollectionsAsync();
-// Batch every getVariableByIdAsync into a single Promise.all ??? sequential
+// Batch every getVariableByIdAsync into a single Promise.all — sequential
 // awaits inside the loop would serialize one IPC round-trip per variable.
 const allIds = collections.flatMap(c => c.variableIds);
 const allVars = await Promise.all(
@@ -262,7 +262,7 @@ for (const v of allVars) {
 return scopeGroups;
 ```
 
-### Build a name???variable lookup for reuse
+### Build a name→variable lookup for reuse
 
 ```javascript
 const varByName = {};
@@ -270,7 +270,7 @@ for (const v of await figma.variables.getLocalVariablesAsync()) {
   varByName[v.name] = v;
 }
 
-// Bind to existing variable by name ??? no hex values needed
+// Bind to existing variable by name — no hex values needed
 function bindFill(node, varName) {
   const v = varByName[varName];
   if (!v) throw new Error(`Variable not found: ${varName}`);
@@ -349,7 +349,7 @@ async function setVariableCodeSyntax(variableId, platform, syntax) {
  * Remove code syntax for a variable for one or more platforms.
  *
  * @param {string} variableId
- * @param {Array<'WEB'|'ANDROID'|'iOS'>} platforms ??? defaults to all three
+ * @param {Array<'WEB'|'ANDROID'|'iOS'>} platforms — defaults to all three
  */
 async function removeVariableCodeSyntax(variableId, platforms = ["WEB", "ANDROID", "iOS"]) {
   const variable = await figma.variables.getVariableByIdAsync(variableId);

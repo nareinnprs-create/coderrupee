@@ -42,7 +42,7 @@ Available shape types:
 
 ```javascript
 const types = ['SQUARE', 'DIAMOND', 'ELLIPSE', 'ROUNDED_RECTANGLE']
-// All shapes share the same default font ??? load once before the loop instead
+// All shapes share the same default font — load once before the loop instead
 // of awaiting per-iteration.
 const probe = figma.createShapeWithText()
 await figma.loadFontAsync(probe.text.fontName)
@@ -59,9 +59,9 @@ figma.closePlugin()
 
 ## Setting Text
 
-ShapeWithText nodes expose a `text` sublayer (a `TextSublayerNode`). The default font is **"Inter Medium"** (not "Inter Regular"). You must load the shape's own font before changing text. **Never hardcode a font name** ??? always read it from `shape.text.fontName`.
+ShapeWithText nodes expose a `text` sublayer (a `TextSublayerNode`). The default font is **"Inter Medium"** (not "Inter Regular"). You must load the shape's own font before changing text. **Never hardcode a font name** — always read it from `shape.text.fontName`.
 
-**Put all text content directly into `shape.text.characters`.** Do not split text into a short label and a separate description field ??? all content the user expects to see in the shape must be set as the characters. The `fitShapeToText` utility will automatically size the shape to fit the full text.
+**Put all text content directly into `shape.text.characters`.** Do not split text into a short label and a separate description field — all content the user expects to see in the shape must be set as the characters. The `fitShapeToText` utility will automatically size the shape to fit the full text.
 
 ```javascript
 const shape = figma.createShapeWithText()
@@ -86,17 +86,17 @@ figma.closePlugin()
 
 ## Color Presets
 
-FigJam shapes have **coordinated fill, stroke, and text colors**. When applying a color, you must set all three to match the FigJam palette ??? otherwise the shape will look wrong (e.g., dark text on a dark fill, or missing stroke). Strongly prefer colors from this list instead of custom colors. For the canonical palette across all FigJam node types, see [figjam-colors](figjam-colors.md).
+FigJam shapes have **coordinated fill, stroke, and text colors**. When applying a color, you must set all three to match the FigJam palette — otherwise the shape will look wrong (e.g., dark text on a dark fill, or missing stroke). Strongly prefer colors from this list instead of custom colors. For the canonical palette across all FigJam node types, see [figjam-colors](figjam-colors.md).
 
 Each color preset defines:
 
 - **Fill**: the shape's background color (`shape.fills`)
 - **Stroke**: the shape's outline color (`shape.strokes`)
-- **Text**: the text color (`shape.text.fills` ??? set after loading fonts)
+- **Text**: the text color (`shape.text.fills` — set after loading fonts)
 
 ### Color Preset Map
 
-Use this map in your code to apply coordinated colors. **CRITICAL**: Use `hex/255` notation (e.g. `0x66/255`) for exact palette matching ??? rounded decimals cause FigJam to treat the color as "custom" instead of a palette color.
+Use this map in your code to apply coordinated colors. **CRITICAL**: Use `hex/255` notation (e.g. `0x66/255`) for exact palette matching — rounded decimals cause FigJam to treat the color as "custom" instead of a palette color.
 
 ```javascript
 const h = (r, g, b) => ({ r: r / 255, g: g / 255, b: b / 255 })
@@ -204,7 +204,7 @@ Use `resize(width, height)` to change the size. Both values must be >= 0.01. `wi
 
 Create a temporary TextNode with `textAutoResize: 'HEIGHT'`, use it to measure how tall text will be at a given width, and scale shapes up until the text fits. Remove the measurer when done.
 
-### Utility code ??? include this in any code that creates shapes with text
+### Utility code — include this in any code that creates shapes with text
 
 ```javascript
 const NON_RECT_TYPES = new Set([
@@ -262,7 +262,7 @@ Then for each shape, call `fitShapeToText(label, shapeType)` to get the right di
 
 ## Rotation
 
-**Only rotate shapes when the user explicitly asks for it.** Do not add rotation for visual flair ??? FigJam shapes should default to 0?? rotation.
+**Only rotate shapes when the user explicitly asks for it.** Do not add rotation for visual flair — FigJam shapes should default to 0° rotation.
 
 The `rotation` property sets degrees from -180 to 180, rotating around the top-left corner:
 
@@ -315,7 +315,7 @@ const sizes = items.map((item) => fitShapeToText(item.label, item.type))
 const totalWidth = sizes.reduce((sum, s) => sum + s.w, 0) + (items.length - 1) * spacing
 let curX = 0
 
-// All shapes share the same default font ??? load once before the loop
+// All shapes share the same default font — load once before the loop
 // instead of awaiting per-iteration.
 const probe = figma.createShapeWithText()
 await figma.loadFontAsync(probe.text.fontName)
@@ -354,13 +354,13 @@ figma.closePlugin()
 
 - **Always wrap code in an async IIFE:** `(async () => { ... })();`
 - **Always call `figma.closePlugin()`** at the end of every code path.
-- **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `shape.text.characters` ??? always load `shape.text.fontName` (ShapeWithText defaults to `Inter Medium`, not Regular); never hardcode the family/style.
-- **Connector text needs explicit font setup.** Unlike shapes, a ConnectorNode's `text.fontName` is invalid by default. To label a connector, first set `connector.text.fontName = { family: 'Inter', style: 'Medium' }` (font must already be loaded), then set `connector.text.characters`. Never call `figma.loadFontAsync(connector.text.fontName)` ??? it will fail.
-- **Put ALL text content in `shape.text.characters`** ??? do not split into a short label and a separate description/metadata field. The shape should display the full text the user expects to see, and `fitShapeToText` will size it accordingly.
+- **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `shape.text.characters` — always load `shape.text.fontName` (ShapeWithText defaults to `Inter Medium`, not Regular); never hardcode the family/style.
+- **Connector text needs explicit font setup.** Unlike shapes, a ConnectorNode's `text.fontName` is invalid by default. To label a connector, first set `connector.text.fontName = { family: 'Inter', style: 'Medium' }` (font must already be loaded), then set `connector.text.characters`. Never call `figma.loadFontAsync(connector.text.fontName)` — it will fail.
+- **Put ALL text content in `shape.text.characters`** — do not split into a short label and a separate description/metadata field. The shape should display the full text the user expects to see, and `fitShapeToText` will size it accordingly.
 - **Never hardcode shape sizes. Always use `fitShapeToText`** to dynamically size shapes based on their text content. Create a measurer TextNode with `textAutoResize: 'HEIGHT'`, use it to measure text, scale shapes until text fits, then call `measurer.remove()`. This prevents text clipping.
-- **Always set fill, stroke, AND text color together** using the color presets ??? setting only fills will leave mismatched stroke/text colors.
-- **Set `shapeType` after creation:** `shape.shapeType = 'DIAMOND'` ??? use different types when the user asks for varied shapes.
+- **Always set fill, stroke, AND text color together** using the color presets — setting only fills will leave mismatched stroke/text colors.
+- **Set `shapeType` after creation:** `shape.shapeType = 'DIAMOND'` — use different types when the user asks for varied shapes.
 - **Do not rotate** shapes unless the user explicitly asks for rotation.
-- **Use `resize()`** not `resizeWithoutConstraints()` ??? shapes support `resize()` and `rescale()`.
+- **Use `resize()`** not `resizeWithoutConstraints()` — shapes support `resize()` and `rescale()`.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
 - **Verify changes** by logging before/after values and exporting images when supported.

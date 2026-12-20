@@ -34,16 +34,16 @@ describe("client paths", () => {
   })
 
   test("keeps filename truncation stable", () => {
-    expect(getFilenameTruncated("/repo/long-component-name.tsx", 16)).toBe("long-compon???.tsx")
-    expect(truncateMiddle("abcdefghijklmnop", 9)).toBe("abcd???mnop")
+    expect(getFilenameTruncated("/repo/long-component-name.tsx", 16)).toBe("long-compon….tsx")
+    expect(truncateMiddle("abcdefghijklmnop", 9)).toBe("abcd…mnop")
   })
 
   test("truncates in the middle without overflowing small widths", () => {
     expect(truncateMiddle("abcdefghij", 0)).toBe("")
-    expect(truncateMiddle("abcdefghij", 1)).toBe("???")
-    expect(truncateMiddle("abcdefghij", 2)).toBe("a???")
-    expect(truncateMiddle("abcdefghij", 3)).toBe("a???j")
-    expect(truncateMiddle("abcdefghij", 4)).toBe("ab???j")
+    expect(truncateMiddle("abcdefghij", 1)).toBe("…")
+    expect(truncateMiddle("abcdefghij", 2)).toBe("a…")
+    expect(truncateMiddle("abcdefghij", 3)).toBe("a…j")
+    expect(truncateMiddle("abcdefghij", 4)).toBe("ab…j")
     expect(truncateMiddle("abcd", 4)).toBe("abcd")
     expect(truncateMiddle("abcd", 10)).toBe("abcd")
     expect(truncateMiddle("a", 1)).toBe("a")
@@ -57,7 +57,7 @@ describe("encodeFilePath", () => {
     ["/path/to/file#with?special%chars&more.txt", "/path/to/file%23with%3Fspecial%25chars%26more.txt"],
     ["/path/to/file?name.txt", "/path/to/file%3Fname.txt"],
     ["/path/to/file%name.txt", "/path/to/file%25name.txt"],
-    ["/home/user/??????/README.md", "/home/user/%E6%96%87%E6%A1%A3/README.md"],
+    ["/home/user/文档/README.md", "/home/user/%E6%96%87%E6%A1%A3/README.md"],
     ["/", "/"],
     ["", ""],
     ["//path//to///file.txt", "//path//to///file.txt"],

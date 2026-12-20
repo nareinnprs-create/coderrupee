@@ -14,13 +14,13 @@
 `findAllWithCriteria` is significantly faster than `findAll` when filtering by node type only.
 
 ```javascript
-// ??? FAST - Use findAllWithCriteria for type filtering
+// ✅ FAST - Use findAllWithCriteria for type filtering
 const textNodes = figma.currentPage.findAllWithCriteria({ types: ['TEXT'] })
 const shapes = figma.currentPage.findAllWithCriteria({
   types: ['RECTANGLE', 'ELLIPSE', 'POLYGON', 'STAR'],
 })
 
-// ??? SLOWER - findAll with type check
+// ❌ SLOWER - findAll with type check
 const textNodesSlow = figma.currentPage.findAll((n) => n.type === 'TEXT')
 
 figma.closePlugin()
@@ -31,13 +31,13 @@ figma.closePlugin()
 Search within a specific node rather than the entire page.
 
 ```javascript
-// ??? FAST - Search within specific frame, using indexed type lookup
+// ✅ FAST - Search within specific frame, using indexed type lookup
 const frame = await figma.getNodeByIdAsync('123:456')
 if (frame && 'findAllWithCriteria' in frame) {
   const textInFrame = frame.findAllWithCriteria({ types: ['TEXT'] })
 }
 
-// ??? SLOWER - Whole-page predicate scan
+// ❌ SLOWER - Whole-page predicate scan
 const allText = figma.currentPage.findAll((n) => n.type === 'TEXT')
 
 figma.closePlugin()
@@ -213,7 +213,7 @@ console.log(`Found ${nodes.length} nodes to rename`)
 for (const node of nodes) {
   const oldName = node.name
   node.name = node.name.replace('Button', 'Btn')
-  console.log(`  "${oldName}" ??? "${node.name}"`)
+  console.log(`  "${oldName}" → "${node.name}"`)
 }
 
 figma.closePlugin()

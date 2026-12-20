@@ -6,7 +6,7 @@
 
 ---
 
-## figma.\* ??? PluginAPI (L4)
+## figma.\* — PluginAPI (L4)
 
 ### Identity & State
 
@@ -16,15 +16,15 @@
 | `editorType`                    | `'figma' \| 'figjam' \| 'dev' \| 'slides' \| 'buzz'`                                                                                             |
 | `fileKey`                       | `string \| undefined`                                                                                                                            |
 | `root`                          | `DocumentNode`                                                                                                                                   |
-| `currentPage`                   | `PageNode` ??? **read-only**; sync setter `figma.currentPage = page` does NOT work and throws; use `await figma.setCurrentPageAsync(page)` instead |
-| `mixed`                         | `unique symbol` ??? sentinel for mixed values in selection                                                                                         |
+| `currentPage`                   | `PageNode` — **read-only**; sync setter `figma.currentPage = page` does NOT work and throws; use `await figma.setCurrentPageAsync(page)` instead |
+| `mixed`                         | `unique symbol` — sentinel for mixed values in selection                                                                                         |
 | `skipInvisibleInstanceChildren` | `boolean`                                                                                                                                        |
 
 ### Navigation & Lookup
 
 | Method                      | Returns                                                                                   |
 | --------------------------- | ----------------------------------------------------------------------------------------- |
-| `setCurrentPageAsync(page)` | `Promise<void>` ??? **MUST use this**; sync setter `figma.currentPage = page` does NOT work |
+| `setCurrentPageAsync(page)` | `Promise<void>` — **MUST use this**; sync setter `figma.currentPage = page` does NOT work |
 | `getNodeByIdAsync(id)`      | `Promise<BaseNode \| null>`                                                               |
 | `getStyleByIdAsync(id)`     | `Promise<BaseStyle \| null>`                                                              |
 
@@ -44,7 +44,7 @@
 | `createVector()`                    | `VectorNode`                                                                                                                                   |
 | `createText()`                      | `TextNode`                                                                                                                                     |
 | `createSection()`                   | `SectionNode`                                                                                                                                  |
-| `createPage()`                      | `PageNode` ??? **Design files only** (`figma.com/design/...`); throws in both FigJam (`figma.com/board/...`) and Slides (`figma.com/slides/...`) |
+| `createPage()`                      | `PageNode` — **Design files only** (`figma.com/design/...`); throws in both FigJam (`figma.com/board/...`) and Slides (`figma.com/slides/...`) |
 | `createSlice()`                     | `SliceNode`                                                                                                                                    |
 | `createTable(rows?, cols?)`         | `TableNode`                                                                                                                                    |
 | `createImage(data: Uint8Array)`     | `Image`                                                                                                                                        |
@@ -98,31 +98,31 @@
 
 ---
 
-## VariablesAPI ??? figma.variables (L1093)
+## VariablesAPI — figma.variables (L1093)
 
 ```
-getVariableByIdAsync(id)                 Promise<Variable | null>    ??? preferred; sync deprecated
-getVariableCollectionByIdAsync(id)       Promise<VariableCollection | null>    ??? preferred; sync deprecated
-getLocalVariablesAsync(type?)            Promise<Variable[]>         ??? preferred; filter by VariableResolvedDataType; sync deprecated
-getLocalVariableCollectionsAsync()       Promise<VariableCollection[]>    ??? preferred; sync deprecated
+getVariableByIdAsync(id)                 Promise<Variable | null>    ← preferred; sync deprecated
+getVariableCollectionByIdAsync(id)       Promise<VariableCollection | null>    ← preferred; sync deprecated
+getLocalVariablesAsync(type?)            Promise<Variable[]>         ← preferred; filter by VariableResolvedDataType; sync deprecated
+getLocalVariableCollectionsAsync()       Promise<VariableCollection[]>    ← preferred; sync deprecated
 createVariable(name, collection, type)   Variable
 createVariableCollection(name)           VariableCollection
 createVariableAlias(variable)            VariableAlias
 importVariableByKeyAsync(key)            Promise<Variable>
-setBoundVariableForPaint(paint, field, variable)    ??? returns NEW paint ??? reassign
-setBoundVariableForEffect(effect, field, variable)  ??? returns NEW effect ??? reassign
+setBoundVariableForPaint(paint, field, variable)    → returns NEW paint — reassign
+setBoundVariableForEffect(effect, field, variable)  → returns NEW effect — reassign
 setBoundVariableForLayoutGrid(grid, field, variable)
 ```
 
 **Variable (L9130):** `name`, `resolvedType`, `codeSyntax`, `scopes`, `hiddenFromPublishing`, `valuesByMode`, `variableCollectionId`
 
-- `setVariableCodeSyntax(platform, value)` ??? platform: `'WEB' | 'ANDROID' | 'iOS'`
+- `setVariableCodeSyntax(platform, value)` — platform: `'WEB' | 'ANDROID' | 'iOS'`
 - `setValueForMode(collectionId, modeId, value)`
 - `remove()`
 
 **VariableCollection (L9344):** `name`, `modes`, `variableIds`, `defaultModeId`, `hiddenFromPublishing`
 
-- `addMode(name)` ??? `modeId`; `removeMode(modeId)`; `renameMode(modeId, name)`
+- `addMode(name)` → `modeId`; `removeMode(modeId)`; `renameMode(modeId, name)`
 
 ---
 
@@ -134,7 +134,7 @@ setBoundVariableForLayoutGrid(grid, field, variable)
 | ---------------------- | ----- | -------------------------------------------------- |
 | `DocumentNode`         | L7942 | Root; `children: PageNode[]`                       |
 | `PageNode`             | L8089 | `children`, local styles, `backgrounds`            |
-| `FrameNode`            | L8223 | `DefaultFrameMixin` ??? auto-layout, clips, children |
+| `FrameNode`            | L8223 | `DefaultFrameMixin` — auto-layout, clips, children |
 | `GroupNode`            | L8233 | Children only, no auto-layout                      |
 | `ComponentNode`        | L8597 | Like Frame + publishable                           |
 | `ComponentSetNode`     | L8580 | Variant set container                              |
@@ -176,7 +176,7 @@ type BaseNode   (L9791) = DocumentNode | PageNode | SceneNode
 | `ChildrenMixin`              | L4461 | `children`, `appendChild()`, `insertChild()`, `findAll()`, `findOne()`, `findAllWithCriteria()` |
 | `LayoutMixin`                | L4826 | `x`, `y`, `width`, `height`, `rotation`, `resize()`, `rescale()`                                |
 | `AutoLayoutMixin`            | L5106 | `layoutMode`, axis alignment, padding, `itemSpacing`, `layoutSizingHorizontal/Vertical`         |
-| `AutoLayoutChildrenMixin`    | L5926 | `layoutAlign`, `layoutGrow`, sizing ??? **set AFTER `appendChild()`**                             |
+| `AutoLayoutChildrenMixin`    | L5926 | `layoutAlign`, `layoutGrow`, sizing — **set AFTER `appendChild()`**                             |
 | `GridLayoutMixin`            | L5668 | CSS Grid tracks, gap, template                                                                  |
 | `GridChildrenMixin`          | L5989 | grid child positioning                                                                          |
 | `GeometryMixin`              | L6348 | `fills`, `strokes`, `strokeWeight`, `strokeAlign`                                               |
@@ -191,7 +191,7 @@ type BaseNode   (L9791) = DocumentNode | PageNode | SceneNode
 | `ComponentPropertiesMixin`   | L7065 | `componentProperties`, `addComponentProperty()`                                                 |
 | `PluginDataMixin`            | L4035 | `getSharedPluginData()`, `setSharedPluginData()`, `getSharedPluginDataKeys()`                   |
 | `FramePrototypingMixin`      | L6540 | `overflowDirection`, `numberOfFixedChildren`                                                    |
-| `BaseFrameMixin`             | L6830 | ChildrenMixin + LayoutMixin + AutoLayoutMixin + GeometryMixin + ???                               |
+| `BaseFrameMixin`             | L6830 | ChildrenMixin + LayoutMixin + AutoLayoutMixin + GeometryMixin + …                               |
 | `DefaultFrameMixin`          | L6887 | BaseFrameMixin + FramePrototypingMixin + ReactionMixin                                          |
 | `DefaultShapeMixin`          | L6818 | BlendMixin + GeometryMixin + LayoutMixin + ExportMixin + ReactionMixin                          |
 | `ExplicitVariableModesMixin` | L8066 | `setExplicitVariableModeForCollection()`                                                        |
@@ -211,7 +211,7 @@ type BaseNode   (L9791) = DocumentNode | PageNode | SceneNode
 | `ColorStop`     | L2459 | `{ position: number, color: RGBA }`                                               |
 | `ImageFilters`  | L2478 | exposure, contrast, saturation, etc.                                              |
 
-> **CRITICAL**: Fills/strokes are **read-only arrays** ??? clone, modify, reassign.
+> **CRITICAL**: Fills/strokes are **read-only arrays** — clone, modify, reassign.
 
 ---
 
@@ -283,9 +283,9 @@ type BaseNode   (L9791) = DocumentNode | PageNode | SceneNode
 | ---------------- | ----- | --------------------------------------------- |
 | `Vector`         | L1751 | `{ x: number, y: number }`                    |
 | `Rect`           | L1755 | `{ x, y, width, height }`                     |
-| `RGB`            | L1764 | `{ r, g, b }` ??? **0???1 range, not 0???255**      |
-| `RGBA`           | L1772 | `{ r, g, b, a }` ??? **0???1 range**              |
-| `Transform`      | L1750 | `[[a,b,tx],[c,d,ty]]` 2??3 affine matrix       |
+| `RGB`            | L1764 | `{ r, g, b }` — **0–1 range, not 0–255**      |
+| `RGBA`           | L1772 | `{ r, g, b, a }` — **0–1 range**              |
+| `Transform`      | L1750 | `[[a,b,tx],[c,d,ty]]` 2×3 affine matrix       |
 | `ArcData`        | L2107 | `{ startingAngle, endingAngle, innerRadius }` |
 | `Constraints`    | L2452 | `{ horizontal, vertical }: ConstraintType`    |
 | `ConstraintType` | L2448 | `'MIN'\|'CENTER'\|'MAX'\|'STRETCH'\|'SCALE'`  |
@@ -334,7 +334,7 @@ type BaseNode   (L9791) = DocumentNode | PageNode | SceneNode
 
 ---
 
-## All Symbols (flat ??? grep these against the .d.ts file)
+## All Symbols (flat — grep these against the .d.ts file)
 
 To find any symbol: `grep -n "^interface Foo\|^type Foo\|^declare type Foo" plugin-api-standalone.d.ts`
 

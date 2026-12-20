@@ -32,16 +32,16 @@ Code syntax is a surface area in Figma for codebase translation context. You can
 
 ### Scope
 
-`variable.scopes: VariableScope[]` specifies which properties in Figma the variable can be used for. This is important when you create and when you use variables. **Always set specific scopes rather than leaving the default `ALL_SCOPES`** ??? it pollutes every property picker with irrelevant tokens. The more specific the better. For the canonical scope-to-use-case mapping, see [token-creation.md ?? Variable Scopes ??? Complete Reference Table](../../figma-generate-library/references/token-creation.md).
+`variable.scopes: VariableScope[]` specifies which properties in Figma the variable can be used for. This is important when you create and when you use variables. **Always set specific scopes rather than leaving the default `ALL_SCOPES`** — it pollutes every property picker with irrelevant tokens. The more specific the better. For the canonical scope-to-use-case mapping, see [token-creation.md § Variable Scopes — Complete Reference Table](../../figma-generate-library/references/token-creation.md).
 
 Common scope values:
 
-- `ALL_SCOPES` ??? unrestricted; **avoid this** ??? it is the default but almost never the right choice. Only acceptable for very simple files with a handful of variables where the overhead of precise scoping isn't justified
-- `FRAME_FILL`, `SHAPE_FILL`, `TEXT_FILL`, `STROKE_COLOR` ??? color bindings (use specific fill scopes; `ALL_FILLS` covers all three fill scopes together)
-- `TEXT_CONTENT` ??? string variables for text layers
-- `FONT_SIZE`, `FONT_WEIGHT`, `LINE_HEIGHT`, `LETTER_SPACING` ??? typography
-- `CORNER_RADIUS`, `WIDTH_HEIGHT`, `GAP` ??? layout/spacing
-- `OPACITY` ??? layer opacity
+- `ALL_SCOPES` — unrestricted; **avoid this** — it is the default but almost never the right choice. Only acceptable for very simple files with a handful of variables where the overhead of precise scoping isn't justified
+- `FRAME_FILL`, `SHAPE_FILL`, `TEXT_FILL`, `STROKE_COLOR` — color bindings (use specific fill scopes; `ALL_FILLS` covers all three fill scopes together)
+- `TEXT_CONTENT` — string variables for text layers
+- `FONT_SIZE`, `FONT_WEIGHT`, `LINE_HEIGHT`, `LETTER_SPACING` — typography
+- `CORNER_RADIUS`, `WIDTH_HEIGHT`, `GAP` — layout/spacing
+- `OPACITY` — layer opacity
 
 ### Grouping
 
@@ -49,10 +49,10 @@ Variable names in Figma are slash delimited and each slash represents a group th
 
 ## Common gotchas
 
-- **`createVariableCollection` always creates a default mode** ??? you will need to rename it (or delete it and add your own) rather than creating from scratch.
-- **Duplicate variable names throw silently** ??? Figma does not error; it creates a second variable with the same name. Always check for existence before creating.
-- **Variable aliases require the target to be in the same file** ??? cross-file aliasing is not supported via the plugin API. If you need to alias to a library variable, import it first.
-- **`setValueForMode` with an alias requires the exact shape** ??? `{ type: 'VARIABLE_ALIAS', id: '<variableId>' }`. Any deviation will silently set the wrong value or throw.
+- **`createVariableCollection` always creates a default mode** — you will need to rename it (or delete it and add your own) rather than creating from scratch.
+- **Duplicate variable names throw silently** — Figma does not error; it creates a second variable with the same name. Always check for existence before creating.
+- **Variable aliases require the target to be in the same file** — cross-file aliasing is not supported via the plugin API. If you need to alias to a library variable, import it first.
+- **`setValueForMode` with an alias requires the exact shape** — `{ type: 'VARIABLE_ALIAS', id: '<variableId>' }`. Any deviation will silently set the wrong value or throw.
 
 ## Usage guidelines
 

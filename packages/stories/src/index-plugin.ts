@@ -49,7 +49,7 @@ export function storyIndex(roots: string[]): Plugin {
   }
 }
 
-// Storybook's story name for an export (`QuestionAndPermission` ??? "Question And Permission", `Queue1` ??? "Queue 1").
+// Storybook's story name for an export (`QuestionAndPermission` → "Question And Permission", `Queue1` → "Queue 1").
 function startCase(key: string) {
   return key
     .replace(/[_\-.]/g, " ")

@@ -6,7 +6,7 @@ Guide to building components with variant matrices, variable bindings, component
 
 > **Design files only.** Every snippet here (including `figma.createPage()`) targets Figma Design files (`figma.com/design/...`). `figma.createPage()` throws in both FigJam (`figma.com/board/...`) and Slides (`figma.com/slides/...`).
 >
-> **Every text mutation in this file follows the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids):** load font ??? `await` ??? mutate ??? return affected IDs. Examples use `Inter` because it's available everywhere; `loadFontAsync` is required for every (family, style) pair you mutate, including non-Inter brand fonts.
+> **Every text mutation in this file follows the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids):** load font → `await` → mutate → return affected IDs. Examples use `Inter` because it's available everywhere; `loadFontAsync` is required for every (family, style) pair you mutate, including non-Inter brand fonts.
 
 ---
 
@@ -35,11 +35,11 @@ For complex components with independent sub-element state machines, extract the 
 
 **Example (M3 Segmented Button):**
 ```
-Building Blocks/Segmented button/Button segment (start)   [27 variants: Config ?? State ?? Selected]
+Building Blocks/Segmented button/Button segment (start)   [27 variants: Config × State × Selected]
 Building Blocks/Segmented button/Button segment (middle)  [27 variants]
 Building Blocks/Segmented button/Button segment (end)     [27 variants]
 
-Segmented button  [16 variants: Segments=2-5 ?? Density=0/-1/-2/-3]
+Segmented button  [16 variants: Segments=2-5 × Density=0/-1/-2/-3]
   Each variant contains instances of the appropriate Building Block segment components.
 ```
 
@@ -69,7 +69,7 @@ if (!page) {
 }
 await figma.setCurrentPageAsync(page);
 
-// Documentation frame ??? positioned at (40, 40)
+// Documentation frame — positioned at (40, 40)
 const docFrame = figma.createFrame();
 docFrame.name = 'Button / Documentation';
 docFrame.x = 40;
@@ -136,20 +136,20 @@ comp.counterAxisSizingMode = 'AUTO';
 comp.counterAxisAlignItems = 'CENTER';
 comp.primaryAxisAlignItems = 'CENTER';
 
-// Padding ??? bound to spacing variables
+// Padding — bound to spacing variables
 comp.setBoundVariable('paddingTop',    paddingVar);
 comp.setBoundVariable('paddingBottom', paddingVar);
 comp.setBoundVariable('paddingLeft',   paddingVar);
 comp.setBoundVariable('paddingRight',  paddingVar);
 comp.setBoundVariable('itemSpacing',   gapVar);
 
-// Corner radius ??? bound to radius variable
+// Corner radius — bound to radius variable
 comp.setBoundVariable('topLeftRadius',     radiusVar);
 comp.setBoundVariable('topRightRadius',    radiusVar);
 comp.setBoundVariable('bottomLeftRadius',  radiusVar);
 comp.setBoundVariable('bottomRightRadius', radiusVar);
 
-// Background fill ??? bound to color variable
+// Background fill — bound to color variable
 const bgPaint = figma.variables.setBoundVariableForPaint(
   { type: 'SOLID', color: { r: 0, g: 0, b: 0 } },
   'color',
@@ -165,7 +165,7 @@ label.fontName = { family: 'Inter', style: 'Medium' };
 label.fontSize = 14;
 label.characters = 'Button';
 
-// Text fill ??? bound to color variable
+// Text fill — bound to color variable
 const textPaint = figma.variables.setBoundVariableForPaint(
   { type: 'SOLID', color: { r: 1, g: 1, b: 1 } },
   'color',
@@ -176,7 +176,7 @@ comp.appendChild(label);
 label.layoutSizingHorizontal = 'HUG';
 label.layoutSizingVertical = 'HUG';
 
-// --- Icon placeholder (Rectangle for now ??? will be INSTANCE_SWAP) ---
+// --- Icon placeholder (Rectangle for now — will be INSTANCE_SWAP) ---
 const iconBox = figma.createFrame();
 iconBox.name = 'icon';
 iconBox.resize(16, 16);
@@ -210,10 +210,10 @@ For each component, identify its variant axes before writing any code. Standard 
 
 ```
 Button:
-  Size   ??? [Small, Medium, Large]
-  Style  ??? [Primary, Secondary, Outline, Ghost]
-  State  ??? [Default, Hover, Focused, Pressed, Disabled]
-  Total  = 3 ?? 4 ?? 5 = 60 combinations ??? exceeds 30 limit ??? split by Style
+  Size   → [Small, Medium, Large]
+  Style  → [Primary, Secondary, Outline, Ghost]
+  State  → [Default, Hover, Focused, Pressed, Disabled]
+  Total  = 3 × 4 × 5 = 60 combinations — exceeds 30 limit → split by Style
 ```
 
 ### The 30-Combination Cap and Split Strategy
@@ -224,7 +224,7 @@ When the product of all variant axes exceeds 30 combinations, split the matrix. 
 2. **Use INSTANCE_SWAP**: Remove a visual axis (like Icon) from the variant matrix entirely and expose it as an INSTANCE_SWAP property instead
 3. **Use Building Blocks**: Extract sub-elements with their own state axes into Building Block component sets
 
-For Button with Size ?? State = 15 combinations, add Style as a variant axis only if Style ??? 2 options (15 ?? 2 = 30). For more Styles, split.
+For Button with Size × State = 15 combinations, add Style as a variant axis only if Style ≤ 2 options (15 × 2 = 30). For more Styles, split.
 
 ### Creating All Variants with use_figma
 
@@ -307,34 +307,34 @@ return { variantIds: components.map(c => c.id) };
 
 ## 5. `combineAsVariants` + Grid Layout
 
-After all variant components exist, combine them into a ComponentSet and position them in a grid. This MUST be a separate `use_figma` call ??? you must pass in all variant IDs from the previous call's return value.
+After all variant components exist, combine them into a ComponentSet and position them in a grid. This MUST be a separate `use_figma` call — you must pass in all variant IDs from the previous call's return value.
 
 ### Grid Design Conventions
 
 Professional design systems lay out variants in a readable grid where:
 - **Columns** = the property users interact with most (typically **State**: Default, Hover, Focused, Pressed, Disabled)
-- **Rows** = structural axes grouped together (typically **Size ?? Style**, where Size varies fastest)
-- **Gap** = 16???40px between variants (20px is a safe default; match existing file if one exists)
+- **Rows** = structural axes grouped together (typically **Size × Style**, where Size varies fastest)
+- **Gap** = 16–40px between variants (20px is a safe default; match existing file if one exists)
 - **Padding** = 40px around the grid inside the ComponentSet frame
 
 ```
 Visual structure:
                     Default    Hover     Focused   Pressed   Disabled
-  ????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????
-  ???  Small/Primary   [comp]    [comp]    [comp]    [comp]    [comp] ???
-  ???  Small/Secondary [comp]    [comp]    [comp]    [comp]    [comp] ???
-  ???  Medium/Primary  [comp]    [comp]    [comp]    [comp]    [comp] ???
-  ???  Medium/Secondary[comp]    [comp]    [comp]    [comp]    [comp] ???
-  ???  Large/Primary   [comp]    [comp]    [comp]    [comp]    [comp] ???
-  ???  Large/Secondary [comp]    [comp]    [comp]    [comp]    [comp] ???
-  ????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????
+  ┌──────────────────────────────────────────────────────────────────┐
+  │  Small/Primary   [comp]    [comp]    [comp]    [comp]    [comp] │
+  │  Small/Secondary [comp]    [comp]    [comp]    [comp]    [comp] │
+  │  Medium/Primary  [comp]    [comp]    [comp]    [comp]    [comp] │
+  │  Medium/Secondary[comp]    [comp]    [comp]    [comp]    [comp] │
+  │  Large/Primary   [comp]    [comp]    [comp]    [comp]    [comp] │
+  │  Large/Secondary [comp]    [comp]    [comp]    [comp]    [comp] │
+  └──────────────────────────────────────────────────────────────────┘
 ```
 
 **Why State on columns?** State is the axis designers scan horizontally to verify interaction consistency. Size/Style define the "identity" of each row. This matches how professional design systems (M3, Polaris, Simple DS) organize their grids.
 
 ### Adding Row/Column Header Labels
 
-After laying out the grid, add text labels OUTSIDE the ComponentSet to help navigation. These are siblings of the ComponentSet on the page ??? not children of it:
+After laying out the grid, add text labels OUTSIDE the ComponentSet to help navigation. These are siblings of the ComponentSet on the page — not children of it:
 
 ```javascript
 // Add column headers above the component set
@@ -383,7 +383,7 @@ const cs = figma.combineAsVariants(components, figma.currentPage);
 cs.name = 'Button';
 
 // Grid layout: position each variant based on its property values
-// Determine column axis (State) and row axes (Size ?? Style)
+// Determine column axis (State) and row axes (Size × Style)
 const axes = {
   Size:  ['Small', 'Medium', 'Large'],
   Style: ['Primary', 'Secondary'],
@@ -438,15 +438,15 @@ return { componentSetId: cs.id };
 
 **Critical rules for combineAsVariants:**
 - `components` must be a non-empty array containing ONLY `ComponentNode` objects (not frames, not groups)
-- After combining, children are placed at (0,0) and overlap ??? you MUST manually position them
+- After combining, children are placed at (0,0) and overlap — you MUST manually position them
 - `resizeWithoutConstraints` is required after positioning to make the component set frame fit its contents
-- There is no `figma.createComponentSet()` ??? you cannot create an empty component set
+- There is no `figma.createComponentSet()` — you cannot create an empty component set
 
 ---
 
 ## 6. Component Properties
 
-Add TEXT, BOOLEAN, and INSTANCE_SWAP properties to the ComponentSet (not to individual variants). The return value of `addComponentProperty` is the actual property key (it gets a `#id:id` suffix appended) ??? save this key and use it immediately when setting `componentPropertyReferences`.
+Add TEXT, BOOLEAN, and INSTANCE_SWAP properties to the ComponentSet (not to individual variants). The return value of `addComponentProperty` is the actual property key (it gets a `#id:id` suffix appended) — save this key and use it immediately when setting `componentPropertyReferences`.
 
 ### TEXT Properties
 
@@ -497,7 +497,7 @@ for (const child of cs.children) {
 }
 ```
 
-**Use INSTANCE_SWAP instead of creating a variant per icon.** Never add "Icon=ChevronRight, Icon=ChevronLeft, ..." as VARIANT axes ??? that causes combinatorial explosion. One INSTANCE_SWAP property covers all icons.
+**Use INSTANCE_SWAP instead of creating a variant per icon.** Never add "Icon=ChevronRight, Icon=ChevronLeft, ..." as VARIANT axes — that causes combinatorial explosion. One INSTANCE_SWAP property covers all icons.
 
 ### Creating Icon Components for INSTANCE_SWAP
 
@@ -581,12 +581,12 @@ The `componentPropertyReferences` object maps a node's own property to a compone
 
 The documentation frame (see Section 2) should contain:
 1. Component name as a large title (32px+ Bold)
-2. 1???3 sentence description of what the component is and when to use it
+2. 1–3 sentence description of what the component is and when to use it
 3. Spec notes (sizes, spacing values, accessibility notes)
 
 ### Component `description` property
 
-Set the description on the ComponentSet ??? it appears in the Figma properties panel and is exported as documentation:
+Set the description on the ComponentSet — it appears in the Figma properties panel and is exported as documentation:
 
 ```javascript
 cs.description = 'Buttons allow users to take actions and make choices. Use Primary for the highest-emphasis action on a page.';
@@ -604,9 +604,9 @@ cs.documentationLinks = [
 
 ### Node names and organization
 
-- ComponentSet: plain component name ??? `'Button'`
+- ComponentSet: plain component name — `'Button'`
 - Individual variants: `'Property=Value, Property=Value'` format (match the file's existing casing)
-- Child nodes: semantic names ??? `'label'`, `'icon'`, `'container'`, `'state-layer'`
+- Child nodes: semantic names — `'label'`, `'icon'`, `'container'`, `'state-layer'`
 - Documentation frames: `'ComponentName / Documentation'`
 
 ---
@@ -620,10 +620,10 @@ Always validate after creating or modifying a component before proceeding to the
 After creating the component set, call `get_metadata` on the `COMPONENT_SET` node ID (never an individual variant component ID) and verify:
 - `variantGroupProperties` lists the expected axes with the correct value arrays
 - `componentPropertyDefinitions` contains the expected TEXT/BOOLEAN/INSTANCE_SWAP properties
-- `children.length` equals the expected variant count (e.g., 18 for 3??2??3)
+- `children.length` equals the expected variant count (e.g., 18 for 3×2×3)
 - No children are named `'Component 1'` (unnamed components are a sign of a bug)
 
-### `get_screenshot` ??? Visual Validation (Critical)
+### `get_screenshot` — Visual Validation (Critical)
 
 `get_screenshot` returns an **image** of the specified node. When documentation is in scope, capture the component page or documentation container. Otherwise capture the component set or its containing frame so validation does not require a new page.
 
@@ -635,7 +635,7 @@ Args: { nodeId: "COMPONENT_SET_OR_CONTAINER_ID", fileKey: "FILE_KEY" }
 **How to use the screenshot:**
 
 1. **Display it to the user** as validation evidence for the completed component.
-2. **Analyze it yourself** ??? if you have vision capabilities, check the visual checklist below. If you don't (text-only agent), fall back to structural validation via `get_metadata` and describe what you created.
+2. **Analyze it yourself** — if you have vision capabilities, check the visual checklist below. If you don't (text-only agent), fall back to structural validation via `get_metadata` and describe what you created.
 
 **Visual validation checklist** (check each item when viewing the screenshot):
 
@@ -652,11 +652,11 @@ Args: { nodeId: "COMPONENT_SET_OR_CONTAINER_ID", fileKey: "FILE_KEY" }
 | 9 | **Grid labels** | Row/column headers visible around the component set (if added) | Labels overlap the grid or are missing |
 | 10 | **Component set boundary** | Gray background frame wraps all variants with even padding | Frame is too small (variants clipped) or way too large |
 
-**Screenshot ??? diagnosis ??? fix mapping:**
+**Screenshot → diagnosis → fix mapping:**
 
 | Screenshot shows | Diagnosis | Fix script |
 |-----------------|-----------|------------|
-| All variants stacked top-left | Grid layout wasn't applied after `combineAsVariants` | Re-run the grid layout script (??5) |
+| All variants stacked top-left | Grid layout wasn't applied after `combineAsVariants` | Re-run the grid layout script (§5) |
 | Everything black/same color | Variable bindings failed or variables don't have values for the active mode | Re-run variable binding, check mode values |
 | No text visible | Font wasn't loaded, or text fill is same color as background | Call `listAvailableFontsAsync()` to verify the font exists, then check `loadFontAsync` was called before text writes; bind text fill to `color/text/*` variable |
 | Variants all same size | Padding/height not bound to size variables | Re-run `bindVariablesToComponent` with size-specific tokens |
@@ -665,7 +665,7 @@ Args: { nodeId: "COMPONENT_SET_OR_CONTAINER_ID", fileKey: "FILE_KEY" }
 
 **When visual analysis isn't available:**
 If your model can't process images (text-only mode), validate structurally instead:
-1. Call `get_metadata` on the component set ??? verify child count, property definitions, variant names
+1. Call `get_metadata` on the component set — verify child count, property definitions, variant names
 2. Run an `use_figma` that samples key properties:
 ```javascript
 const cs = await figma.getNodeByIdAsync(CS_ID);
@@ -697,13 +697,13 @@ This gives you positions (grid working?), dimensions (size differentiation?), an
 | BOOLEAN property has no effect | `componentPropertyReferences` was set on the component set frame, not on the child node | Find the actual child node and set references there |
 | INSTANCE_SWAP shows no swap option | Default value was not a valid component ID | Pass a real existing component ID as `defaultValue` |
 | `combineAsVariants` throws | At least one node in the array is not a `ComponentNode` | Filter array: `nodes.filter(n => n.type === 'COMPONENT')` |
-| `addComponentProperty` returns unexpected key | Expected ??? the key gets a `#id:id` suffix | Save the returned value immediately: `const key = cs.addComponentProperty(...)` |
+| `addComponentProperty` returns unexpected key | Expected — the key gets a `#id:id` suffix | Save the returned value immediately: `const key = cs.addComponentProperty(...)` |
 
 ---
 
 ## 9. Complete Worked Example: Button Component
 
-This shows the full-library presentation sequence, including state passing between calls. For a scoped component in an existing component area, skip Calls 1???2, use that area's page ID, and begin at Call 3. Replace variable IDs with actual values from the state ledger.
+This shows the full-library presentation sequence, including state passing between calls. For a scoped component in an existing component area, skip Calls 1–2, use that area's page ID, and begin at Call 3. Replace variable IDs with actual values from the state ledger.
 
 ### Call 1: Create the component page (full library or requested showcase only)
 
@@ -773,11 +773,11 @@ return { docFrameId: docFrame.id };
 **State input:** `{ pageId }` + verified or newly created foundation variable IDs
 **State output:** `{ baseCompId }`
 
-*(See Section 3 for full code ??? substituting the actual variable IDs from the state ledger.)*
+*(See Section 3 for full code — substituting the actual variable IDs from the state ledger.)*
 
 ### Call 4: Create all variants
 
-**Goal:** Clone base and produce all 18 variants (3 Size ?? 2 Style ?? 3 State).
+**Goal:** Clone base and produce all 18 variants (3 Size × 2 Style × 3 State).
 **State input:** `{ pageId, baseCompId }` + variable IDs
 **State output:** `{ variantIds: ['id1', 'id2', ..., 'id18'] }`
 
@@ -802,7 +802,7 @@ await figma.setCurrentPageAsync(page);
 
 const base = await figma.getNodeByIdAsync(BASE_ID);
 
-// Load all variables in parallel ??? sequential awaits in the loop would
+// Load all variables in parallel — sequential awaits in the loop would
 // serialize one IPC round-trip per variable.
 const varEntries = Object.entries(VAR);
 const fetched = await Promise.all(
@@ -876,7 +876,7 @@ await figma.setCurrentPageAsync(page);
 const cs = await figma.getNodeByIdAsync(CS_ID);
 cs.description = 'Buttons allow users to take actions and make choices with a single tap.';
 cs.documentationLinks = [{ uri: 'https://your-storybook.com/button' }];
-// Add properties ??? save returned keys
+// Add properties — save returned keys
 const labelKey    = cs.addComponentProperty('Label', 'TEXT', 'Button');
 const showIconKey = cs.addComponentProperty('Show Icon', 'BOOLEAN', true);
 const iconKey     = cs.addComponentProperty('Icon', 'INSTANCE_SWAP', DEFAULT_ICON_ID);
@@ -904,7 +904,7 @@ return {
 
 ### Call 7: Validate with get_metadata
 
-**Goal:** Structural check ??? variant count, properties, axes.
+**Goal:** Structural check — variant count, properties, axes.
 **Action:** Call `get_metadata` on the `COMPONENT_SET` node ID from state, not on any child variant component. Verify in the result:
 - `children.length === 18`
 - `variantGroupProperties` has `Size`, `Style`, `State` keys with correct value arrays
@@ -912,7 +912,7 @@ return {
 
 ### Call 8: Validate with get_screenshot
 
-**Goal:** Visual check ??? layout, colors, text.
+**Goal:** Visual check — layout, colors, text.
 **Action:** Call `get_screenshot` on the component set or containing frame; use the Button page when documentation is in scope. Inspect the screenshot. If variants are stacked, re-run Call 5. If colors look wrong, inspect variable bindings.
 
 ### Completion check

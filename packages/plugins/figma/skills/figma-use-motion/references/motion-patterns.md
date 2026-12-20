@@ -2,7 +2,7 @@
 
 Use this reference when a `use_figma` task adds, edits, removes, or inspects Motion animation on Figma design nodes.
 
-This is for Plugin API code executed through the MCP `use_figma` tool. Follow the main `figma-use` rules: use top-level `await`, use `return` for output, do not call `figma.closePlugin()`, do not use `figma.notify()`, and return every mutated node ID. Runtime gating (`metronome`) and the exposed-API surface are summarised in [figma-use-motion/SKILL.md](../SKILL.md) ??? bail closed on `"not a supported API"`.
+This is for Plugin API code executed through the MCP `use_figma` tool. Follow the main `figma-use` rules: use top-level `await`, use `return` for output, do not call `figma.closePlugin()`, do not use `figma.notify()`, and return every mutated node ID. Runtime gating (`metronome`) and the exposed-API surface are summarised in [figma-use-motion/SKILL.md](../SKILL.md) — bail closed on `"not a supported API"`.
 
 **`node.animations` reflects manual-keyframe tracks only at present.** Applying an animation style writes its metadata to `node.animationStyles` but the style-generated tracks are not materialized into `node.animations` yet. Validate style writes by reading back `node.animationStyles`, not `node.animations`.
 
@@ -74,9 +74,9 @@ The easing on a keyframe controls how to animate from the previous keyframe to t
 
 The Plugin API accepts only the public allowlist below. Do not use generated/internal scenegraph field names even if they appear in codegen types: fields such as `SHEAR`, `SCROLL_OFFSET_X`, `SCROLL_OFFSET_Y`, `DISSOLVE_PROGRESS`, `MEDIA_CURRENT_TIME`, 3D transform fields, polygon/arc fields, and `VARIANT_PROPERTIES` intentionally throw.
 
-Two semantic categories. Read the "Compose with" column before writing values ??? these are the only differences agents trip on.
+Two semantic categories. Read the "Compose with" column before writing values — these are the only differences agents trip on.
 
-**Transform fields ??? compose with the node's existing transform.** A value of `0` (or `1` for scale) means "no change from the node's resting transform". The value you write is added to (or multiplied with) the current value, not substituted for it.
+**Transform fields — compose with the node's existing transform.** A value of `0` (or `1` for scale) means "no change from the node's resting transform". The value you write is added to (or multiplied with) the current value, not substituted for it.
 
 | Field | Value | Compose with | Notes |
 |---|---|---|---|
@@ -86,7 +86,7 @@ Two semantic categories. Read the "Compose with" column before writing values ??
 | `ROTATION` | `FLOAT` degrees | additive (neutral `0`) | Positive rotates counter-clockwise, matching `node.rotation`; negative rotates clockwise. Unlike `node.rotation`, motion rotation is not normalized to -180..180, so use `-360` for one full clockwise turn *on top of* the resting transform. |
 | `SCALE_X`, `SCALE_Y`, `SCALE_XY` | `FLOAT` or `VECTOR` multiplier | multiplicative (neutral `1` or `{ x: 1, y: 1 }`) | `1` = no scale change. `0.5` halves the node's current scale; `2` doubles it. |
 
-**Absolute fields ??? replace the node's value within the animation window.**
+**Absolute fields — replace the node's value within the animation window.**
 
 | Field | Value | Notes |
 |---|---|---|
@@ -102,10 +102,10 @@ Fill color animation uses `manualKeyframeTracks.fills` by paint index; stroke co
 
 ### Pre-first and post-last keyframe behaviour
 
-The first keyframe's value **holds back to `t=0`** ??? the field stays at that value from the start of the timeline until the first keyframe is reached. The last keyframe's value holds forward to the end of the timeline. You don't need a redundant `t=0` keyframe just to "pin" the resting state.
+The first keyframe's value **holds back to `t=0`** — the field stays at that value from the start of the timeline until the first keyframe is reached. The last keyframe's value holds forward to the end of the timeline. You don't need a redundant `t=0` keyframe just to "pin" the resting state.
 
 ```js
-// Track starts animating at t=2s. No explicit t=0 keyframe needed ???
+// Track starts animating at t=2s. No explicit t=0 keyframe needed —
 // OPACITY holds at 0 from t=0 until the first keyframe.
 {
   OPACITY: {
@@ -263,7 +263,7 @@ return {
 
 Fill color animation is stored in `manualKeyframeTracks.fills`, keyed by the zero-based paint index in `node.fills`. Stroke color animation works the same way via `manualKeyframeTracks.strokes`, keyed by index in `node.strokes`. Only `SOLID` paints can be animated this way.
 
-Color keyframe values use `{ r, g, b, a }` in the `0-1` range. All examples below use `fills`; the `strokes` shape is identical ??? substitute `strokes` for `fills` and `node.strokes` for `node.fills`.
+Color keyframe values use `{ r, g, b, a }` in the `0-1` range. All examples below use `fills`; the `strokes` shape is identical — substitute `strokes` for `fills` and `node.strokes` for `node.fills`.
 
 ### Read Animated Fills
 
@@ -400,7 +400,7 @@ Style entries have:
 - `name`: required display name.
 - `duration`: top-level duration in seconds for this style.
 - `timelineOffset`: top-level start time in seconds.
-- `props`: style-specific properties such as `timing`, `moveX`, `fade`, or `easing`. The available props vary per style ??? inspect the discovered definition's `props` before writing.
+- `props`: style-specific properties such as `timing`, `moveX`, `fade`, or `easing`. The available props vary per style — inspect the discovered definition's `props` before writing.
 
 `duration` and `timelineOffset` are top-level fields, not `props`.
 
@@ -417,7 +417,7 @@ return styles.map((style) => ({
 }));
 ```
 
-The `props` field returns **documentation strings**, not setter shapes. For example, the Fade style reports its easing default as `"easing // default: { easingType: OUT_CUBIC }"` ??? that string is a signature hint, not a value to copy. When writing easing on a style's `props`, always use the public `{ type: 'EASE_OUT' }` form (see [motion-easing.md](motion-easing.md)).
+The `props` field returns **documentation strings**, not setter shapes. For example, the Fade style reports its easing default as `"easing // default: { easingType: OUT_CUBIC }"` — that string is a signature hint, not a value to copy. When writing easing on a style's `props`, always use the public `{ type: 'EASE_OUT' }` form (see [motion-easing.md](motion-easing.md)).
 
 ### Apply A Style
 

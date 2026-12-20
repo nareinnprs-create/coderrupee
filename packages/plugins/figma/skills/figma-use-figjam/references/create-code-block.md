@@ -2,19 +2,19 @@
 
 > Part of the [figma-use-figjam skill](../SKILL.md). Creating and configuring FigJam code block nodes.
 
-**Scope:** Code blocks are FigJam-specific nodes created with `figma.createCodeBlock()`. They render code content with syntax highlighting and a monospace font. `CODE_BLOCK` is a first-class node type ??? not a shape or text node.
+**Scope:** Code blocks are FigJam-specific nodes created with `figma.createCodeBlock()`. They render code content with syntax highlighting and a monospace font. `CODE_BLOCK` is a first-class node type — not a shape or text node.
 
 ## Creating a Code Block
 
 ```javascript
-// Snapshot existing children before creating the node ??? createCodeBlock() auto-appends to the page
+// Snapshot existing children before creating the node — createCodeBlock() auto-appends to the page
 const existingNodes = figma.currentPage.children.slice()
 
 const cb = figma.createCodeBlock()
 cb.code = 'const greeting = "Hello, FigJam!"'
 cb.codeLanguage = 'JAVASCRIPT'
 
-// Position away from (0,0) ??? find clear space to the right of existing content
+// Position away from (0,0) — find clear space to the right of existing content
 const rightEdge = existingNodes.length > 0 ? Math.max(...existingNodes.map((n) => n.x + n.width)) : 0
 cb.x = rightEdge + 100
 cb.y = 100
@@ -49,7 +49,7 @@ If the user specifies a language not in this list, use `PLAINTEXT`.
 
 ## Setting Code Content
 
-The `code` property maps to the node's text sublayer ??? set it after creating the node:
+The `code` property maps to the node's text sublayer — set it after creating the node:
 
 ```javascript
 const cb = figma.createCodeBlock()
@@ -86,7 +86,7 @@ return { id: cb.id }
 
 ## Important Notes
 
-- `CODE_BLOCK` is **FigJam-only** ??? this will throw in Figma design files.
+- `CODE_BLOCK` is **FigJam-only** — this will throw in Figma design files.
 - There is no theme/color API for code blocks; FigJam handles the visual styling automatically.
 - Always `return` the created node's `id` for reference in follow-up calls (see figma-use rule #15).
-- No font loading is required ??? code blocks handle their own monospace rendering.
+- No font loading is required — code blocks handle their own monospace rendering.

@@ -159,10 +159,11 @@ function parseAdd(
         }),
       }
     }
-    content.push(lines[index]!.slice(1))
+    // Every + line is a whole line of the file, as in Codex, so a final empty + line is a blank last line.
+    content.push(`${lines[index]!.slice(1)}\n`)
     index++
   }
-  return { content: content.join("\n"), next: index }
+  return { content: content.join(""), next: index }
 }
 
 function parseUpdate(
@@ -374,8 +375,8 @@ const trim = (left: string, right: string) => left.trim() === right.trim()
 const normalized = (left: string, right: string) => normalize(left.trim()) === normalize(right.trim())
 const normalize = (value: string) =>
   value
-    .replace(/[????????????]/g, "'")
-    .replace(/[????????????]/g, '"')
-    .replace(/[?????????????????????]/g, "-")
+    .replace(/[‘’‚‛]/g, "'")
+    .replace(/[“”„‟]/g, '"')
+    .replace(/[‐‑‒–—―−]/g, "-")
     .replace(/[\u00A0\u2002-\u200A\u202F\u205F\u3000]/g, " ")
 const stripHeredoc = (input: string) => input.match(/^(?:cat\s+)?<<(['"]?)(\w+)\1\s*\n([\s\S]*?)\n\2\s*$/)?.[3] ?? input

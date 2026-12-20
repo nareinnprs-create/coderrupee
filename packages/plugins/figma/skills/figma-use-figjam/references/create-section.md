@@ -12,7 +12,7 @@ Create sections and resize them carefully according to the layout guidance in [p
 const section = figma.createSection()
 section.name = 'My Section'
 
-// Sections start very small ??? resize to a usable size
+// Sections start very small — resize to a usable size
 section.resize(400, 300)
 
 console.log('Created section:', section.id, section.name, section.width, 'x', section.height)
@@ -25,7 +25,7 @@ Stickies and text play different roles. Before adding section child content, mak
 
 ## Naming
 
-Section names should be **short, navigational identifiers** (e.g. "Brainstorm", "Action Items", "Went Well") ??? they are used for browsing and quick identification in FigJam's UI. The section name is NOT the user-facing header. Create a separate **H2 text node** inside the section for the visible, descriptive header. See [plan-board-content](plan-board-content.md) for guidance on clearing section names when the section already has an internal title text node.
+Section names should be **short, navigational identifiers** (e.g. "Brainstorm", "Action Items", "Went Well") — they are used for browsing and quick identification in FigJam's UI. The section name is NOT the user-facing header. Create a separate **H2 text node** inside the section for the visible, descriptive header. See [plan-board-content](plan-board-content.md) for guidance on clearing section names when the section already has an internal title text node.
 
 ```javascript
 const section = figma.createSection()
@@ -49,7 +49,7 @@ figma.closePlugin()
 
 ## Resizing
 
-Sections support both `resize(width, height)` and `resizeWithoutConstraints(width, height)`. **Prefer `resize(...)`** ??? it matches the ergonomics of every other resizable node. Sections don't propagate constraints to their children, so the two methods behave identically on sections. Both width and height must be >= 0.01.
+Sections support both `resize(width, height)` and `resizeWithoutConstraints(width, height)`. **Prefer `resize(...)`** — it matches the ergonomics of every other resizable node. Sections don't propagate constraints to their children, so the two methods behave identically on sections. Both width and height must be >= 0.01.
 
 ```javascript
 const section = figma.createSection()
@@ -64,7 +64,7 @@ figma.closePlugin()
 
 Often when creating a section and adding content, the content will exceed the bounds of the section. To solve that, find the maximum extents of the section's children using their section-local coordinates, then resize the section to fit. Consider adding padding of at least 32px on all sides of the content within the section to prevent the content from appearing cramped.
 
-Do not resize the section to hug its contents if it is meant to be a **participatory zone** (workshop, brainstorm, retro lane, feedback area ??? see [plan-board-content](plan-board-content.md) for the participatory-zone pattern); those should be sized to expected activity, not pre-filled content. Also do not resize sections to hug content when they are part of a **grid layout** ??? sections in a grid must maintain uniform dimensions to preserve the rectangular appearance.
+Do not resize the section to hug its contents if it is meant to be a **participatory zone** (workshop, brainstorm, retro lane, feedback area — see [plan-board-content](plan-board-content.md) for the participatory-zone pattern); those should be sized to expected activity, not pre-filled content. Also do not resize sections to hug content when they are part of a **grid layout** — sections in a grid must maintain uniform dimensions to preserve the rectangular appearance.
 
 ```javascript
 const section = await figma.getNodeByIdAsync('123:456')
@@ -96,9 +96,9 @@ figma.closePlugin()
 
 FigJam sections use a fixed palette of light tints. Set via the `fills` property. For the canonical palette across all FigJam node types, see [figjam-colors](figjam-colors.md).
 
-When creating multiple sections, **vary the colors** across the palette to visually distinguish them ??? don't use the same color for every section. Only apply default color variety when the user hasn't specified colors.
+When creating multiple sections, **vary the colors** across the palette to visually distinguish them — don't use the same color for every section. Only apply default color variety when the user hasn't specified colors.
 
-**CRITICAL**: Use `hex/255` notation (e.g. `0xF5/255`) for exact palette matching ??? rounded decimals cause FigJam to treat the color as "custom" instead of a palette color.
+**CRITICAL**: Use `hex/255` notation (e.g. `0xF5/255`) for exact palette matching — rounded decimals cause FigJam to treat the color as "custom" instead of a palette color.
 
 | Color        | Hex       |
 | ------------ | --------- |
@@ -175,7 +175,7 @@ figma.closePlugin()
 
 - **Always wrap code in an async IIFE:** `(async () => { ... })();`
 - **Always call `figma.closePlugin()`** at the end of every code path.
-- **Use `section.resize(width, height)`** to set section size ??? `width`/`height` are read-only. Sections also accept `resizeWithoutConstraints(...)`, but `resize(...)` is the preferred method.
+- **Use `section.resize(width, height)`** to set section size — `width`/`height` are read-only. Sections also accept `resizeWithoutConstraints(...)`, but `resize(...)` is the preferred method.
 - **Resize sections to fit their children.** After adding children to a section, make sure that the section encompasses the children. If you need to resize it, refer to the example of resizing an existing section.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
 - **Verify changes** by logging before/after values and exporting images when supported.

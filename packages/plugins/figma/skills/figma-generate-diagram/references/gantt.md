@@ -1,6 +1,6 @@
 # Gantt Charts
 
-Use this reference for **gantt charts** ??? project timelines, roadmaps, phased work, sprint plans, launch calendars, anything where the primary dimension is time and items have a start, duration, and optionally a dependency on other items.
+Use this reference for **gantt charts** — project timelines, roadmaps, phased work, sprint plans, launch calendars, anything where the primary dimension is time and items have a start, duration, and optionally a dependency on other items.
 
 If the user wants an abstract dependency graph (A depends on B) without specific dates, use a **flowchart** instead. Gantt is for time-on-an-axis.
 
@@ -28,17 +28,17 @@ If the user wants an abstract dependency graph (A depends on B) without specific
 
 Good fits:
 
-- **Project roadmaps** ??? initiatives across quarters or months
-- **Release plans** ??? milestones leading to a launch
-- **Sprint / iteration plans** ??? tasks across a 1???4 week window
-- **Event schedules** ??? intra-day or multi-day agendas
+- **Project roadmaps** — initiatives across quarters or months
+- **Release plans** — milestones leading to a launch
+- **Sprint / iteration plans** — tasks across a 1–4 week window
+- **Event schedules** — intra-day or multi-day agendas
 
 Bad fits (route to a different diagram type):
 
-- Abstract dependency trees without dates ??? flowchart
-- API call sequence between services ??? sequence diagram
-- State machine ??? state diagram
-- Data model ??? ER diagram
+- Abstract dependency trees without dates → flowchart
+- API call sequence between services → sequence diagram
+- State machine → state diagram
+- Data model → ER diagram
 
 ## 2. Required skeleton
 
@@ -54,14 +54,14 @@ gantt
     Launch prep     :l1, after b1, 5d
 ```
 
-Every chart needs: the `gantt` keyword, a `dateFormat` directive (`YYYY-MM-DD` for date charts, `HH:mm` for intra-day ??? see ??3), and at least one task with a real start. `title` is optional but strongly recommended.
+Every chart needs: the `gantt` keyword, a `dateFormat` directive (`YYYY-MM-DD` for date charts, `HH:mm` for intra-day — see §3), and at least one task with a real start. `title` is optional but strongly recommended.
 
 ## 3. dateFormat
 
 Two reliable formats, pick one based on the chart's time scale:
 
-- **`dateFormat YYYY-MM-DD`** ??? the default. Use for any chart with day-or-larger granularity (sprints, roadmaps, launch plans).
-- **`dateFormat HH:mm`** ??? intra-day only. Tasks are time-of-day starts; see ??8 for the full setup.
+- **`dateFormat YYYY-MM-DD`** — the default. Use for any chart with day-or-larger granularity (sprints, roadmaps, launch plans).
+- **`dateFormat HH:mm`** — intra-day only. Tasks are time-of-day starts; see §8 for the full setup.
 
 Other formats (`DD/MM/YYYY`, `MM-DD-YYYY`, full datetimes) may parse but can hit the preprocessing layer and produce unexpected output. Stick to the two forms above.
 
@@ -102,13 +102,13 @@ Tags and ID are optional; `<Task name>`, start, and duration/end are the minimum
 
 ### Duration units
 
-`y` (years), `M` (months ??? **capital M**, lowercase `m` means minutes), `w` (weeks), `d` (days), `h` (hours), `m` (minutes), `s` (seconds), `ms` (milliseconds). Decimals are allowed (`1.5d`).
+`y` (years), `M` (months — **capital M**, lowercase `m` means minutes), `w` (weeks), `d` (days), `h` (hours), `m` (minutes), `s` (seconds), `ms` (milliseconds). Decimals are allowed (`1.5d`).
 
-For most roadmaps, `d` and `w` are the right units. Use `M` and `y` for multi-year horizons. Use `h` and `m` only for intra-day charts (??8).
+For most roadmaps, `d` and `w` are the right units. Use `M` and `y` for multi-year horizons. Use `h` and `m` only for intra-day charts (§8).
 
 ## 6. Task tags (states)
 
-Tags go before the id / start, separated by commas. Multiple tags stacked (e.g. `:active, crit, t1, ???`) are supported.
+Tags go before the id / start, separated by commas. Multiple tags stacked (e.g. `:active, crit, t1, …`) are supported.
 
 ```
 Task name :done, t1, 2026-01-05, 5d
@@ -122,14 +122,14 @@ Supported tags:
 | ----------- | ---------------------------- | ------------------------------------------------------- |
 | `done`      | Completed                    | Showing historical context on a forward-looking roadmap |
 | `active`    | In progress at chart's "now" | The one or two tasks currently happening                |
-| `crit`      | Critical path                | Genuinely critical items ??? overuse drains the meaning   |
-| `milestone` | Zero-duration marker         | Launches, gates, review points (see ??7)                 |
+| `crit`      | Critical path                | Genuinely critical items — overuse drains the meaning   |
+| `milestone` | Zero-duration marker         | Launches, gates, review points (see §7)                 |
 
-**Do not** use the `vert` tag (vertical marker line). The parser accepts it, but our handler deliberately skips it ??? the task won't render.
+**Do not** use the `vert` tag (vertical marker line). The parser accepts it, but our handler deliberately skips it — the task won't render.
 
 ## 7. Milestones
 
-Three equivalent forms ??? pick whichever fits:
+Three equivalent forms — pick whichever fits:
 
 ```
 Launch :milestone, 2026-03-01, 0d     // tag + absolute date
@@ -137,7 +137,7 @@ Ship   :2026-03-01, 0d                // zero duration is treated as a milestone
 Ship   :milestone, after l2, 0d       // tag + after dependency
 ```
 
-Milestones render as a single-point marker, not a bar. Keep names short (1???3 words) ??? the marker is small and long text crowds it.
+Milestones render as a single-point marker, not a bar. Keep names short (1–3 words) — the marker is small and long text crowds it.
 
 ## 8. Intra-day charts (time-of-day)
 
@@ -155,31 +155,31 @@ gantt
     Monitoring :14:00, 3h
 ```
 
-Use `h` and `m` durations. Don't mix `dateFormat YYYY-MM-DD` with `HH:mm` task starts ??? task starts must match the declared `dateFormat` or the parser rejects the chart.
+Use `h` and `m` durations. Don't mix `dateFormat YYYY-MM-DD` with `HH:mm` task starts — task starts must match the declared `dateFormat` or the parser rejects the chart.
 
 ## 9. What's NOT supported
 
-Our renderer is a subset of full Mermaid gantt. The following are **silently ignored or actively stripped** ??? don't include them, they waste tokens and can confuse readers who paste the Mermaid elsewhere:
+Our renderer is a subset of full Mermaid gantt. The following are **silently ignored or actively stripped** — don't include them, they waste tokens and can confuse readers who paste the Mermaid elsewhere:
 
-- `classDef`, `class`, any styling ??? **stripped by preprocessing**. No colors; the tool description confirms "In gantt charts, do not use color styling."
-- `tickInterval`, `axisFormat` ??? ignored. Axis unit (hour / day / week / month / year) is auto-selected based on total chart duration.
-- `excludes`, `includes`, `weekend` ??? ignored. Weekends are not skipped; excluded dates are not honored.
-- `todayMarker` ??? not rendered.
-- `click` handlers ??? FigJam diagrams are static.
-- `vert` ??? parsed but not rendered. Tasks tagged `vert` are silently dropped.
-- Compact mode / YAML settings ??? ignored.
+- `classDef`, `class`, any styling — **stripped by preprocessing**. No colors; the tool description confirms "In gantt charts, do not use color styling."
+- `tickInterval`, `axisFormat` — ignored. Axis unit (hour / day / week / month / year) is auto-selected based on total chart duration.
+- `excludes`, `includes`, `weekend` — ignored. Weekends are not skipped; excluded dates are not honored.
+- `todayMarker` — not rendered.
+- `click` handlers — FigJam diagrams are static.
+- `vert` — parsed but not rendered. Tasks tagged `vert` are silently dropped.
+- Compact mode / YAML settings — ignored.
 
 ## 10. Limitations and gotchas
 
-- **Axis unit is auto-selected**. You don't control it directly ??? it's inferred from the total chart time range. Shorter charts get finer units (hour / day), longer ones get coarser (month / year). Design the date range to get the unit you want.
+- **Axis unit is auto-selected**. You don't control it directly — it's inferred from the total chart time range. Shorter charts get finer units (hour / day), longer ones get coarser (month / year). Design the date range to get the unit you want.
 - **Multi-year charts work**. No automatic clamp; you can render 3+ year roadmaps, and the axis will coarsen to year-level segments.
 - **Minimum task width is enforced**. Very short tasks in a long chart get widened to stay readable; the visual proportion won't match the exact date math.
 - **Overlapping tasks stack vertically** within a section, not horizontally. ELK-style intelligent packing does not apply here.
-- **Task names: keep them short**. Long names stretch the left gutter; 2???5 words is the sweet spot.
+- **Task names: keep them short**. Long names stretch the left gutter; 2–5 words is the sweet spot.
 
 ## 11. When gantt syntax isn't enough: build a custom timeline instead
 
-Gantt is a great fit for the 80% case: phases, sequenced tasks, milestones, a clean time axis. But the renderer is intentionally narrow, and there's a class of timeline request it can't satisfy ??? for example:
+Gantt is a great fit for the 80% case: phases, sequenced tasks, milestones, a clean time axis. But the renderer is intentionally narrow, and there's a class of timeline request it can't satisfy — for example:
 
 - Color-coded phases, tasks, or milestones
 - Annotations, callouts, or sticky notes tied to specific dates
@@ -190,7 +190,7 @@ Gantt is a great fit for the 80% case: phases, sequenced tasks, milestones, a cl
 - Narrative text or diagrams placed alongside the timeline
 - Any styling beyond what Mermaid gantt allows (which is effectively none)
 
-When a user asks for something in this territory, **don't stretch the gantt syntax to pretend it supports it** ??? `generate_diagram` will silently drop or strip the relevant directives and the output will mislead the user.
+When a user asks for something in this territory, **don't stretch the gantt syntax to pretend it supports it** — `generate_diagram` will silently drop or strip the relevant directives and the output will mislead the user.
 
 Instead, build the timeline directly on a FigJam canvas using the `use_figma` tool. The [figma-use](../../figma-use/SKILL.md) and [figma-use-figjam](../../figma-use-figjam/SKILL.md) skills cover how to: create a new FigJam file, place shapes and connectors, position nodes on a time axis, add sticky notes and annotations, color-code elements, and group content into sections. Load those skills and compose the timeline to the user's actual spec.
 
@@ -198,26 +198,26 @@ Signals it's time to switch from `generate_diagram` to `use_figma`:
 
 - The user's request includes words like "color-code", "annotate", "highlight", "callout", "attach a note", "icon", "group under".
 - The user has already tried `generate_diagram` once and is asking for refinements the syntax can't express.
-- The user wants a timeline visualization that isn't strictly a gantt ??? horizontal roadmap swimlanes, a journey map with emotional beats, a dated storyboard, etc.
+- The user wants a timeline visualization that isn't strictly a gantt — horizontal roadmap swimlanes, a journey map with emotional beats, a dated storyboard, etc.
 - The user has a reference file or mock they want you to match closely, and gantt's auto-layout won't hit it.
 
 Trade-offs worth naming up front: a hand-built FigJam timeline is more flexible but slower to produce, and iterating on it is manual rather than a one-line Mermaid edit. If the user just needs a quick schedule, gantt wins. If they want a presentation-quality timeline with real visual design, `use_figma` is the right tool.
 
 ## 12. Best practices
 
-1. **One chart per coherent timeframe**. A 12-week sprint plan and a 3-year roadmap don't belong in the same chart ??? different axis units make both look wrong.
+1. **One chart per coherent timeframe**. A 12-week sprint plan and a 3-year roadmap don't belong in the same chart — different axis units make both look wrong.
 2. **Use sections liberally** for charts with 8+ tasks. One-lane charts beyond that length become hard to scan.
 3. **Name IDs meaningfully** when you'll reference them with `after`. `d1`, `b1` are fine for short charts; `design_research`, `build_api` are better for longer ones that you'll iterate on.
-4. **Prefer `after` dependencies over explicit dates** when tasks are sequential. If one slips, only the anchor task changes ??? the rest shift automatically.
-5. **Reserve `crit`** for the genuine critical path ??? items where a slip delays the project. If everything is critical, nothing is.
+4. **Prefer `after` dependencies over explicit dates** when tasks are sequential. If one slips, only the anchor task changes — the rest shift automatically.
+5. **Reserve `crit`** for the genuine critical path — items where a slip delays the project. If everything is critical, nothing is.
 6. **Keep it under ~25 tasks**. Past that, split into phase-specific charts.
 
 ## 13. Validation checklist
 
 Before calling `generate_diagram`:
 
-1. `dateFormat` is declared ??? `YYYY-MM-DD` for date charts, `HH:mm` for intra-day.
-2. The first task has an absolute start (not just `after` ??? the chart needs an anchor).
+1. `dateFormat` is declared — `YYYY-MM-DD` for date charts, `HH:mm` for intra-day.
+2. The first task has an absolute start (not just `after` — the chart needs an anchor).
 3. Every `after <id>` references a task ID defined earlier in the chart.
 4. Task starts match the declared `dateFormat` (don't mix ISO dates with `HH:mm` starts).
 5. No `classDef`, `class`, `style`, `click`, `tickInterval`, `axisFormat`, `excludes`, `todayMarker`, or `vert` lines (they'll be stripped or ignored).
@@ -253,8 +253,8 @@ gantt
 
 Pass:
 
-- `name` ??? a descriptive diagram name
-- `mermaidSyntax` ??? your gantt source
-- `userIntent` (optional) ??? what the user is trying to accomplish
+- `name` — a descriptive diagram name
+- `mermaidSyntax` — your gantt source
+- `userIntent` (optional) — what the user is trying to accomplish
 
-Do **not** pass `useArchitectureLayoutCode` ??? that's architecture-diagram only.
+Do **not** pass `useArchitectureLayoutCode` — that's architecture-diagram only.

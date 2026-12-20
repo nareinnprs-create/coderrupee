@@ -22,7 +22,7 @@
 
 ### Page Context
 
-Page context resets between `use_figma` calls ??? `figma.currentPage` always starts on the first page. Use `await figma.setCurrentPageAsync(page)` at the start of each invocation to switch to the correct page. The sync setter `figma.currentPage = page` does **NOT work** and will throw ??? always use the async method.
+Page context resets between `use_figma` calls — `figma.currentPage` always starts on the first page. Use `await figma.setCurrentPageAsync(page)` at the start of each invocation to switch to the correct page. The sync setter `figma.currentPage = page` does **NOT work** and will throw — always use the async method.
 
 ```javascript
 const targetPage = figma.root.children.find(p => p.name === "My Page");
@@ -35,14 +35,14 @@ await figma.setCurrentPageAsync(targetPage);
 Scripts are automatically wrapped in an async IIFE with error handling. Just write plain JS and use `return` to send data back to the agent:
 
 ```javascript
-// Return an object ??? auto-serialized to JSON
+// Return an object — auto-serialized to JSON
 return { nodeId: frame.id, count: 5 }
 
 // Return a string
 return "Created 3 components"
 ```
 
-Errors are automatically captured ??? no try/catch needed. `figma.notify()` does **not** exist. Return all information via the `return` value.
+Errors are automatically captured — no try/catch needed. `figma.notify()` does **not** exist. Return all information via the `return` value.
 
 ### Working Incrementally
 
@@ -70,10 +70,10 @@ frame.fills = [{ type: "SOLID", color: { r: 0.98, g: 0.98, b: 0.99 } }];
 
 ### Text
 
-Canonical recipe: load font ??? `await` ??? mutate ??? return affected IDs. This pattern is the same for every font ??? `Inter` happens to be preloaded so the missing-`loadFontAsync` bug usually only surfaces with other families. See [gotchas.md ??? Canonical text-edit recipe](gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids).
+Canonical recipe: load font → `await` → mutate → return affected IDs. This pattern is the same for every font — `Inter` happens to be preloaded so the missing-`loadFontAsync` bug usually only surfaces with other families. See [gotchas.md → Canonical text-edit recipe](gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids).
 
 ```javascript
-// Load font BEFORE any text mutation ??? required for every font, not just Inter
+// Load font BEFORE any text mutation — required for every font, not just Inter
 await figma.loadFontAsync({ family: "Inter", style: "Regular" });
 
 const text = figma.createText();
@@ -116,7 +116,7 @@ line.strokeWeight = 1;
 
 ### Vectors (Custom Paths)
 
-Use `figma.createVector()` for any shape that can't be built from primitives ??? organic curves, flowing contours, custom silhouettes. The `vectorPaths` property accepts SVG path data.
+Use `figma.createVector()` for any shape that can't be built from primitives — organic curves, flowing contours, custom silhouettes. The `vectorPaths` property accepts SVG path data.
 
 ```javascript
 const vector = figma.createVector();
@@ -131,7 +131,7 @@ vector.strokeWeight = 2;
 
 SVG path commands: `M` (move to), `L` (line to), `C x1 y1 x2 y2 x y` (cubic bezier), `Q x1 y1 x y` (quadratic bezier), `A rx ry rot large sweep x y` (arc), `Z` (close). Uppercase = absolute, lowercase = relative.
 
-Vectors support all the same properties as other shapes ??? fills, strokes, effects, brushes, dynamic strokes, variable-width strokes, and texture effects.
+Vectors support all the same properties as other shapes — fills, strokes, effects, brushes, dynamic strokes, variable-width strokes, and texture effects.
 
 ### SVG Import
 
@@ -191,8 +191,8 @@ node.fills = [{
     { color: { r: 0.82, g: 0.38, b: 0.14, a: 1 }, position: 1 }   // deeper edge
   ],
   // 2x3 affine matrix [[scaleX, shearX, tx], [shearY, scaleY, ty]]
-  // Scale <1 = gradient LARGER than shape (freeform color ??? use for illustration)
-  // Scale >1 = gradient SMALLER than shape (obvious oval ??? avoid for illustration)
+  // Scale <1 = gradient LARGER than shape (freeform color — use for illustration)
+  // Scale >1 = gradient SMALLER than shape (obvious oval — avoid for illustration)
   gradientTransform: [[0.71, 0, 0.19], [0, 0.57, 0.21]]  // large, offset
 }];
 ```
@@ -218,7 +218,7 @@ node.fills = [
 
 ### Setting Up Auto Layout
 
-**Prefer `figma.createAutoLayout()`** ??? it returns a frame with `layoutMode` already set and both axes hugging content, so children can immediately use `layoutSizingHorizontal/Vertical = "FILL"`.
+**Prefer `figma.createAutoLayout()`** — it returns a frame with `layoutMode` already set and both axes hugging content, so children can immediately use `layoutSizingHorizontal/Vertical = "FILL"`.
 
 ```javascript
 const frame = figma.createAutoLayout(); // HORIZONTAL by default
@@ -257,7 +257,7 @@ frame.primaryAxisAlignItems = "SPACE_BETWEEN";  // Distribute
 frame.counterAxisAlignItems = "MIN";     // Start
 frame.counterAxisAlignItems = "CENTER";  // Center
 frame.counterAxisAlignItems = "MAX";     // End
-// NOTE: 'STRETCH' is NOT valid ??? use 'MIN' + child.layoutSizingX = 'FILL'
+// NOTE: 'STRETCH' is NOT valid — use 'MIN' + child.layoutSizingX = 'FILL'
 ```
 
 ### Child Sizing
@@ -398,7 +398,7 @@ section.name = "My Section";
 section.resize(800, 600); // `resize` and `resizeWithoutConstraints` are equivalent on sections
 section.x = 0;
 section.y = 0;
-// IMPORTANT: Sections don't auto-resize ??? always resize after adding content
+// IMPORTANT: Sections don't auto-resize — always resize after adding content
 ```
 
 ### Appending Children
@@ -433,7 +433,7 @@ instance.y = 100;
 These methods import components from **team libraries** (not the same file). For components in the current file, use `figma.getNodeByIdAsync()` or `findOne()`/`findAll()`.
 
 ```javascript
-// Batch independent imports with Promise.all ??? sequential awaits multiply
+// Batch independent imports with Promise.all — sequential awaits multiply
 // IPC latency by the number of imports for no benefit.
 const [comp, set] = await Promise.all([
   figma.importComponentByKeyAsync(componentKey),
@@ -471,7 +471,7 @@ componentSet.resizeWithoutConstraints(maxX + 40, maxY + 40);
 
 ### Component Properties
 ```javascript
-// addComponentProperty returns a STRING key ??? capture it!
+// addComponentProperty returns a STRING key — capture it!
 const labelKey = component.addComponentProperty("label", "TEXT", "Button");
 const showIconKey = component.addComponentProperty("showIcon", "BOOLEAN", true);
 const iconSlotKey = component.addComponentProperty("iconSlot", "INSTANCE_SWAP", defaultIconId);
@@ -490,7 +490,7 @@ iconInstance.componentPropertyReferences = {
 ### Text Style
 
 ```javascript
-// Load font BEFORE setting style.fontName ??? required for every font, not just Inter
+// Load font BEFORE setting style.fontName — required for every font, not just Inter
 await figma.loadFontAsync({ family: "Inter", style: "Regular" });
 
 const style = figma.createTextStyle();
@@ -534,17 +534,17 @@ clone.name = "Copy of " + originalNode.name;
 ## Finding Nodes
 
 ```javascript
-// If you already have the node's ID, NEVER scan ??? use the indexed lookup.
+// If you already have the node's ID, NEVER scan — use the indexed lookup.
 const known = await figma.getNodeByIdAsync("123:456");
 
 // Find by name on current page (no ID available)
 const node = figma.currentPage.findOne(n => n.name === "My Frame");
 
-// Find all by type ??? use findAllWithCriteria, hundreds of times faster than
-// findAll(n => n.type === '???') because the engine uses an internal type index.
+// Find all by type — use findAllWithCriteria, hundreds of times faster than
+// findAll(n => n.type === '…') because the engine uses an internal type index.
 const allTexts = figma.currentPage.findAllWithCriteria({ types: ["TEXT"] });
 
-// Find all by name pattern (predicate is fine ??? criteria doesn't index name)
+// Find all by name pattern (predicate is fine — criteria doesn't index name)
 const allButtons = figma.currentPage.findAll(n => n.name.startsWith("Button/"));
 ```
 

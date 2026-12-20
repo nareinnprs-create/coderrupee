@@ -3,7 +3,7 @@
  *
  * Creates a batch of Figma variables in the given collection, one per entry in
  * `tokenMap`. Supports raw values, variable alias references, code syntax, and
- * scopes. Returns a map of token name ??? Variable for use in subsequent steps.
+ * scopes. Returns a map of token name → Variable for use in subsequent steps.
  *
  * @param {VariableCollection} collection - The target variable collection.
  * @param {Record<string, string>} modeIds - Map of {modeName: modeId} from createVariableCollection.
@@ -84,7 +84,7 @@ async function createSemanticTokens(collection, modeIds, tokenMap) {
 function hexToFigmaColor(hex) {
   let h = hex.replace('#', '')
 
-  // Expand shorthand #rgb ??? #rrggbb
+  // Expand shorthand #rgb → #rrggbb
   if (h.length === 3) {
     h = h
       .split('')

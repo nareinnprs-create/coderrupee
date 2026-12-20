@@ -50,7 +50,7 @@ export function splitPendingMarker(text: string): { visible: string; held: strin
     }
   }
 
-  if (trimmed === "+" || trimmed === "???" || trimmed === ">" || trimmed === "\\[") {
+  if (trimmed === "+" || trimmed === "•" || trimmed === ">" || trimmed === "\\[") {
     return { visible: text.slice(0, lineStart), held: tailLine }
   }
 

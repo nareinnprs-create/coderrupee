@@ -4,8 +4,8 @@ import { base64Decode, base64Encode, checksum, sampledChecksum } from "./encode.
 describe("frontend encoding", () => {
   test("uses unpadded URL-safe UTF-8 base64", () => {
     expect(base64Encode("hello")).toBe("aGVsbG8")
-    expect(base64Encode("??? ?? la mode")).toBe("4pyTIMOgIGxhIG1vZGU")
-    expect(base64Decode("4pyTIMOgIGxhIG1vZGU")).toBe("??? ?? la mode")
+    expect(base64Encode("✓ à la mode")).toBe("4pyTIMOgIGxhIG1vZGU")
+    expect(base64Decode("4pyTIMOgIGxhIG1vZGU")).toBe("✓ à la mode")
     expect(base64Decode("dXNlcjpwYXNz")).toBe("user:pass")
   })
 
@@ -16,12 +16,17 @@ describe("frontend encoding", () => {
   test("keeps stable FNV checksums", () => {
     expect(checksum("")).toBeUndefined()
     expect(checksum("hello")).toBe("m3bicr")
-    expect(checksum("??? ?? la mode")).toBe("jmczk0")
+    expect(checksum("✓ à la mode")).toBe("jmczk0")
   })
 
   test("samples large values without changing the size boundary", () => {
     const value = "abcdef".repeat(100)
     expect(sampledChecksum(value, value.length)).toBe(checksum(value))
     expect(sampledChecksum(value, value.length - 1)).toBe("600:1isj1k5:1isj1k5:1isj1k5:1isj1k5:1isj1k5")
+  })
+
+  test("hashes the end of large values", () => {
+    const value = "a".repeat(500_001)
+    expect(sampledChecksum(`${value.slice(0, -1)}b`)).not.toBe(sampledChecksum(value))
   })
 })

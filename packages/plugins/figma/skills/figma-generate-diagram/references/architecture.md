@@ -1,6 +1,6 @@
 # Architecture Diagrams
 
-Use this reference when the user asks for a **software architecture diagram** ??? a view showing services, datastores, message queues, external integrations, and how they connect. These are flowcharts rendered by a bespoke grid-based layout (not ELK), controlled by the `useArchitectureLayoutCode` parameter on `generate_diagram`.
+Use this reference when the user asks for a **software architecture diagram** — a view showing services, datastores, message queues, external integrations, and how they connect. These are flowcharts rendered by a bespoke grid-based layout (not ELK), controlled by the `useArchitectureLayoutCode` parameter on `generate_diagram`.
 
 For generic flowcharts (decision trees, process flows, dependency graphs), use [flowchart.md](./flowchart.md) instead.
 
@@ -34,17 +34,17 @@ When the source of truth is code or docs (a repo, a runbook, a Datadog dashboard
 
 ## Rules
 
-**Read these before writing Mermaid.** After writing, re-check the [Validation checklist](#validation-checklist) before calling the tool ??? that section is the post-write pass and it's tighter than this list.
+**Read these before writing Mermaid.** After writing, re-check the [Validation checklist](#validation-checklist) before calling the tool — that section is the post-write pass and it's tighter than this list.
 
-This section uses **two severity tiers**. Both are real rules ??? the difference is what happens if you violate them.
+This section uses **two severity tiers**. Both are real rules — the difference is what happens if you violate them.
 
-- **MUST / MUST NOT** ??? the tool errors, the renderer crashes, or the diagram silently comes out wrong in a way the agent can't detect.
-- **Never / Always** ??? the diagram renders, but it's structurally wrong or misleading.
+- **MUST / MUST NOT** — the tool errors, the renderer crashes, or the diagram silently comes out wrong in a way the agent can't detect.
+- **Never / Always** — the diagram renders, but it's structurally wrong or misleading.
 
 ### Hard rules (MUST)
 
 1. **`flowchart LR` only.** The bespoke layout is designed for left-to-right; `TD` / `TB` are not supported.
-2. **Every node MUST be inside a subgraph.** Nodes outside a subgraph have no layer assignment and the layout cannot place them. Colors and shapes are auto-assigned from subgraph membership ??? you don't need `classDef`, `class`, or `style` statements.
+2. **Every node MUST be inside a subgraph.** Nodes outside a subgraph have no layer assignment and the layout cannot place them. Colors and shapes are auto-assigned from subgraph membership — you don't need `classDef`, `class`, or `style` statements.
 3. **Subgraph IDs MUST be exactly one of:** `client`, `gateway`, `service`, `datastore`, `external`, `async`. The layout uses these IDs to position lanes; unknown IDs break placement. Use display labels for human-readable titles: `subgraph service ["Core Services"]`.
    - **WRONG:** `subgraph Services`
    - **RIGHT:** `subgraph service ["Core Services"]`
@@ -57,14 +57,14 @@ These won't crash the renderer, but they produce structurally wrong or misleadin
 
 6. **One node = one independently deployable unit.** Don't decompose a service into internal modules. See [Node granularity](#node-granularity) for the test.
 7. **Bidirectional edges write source -> target in the forward direction.** `client <-->|"WS"| gateway`, not `gateway <-->|"WS"| client`. The layout uses the source position to anchor the edge.
-8. **Backward edges use `<---` and write the left node first.** The arrow points left. Example: `orderService <---|"Refund"| paymentService` ??? the refund flows from `paymentService` back to `orderService`.
+8. **Backward edges use `<---` and write the left node first.** The arrow points left. Example: `orderService <---|"Refund"| paymentService` — the refund flows from `paymentService` back to `orderService`.
 9. **Never connect edges to subgraph IDs.** Subgraphs are containers, not anchorable nodes; the layout cannot route an edge from a subgraph ID. Connect to a specific node inside the subgraph instead.
 10. **Never create two edges between the same pair of nodes.** The renderer may overlap or drop duplicates. Combine into one edge with a merged label.
 11. **Bidirectional intent = one `<-->` edge.** Don't split into separate `-->` and `-.->`.
 
 ### Allowed edges
 
-The diagram is valid only if every edge fits one of the source -> target pairs in this table. Anything not in the table is wrong by construction ??? a `service` must mediate.
+The diagram is valid only if every edge fits one of the source -> target pairs in this table. Anything not in the table is wrong by construction — a `service` must mediate.
 
 | From          | To                       | Edge syntax | Use for                                                                |
 | ------------- | ------------------------ | ----------- | ---------------------------------------------------------------------- |
@@ -77,13 +77,13 @@ The diagram is valid only if every edge fits one of the source -> target pairs i
 | `service`     | `datastore`              | `-->`       | Read, write, query                                                     |
 | `service`     | `async`                  | `-.->`      | Produce events                                                         |
 | `async`       | `service`                | `-.->`      | Consume, fan out                                                       |
-| `service`     | `external`               | `-.->`      | Third-party API call ??? label as `"ServiceName: Purpose"`               |
+| `service`     | `external`               | `-.->`      | Third-party API call — label as `"ServiceName: Purpose"`               |
 
 **Common mistakes** (none of these appear in the table above; if you find yourself drawing one, restructure):
 
 - `client` -> anything except `gateway` (`gateway` must mediate)
 - `gateway` -> `datastore`, `async`, or `external` (a `service` must mediate)
-- Direct edges between two `datastore` nodes, two `async` nodes, or a `datastore` and an `async` node (in any direction ??? a `service` must mediate)
+- Direct edges between two `datastore` nodes, two `async` nodes, or a `datastore` and an `async` node (in any direction — a `service` must mediate)
 - `external` -> anything except `service`, or any direct edge between two `external` nodes
 - Any edge to or from a subgraph ID instead of an individual node (see correctness rule 9)
 
@@ -99,11 +99,11 @@ RIGHT: alb --> orders  then  orders -.->|"Stripe: Charges"| stripe
 
 ### Known gotchas
 
-- **Bidirectional async (`<-.->`) is not supported** ??? it silently falls back to a forward edge `-.->`. If you need bidirectional async, model it as two separate `-.->` edges with different labels (e.g., `service -.->|"Produces"| queue` and `queue -.->|"Consume"| service`).
+- **Bidirectional async (`<-.->`) is not supported** — it silently falls back to a forward edge `-.->`. If you need bidirectional async, model it as two separate `-.->` edges with different labels (e.g., `service -.->|"Produces"| queue` and `queue -.->|"Consume"| service`).
 
 ## Subgraph categories
 
-Layout order: `client` -> `gateway` -> `service` -> `datastore`, with `external` placed on the right alongside the `datastore` lane. `async` sits above or below the service+datastore lanes. Colors and shapes are auto-assigned ??? use plain `[text]` syntax for all nodes.
+Layout order: `client` -> `gateway` -> `service` -> `datastore`, with `external` placed on the right alongside the `datastore` lane. `async` sits above or below the service+datastore lanes. Colors and shapes are auto-assigned — use plain `[text]` syntax for all nodes.
 
 | Subgraph ID | What Belongs Here |
 |---|---|
@@ -152,13 +152,13 @@ Canonical pattern: `service -.->|"Produce"| queue` and `queue -.->|"Consume"| se
 
 ### Edge decision
 
-For each edge, identify the source and target subgraphs, look up the row in [Allowed edges](#allowed-edges), and use that row's syntax. If no row matches, the edge isn't allowed ??? restructure (usually by inserting a `service` to mediate).
+For each edge, identify the source and target subgraphs, look up the row in [Allowed edges](#allowed-edges), and use that row's syntax. If no row matches, the edge isn't allowed — restructure (usually by inserting a `service` to mediate).
 
 > **External edges** render to the section boundary. Include the service name in the label: `"ServiceName: Purpose"`.
 
 ### Best practices
 
-These are style preferences ??? they make the diagram easier to read but won't cause structural problems if violated.
+These are style preferences — they make the diagram easier to read but won't cause structural problems if violated.
 
 1. **One flow per diagram.** Focus on the architecture the user asked about.
 2. **Max 15-20 edges.** Omit edges unrelated to the requested flow.
@@ -166,7 +166,7 @@ These are style preferences ??? they make the diagram easier to read but won't c
 
 ## Validation checklist
 
-**This is the post-write pass.** Walk every item below after generating Mermaid and before calling `generate_diagram` ??? these catch the rule violations that are easiest to introduce while writing.
+**This is the post-write pass.** Walk every item below after generating Mermaid and before calling `generate_diagram` — these catch the rule violations that are easiest to introduce while writing.
 
 1. **Forward and bidirectional edges form a DAG.** Any edge that would form a cycle is represented as a backward edge (`<---`) instead.
 2. **Every service has both input and output.** For each service node, ask: "Where does it get data from?" and "Where does it return data to?" If either answer is missing, the edge is missing or the node shouldn't be there.
