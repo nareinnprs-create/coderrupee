@@ -28,6 +28,8 @@ import { MessageID, PartID, SessionID, type SessionID as SessionIDType } from ".
 import { Database } from "@coderrupee/core/database/database"
 import { SessionInputTable, SessionMessageTable, SessionTable } from "@coderrupee/core/session/sql"
 import { SessionMessage } from "@coderrupee/core/session/message"
+import { SessionInput } from "@coderrupee/core/session/input"
+import { EventV2 } from "@coderrupee/core/event"
 import { ModelV2 } from "@coderrupee/core/model"
 import { ProviderV2 } from "@coderrupee/core/provider"
 import * as DateTime from "effect/DateTime"
@@ -45,7 +47,7 @@ const noopBootstrapLayer = Layer.succeed(
   InstanceBootstrapService.Service.of({ run: Effect.void }),
 )
 const appLayer = AppNodeBuilder.build(
-  LayerNode.group([InstanceStore.node, Project.node, Session.node, Workspace.node, Database.node, Ripgrep.node]),
+  LayerNode.group([InstanceStore.node, Project.node, Session.node, Workspace.node, Database.node, Ripgrep.node, EventV2.node]),
   [[InstanceStore.bootstrapNode, noopBootstrapLayer], locationBinding],
 )
 const servedRoutes: Layer.Layer<never, Config.ConfigError, HttpServer.HttpServer> = HttpRouter.serve(
@@ -1227,5 +1229,233 @@ describe("session HttpApi", () => {
         })
       }),
     { git: true, config: { formatter: false, lsp: false }, timeout: 15000 },
+  )
+
+  it.instance(
+    "serves v2 update, view, move, synthetic, inbox and form routes",
+    () =>
+      Effect.gen(function* () {
+        const test = yield* TestInstance
+        const headers = { "x-coderrupee-directory": test.directory, "content-type": "application/json" }
+        const session = yield* createSession({ title: "v2 parity" })
+        const base = `/api/session/${session.id}`
+
+        type V2Info = {
+          id: string
+          parentID?: string
+          title: string
+          metadata?: Record<string, unknown>
+          permissions?: unknown
+          time: { archived?: number; viewed?: number }
+          location: { directory: string }
+        }
+        const updated = yield* request(base, {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({
+            title: "renamed",
+            metadata: { owner: "test" },
+            permissions: [{ action: "*", resource: "*", effect: "allow" }],
+            archived: true,
+          }),
+        })
+        expect(updated.status).toBe(204)
+        const info = (yield* requestJson<{ data: V2Info }>(base, { headers })).data
+        expect(info).toMatchObject({
+          title: "renamed",
+          metadata: { owner: "test" },
+          permissions: [{ action: "*", resource: "*", effect: "allow" }],
+        })
+        expect(info.time.archived).toBeDefined()
+
+        expect(
+          (
+            yield* request(base, {
+              method: "PATCH",
+              headers,
+              body: JSON.stringify({ archived: false }),
+            })
+          ).status,
+        ).toBe(204)
+        expect((yield* requestJson<{ data: V2Info }>(base, { headers })).data.time.archived).toBeUndefined()
+
+        expect(
+          (
+            yield* request(`${base}/view`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ idle: 1234 }),
+            })
+          ).status,
+        ).toBe(204)
+        expect((yield* requestJson<{ data: V2Info }>(base, { headers })).data.time.viewed).toBe(1234)
+
+        const syntheticID = SessionMessage.ID.make("msg_http_synthetic")
+        const synthetic = yield* requestJson<{ data: SessionMessage.Message }>(`${base}/synthetic`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            id: syntheticID,
+            text: "synthetic context",
+            description: "note",
+            metadata: { origin: "test" },
+            resume: false,
+          }),
+        })
+        expect(synthetic.data).toMatchObject({
+          id: syntheticID,
+          type: "synthetic",
+          payload: { text: "synthetic context", description: "note", metadata: { origin: "test" } },
+        })
+        const inbox = yield* requestJson<{ data: Array<{ id: string; type: string; delivery: string }> }>(
+          `${base}/inbox`,
+          { headers },
+        )
+        expect(inbox.data).toContainEqual(expect.objectContaining({ id: syntheticID, type: "synthetic" }))
+
+        expect(
+          (
+            yield* request(`${base}/inbox/${syntheticID}`, {
+              method: "PATCH",
+              headers,
+              body: JSON.stringify({ delivery: "queue" }),
+            })
+          ).status,
+        ).toBe(204)
+        expect(
+          (yield* requestJson<{ data: Array<{ id: string; delivery: string }> }>(`${base}/inbox`, { headers })).data
+            .find((item) => item.id === syntheticID)?.delivery,
+        ).toBe("queue")
+        expect((yield* request(`${base}/inbox/${syntheticID}`, { method: "DELETE", headers })).status).toBe(204)
+        expect(
+          (yield* requestJson<{ data: Array<{ id: string }> }>(`${base}/inbox`, { headers })).data.some(
+            (item) => item.id === syntheticID,
+          ),
+        ).toBe(false)
+
+        const promptID = SessionMessage.ID.make("msg_http_skills")
+        expect(
+          (
+            yield* request(`${base}/prompt`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                id: promptID,
+                text: "use a skill",
+                skills: [{ id: "test-skill" }],
+                metadata: { source: "test" },
+                resume: false,
+              }),
+            })
+          ).status,
+        ).toBe(200)
+        const pending = yield* requestJson<{
+          data: Array<{ id: string; payload: { metadata?: Record<string, unknown>; skills?: unknown } }>
+        }>(`${base}/inbox`, { headers })
+        expect(pending.data.find((item) => item.id === promptID)?.payload).toMatchObject({
+          metadata: { source: "test" },
+          skills: [{ id: "test-skill", name: "test-skill" }],
+        })
+        const events = yield* EventV2.Service
+        yield* SessionInput.promoteSteers(
+          (yield* Database.Service).db,
+          events,
+          session.id,
+          Number.MAX_SAFE_INTEGER,
+        )
+        const messages = yield* requestJson<{ data: SessionMessage.Message[] }>(`${base}/message`, { headers })
+        expect(messages.data.find((message) => message.id === promptID)).toMatchObject({
+          id: promptID,
+          type: "user",
+          text: "use a skill",
+          metadata: { source: "test" },
+          skills: [{ id: "test-skill", name: "test-skill" }],
+        })
+
+        const forked = yield* requestJson<{ data: V2Info }>(`${base}/fork`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ before: promptID }),
+        })
+        expect(forked.data).toMatchObject({ parentID: session.id, title: "renamed (fork #1)" })
+        const forkedMessages = yield* requestJson<{ data: SessionMessage.Message[] }>(
+          `/api/session/${forked.data.id}/message`,
+          { headers },
+        )
+        expect(forkedMessages.data).toEqual([])
+
+        const diff = yield* requestJson<{ data: unknown[] }>(`${base}/diff`, { headers })
+        expect(diff.data).toEqual([])
+
+        const moved = path.join(test.directory, "moved-session")
+        yield* Effect.promise(() => mkdir(moved, { recursive: true }))
+        expect(
+          (
+            yield* request(`${base}/move`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ directory: moved }),
+            })
+          ).status,
+        ).toBe(204)
+        expect((yield* requestJson<{ data: V2Info }>(base, { headers })).data.location.directory).toBe(moved)
+
+        const invalidMove = yield* request(`${base}/move`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ directory: path.join(test.directory, "missing-destination") }),
+        })
+        expect(invalidMove.status).toBe(400)
+
+        const form = yield* requestJson<{ data: { id: string; sessionID: string; title: string } }>(`${base}/form`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            title: "Details",
+            fields: [{ key: "name", type: "string", required: true }],
+          }),
+        })
+        expect(form.data).toMatchObject({ sessionID: session.id, title: "Details" })
+        const listed = yield* requestJson<{ data: Array<{ id: string }> }>(`${base}/form`, { headers })
+        expect(listed.data.map((item) => item.id)).toContain(form.data.id)
+        expect(
+          (yield* requestJson<{ data: { state: { status: string } } }>(`${base}/form/${form.data.id}`, { headers })).data
+            .state.status,
+        ).toBe("pending")
+        expect(
+          (
+            yield* request(`${base}/form/${form.data.id}/reply`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ answer: { name: "Ada" } }),
+            })
+          ).status,
+        ).toBe(204)
+        expect(
+          (yield* requestJson<{ data: { state: unknown } }>(`${base}/form/${form.data.id}`, { headers })).data.state,
+        ).toEqual({ status: "answered", answer: { name: "Ada" } })
+        const settled = yield* request(`${base}/form/${form.data.id}/reply`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ answer: { name: "Ada" } }),
+        })
+        expect(settled.status).toBe(409)
+        expect(yield* responseJson(settled)).toMatchObject({ _tag: "FormAlreadySettledError", id: form.data.id })
+
+        const second = yield* requestJson<{ data: { id: string } }>(`${base}/form`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ title: "Second", fields: [{ key: "ok", type: "boolean" }] }),
+        })
+        expect((yield* request(`${base}/form/${second.data.id}?message=skip`, { method: "DELETE", headers })).status).toBe(
+          204,
+        )
+        const globalForms = yield* requestJson<{ location: { directory: string }; data: unknown[] }>(
+          `/api/form?location[directory]=${encodeURIComponent(test.directory)}`,
+          { headers },
+        )
+        expect(globalForms.data).toEqual([])
+      }),
+    { git: true, config: { formatter: false, lsp: false }, timeout: 30000 },
   )
 })

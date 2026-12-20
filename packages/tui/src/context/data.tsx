@@ -406,6 +406,7 @@ export const { use: useData, provider: DataProvider } = createSimpleContext({
       const unsub = events.subscribe((event, metadata) => {
         handleEvent({
           ...event,
+          created: (event as { created?: number }).created ?? Date.now(),
           data: event.properties,
           location: { directory: metadata.directory, workspaceID: metadata.workspace },
         } as V2Event)

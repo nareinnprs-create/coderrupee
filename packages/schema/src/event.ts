@@ -8,6 +8,7 @@ import { statics } from "./schema.js"
 
 export const ID = Schema.String.check(Schema.isStartingWith("evt_")).pipe(
   Schema.brand("Event.ID"),
+  Schema.annotate({ identifier: "Event.ID" }),
   statics((schema) => ({ create: () => schema.make("evt_" + ascending()) })),
 )
 export type ID = typeof ID.Type
@@ -47,6 +48,7 @@ export type Data<D extends Definition> = Schema.Schema.Type<D["data"]>
 export type Payload<D extends Definition = Definition> = {
   readonly id: ID
   readonly type: D["type"]
+  readonly created: number
   readonly data: Data<D>
   readonly durable?: {
     readonly aggregateID: string
@@ -71,6 +73,7 @@ export function define<
   const data = Schema.Struct(input.schema)
   return Schema.Struct({
     id: ID,
+    created: Schema.Finite,
     metadata: optional(Schema.Record(Schema.String, Schema.Unknown)),
     type: Schema.Literal(input.type),
     durable: optional(Schema.Struct({ aggregateID: Schema.String, seq: Schema.Int, version: Schema.Int })),

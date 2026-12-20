@@ -34,6 +34,7 @@ export const syncHandlers = HttpApiBuilder.group(InstanceHttpApi, "sync", (handl
     const replay = Effect.fn("SyncHttpApi.replay")(function* (ctx: { payload: typeof ReplayPayload.Type }) {
       const payload: EventV2.SerializedEvent[] = ctx.payload.events.map((event) => ({
         id: event.id,
+        ...(event.created === undefined ? {} : { created: event.created }),
         aggregateID: event.aggregateID,
         seq: event.seq,
         type: event.type,

@@ -351,6 +351,7 @@ const layer = Layer.effect(
             .replay(
               {
                 id: EventV2.ID.make(event.id),
+                created: event.created,
                 aggregateID: event.aggregate_id,
                 seq: event.seq,
                 type: event.type,
@@ -647,6 +648,7 @@ const layer = Layer.effect(
             id: EventTable.id,
             aggregateID: EventTable.aggregate_id,
             seq: EventTable.seq,
+            created: EventTable.created,
             type: EventTable.type,
             data: EventTable.data,
           })
@@ -893,6 +895,7 @@ type HistoryEvent = {
   id: string
   aggregate_id: string
   seq: number
+  created?: number
   type: string
   data: Record<string, unknown>
 }

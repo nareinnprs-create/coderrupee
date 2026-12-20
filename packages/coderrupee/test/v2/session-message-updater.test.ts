@@ -17,6 +17,7 @@ test("step snapshots carry over to assistant messages", () => {
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.step.started",
       data: {
         sessionID,
@@ -39,6 +40,7 @@ test("step snapshots carry over to assistant messages", () => {
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.step.ended",
       data: {
         sessionID,
@@ -71,6 +73,7 @@ test("text ended populates assistant text content", () => {
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.step.started",
       data: {
         sessionID,
@@ -89,6 +92,7 @@ test("text ended populates assistant text content", () => {
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.text.started",
       data: {
         sessionID,
@@ -102,6 +106,7 @@ test("text ended populates assistant text content", () => {
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.text.ended",
       data: {
         sessionID,
@@ -127,6 +132,7 @@ test("tool completion stores completed timestamp", () => {
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.step.started",
       data: {
         sessionID,
@@ -145,6 +151,7 @@ test("tool completion stores completed timestamp", () => {
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.tool.input.started",
       data: {
         sessionID,
@@ -159,6 +166,7 @@ test("tool completion stores completed timestamp", () => {
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.tool.called",
       data: {
         sessionID,
@@ -175,6 +183,7 @@ test("tool completion stores completed timestamp", () => {
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.tool.success",
       data: {
         sessionID,
@@ -209,6 +218,7 @@ test("compaction events reduce to compaction message only when completed", () =>
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id,
+      created: 0,
       type: "session.next.compaction.started",
       data: {
         sessionID,
@@ -224,6 +234,7 @@ test("compaction events reduce to compaction message only when completed", () =>
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.compaction.delta",
       data: {
         sessionID,
@@ -237,6 +248,7 @@ test("compaction events reduce to compaction message only when completed", () =>
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.compaction.delta",
       data: {
         sessionID,
@@ -250,6 +262,7 @@ test("compaction events reduce to compaction message only when completed", () =>
   Effect.runSync(
     SessionMessageUpdater.update(SessionMessageUpdater.memory(state), {
       id: EventV2.ID.create(),
+      created: 0,
       type: "session.next.compaction.ended",
       data: {
         sessionID,

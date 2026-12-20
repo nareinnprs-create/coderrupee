@@ -7,6 +7,7 @@ import { Config } from "./config"
 import { LayerNode } from "./effect/layer-node"
 import { Node } from "./effect/app-node"
 import { FileMutation } from "./file-mutation"
+import { Form } from "./form"
 import { FileSystem } from "./filesystem"
 import { FileSystemSearch } from "./filesystem/search"
 import { Watcher } from "./filesystem/watcher"
@@ -72,6 +73,7 @@ export const locationServiceNodes = [
   ReferenceGuidance.node,
   SessionTodo.node,
   QuestionV2.node,
+  Form.node,
   ReadToolFileSystem.node,
   BuiltInTools.node,
   SessionRunnerModel.node,

@@ -23,6 +23,7 @@ import { UsageHandler } from "./handlers/usage"
 import { VoiceHandler } from "./handlers/voice"
 import { JobHandler } from "./handlers/job"
 import { PersistentPtyHandler, PersistentPtySessionHandler } from "./handlers/persistent-pty"
+import { FormHandler } from "./handlers/form"
 
 export const handlers = Layer.mergeAll(
   HealthHandler,
@@ -50,4 +51,5 @@ export const handlers = Layer.mergeAll(
   JobHandler,
   PersistentPtySessionHandler,
   PersistentPtyHandler,
+  FormHandler,
 )

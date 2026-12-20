@@ -95,13 +95,22 @@ export const Model = Schema.Struct({
       output: Schema.Array(Schema.Literals(["text", "audio", "image", "video", "pdf"])),
     }),
   ),
+  capabilities: Schema.optional(
+    Schema.Struct({
+      // The faster and slower ways the provider serves the model, such as "priority" or "flex".
+      service_tier: Schema.optional(Schema.Array(Schema.String)),
+    }),
+  ),
   experimental: Schema.optional(
     Schema.Struct({
       modes: Schema.optional(
         Schema.Record(
           Schema.String,
           Schema.Struct({
+            service_tier: Schema.optional(Schema.String),
             cost: Schema.optional(Cost),
+            body: Schema.optional(Schema.Record(Schema.String, Schema.MutableJson)),
+            headers: Schema.optional(Schema.Record(Schema.String, Schema.String)),
             provider: Schema.optional(
               Schema.Struct({
                 body: Schema.optional(Schema.Record(Schema.String, Schema.MutableJson)),

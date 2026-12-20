@@ -21,7 +21,7 @@ test("events.subscribe exposes and decodes the native Effect event stream", asyn
       HttpClientResponse.fromWeb(
         request,
         new Response(
-          `data: ${JSON.stringify({ id: "evt_connected", type: "server.connected", data: {} })}\n\n` +
+          `data: ${JSON.stringify({ id: "evt_connected", created: 1_717_171_717_000, type: "server.connected", data: {} })}\n\n` +
             `data: ${JSON.stringify(modelSwitchedEvent)}\n\n`,
           { headers: { "content-type": "text/event-stream" } },
         ),
@@ -235,6 +235,7 @@ const modelSwitchedMessage = {
 
 const modelSwitchedEvent = {
   id: "evt_model",
+  created: 1_717_171_717_000,
   type: "session.next.model.switched",
   durable: { aggregateID: "ses_test", seq: 1, version: 1 },
   data: {

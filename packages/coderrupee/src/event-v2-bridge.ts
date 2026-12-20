@@ -51,6 +51,7 @@ const layer = Layer.effect(
             type: "sync",
             syncEvent: {
               id: event.id,
+              created: event.created,
               type: EventV2.versionedType(event.type, event.durable.version),
               seq: event.durable.seq,
               aggregateID: event.durable.aggregateID,

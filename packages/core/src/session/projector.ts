@@ -14,6 +14,7 @@ import { SessionInput } from "./input"
 import { WorkspaceV2 } from "../workspace"
 import { MessageTable, PartTable, SessionInputTable, SessionMessageTable, SessionTable } from "./sql"
 import type { DeepMutable } from "../schema"
+import { SessionInbox } from "@coderrupee/schema/session-inbox"
 
 type DatabaseService = Database.Interface["db"]
 
@@ -245,7 +246,8 @@ const layer = Layer.effectDiscard(
           .update(SessionTable)
           .set({
             directory: event.data.location.directory,
-            path: event.data.subdirectory,
+            path: event.data.subpath ?? event.data.subdirectory,
+            ...(event.data.projectID ? { project_id: event.data.projectID } : {}),
             workspace_id: event.data.location.workspaceID ? WorkspaceV2.ID.make(event.data.location.workspaceID) : null,
             time_updated: DateTime.toEpochMillis(event.data.timestamp),
           })
@@ -254,6 +256,63 @@ const layer = Layer.effectDiscard(
           .pipe(Effect.orDie)
       }),
     )
+    yield* events.project(SessionEvent.Renamed, (event) =>
+      db
+        .update(SessionTable)
+        .set({ title: event.data.title, time_updated: DateTime.toEpochMillis(event.data.timestamp) })
+        .where(eq(SessionTable.id, event.data.sessionID))
+        .run()
+        .pipe(Effect.orDie),
+    )
+    yield* events.project(SessionEvent.MetadataUpdated, (event) =>
+      db
+        .update(SessionTable)
+        .set({ metadata: event.data.metadata, time_updated: DateTime.toEpochMillis(event.data.timestamp) })
+        .where(eq(SessionTable.id, event.data.sessionID))
+        .run()
+        .pipe(Effect.orDie),
+    )
+    yield* events.project(SessionEvent.Permissions, (event) =>
+      db
+        .update(SessionTable)
+        .set({ permissions: event.data.permissions, time_updated: DateTime.toEpochMillis(event.data.timestamp) })
+        .where(eq(SessionTable.id, event.data.sessionID))
+        .run()
+        .pipe(Effect.orDie),
+    )
+    yield* events.project(SessionEvent.Viewed, (event) =>
+      db
+        .update(SessionTable)
+        .set({
+          time_viewed: sql`max(${event.data.idle}, coalesce(${SessionTable.time_viewed}, ${event.data.idle}))`,
+        })
+        .where(eq(SessionTable.id, event.data.sessionID))
+        .run()
+        .pipe(Effect.orDie),
+    )
+    yield* events.project(SessionEvent.Archived, (event) =>
+      db
+        .update(SessionTable)
+        .set({
+          time_archived: DateTime.toEpochMillis(event.data.timestamp),
+          time_updated: DateTime.toEpochMillis(event.data.timestamp),
+        })
+        .where(eq(SessionTable.id, event.data.sessionID))
+        .run()
+        .pipe(Effect.orDie),
+    )
+    yield* events.project(SessionEvent.Unarchived, (event) =>
+      db
+        .update(SessionTable)
+        .set({
+          time_archived: null,
+          time_updated: DateTime.toEpochMillis(event.data.timestamp),
+        })
+        .where(eq(SessionTable.id, event.data.sessionID))
+        .run()
+        .pipe(Effect.orDie),
+    )
+    yield* events.project(SessionEvent.Forked, () => Effect.void)
     yield* events.project(SessionV1.Event.Deleted, (event) =>
       db.delete(SessionTable).where(eq(SessionTable.id, event.data.sessionID)).run().pipe(Effect.orDie),
     )
@@ -352,6 +411,7 @@ const layer = Layer.effectDiscard(
           id: event.data.messageID,
           sessionID: event.data.sessionID,
           prompt: event.data.prompt,
+          metadata: event.data.metadata,
           delivery: event.data.delivery,
           timeCreated: event.data.timestamp,
           promotedSeq: event.durable.seq,
@@ -367,13 +427,89 @@ const layer = Layer.effectDiscard(
           id: event.data.messageID,
           sessionID: event.data.sessionID,
           prompt: event.data.prompt,
+          metadata: event.data.metadata,
           delivery: event.data.delivery,
           timeCreated: event.data.timestamp,
         })
       }),
     )
+    yield* events.project(SessionEvent.InboxEnqueued, (event) =>
+      Effect.gen(function* () {
+        if (event.durable === undefined) return yield* Effect.die("Durable Session event is missing aggregate sequence")
+        const encoded = Schema.encodeUnknownSync(SessionInbox.Item)(event.data.item)
+        const stored = yield* db
+          .insert(SessionInputTable)
+          .values({
+            id: event.data.inboxID,
+            session_id: event.data.sessionID,
+            type: event.data.item.type,
+            data: encoded.payload as Record<string, unknown>,
+            delivery: event.data.item.delivery,
+            admitted_seq: event.durable.seq,
+            time_created: DateTime.toEpochMillis(event.data.timestamp),
+          })
+          .onConflictDoNothing()
+          .returning({ id: SessionInputTable.id })
+          .get()
+          .pipe(Effect.orDie)
+        if (!stored) return yield* Effect.die(new SessionInput.LifecycleConflict({ id: event.data.inboxID }))
+      }),
+    )
+    yield* events.project(SessionEvent.InboxCancelled, (event) =>
+      Effect.gen(function* () {
+        const deleted = yield* db
+          .delete(SessionInputTable)
+          .where(
+            and(
+              eq(SessionInputTable.id, event.data.inboxID),
+              eq(SessionInputTable.session_id, event.data.sessionID),
+              sql`${SessionInputTable.promoted_seq} is null`,
+            ),
+          )
+          .returning({ id: SessionInputTable.id })
+          .get()
+          .pipe(Effect.orDie)
+        if (!deleted) return yield* Effect.die(new SessionInput.LifecycleConflict({ id: event.data.inboxID }))
+      }),
+    )
+    yield* events.project(SessionEvent.InboxDeliveryChanged, (event) =>
+      Effect.gen(function* () {
+        const updated = yield* db
+          .update(SessionInputTable)
+          .set({ delivery: event.data.delivery })
+          .where(
+            and(
+              eq(SessionInputTable.id, event.data.inboxID),
+              eq(SessionInputTable.session_id, event.data.sessionID),
+              sql`${SessionInputTable.promoted_seq} is null`,
+              sql`${SessionInputTable.delivery} is not ${event.data.delivery}`,
+            ),
+          )
+          .returning({ id: SessionInputTable.id })
+          .get()
+          .pipe(Effect.orDie)
+        if (!updated) return yield* Effect.die(new SessionInput.LifecycleConflict({ id: event.data.inboxID }))
+      }),
+    )
     yield* events.project(SessionEvent.ContextUpdated, (event) => run(db, event))
-    yield* events.project(SessionEvent.Synthetic, (event) => run(db, event))
+    yield* events.project(SessionEvent.Synthetic, (event) =>
+      Effect.gen(function* () {
+        yield* run(db, event)
+        if (event.durable === undefined) return
+        yield* db
+          .update(SessionInputTable)
+          .set({ promoted_seq: event.durable.seq })
+          .where(
+            and(
+              eq(SessionInputTable.id, event.data.messageID),
+              eq(SessionInputTable.session_id, event.data.sessionID),
+              sql`${SessionInputTable.promoted_seq} is null`,
+            ),
+          )
+          .run()
+          .pipe(Effect.orDie)
+      }),
+    )
     yield* events.project(SessionEvent.Shell.Started, (event) => run(db, event))
     yield* events.project(SessionEvent.Shell.Ended, (event) => run(db, event))
     yield* events.project(SessionEvent.Step.Started, (event) => run(db, event))

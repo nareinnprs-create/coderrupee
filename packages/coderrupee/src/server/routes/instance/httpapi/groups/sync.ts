@@ -11,6 +11,7 @@ import { described } from "./metadata"
 const root = "/sync"
 export const ReplayEvent = Schema.Struct({
   id: EventV2.ID,
+  created: Schema.optional(Schema.Finite),
   aggregateID: Schema.String,
   seq: NonNegativeInt,
   type: Schema.String,
@@ -31,6 +32,7 @@ export const HistoryEvent = Schema.Struct({
   id: EventV2.ID,
   aggregate_id: Schema.String,
   seq: NonNegativeInt,
+  created: Schema.Finite,
   type: Schema.String,
   data: Schema.Record(Schema.String, Schema.Unknown),
 })

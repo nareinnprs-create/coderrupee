@@ -7,7 +7,7 @@ import { SessionTable } from "@coderrupee/core/session/sql"
 import { WorkspaceV2 } from "@coderrupee/core/workspace"
 import { eq } from "drizzle-orm"
 import { Effect, Layer, Schema } from "effect"
-import { HttpRouter } from "effect/http"
+import { HttpRouter, HttpServerRequest } from "effect/http"
 import { HttpApiMiddleware } from "effect/http-api"
 import { InvalidRequestError, SessionNotFoundError } from "@coderrupee/protocol/errors"
 import type { LocationServices } from "../location"
@@ -30,6 +30,30 @@ export const sessionLocationLayer = Layer.effect(
     return SessionLocationMiddleware.of((effect) =>
       Effect.gen(function* () {
         const route = yield* HttpRouter.RouteContext
+        if (route.params.sessionID === "global") {
+          const request = yield* HttpServerRequest.HttpServerRequest
+          const query = new URL(request.url, "http://localhost").searchParams
+          const workspaceID = query.get("location[workspace]") || request.headers["x-opencode-workspace"]
+          const raw =
+            query.get("location[directory]") ||
+            request.headers["x-opencode-directory"] ||
+            request.headers["x-coderrupee-directory"] ||
+            process.cwd()
+          let directory = raw
+          try {
+            directory = decodeURIComponent(raw)
+          } catch {}
+          return yield* effect.pipe(
+            Effect.provide(
+              locations.get(
+                Location.Ref.make({
+                  directory: AbsolutePath.make(directory),
+                  workspaceID: workspaceID ? WorkspaceV2.ID.make(workspaceID) : undefined,
+                }),
+              ),
+            ),
+          )
+        }
         const sessionID = yield* decodeSessionID(route.params.sessionID).pipe(
           Effect.mapError(
             () =>

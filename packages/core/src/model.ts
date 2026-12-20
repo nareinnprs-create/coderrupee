@@ -20,13 +20,24 @@ export const Cost = Model.Cost
 export const Speed = Model.Speed
 export type Speed = typeof Speed.Type
 
-const SPEED_TIERS = ["standby", "flex", "priority", "fast", "ultrafast"] as const
+// The service tiers models.dev names, slowest first. Any other tier counts as faster than the standard one.
+export const SPEED_TIERS = ["standby", "flex", "priority", "fast", "ultrafast"] as const
 const SLOWER = new Set(["standby", "flex"])
+
+export function speedTierRank(tier: string) {
+  const index = (SPEED_TIERS as readonly string[]).indexOf(tier)
+  return index === -1 ? SPEED_TIERS.length : index
+}
+
+/** Marks a models.dev service tier as a speed of its base model. */
+export function speedForTier(base: ID, name: string, tier: string): Speed {
+  return { base, id: name, faster: !SLOWER.has(tier) }
+}
 
 /** Marks a models.dev mode as a speed of its base model when its name is a service tier. */
 export function speedForMode(base: ID, mode: string): Speed | undefined {
   if (!(SPEED_TIERS as readonly string[]).includes(mode)) return undefined
-  return { base, id: mode, faster: !SLOWER.has(mode) }
+  return speedForTier(base, mode, mode)
 }
 
 export const Ref = Model.Ref

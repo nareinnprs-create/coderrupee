@@ -95,10 +95,11 @@ describe("PublicApi OpenAPI v2 errors", () => {
     expect(schema?.required).toEqual(["type", "id", "syncEvent"])
     expect(schema?.properties?.type?.enum).toEqual(["sync"])
     expect(schema?.properties?.syncEvent).toMatchObject({
-      required: ["type", "id", "seq", "aggregateID", "data"],
+      required: ["type", "id", "created", "seq", "aggregateID", "data"],
       properties: {
         type: { enum: ["session.created.1"] },
         id: { type: "string" },
+        created: { type: "number" },
         seq: { type: "number" },
         aggregateID: { type: "string" },
       },

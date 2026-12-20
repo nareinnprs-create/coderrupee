@@ -1,6 +1,6 @@
 import { EventV2 } from "@coderrupee/core/event"
 import { CoderRupeeEvent } from "@coderrupee/protocol/groups/event"
-import { Effect, Schema, Stream } from "effect"
+import { Clock, Effect, Schema, Stream } from "effect"
 import { HttpServerResponse } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import * as Sse from "effect/encoding/Sse"
@@ -24,6 +24,7 @@ export const EventHandler = HttpApiBuilder.group(Api, "server.event", (handlers)
       Effect.gen(function* () {
         const connected = {
           id: EventV2.ID.create(),
+          created: yield* Clock.currentTimeMillis,
           type: "server.connected",
           data: {},
         }

@@ -39,10 +39,13 @@ export function fromRow(row: typeof SessionTable.$inferSelect): SessionSchema.In
       workspaceID: row.workspace_id ? WorkspaceV2.ID.make(row.workspace_id) : undefined,
     }),
     subpath: row.path ? RelativePath.make(row.path) : undefined,
+    metadata: row.metadata ?? undefined,
+    permissions: row.permissions ?? undefined,
     revert: row.revert ? { ...row.revert, messageID: SessionMessage.ID.make(row.revert.messageID) } : undefined,
     time: {
       created: DateTime.makeUnsafe(row.time_created),
       updated: DateTime.makeUnsafe(row.time_updated),
+      viewed: row.time_viewed ? DateTime.makeUnsafe(row.time_viewed) : undefined,
       archived: row.time_archived ? DateTime.makeUnsafe(row.time_archived) : undefined,
     },
   })

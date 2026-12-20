@@ -1,12 +1,14 @@
 import { define } from "./internal"
 import type { ModelV2Info as SdkModelV2Info } from "@coderrupee/sdk/v2/types"
-import { Effect, Stream } from "effect"
+import { Effect, Option, Stream } from "effect"
+import { Config } from "../config"
 import { EventV2 } from "../event"
+import { InstallationChannel } from "../installation/version"
 import { ModelsDev } from "../models-dev"
 import { ModelV2 } from "../model"
 import { ProviderV2 } from "../provider"
 
-type ModelV2Info = SdkModelV2Info & { experimental?: { speed?: ModelV2.Speed } }
+type ModelV2Info = Omit<SdkModelV2Info, "experimental"> & { experimental?: { speed?: ModelV2.Speed } }
 
 function released(date: string) {
   const time = Date.parse(date)
@@ -76,13 +78,47 @@ function modeName(model: ModelsDev.Model, mode: string) {
   return `${model.name} ${mode.charAt(0).toUpperCase()}${mode.slice(1)}`
 }
 
+type Mode = NonNullable<NonNullable<ModelsDev.Model["experimental"]>["modes"]>[string]
+
+function modeRequest(options: Mode) {
+  return options.provider ?? { body: options.body, headers: options.headers }
+}
+
+function tierRequest(packageName: string | undefined, tier: string) {
+  if (packageName?.includes("anthropic") && tier === "fast") return { body: { speed: "fast" } }
+  if (packageName?.includes("amazon-bedrock") && tier !== "priority" && tier !== "flex")
+    return { body: { additionalModelRequestFields: { service_tier: tier } } }
+  return { body: { service_tier: tier } }
+}
+
+// Upstream's model_speeds flag: env overrides win, then experimental.model_speeds, then the build channel default.
+function modelSpeedsEnabled(entries: readonly Config.Entry[]) {
+  const env = new Map(
+    (process.env.CODERRUPEE_FLAGS ?? process.env.OPENCODE_FLAGS ?? "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .map((item): [string, boolean] => (item.startsWith("-") ? [item.slice(1), false] : [item, true])),
+  )
+  const all = env.get("all") === true
+  const override = env.get("model_speeds") ?? (all ? true : undefined)
+  if (override !== undefined) return override
+  const experimental = Config.latest(entries, "experimental") as
+    | { readonly model_speeds?: boolean; readonly all_flags?: boolean; readonly flags?: Record<string, boolean> }
+    | undefined
+  const configured = experimental?.model_speeds ?? experimental?.flags?.model_speeds
+  if (configured !== undefined) return configured
+  if (experimental?.all_flags === true) return true
+  return InstallationChannel === "local" || InstallationChannel === "dev"
+}
+
 function applyModel(
   draft: ModelV2Info,
   model: ModelsDev.Model,
   input: {
     readonly name?: string
     readonly cost?: ModelV2Info["cost"]
-    readonly request?: NonNullable<NonNullable<ModelsDev.Model["experimental"]>["modes"]>[string]["provider"]
+    readonly request?: { readonly body?: Record<string, unknown>; readonly headers?: Record<string, string> }
     readonly speed?: ModelV2.Speed
   } = {},
 ) {
@@ -148,6 +184,8 @@ export const ModelsDevPlugin = define({
     yield* ctx.catalog.transform(
       Effect.fn(function* (catalog) {
         const data = yield* modelsDev.get()
+        const config = Option.getOrUndefined(yield* Effect.serviceOption(Config.Service))
+        const speeds = modelSpeedsEnabled(config ? yield* config.entries() : [])
         for (const item of Object.values(data)) {
           const providerID = ProviderV2.ID.make(item.id)
           catalog.provider.update(providerID, (provider) => {
@@ -165,16 +203,40 @@ export const ModelsDevPlugin = define({
                 }
           })
 
+          const ids = new Set(Object.values(item.models).map((model) => model.id))
           for (const model of Object.values(item.models)) {
             const baseCost = cost(model.cost)
-            catalog.model.update(providerID, model.id, (draft) => applyModel(draft, model, { cost: baseCost }))
-            for (const [mode, options] of Object.entries(model.experimental?.modes ?? {})) {
-              const speed = ModelV2.speedForMode(ModelV2.ID.make(model.id), mode)
+            const baseID = ModelV2.ID.make(model.id)
+            catalog.model.update(providerID, model.id, (draft) => applyModel(draft as unknown as ModelV2Info, model, { cost: baseCost }))
+            const modes = Object.entries(model.experimental?.modes ?? {})
+            const tiers = speeds
+              ? [...new Set(model.capabilities?.service_tier ?? [])].sort(
+                  (a, b) => ModelV2.speedTierRank(a) - ModelV2.speedTierRank(b),
+                )
+              : []
+            for (const tier of tiers) {
+              // "priority" is the tier people know as fast.
+              const name = tier === "priority" && !tiers.includes("fast") ? "fast" : tier
+              const speedID = `${model.id}-${name}`
+              if (ids.has(speedID)) continue
+              const mode = modes.find(([key, options]) => (options.service_tier ?? key) === tier)?.[1]
+              catalog.model.update(providerID, speedID, (draft) =>
+                applyModel(draft as unknown as ModelV2Info, model, {
+                  name: modeName(model, name),
+                  cost: mergeCost(baseCost, mode?.cost),
+                  request: tierRequest(model.provider?.npm ?? item.npm, tier),
+                  speed: ModelV2.speedForTier(baseID, name, tier),
+                }),
+              )
+            }
+            for (const [mode, options] of modes) {
+              if (tiers.includes(options.service_tier ?? mode)) continue
+              const speed = speeds ? ModelV2.speedForMode(baseID, mode) : undefined
               catalog.model.update(providerID, `${model.id}-${mode}`, (draft) =>
-                applyModel(draft, model, {
+                applyModel(draft as unknown as ModelV2Info, model, {
                   name: modeName(model, mode),
                   cost: mergeCost(baseCost, options.cost),
-                  request: options.provider,
+                  request: modeRequest(options),
                   ...(speed ? { speed } : {}),
                 }),
               )

@@ -42,6 +42,9 @@ type PlatformBase = {
   /** Open a web or mail URL in the default system application */
   openExternal(url: string): void
 
+  /** Open a local file URL inside the app (desktop only) */
+  openLocalFile?(url: string): void
+
   /** Open an authentication page, reporting whether the browser could be launched. */
   openBrowser?(url: string): Promise<boolean>
 

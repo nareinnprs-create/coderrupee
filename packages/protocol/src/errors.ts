@@ -115,10 +115,28 @@ export class QuestionNotFoundError extends Schema.TaggedError<QuestionNotFoundEr
 export class FormNotFoundError extends Schema.TaggedError<FormNotFoundError>()(
   "FormNotFoundError",
   {
-    formID: Schema.String,
+    id: Schema.String,
     message: Schema.String,
   },
   { httpApiStatus: 404 },
+) {}
+
+export class FormAlreadySettledError extends Schema.TaggedError<FormAlreadySettledError>()(
+  "FormAlreadySettledError",
+  {
+    id: Schema.String,
+    message: Schema.String,
+  },
+  { httpApiStatus: 409 },
+) {}
+
+export class FormInvalidAnswerError extends Schema.TaggedError<FormInvalidAnswerError>()(
+  "FormInvalidAnswerError",
+  {
+    id: Schema.String,
+    message: Schema.String,
+  },
+  { httpApiStatus: 400 },
 ) {}
 
 export class ForbiddenError extends Schema.TaggedError<ForbiddenError>()(

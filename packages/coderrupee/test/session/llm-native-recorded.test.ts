@@ -229,10 +229,20 @@ const canRun = (scenario: RecordedScenario) =>
     ? scenario.canRecord()
     : HttpRecorderInternal.hasCassetteSync(scenario.cassette, { directory: FIXTURES_DIR })
 
-const recordError = (scenario: RecordedScenario) =>
-  scenario.id === "openai-oauth"
-    ? "Set CODERRUPEE_RECORD_OPENAI_AUTH to an OAuth auth JSON object in the recording environment."
-    : `Missing recording credentials for ${scenario.name}.`
+const recordError = (scenario: RecordedScenario) => {
+  switch (scenario.id) {
+    case "openai-oauth":
+      return "Set CODERRUPEE_RECORD_OPENAI_AUTH to an OAuth auth JSON object in the recording environment."
+    case "openai-api-key":
+      return "Set OPENAI_API_KEY or CODERRUPEE_RECORD_OPENAI_API_KEY."
+    case "coderrupee-proxy":
+      return "Set CODERRUPEE_RECORD_CONSOLE_TOKEN and CODERRUPEE_RECORD_ZEN_ORG_ID."
+    case "anthropic-api-key":
+      return "Set ANTHROPIC_API_KEY or CODERRUPEE_RECORD_ANTHROPIC_API_KEY."
+    default:
+      return `Missing recording credentials for ${scenario.name}.`
+  }
+}
 
 const redactRecordedBody = (body: string) =>
   body
@@ -405,7 +415,15 @@ const driveToolLoop = (scenario: RecordedScenario) =>
 describe("session.llm native recorded", () => {
   for (const scenario of RECORDED_SCENARIOS.filter(isSelected)) {
     if (!canRun(scenario)) {
-      if (shouldRecord && scenario.recordAuth && selectedScenarios.size > 0) {
+      if (!shouldRecord) {
+        test(`${scenario.name}: drives a tool loop to a final text answer`, () => {
+          throw new Error(
+            `Missing recorded cassette ${scenario.cassette} for ${scenario.name}. Record it with RECORD=true or remove the scenario.`,
+          )
+        })
+        continue
+      }
+      if (selectedScenarios.size > 0) {
         test(`${scenario.name}: drives a tool loop to a final text answer`, () => {
           throw new Error(recordError(scenario))
         })

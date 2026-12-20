@@ -289,19 +289,6 @@ export const SessionApi = HttpApi.make("session")
             description: "Update properties of an existing session, such as title or other metadata.",
           }),
         ),
-        HttpApiEndpoint.patch("updateV2", SessionPaths.updateV2, {
-          params: { sessionID: SessionID },
-          query: WorkspaceRoutingQuery,
-          payload: UpdatePayload,
-          success: described(HttpApiSchema.NoContent, "Successfully updated session"),
-          error: [HttpApiError.BadRequest, ApiNotFoundError],
-        }).annotateMerge(
-          OpenApi.annotations({
-            identifier: "session.updateV2",
-            summary: "Update session",
-            description: "Update properties of an existing session, such as title or other metadata.",
-          }),
-        ),
         HttpApiEndpoint.post("fork", SessionPaths.fork, {
           params: { sessionID: SessionID },
           query: WorkspaceRoutingQuery,

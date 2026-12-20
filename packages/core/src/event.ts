@@ -1,6 +1,6 @@
 export * as EventV2 from "./event"
 
-import { Cause, Context, Effect, Layer, Option, PubSub, Queue, Schema, Stream } from "effect"
+import { Cause, Clock, Context, Effect, Layer, Option, PubSub, Queue, Schema, Stream } from "effect"
 import { Event } from "@coderrupee/schema/event"
 import type { Data, Definition, Payload } from "@coderrupee/schema/event"
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm"
@@ -34,6 +34,7 @@ export const latestSequence = Effect.fn("EventV2.latestSequence")(function* (
 export type SerializedEvent = {
   readonly id: ID
   readonly type: string
+  readonly created?: number
   readonly seq: number
   readonly aggregateID: string
   readonly data: Record<string, unknown>
@@ -54,6 +55,7 @@ const decodeSerializedEvent = (event: SerializedEvent): Payload => {
   }
   return {
     id: event.id,
+    created: event.created ?? 0,
     type: definition.type,
     durable: { aggregateID: event.aggregateID, seq: event.seq, version: definition.durable.version },
     data: Schema.decodeUnknownSync(definition.data)(event.data),
@@ -92,6 +94,7 @@ export const readAggregate = Effect.fn("EventV2.readAggregate")(function* <A>(
   const events = page.map((event) =>
     decode({
       id: event.id,
+      created: event.created,
       type: input.manifest.definitions.get(event.type)?.type ?? event.type,
       durable: {
         aggregateID: event.aggregate_id,
@@ -270,6 +273,7 @@ export const layerWith = (options?: LayerOptions) =>
                             if (
                               stored?.id === event.id &&
                               stored.type === versionedType(definition.type, durable.version) &&
+                              stored.created === (event.created ?? 0) &&
                               isDeepStrictEqual(stored.data, encoded)
                             ) {
                               if (input.ownerID && row?.ownerID == null) {
@@ -343,6 +347,7 @@ export const layerWith = (options?: LayerOptions) =>
                                 id: event.id,
                                 aggregate_id: aggregateID,
                                 seq,
+                                created: event.created ?? 0,
                                 type: versionedType(definition.type, durable.version),
                                 data: encoded,
                               },
@@ -431,6 +436,7 @@ export const layerWith = (options?: LayerOptions) =>
             definition,
             {
               id: options?.id ?? ID.create(),
+              created: yield* Clock.currentTimeMillis,
               ...(options?.metadata ? { metadata: options.metadata } : {}),
               type: definition.type,
               ...(location ? { location } : {}),
@@ -454,6 +460,7 @@ export const layerWith = (options?: LayerOptions) =>
           } else {
             const payload = {
               id: event.id,
+              created: event.created ?? 0,
               type: definition.type,
               data: Schema.decodeUnknownSync(definition.data)(event.data),
             } as Payload
@@ -556,6 +563,7 @@ export const layerWith = (options?: LayerOptions) =>
             rows.map((event) =>
               decodeSerializedEvent({
                 id: event.id,
+                created: event.created,
                 aggregateID: event.aggregate_id,
                 seq: event.seq,
                 type: event.type,

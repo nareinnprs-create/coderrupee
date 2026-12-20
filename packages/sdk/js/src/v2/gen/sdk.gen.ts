@@ -24,6 +24,7 @@ import type {
   ConfigProvidersResponses,
   ConfigUpdateErrors,
   ConfigUpdateResponses,
+  EventId,
   EventSubscribeResponses,
   EventTuiCommandExecute2,
   EventTuiPromptAppend2,
@@ -38,6 +39,10 @@ import type {
   ExperimentalConsoleSwitchOrgResponses,
   ExperimentalControlPlaneMoveSessionErrors,
   ExperimentalControlPlaneMoveSessionResponses,
+  ExperimentalJobCancelErrors,
+  ExperimentalJobCancelResponses,
+  ExperimentalJobListErrors,
+  ExperimentalJobListResponses,
   ExperimentalMediaGetErrors,
   ExperimentalMediaGetResponses,
   ExperimentalPersistentPtyConnectErrors,
@@ -52,6 +57,8 @@ import type {
   ExperimentalSessionListResponses,
   ExperimentalSessionWaitErrors,
   ExperimentalSessionWaitResponses,
+  ExperimentalSkillFileErrors,
+  ExperimentalSkillFileResponses,
   ExperimentalVoiceModelsErrors,
   ExperimentalVoiceModelsResponses,
   ExperimentalVoiceSessionErrors,
@@ -86,7 +93,12 @@ import type {
   FindTextResponses,
   FormatterStatusErrors,
   FormatterStatusResponses,
-  FormReplyInput,
+  FormFields,
+  FormId,
+  FormListErrors,
+  FormListResponses,
+  FormMetadata,
+  FormReply,
   GlobalConfigGetErrors,
   GlobalConfigGetResponses,
   GlobalConfigUpdateErrors,
@@ -105,6 +117,8 @@ import type {
   GlobalUpgradeResponses,
   InstanceDisposeErrors,
   InstanceDisposeResponses,
+  JobKind,
+  JobStatus,
   LocationRef,
   LspStatusErrors,
   LspStatusResponses,
@@ -155,6 +169,7 @@ import type {
   PermissionSavedUpdateInput,
   PermissionSavedUpdateResponses,
   PermissionV2Reply,
+  PermissionV2Ruleset,
   PermissionV2Source,
   PersistentPtyUpdateInput,
   ProjectCommands,
@@ -219,6 +234,10 @@ import type {
   ScheduleResumeErrors,
   ScheduleResumeResponses,
   ScheduleWhenInput,
+  ServerConnectErrors,
+  ServerConnectResponses,
+  ServerPairErrors,
+  ServerPairResponses,
   ServerPersistentPtyPersistentPtyConnectTokenErrors,
   ServerPersistentPtyPersistentPtyConnectTokenResponses,
   ServerPersistentPtyPersistentPtyGetErrors,
@@ -243,6 +262,8 @@ import type {
   ServerWorktreeRemoveResponses,
   SessionAbortErrors,
   SessionAbortResponses,
+  SessionBackgroundErrors,
+  SessionBackgroundResponses,
   SessionChildrenErrors,
   SessionChildrenResponses,
   SessionCommandErrors,
@@ -265,6 +286,7 @@ import type {
   SessionGoalResponses,
   SessionGoalSetErrors,
   SessionGoalSetResponses,
+  SessionInboxDelivery,
   SessionInitErrors,
   SessionInitResponses,
   SessionListErrors,
@@ -274,6 +296,7 @@ import type {
   SessionMessageResponses,
   SessionMessagesErrors,
   SessionMessagesResponses,
+  SessionMetadata,
   SessionPromptAsyncErrors,
   SessionPromptAsyncResponses,
   SessionPromptErrors,
@@ -308,6 +331,7 @@ import type {
   ShellOutputResponses,
   ShellRemoveErrors,
   ShellRemoveResponses,
+  SkillId,
   SubtaskPartInput,
   SyncHistoryListErrors,
   SyncHistoryListResponses,
@@ -366,8 +390,6 @@ import type {
   V2DebugHeapDumpResponses,
   V2EventSubscribeErrors,
   V2EventSubscribeResponses,
-  V2FormListErrors,
-  V2FormListResponses,
   V2FsFindErrors,
   V2FsFindResponses,
   V2FsListErrors,
@@ -460,24 +482,38 @@ import type {
   V2SessionContextResponses,
   V2SessionCreateErrors,
   V2SessionCreateResponses,
+  V2SessionDiffErrors,
+  V2SessionDiffResponses,
   V2SessionEventsErrors,
   V2SessionEventsResponses,
   V2SessionExportErrors,
   V2SessionExportResponses,
+  V2SessionForkErrors,
+  V2SessionForkResponses,
   V2SessionFormCancelErrors,
   V2SessionFormCancelResponses,
+  V2SessionFormCreateErrors,
+  V2SessionFormCreateResponses,
+  V2SessionFormGetErrors,
+  V2SessionFormGetResponses,
   V2SessionFormListErrors,
   V2SessionFormListResponses,
   V2SessionFormReplyErrors,
   V2SessionFormReplyResponses,
+  V2SessionGenerateErrors,
+  V2SessionGenerateResponses,
   V2SessionGetErrors,
   V2SessionGetResponses,
   V2SessionHistoryErrors,
   V2SessionHistoryResponses,
   V2SessionImportErrors,
   V2SessionImportResponses,
+  V2SessionInboxCancelErrors,
+  V2SessionInboxCancelResponses,
   V2SessionInboxListErrors,
   V2SessionInboxListResponses,
+  V2SessionInboxUpdateErrors,
+  V2SessionInboxUpdateResponses,
   V2SessionInterruptErrors,
   V2SessionInterruptResponses,
   V2SessionListErrors,
@@ -486,6 +522,8 @@ import type {
   V2SessionMessageResponses,
   V2SessionMessagesErrors,
   V2SessionMessagesResponses,
+  V2SessionMoveErrors,
+  V2SessionMoveResponses,
   V2SessionPermissionCreateErrors,
   V2SessionPermissionCreateResponses,
   V2SessionPermissionGetErrors,
@@ -518,6 +556,12 @@ import type {
   V2SessionSwitchAgentResponses,
   V2SessionSwitchModelErrors,
   V2SessionSwitchModelResponses,
+  V2SessionSyntheticErrors,
+  V2SessionSyntheticResponses,
+  V2SessionUpdateErrors,
+  V2SessionUpdateResponses,
+  V2SessionViewErrors,
+  V2SessionViewResponses,
   V2SessionWaitErrors,
   V2SessionWaitResponses,
   V2SkillListErrors,
@@ -1422,6 +1466,46 @@ export class Workspace extends HeyApiClient {
   }
 }
 
+export class Skill extends HeyApiClient {
+  /**
+   * Read skill file
+   *
+   * Read one file of a skill, loading it when the skill serves it on demand. SKILL.md returns the body without frontmatter. Experimental: may change without compatibility guarantees.
+   */
+  public file<ThrowOnError extends boolean = false>(
+    parameters: {
+      skillID: SkillId
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "skillID" },
+            { in: "query", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      ExperimentalSkillFileResponses,
+      ExperimentalSkillFileErrors,
+      ThrowOnError
+    >({
+      querySerializer: { parameters: { location: { object: { style: "form" } } } },
+      url: "/api/experimental/skill/{skillID}/file/*",
+      ...options,
+      ...params,
+    })
+  }
+}
+
 export class Voice extends HeyApiClient {
   /**
    * List voice models
@@ -1476,6 +1560,65 @@ export class Voice extends HeyApiClient {
         ...options?.headers,
         ...params.headers,
       },
+    })
+  }
+}
+
+export class Job extends HeyApiClient {
+  /**
+   * List background jobs
+   *
+   * List active and unconsumed background jobs, optionally filtered by owning session, descendants, or kind. Experimental: may change without compatibility guarantees.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters?: {
+      sessionID?: string
+      kind?: JobKind
+      status?: JobStatus
+      descendants?: "true" | "false"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "sessionID" },
+            { in: "query", key: "kind" },
+            { in: "query", key: "status" },
+            { in: "query", key: "descendants" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<ExperimentalJobListResponses, ExperimentalJobListErrors, ThrowOnError>({
+      url: "/api/experimental/job",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Cancel background job
+   *
+   * Cancel a running background job, interrupting the work it started. Cancelling a job that already finished does nothing. Experimental: may change without compatibility guarantees.
+   */
+  public cancel<ThrowOnError extends boolean = false>(
+    parameters: {
+      id: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "id" }] }])
+    return (options?.client ?? this.client).post<
+      ExperimentalJobCancelResponses,
+      ExperimentalJobCancelErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/job/{id}/cancel",
+      ...options,
+      ...params,
     })
   }
 }
@@ -1587,9 +1730,19 @@ export class Experimental extends HeyApiClient {
     return (this._workspace ??= new Workspace({ client: this.client }))
   }
 
+  private _skill?: Skill
+  get skill(): Skill {
+    return (this._skill ??= new Skill({ client: this.client }))
+  }
+
   private _voice?: Voice
   get voice(): Voice {
     return (this._voice ??= new Voice({ client: this.client }))
+  }
+
+  private _job?: Job
+  get job(): Job {
+    return (this._job ??= new Job({ client: this.client }))
   }
 
   private _persistentPty?: PersistentPty
@@ -4054,6 +4207,7 @@ export class Session2 extends HeyApiClient {
         [key: string]: unknown
       }
       permission?: PermissionRuleset
+      archived?: boolean
       time?: {
         archived?: number
       }
@@ -4071,6 +4225,7 @@ export class Session2 extends HeyApiClient {
             { in: "body", key: "title" },
             { in: "body", key: "metadata" },
             { in: "body", key: "permission" },
+            { in: "body", key: "archived" },
             { in: "body", key: "time" },
           ],
         },
@@ -4923,6 +5078,25 @@ export class Session2 extends HeyApiClient {
       ...params,
     })
   }
+
+  /**
+   * Background blocking session tools
+   *
+   * Move active foreground backgroundable tools for this session into background observation. Idle requests are a no-op.
+   */
+  public background<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    return (options?.client ?? this.client).post<SessionBackgroundResponses, SessionBackgroundErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/background",
+      ...options,
+      ...params,
+    })
+  }
 }
 
 export class Part extends HeyApiClient {
@@ -5254,7 +5428,8 @@ export class Sync extends HeyApiClient {
       workspace?: string
       body_directory?: string
       events?: Array<{
-        id: string
+        id: EventId
+        created?: number
         aggregateID: string
         seq: number
         type: string
@@ -5931,6 +6106,248 @@ export class Inbox extends HeyApiClient {
       ...params,
     })
   }
+
+  /**
+   * Cancel inbox input
+   *
+   * Cancel an inbox item that has not yet been delivered. Unavailable items are a no-op.
+   */
+  public cancel<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      inboxID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "path", key: "inboxID" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      V2SessionInboxCancelResponses,
+      V2SessionInboxCancelErrors,
+      ThrowOnError
+    >({
+      url: "/api/session/{sessionID}/inbox/{inboxID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Update inbox item
+   *
+   * Change a pending inbox item's delivery mode. Steering wakes session execution.
+   */
+  public update<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      inboxID: string
+      delivery?: SessionInboxDelivery
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "path", key: "inboxID" },
+            { in: "body", key: "delivery" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      V2SessionInboxUpdateResponses,
+      V2SessionInboxUpdateErrors,
+      ThrowOnError
+    >({
+      url: "/api/session/{sessionID}/inbox/{inboxID}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
+export class Form extends HeyApiClient {
+  /**
+   * List session forms
+   *
+   * Retrieve pending forms for a session.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    return (options?.client ?? this.client).get<V2SessionFormListResponses, V2SessionFormListErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/form",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Create session form
+   *
+   * Create a form for a session.
+   */
+  public create<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      id?: FormId
+      title?: string
+      metadata?: FormMetadata
+      fields?: FormFields
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "id" },
+            { in: "body", key: "title" },
+            { in: "body", key: "metadata" },
+            { in: "body", key: "fields" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2SessionFormCreateResponses, V2SessionFormCreateErrors, ThrowOnError>(
+      {
+        url: "/api/session/{sessionID}/form",
+        ...options,
+        ...params,
+        headers: {
+          "Content-Type": "application/json",
+          ...options?.headers,
+          ...params.headers,
+        },
+      },
+    )
+  }
+
+  /**
+   * Cancel form
+   *
+   * Cancel a pending form, optionally telling the asker why it was not answered.
+   */
+  public cancel<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      formID: FormId
+      message?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "path", key: "formID" },
+            { in: "query", key: "message" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      V2SessionFormCancelResponses,
+      V2SessionFormCancelErrors,
+      ThrowOnError
+    >({
+      url: "/api/session/{sessionID}/form/{formID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get session form
+   *
+   * Retrieve a form and its current state for a session.
+   */
+  public get<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      formID: FormId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "path", key: "formID" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2SessionFormGetResponses, V2SessionFormGetErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/form/{formID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Reply to form
+   *
+   * Submit an answer to a pending form.
+   */
+  public reply<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      formID: FormId
+      formReply: FormReply
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "path", key: "formID" },
+            { key: "formReply", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2SessionFormReplyResponses, V2SessionFormReplyErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/form/{formID}/reply",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
 }
 
 export class Revert extends HeyApiClient {
@@ -6273,98 +6690,6 @@ export class Question2 extends HeyApiClient {
   }
 }
 
-export class Form extends HeyApiClient {
-  /**
-   * List session forms
-   *
-   * Structured questions waiting for an answer in this session.
-   */
-  public list<ThrowOnError extends boolean = false>(
-    parameters: {
-      sessionID: string
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
-    return (options?.client ?? this.client).get<V2SessionFormListResponses, V2SessionFormListErrors, ThrowOnError>({
-      url: "/api/session/{sessionID}/form",
-      ...options,
-      ...params,
-    })
-  }
-
-  /**
-   * Answer a form
-   *
-   * Submit answers to a pending structured question.
-   */
-  public reply<ThrowOnError extends boolean = false>(
-    parameters: {
-      sessionID: string
-      formID: string
-      formReplyInput: FormReplyInput
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams(
-      [parameters],
-      [
-        {
-          args: [
-            { in: "path", key: "sessionID" },
-            { in: "path", key: "formID" },
-            { key: "formReplyInput", map: "body" },
-          ],
-        },
-      ],
-    )
-    return (options?.client ?? this.client).post<V2SessionFormReplyResponses, V2SessionFormReplyErrors, ThrowOnError>({
-      url: "/api/session/{sessionID}/form/{formID}/reply",
-      ...options,
-      ...params,
-      headers: {
-        "Content-Type": "application/json",
-        ...options?.headers,
-        ...params.headers,
-      },
-    })
-  }
-
-  /**
-   * Cancel a form
-   *
-   * Dismiss a pending structured question.
-   */
-  public cancel<ThrowOnError extends boolean = false>(
-    parameters: {
-      sessionID: string
-      formID: string
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams(
-      [parameters],
-      [
-        {
-          args: [
-            { in: "path", key: "sessionID" },
-            { in: "path", key: "formID" },
-          ],
-        },
-      ],
-    )
-    return (options?.client ?? this.client).delete<
-      V2SessionFormCancelResponses,
-      V2SessionFormCancelErrors,
-      ThrowOnError
-    >({
-      url: "/api/session/{sessionID}/form/{formID}",
-      ...options,
-      ...params,
-    })
-  }
-}
-
 export class Session3 extends HeyApiClient {
   /**
    * List sessions
@@ -6377,6 +6702,8 @@ export class Session3 extends HeyApiClient {
       limit?: number
       order?: "asc" | "desc"
       search?: string
+      parentID?: string | "null"
+      archived?: "true" | "false"
       directory?: string
       project?: string
       subpath?: string
@@ -6393,6 +6720,8 @@ export class Session3 extends HeyApiClient {
             { in: "query", key: "limit" },
             { in: "query", key: "order" },
             { in: "query", key: "search" },
+            { in: "query", key: "parentID" },
+            { in: "query", key: "archived" },
             { in: "query", key: "directory" },
             { in: "query", key: "project" },
             { in: "query", key: "subpath" },
@@ -6416,9 +6745,13 @@ export class Session3 extends HeyApiClient {
   public create<ThrowOnError extends boolean = false>(
     parameters?: {
       id?: string
+      parentID?: string
+      title?: string
       agent?: string
       model?: ModelRef
       location?: LocationRef
+      metadata?: SessionMetadata
+      permissions?: PermissionV2Ruleset
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -6428,9 +6761,13 @@ export class Session3 extends HeyApiClient {
         {
           args: [
             { in: "body", key: "id" },
+            { in: "body", key: "parentID" },
+            { in: "body", key: "title" },
             { in: "body", key: "agent" },
             { in: "body", key: "model" },
             { in: "body", key: "location" },
+            { in: "body", key: "metadata" },
+            { in: "body", key: "permissions" },
           ],
         },
       ],
@@ -6494,6 +6831,51 @@ export class Session3 extends HeyApiClient {
       url: "/api/session/{sessionID}",
       ...options,
       ...params,
+    })
+  }
+
+  /**
+   * Update session
+   *
+   * Update mutable session properties.
+   */
+  public update<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      title?: string
+      metadata?: SessionMetadata
+      permissions?: PermissionV2Ruleset
+      archived?: boolean
+      time?: {
+        archived?: number
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "title" },
+            { in: "body", key: "metadata" },
+            { in: "body", key: "permissions" },
+            { in: "body", key: "archived" },
+            { in: "body", key: "time" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<V2SessionUpdateResponses, V2SessionUpdateErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
     })
   }
 
@@ -6576,6 +6958,229 @@ export class Session3 extends HeyApiClient {
   }
 
   /**
+   * Move session
+   *
+   * Move a session to another project directory at the requested delivery boundary.
+   */
+  public move<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      directory?: string
+      delivery?: SessionInboxDelivery
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "directory" },
+            { in: "body", key: "delivery" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2SessionMoveResponses, V2SessionMoveErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/move",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Fork session
+   *
+   * Create a child session with this session's history before a message. Omit before to copy the full history.
+   */
+  public fork<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      before?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "before" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2SessionForkResponses, V2SessionForkErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/fork",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Diff session turns
+   *
+   * Structured per-file diffs of the files a turn changed.
+   */
+  public diff<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      from?: string
+      to?: string
+      context?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "from" },
+            { in: "query", key: "to" },
+            { in: "query", key: "context" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2SessionDiffResponses, V2SessionDiffErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/diff",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * View session
+   *
+   * Mark the idle transition observed by the viewer as viewed.
+   */
+  public view<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      idle?: number
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "idle" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2SessionViewResponses, V2SessionViewErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/view",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Generate text from session context
+   *
+   * Generate transient text from the current session context without mutating session history. Its tokens and cost count toward the session's totals.
+   */
+  public generate<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      prompt?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "prompt" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2SessionGenerateResponses, V2SessionGenerateErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/generate",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Add synthetic message
+   *
+   * Add a message the model reads as user input but the user didn't type, such as a notification. Starts the agent unless resume is false or the session has a staged revert.
+   */
+  public synthetic<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      id?: string
+      text?: string
+      description?: string
+      metadata?: {
+        [key: string]: unknown
+      }
+      delivery?: SessionInboxDelivery
+      resume?: boolean
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "id" },
+            { in: "body", key: "text" },
+            { in: "body", key: "description" },
+            { in: "body", key: "metadata" },
+            { in: "body", key: "delivery" },
+            { in: "body", key: "resume" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2SessionSyntheticResponses, V2SessionSyntheticErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/synthetic",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
    * Send message
    *
    * Durably admit one session input and schedule agent-loop execution unless resume is false.
@@ -6586,6 +7191,12 @@ export class Session3 extends HeyApiClient {
       id?: string
       prompt?: PromptInput
       text?: string
+      files?: Array<PromptInputFileAttachment>
+      agents?: Array<PromptAgentAttachment>
+      skills?: Array<PromptInputSkillAttachment>
+      metadata?: {
+        [key: string]: unknown
+      }
       delivery?: "steer" | "queue"
       resume?: boolean
     },
@@ -6600,6 +7211,10 @@ export class Session3 extends HeyApiClient {
             { in: "body", key: "id" },
             { in: "body", key: "prompt" },
             { in: "body", key: "text" },
+            { in: "body", key: "files" },
+            { in: "body", key: "agents" },
+            { in: "body", key: "skills" },
+            { in: "body", key: "metadata" },
             { in: "body", key: "delivery" },
             { in: "body", key: "resume" },
           ],
@@ -6893,10 +7508,21 @@ export class Session3 extends HeyApiClient {
   public interrupt<ThrowOnError extends boolean = false>(
     parameters: {
       sessionID: string
+      resume?: string
     },
     options?: Options<never, ThrowOnError>,
   ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "resume" },
+          ],
+        },
+      ],
+    )
     return (options?.client ?? this.client).post<V2SessionInterruptResponses, V2SessionInterruptErrors, ThrowOnError>({
       url: "/api/session/{sessionID}/interrupt",
       ...options,
@@ -7076,6 +7702,11 @@ export class Session3 extends HeyApiClient {
     return (this._inbox ??= new Inbox({ client: this.client }))
   }
 
+  private _form?: Form
+  get form(): Form {
+    return (this._form ??= new Form({ client: this.client }))
+  }
+
   private _revert?: Revert
   get revert(): Revert {
     return (this._revert ??= new Revert({ client: this.client }))
@@ -7089,11 +7720,6 @@ export class Session3 extends HeyApiClient {
   private _question?: Question2
   get question(): Question2 {
     return (this._question ??= new Question2({ client: this.client }))
-  }
-
-  private _form?: Form
-  get form(): Form {
-    return (this._form ??= new Form({ client: this.client }))
   }
 }
 
@@ -7746,7 +8372,7 @@ export class Command2 extends HeyApiClient {
   }
 }
 
-export class Skill extends HeyApiClient {
+export class Skill2 extends HeyApiClient {
   /**
    * List skills
    *
@@ -8535,30 +9161,6 @@ export class Config3 extends HeyApiClient {
   }
 }
 
-export class Form2 extends HeyApiClient {
-  /**
-   * List pending forms
-   *
-   * Structured questions waiting for an answer outside a session (global elicitations).
-   */
-  public list<ThrowOnError extends boolean = false>(
-    parameters?: {
-      location?: {
-        directory?: string
-        workspace?: string
-      }
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
-    return (options?.client ?? this.client).get<V2FormListResponses, V2FormListErrors, ThrowOnError>({
-      url: "/api/form",
-      ...options,
-      ...params,
-    })
-  }
-}
-
 export class V2 extends HeyApiClient {
   private _health?: Health
   get health(): Health {
@@ -8625,9 +9227,9 @@ export class V2 extends HeyApiClient {
     return (this._command ??= new Command2({ client: this.client }))
   }
 
-  private _skill?: Skill
-  get skill(): Skill {
-    return (this._skill ??= new Skill({ client: this.client }))
+  private _skill?: Skill2
+  get skill(): Skill2 {
+    return (this._skill ??= new Skill2({ client: this.client }))
   }
 
   private _event?: Event2
@@ -8683,11 +9285,6 @@ export class V2 extends HeyApiClient {
   private _config?: Config3
   get config(): Config3 {
     return (this._config ??= new Config3({ client: this.client }))
-  }
-
-  private _form?: Form2
-  get form(): Form2 {
-    return (this._form ??= new Form2({ client: this.client }))
   }
 }
 
@@ -8939,6 +9536,37 @@ export class Worktree2 extends HeyApiClient {
 }
 
 export class Server extends HeyApiClient {
+  /**
+   * Create pairing code
+   *
+   * Create a short-lived, single-use code for a /auth/connect/:code pairing link.
+   */
+  public pair<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).post<ServerPairResponses, ServerPairErrors, ThrowOnError>({
+      url: "/api/pair",
+      ...options,
+    })
+  }
+
+  /**
+   * Redeem pairing code
+   *
+   * Redeem a pairing code. Browsers receive a session cookie and a redirect to the web app; requests that accept JSON receive a session token to use as the password.
+   */
+  public connect<ThrowOnError extends boolean = false>(
+    parameters: {
+      code: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "code" }] }])
+    return (options?.client ?? this.client).get<ServerConnectResponses, ServerConnectErrors, ThrowOnError>({
+      url: "/auth/connect/{code}",
+      ...options,
+      ...params,
+    })
+  }
+
   private _persistentPty?: PersistentPty4
   get persistentPty(): PersistentPty4 {
     return (this._persistentPty ??= new PersistentPty4({ client: this.client }))
@@ -8947,6 +9575,30 @@ export class Server extends HeyApiClient {
   private _worktree?: Worktree2
   get worktree(): Worktree2 {
     return (this._worktree ??= new Worktree2({ client: this.client }))
+  }
+}
+
+export class Form2 extends HeyApiClient {
+  /**
+   * List pending forms
+   *
+   * Retrieve pending forms for a location.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
+    return (options?.client ?? this.client).get<FormListResponses, FormListErrors, ThrowOnError>({
+      url: "/api/form",
+      ...options,
+      ...params,
+    })
   }
 }
 
@@ -9274,6 +9926,11 @@ export class CoderrupeeClient extends HeyApiClient {
   private _server?: Server
   get server(): Server {
     return (this._server ??= new Server({ client: this.client }))
+  }
+
+  private _form?: Form2
+  get form(): Form2 {
+    return (this._form ??= new Form2({ client: this.client }))
   }
 
   private _shell?: Shell

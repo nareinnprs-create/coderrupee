@@ -17,6 +17,7 @@ export const Admitted = Schema.Struct({
   id: SessionMessage.ID,
   sessionID: SessionID,
   prompt: Prompt,
+  metadata: Schema.Record(Schema.String, Schema.Unknown).pipe(optional),
   delivery: Delivery,
   timeCreated: DateTimeUtcFromMillis,
   promotedSeq: NonNegativeInt.pipe(optional),

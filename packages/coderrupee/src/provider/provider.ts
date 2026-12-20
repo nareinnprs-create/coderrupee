@@ -1392,21 +1392,53 @@ function fromModelsDevModel(provider: ModelsDev.Provider, model: ModelsDev.Model
   }
 }
 
+function tierRequestBody(packageName: string | undefined, tier: string) {
+  if (packageName?.includes("anthropic") && tier === "fast") return { speed: "fast" }
+  if (packageName?.includes("amazon-bedrock") && tier !== "priority" && tier !== "flex")
+    return { additionalModelRequestFields: { service_tier: tier } }
+  return { service_tier: tier }
+}
+
 export function fromModelsDevProvider(provider: ModelsDev.Provider): Info {
   const models: Record<string, Model> = {}
+  const sourceIDs = new Set(Object.values(provider.models).map((model) => model.id))
   for (const [key, model] of Object.entries(provider.models)) {
-    models[key] = fromModelsDevModel(provider, model)
-    for (const [mode, opts] of Object.entries(model.experimental?.modes ?? {})) {
+    const base = fromModelsDevModel(provider, model)
+    models[key] = base
+    const baseID = ModelV2.ID.make(model.id)
+    const modes = Object.entries(model.experimental?.modes ?? {})
+    const tiers = [...new Set(model.capabilities?.service_tier ?? [])].sort(
+      (a, b) => ModelV2.speedTierRank(a) - ModelV2.speedTierRank(b),
+    )
+    const tierIDs = new Set<string>()
+    for (const tier of tiers) {
+      const name = tier === "priority" && !tiers.includes("fast") ? "fast" : tier
+      const id = `${model.id}-${name}`
+      if (sourceIDs.has(id) || tierIDs.has(id)) continue
+      tierIDs.add(id)
+      const matched = modes.find(([mode, opts]) => (opts.service_tier ?? mode) === tier)?.[1]
+      models[id] = {
+        ...base,
+        id: ModelV2.ID.make(id),
+        name: `${model.name} ${name[0].toUpperCase()}${name.slice(1)}`,
+        cost: matched?.cost ? mergeDeep(base.cost, cost(matched.cost)) : base.cost,
+        options: modeOptions(base, tierRequestBody(model.provider?.npm ?? provider.npm, tier)),
+        headers: base.headers,
+        experimental: { speed: ModelV2.speedForTier(baseID, name, tier) },
+      }
+    }
+    for (const [mode, opts] of modes) {
+      if (tiers.includes(opts.service_tier ?? mode)) continue
       const id = `${model.id}-${mode}`
-      const base = fromModelsDevModel(provider, model)
-      const speed = ModelV2.speedForMode(ModelV2.ID.make(model.id), mode)
+      if (tierIDs.has(id)) continue
+      const speed = ModelV2.speedForMode(baseID, mode)
       models[id] = {
         ...base,
         id: ModelV2.ID.make(id),
         name: `${model.name} ${mode[0].toUpperCase()}${mode.slice(1)}`,
         cost: opts.cost ? mergeDeep(base.cost, cost(opts.cost)) : base.cost,
-        options: modeOptions(base, opts.provider?.body),
-        headers: opts.provider?.headers ?? base.headers,
+        options: modeOptions(base, opts.provider?.body ?? opts.body),
+        headers: opts.provider?.headers ?? opts.headers ?? base.headers,
         ...(speed ? { experimental: { speed } } : {}),
       }
     }
@@ -1559,6 +1591,17 @@ const layer = Layer.effect(
                   ...model,
                   id: ModelV2.ID.make(id),
                   providerID,
+                  ...(model.experimental?.speed
+                    ? {
+                        experimental: {
+                          ...model.experimental,
+                          speed: {
+                            ...model.experimental.speed,
+                            base: ModelV2.ID.make(model.experimental.speed.base),
+                          },
+                        },
+                      }
+                    : {}),
                 },
               ]),
             )

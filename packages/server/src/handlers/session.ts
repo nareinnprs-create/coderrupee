@@ -1,4 +1,5 @@
 import { SessionV2 } from "@coderrupee/core/session"
+import { Form } from "@coderrupee/core/form"
 import { BackgroundJob } from "@coderrupee/core/background-job"
 import { SessionTransfer } from "@coderrupee/core/session/transfer"
 import { SessionMessage } from "@coderrupee/core/session/message"
@@ -15,6 +16,9 @@ import { wantsMediaRefs } from "../media-uri"
 import { SessionsCursor } from "@coderrupee/protocol/groups/session"
 import {
   ConflictError,
+  FormAlreadySettledError,
+  FormInvalidAnswerError,
+  FormNotFoundError,
   InvalidCursorError,
   InvalidRequestError,
   MessageNotFoundError,
@@ -110,6 +114,8 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
               title: ctx.payload.title,
               agent: ctx.payload.agent,
               model: ctx.payload.model,
+              metadata: ctx.payload.metadata,
+              permissions: ctx.payload.permissions,
               location: ctx.payload.location ?? { directory: AbsolutePath.make(process.cwd()) },
             }),
           }
@@ -279,6 +285,7 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
                 sessionID: ctx.params.sessionID,
                 id: ctx.payload.id,
                 prompt,
+                metadata: ctx.payload.metadata,
                 delivery: ctx.payload.delivery,
                 resume: ctx.payload.resume,
               })
@@ -763,6 +770,348 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
             messageID: ctx.params.messageID,
             message: `Message not found: ${ctx.params.messageID}`,
           })
+        }),
+      )
+      .handle(
+        "session.update",
+        Effect.fn(function* (ctx) {
+          yield* session
+            .update({
+              sessionID: ctx.params.sessionID,
+              title: ctx.payload.title,
+              metadata: ctx.payload.metadata,
+              permissions: ctx.payload.permissions,
+              archived: ctx.payload.archived ?? (ctx.payload.time?.archived === undefined ? undefined : true),
+              archivedAt: ctx.payload.time?.archived,
+            })
+            .pipe(
+            Effect.catchTag("Session.NotFoundError", (error) =>
+              Effect.fail(
+                new SessionNotFoundError({
+                  sessionID: error.sessionID,
+                  message: `Session not found: ${error.sessionID}`,
+                }),
+              ),
+            ),
+          )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.move",
+        Effect.fn(function* (ctx) {
+          yield* session.move({ sessionID: ctx.params.sessionID, ...ctx.payload }).pipe(
+            Effect.catchTag("Session.NotFoundError", (error) =>
+              Effect.fail(
+                new SessionNotFoundError({
+                  sessionID: error.sessionID,
+                  message: `Session not found: ${error.sessionID}`,
+                }),
+              ),
+            ),
+            Effect.catchTag("Session.DestinationNotFoundError", (error) =>
+              Effect.fail(new InvalidRequestError({ message: `Directory does not exist: ${error.directory}` })),
+            ),
+            Effect.catchTag("Session.DestinationNotDirectoryError", (error) =>
+              Effect.fail(new InvalidRequestError({ message: `Not a directory: ${error.directory}` })),
+            ),
+          )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.fork",
+        Effect.fn(function* (ctx) {
+          return {
+            data: yield* session.fork({ sessionID: ctx.params.sessionID, before: ctx.payload.before }).pipe(
+              Effect.catchTag("Session.NotFoundError", (error) =>
+                Effect.fail(
+                  new SessionNotFoundError({
+                    sessionID: error.sessionID,
+                    message: `Session not found: ${error.sessionID}`,
+                  }),
+                ),
+              ),
+              Effect.catchTag(
+                "Session.MessageNotFoundError",
+                (error) =>
+                  new MessageNotFoundError({
+                    sessionID: error.sessionID,
+                    messageID: error.messageID,
+                    message: `Message not found: ${error.messageID}`,
+                  }),
+              ),
+              Effect.catchTag(
+                "Session.ForkEmptyError",
+                (error) => new InvalidRequestError({ message: error.message, kind: "empty_session" }),
+              ),
+            ),
+          }
+        }),
+      )
+      .handle(
+        "session.diff",
+        Effect.fn(function* (ctx) {
+          return {
+            data: yield* session.diff({ sessionID: ctx.params.sessionID, ...ctx.query }).pipe(
+              Effect.catchTag("Session.NotFoundError", (error) =>
+                Effect.fail(
+                  new SessionNotFoundError({
+                    sessionID: error.sessionID,
+                    message: `Session not found: ${error.sessionID}`,
+                  }),
+                ),
+              ),
+              Effect.catchTag(
+                "Session.MessageNotFoundError",
+                (error) =>
+                  new MessageNotFoundError({
+                    sessionID: error.sessionID,
+                    messageID: error.messageID,
+                    message: `Message not found: ${error.messageID}`,
+                  }),
+              ),
+              Effect.catchTag(
+                "Session.TurnRangeError",
+                (error) => new InvalidRequestError({ message: error.message, field: error.field }),
+              ),
+              Effect.catchTag("Snapshot.Error", (error) => {
+                const ref = `err_${crypto.randomUUID().slice(0, 8)}`
+                return Effect.logError("failed to diff session turn", { cause: error }).pipe(
+                  Effect.andThen(
+                    Effect.fail(
+                      new UnknownError({ message: "Unexpected server error. Check server logs for details.", ref }),
+                    ),
+                  ),
+                )
+              }),
+            ),
+          }
+        }),
+      )
+      .handle(
+        "session.view",
+        Effect.fn(function* (ctx) {
+          yield* session
+            .view({ sessionID: ctx.params.sessionID, idle: DateTime.toEpochMillis(ctx.payload.idle) })
+            .pipe(
+              Effect.catchTag("Session.NotFoundError", (error) =>
+                Effect.fail(
+                  new SessionNotFoundError({
+                    sessionID: error.sessionID,
+                    message: `Session not found: ${error.sessionID}`,
+                  }),
+                ),
+              ),
+            )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.generate",
+        Effect.fn(function* (ctx) {
+          const result = yield* session.generate({ sessionID: ctx.params.sessionID, prompt: ctx.payload.prompt }).pipe(
+            Effect.catchTag("Session.NotFoundError", (error) =>
+              Effect.fail(
+                new SessionNotFoundError({
+                  sessionID: error.sessionID,
+                  message: `Session not found: ${error.sessionID}`,
+                }),
+              ),
+            ),
+            Effect.catchTag(
+              "Session.GenerateError",
+              (error) => new ServiceUnavailableError({ message: error.message, service: "session generation" }),
+            ),
+          )
+          return { data: result }
+        }),
+      )
+      .handle(
+        "session.synthetic",
+        Effect.fn(function* (ctx) {
+          const data = yield* session
+            .synthetic({
+              sessionID: ctx.params.sessionID,
+              id: ctx.payload.id,
+              text: ctx.payload.text,
+              description: ctx.payload.description,
+              metadata: ctx.payload.metadata,
+              delivery: ctx.payload.delivery,
+              resume: ctx.payload.resume,
+            })
+            .pipe(
+              Effect.catchTag("Session.NotFoundError", (error) =>
+                Effect.fail(
+                  new SessionNotFoundError({
+                    sessionID: error.sessionID,
+                    message: `Session not found: ${error.sessionID}`,
+                  }),
+                ),
+              ),
+              Effect.catchTag(
+                "Session.SyntheticConflictError",
+                (error) =>
+                  new ConflictError({
+                    message: `Synthetic input ID conflicts with an existing durable record: ${error.inputID}`,
+                    resource: error.inputID,
+                  }),
+              ),
+            )
+          return { data }
+        }),
+      )
+      .handle(
+        "session.inbox.cancel",
+        Effect.fn(function* (ctx) {
+          yield* session
+            .cancelInbox({ sessionID: ctx.params.sessionID, inboxID: ctx.params.inboxID })
+            .pipe(
+              Effect.catchTag("Session.NotFoundError", (error) =>
+                Effect.fail(
+                  new SessionNotFoundError({
+                    sessionID: error.sessionID,
+                    message: `Session not found: ${error.sessionID}`,
+                  }),
+                ),
+              ),
+              Effect.catchTag("Session.InboxConflictError", () => Effect.void),
+            )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.inbox.update",
+        Effect.fn(function* (ctx) {
+          yield* session
+            .updateInbox({
+              sessionID: ctx.params.sessionID,
+              inboxID: ctx.params.inboxID,
+              delivery: ctx.payload.delivery,
+            })
+            .pipe(
+              Effect.catchTag("Session.NotFoundError", (error) =>
+                Effect.fail(
+                  new SessionNotFoundError({
+                    sessionID: error.sessionID,
+                    message: `Session not found: ${error.sessionID}`,
+                  }),
+                ),
+              ),
+              Effect.catchTag(
+                "Session.InboxConflictError",
+                (error) =>
+                  new ConflictError({
+                    resource: error.inboxID,
+                    message: `Pending input cannot change to ${ctx.payload.delivery}: ${error.inboxID}`,
+                  }),
+              ),
+            )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.form.list",
+        Effect.fn(function* (ctx) {
+          const form = yield* Form.Service
+          return { data: yield* form.list({ sessionID: ctx.params.sessionID }) }
+        }),
+      )
+      .handle(
+        "session.form.create",
+        Effect.fn(function* (ctx) {
+          const form = yield* Form.Service
+          const created = yield* form
+            .create({
+              id: ctx.payload.id,
+              sessionID: ctx.params.sessionID,
+              title: ctx.payload.title,
+              metadata: ctx.payload.metadata,
+              fields: ctx.payload.fields,
+            })
+            .pipe(
+              Effect.catchTags({
+                "Form.AlreadyExistsError": (error) =>
+                  new ConflictError({ resource: error.id, message: error.message }),
+                "Form.InvalidFormError": (error) =>
+                  new InvalidRequestError({ message: error.message, field: "fields" }),
+              }),
+            )
+          return { data: created }
+        }),
+      )
+      .handle(
+        "session.form.get",
+        Effect.fn(function* (ctx) {
+          const form = yield* Form.Service
+          const info = yield* form.get(ctx.params.formID).pipe(
+            Effect.catchTag("Form.NotFoundError", () =>
+              Effect.fail(new FormNotFoundError({ id: ctx.params.formID, message: `Form not found: ${ctx.params.formID}` })),
+            ),
+          )
+          if (info.sessionID !== ctx.params.sessionID)
+            return yield* new FormNotFoundError({
+              id: ctx.params.formID,
+              message: `Form not found: ${ctx.params.formID}`,
+            })
+          const state = yield* form.state(ctx.params.formID).pipe(
+            Effect.catchTag("Form.NotFoundError", () =>
+              Effect.fail(new FormNotFoundError({ id: ctx.params.formID, message: `Form not found: ${ctx.params.formID}` })),
+            ),
+          )
+          return { data: { ...info, state } }
+        }),
+      )
+      .handle(
+        "session.form.reply",
+        Effect.fn(function* (ctx) {
+          const form = yield* Form.Service
+          const info = yield* form.get(ctx.params.formID).pipe(
+            Effect.catchTag("Form.NotFoundError", () =>
+              Effect.fail(new FormNotFoundError({ id: ctx.params.formID, message: `Form not found: ${ctx.params.formID}` })),
+            ),
+          )
+          if (info.sessionID !== ctx.params.sessionID)
+            return yield* new FormNotFoundError({
+              id: ctx.params.formID,
+              message: `Form not found: ${ctx.params.formID}`,
+            })
+          yield* form.reply({ id: ctx.params.formID, answer: ctx.payload.answer }).pipe(
+            Effect.catchTags({
+              "Form.AlreadySettledError": (error) =>
+                new FormAlreadySettledError({ id: error.id, message: error.message }),
+              "Form.InvalidAnswerError": (error) =>
+                new FormInvalidAnswerError({ id: error.id, message: error.message }),
+              "Form.NotFoundError": () =>
+                new FormNotFoundError({ id: ctx.params.formID, message: `Form not found: ${ctx.params.formID}` }),
+            }),
+          )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.form.cancel",
+        Effect.fn(function* (ctx) {
+          const form = yield* Form.Service
+          const info = yield* form.get(ctx.params.formID).pipe(
+            Effect.catchTag("Form.NotFoundError", () =>
+              Effect.fail(new FormNotFoundError({ id: ctx.params.formID, message: `Form not found: ${ctx.params.formID}` })),
+            ),
+          )
+          if (info.sessionID !== ctx.params.sessionID)
+            return yield* new FormNotFoundError({
+              id: ctx.params.formID,
+              message: `Form not found: ${ctx.params.formID}`,
+            })
+          yield* form.cancel(ctx.params.formID, { message: ctx.query.message }).pipe(
+            Effect.catchTags({
+              "Form.AlreadySettledError": (error) =>
+                new FormAlreadySettledError({ id: error.id, message: error.message }),
+              "Form.NotFoundError": () =>
+                new FormNotFoundError({ id: ctx.params.formID, message: `Form not found: ${ctx.params.formID}` }),
+            }),
+          )
+          return HttpApiSchema.NoContent.make()
         }),
       )
   }),

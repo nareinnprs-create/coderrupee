@@ -741,6 +741,16 @@
       "table": "event"
     },
     {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "name": "created",
+      "entityType": "columns",
+      "table": "event"
+    },
+    {
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -1636,6 +1646,16 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
+      "name": "session_permissions",
+      "entityType": "columns",
+      "table": "session"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
       "name": "agent",
       "entityType": "columns",
       "table": "session"
@@ -1677,6 +1697,16 @@
       "default": null,
       "generated": null,
       "name": "time_compacting",
+      "entityType": "columns",
+      "table": "session"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_viewed",
       "entityType": "columns",
       "table": "session"
     },

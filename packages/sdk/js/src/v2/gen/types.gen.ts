@@ -19,6 +19,16 @@ export type Event =
   | EventSessionNextAgentSwitched
   | EventSessionNextModelSwitched
   | EventSessionNextMoved
+  | EventSessionNextRenamed
+  | EventSessionNextMetadataUpdated
+  | EventSessionNextPermissions
+  | EventSessionNextViewed
+  | EventSessionNextArchived
+  | EventSessionNextUnarchived
+  | EventSessionNextForked
+  | EventSessionNextInboxEnqueued
+  | EventSessionNextInboxCancelled
+  | EventSessionNextInboxDeliveryChanged
   | EventSessionNextPrompted
   | EventSessionNextPromptAdmitted
   | EventSessionNextContextUpdated
@@ -68,6 +78,10 @@ export type Event =
   | EventQuestionV2Asked
   | EventQuestionV2Replied
   | EventQuestionV2Rejected
+  | EventExperimentalJobUpdated
+  | EventFormCreated
+  | EventFormReplied
+  | EventFormCancelled
   | EventTodoUpdated
   | EventGoalUpdated
   | EventLspUpdated
@@ -166,7 +180,7 @@ export type SessionStatus =
     }
 
 export type EventTuiSessionSelect = {
-  id: string
+  id: EventId
   type: "tui.session.select"
   properties: {
     /**
@@ -177,7 +191,7 @@ export type EventTuiSessionSelect = {
 }
 
 export type EventTuiToastShow = {
-  id: string
+  id: EventId
   type: "tui.toast.show"
   properties: {
     title?: string
@@ -188,7 +202,7 @@ export type EventTuiToastShow = {
 }
 
 export type EventTuiCommandExecute = {
-  id: string
+  id: EventId
   type: "tui.command.execute"
   properties: {
     command:
@@ -213,7 +227,7 @@ export type EventTuiCommandExecute = {
 }
 
 export type EventTuiPromptAppend = {
-  id: string
+  id: EventId
   type: "tui.prompt.append"
   properties: {
     text: string
@@ -325,6 +339,7 @@ export type Prompt = {
   text: string
   files?: Array<PromptFileAttachment>
   agents?: Array<PromptAgentAttachment>
+  skills?: Array<PromptSkillAttachment>
 }
 
 export type Part =
@@ -744,68 +759,6 @@ export type WorktreeCreateInput = {
   name?: string
 }
 
-export type FormReplyInput = {
-  answer: FormAnswer
-}
-
-export type FormAnswer = {
-  [key: string]: string | number | "Infinity" | "-Infinity" | "NaN" | boolean | Array<string>
-}
-
-export type FormDetail = {
-  id: string
-  sessionID: string
-  title: string
-  metadata?: {
-    [key: string]: unknown
-  }
-  fields: FormFields
-  state: FormState
-}
-
-export type FormState =
-  | {
-      status: "pending"
-    }
-  | {
-      status: "answered"
-      answer: FormAnswer
-    }
-  | {
-      status: "cancelled"
-      message?: string
-    }
-
-export type FormFields = Array<FormStringField | FormMultiselectField>
-
-export type FormMultiselectField = {
-  key: string
-  title?: string
-  description?: string
-  required?: boolean
-  type: "multiselect"
-  options: Array<FormOption>
-  minItems?: number | "Infinity" | "-Infinity" | "NaN"
-  maxItems?: number | "Infinity" | "-Infinity" | "NaN"
-}
-
-export type FormOption = {
-  value: string
-  label: string
-  description?: string
-}
-
-export type FormStringField = {
-  key: string
-  title?: string
-  description?: string
-  required?: boolean
-  type: "string"
-  format?: "email" | "uri" | "date" | "date-time"
-  minLength?: number | "Infinity" | "-Infinity" | "NaN"
-  maxLength?: number | "Infinity" | "-Infinity" | "NaN"
-}
-
 export type ConfigShellOption = {
   path: string
   name: string
@@ -917,7 +870,8 @@ export type VoiceTransportType = "webrtc" | "websocket"
 export type V2EventStream = string
 
 export type QuestionRejected2 = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -935,7 +889,8 @@ export type QuestionRejected2 = {
 }
 
 export type QuestionReplied2 = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -954,7 +909,8 @@ export type QuestionReplied2 = {
 }
 
 export type SessionStatus2 = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -991,6 +947,16 @@ export type SessionDurableEventStream =
   | SessionNextAgentSwitched
   | SessionNextModelSwitched
   | SessionNextMoved
+  | SessionNextRenamed
+  | SessionNextMetadataUpdated
+  | SessionNextPermissions
+  | SessionNextViewed
+  | SessionNextArchived
+  | SessionNextUnarchived
+  | SessionNextForked
+  | SessionNextInboxEnqueued
+  | SessionNextInboxCancelled
+  | SessionNextInboxDeliveryChanged
   | SessionNextPrompted
   | SessionNextPromptAdmitted
   | SessionNextContextUpdated
@@ -1027,6 +993,16 @@ export type SessionDurableEvent =
   | SessionNextAgentSwitched
   | SessionNextModelSwitched
   | SessionNextMoved
+  | SessionNextRenamed
+  | SessionNextMetadataUpdated
+  | SessionNextPermissions
+  | SessionNextViewed
+  | SessionNextArchived
+  | SessionNextUnarchived
+  | SessionNextForked
+  | SessionNextInboxEnqueued
+  | SessionNextInboxCancelled
+  | SessionNextInboxDeliveryChanged
   | SessionNextPrompted
   | SessionNextPromptAdmitted
   | SessionNextContextUpdated
@@ -1067,6 +1043,14 @@ export type PromptInput = {
   skills?: Array<PromptInputSkillAttachment>
 }
 
+export type SessionGenerateResponse = {
+  data: {
+    text: string
+    tokens: TokenUsageInfo
+    cost: MoneyUsd
+  }
+}
+
 export type SessionActive = {
   type: "running"
 }
@@ -1080,6 +1064,15 @@ export type SessionsResponse = {
 }
 
 export type LocationReloadOutput = unknown
+
+export type PairingSession = {
+  token: string
+}
+
+export type PairingCode = {
+  code: string
+  expires_in: number
+}
 
 export type ServerInfo = {
   version: string
@@ -1324,6 +1317,9 @@ export type Model = {
     [key: string]: {
       [key: string]: unknown
     }
+  }
+  experimental?: {
+    speed?: ModelSpeed
   }
 }
 
@@ -2071,29 +2067,29 @@ export type GlobalEvent = {
   workspace?: string
   payload:
     | {
-        id: string
+        id: EventId
         type: "models-dev.refreshed"
         properties: unknown
       }
     | {
-        id: string
+        id: EventId
         type: "integration.updated"
         properties: unknown
       }
     | {
-        id: string
+        id: EventId
         type: "integration.connection.updated"
         properties: {
           integrationID: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "catalog.updated"
         properties: unknown
       }
     | {
-        id: string
+        id: EventId
         type: "session.created"
         properties: {
           sessionID: string
@@ -2101,7 +2097,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.updated"
         properties: {
           sessionID: string
@@ -2109,7 +2105,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.deleted"
         properties: {
           sessionID: string
@@ -2117,7 +2113,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "message.updated"
         properties: {
           sessionID: string
@@ -2125,7 +2121,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "message.removed"
         properties: {
           sessionID: string
@@ -2133,7 +2129,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "message.part.updated"
         properties: {
           sessionID: string
@@ -2142,7 +2138,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "message.part.removed"
         properties: {
           sessionID: string
@@ -2151,7 +2147,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.agent.switched"
         properties: {
           timestamp: number
@@ -2161,7 +2157,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.model.switched"
         properties: {
           timestamp: number
@@ -2171,39 +2167,138 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.moved"
         properties: {
           timestamp: number
           sessionID: string
           location: LocationRef
           subdirectory?: string
+          projectID?: string
+          subpath?: string
         }
       }
     | {
-        id: string
+        id: EventId
+        type: "session.next.renamed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          title: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.next.metadata.updated"
+        properties: {
+          timestamp: number
+          sessionID: string
+          metadata: SessionMetadata
+        }
+      }
+    | {
+        id: EventId
+        type: "session.next.permissions"
+        properties: {
+          timestamp: number
+          sessionID: string
+          permissions: PermissionV2Ruleset
+        }
+      }
+    | {
+        id: EventId
+        type: "session.next.viewed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          idle: number
+        }
+      }
+    | {
+        id: EventId
+        type: "session.next.archived"
+        properties: {
+          timestamp: number
+          sessionID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.next.unarchived"
+        properties: {
+          timestamp: number
+          sessionID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.next.forked"
+        properties: {
+          timestamp: number
+          sessionID: string
+          parentID: string
+          boundary: SessionForkBoundary
+        }
+      }
+    | {
+        id: EventId
+        type: "session.next.inbox.enqueued"
+        properties: {
+          timestamp: number
+          sessionID: string
+          inboxID: string
+          item: SessionInboxItem
+        }
+      }
+    | {
+        id: EventId
+        type: "session.next.inbox.cancelled"
+        properties: {
+          timestamp: number
+          sessionID: string
+          inboxID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.next.inbox.delivery.changed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          inboxID: string
+          delivery: "steer" | "queue"
+        }
+      }
+    | {
+        id: EventId
         type: "session.next.prompted"
         properties: {
           timestamp: number
           sessionID: string
           messageID: string
           prompt: Prompt
+          metadata?: {
+            [key: string]: unknown
+          }
           delivery: "steer" | "queue"
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.prompt.admitted"
         properties: {
           timestamp: number
           sessionID: string
           messageID: string
           prompt: Prompt
+          metadata?: {
+            [key: string]: unknown
+          }
           delivery: "steer" | "queue"
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.context.updated"
         properties: {
           timestamp: number
@@ -2213,17 +2308,21 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.synthetic"
         properties: {
           timestamp: number
           sessionID: string
           messageID: string
           text: string
+          description?: string
+          metadata?: {
+            [key: string]: unknown
+          }
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.shell.started"
         properties: {
           timestamp: number
@@ -2234,7 +2333,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.shell.ended"
         properties: {
           timestamp: number
@@ -2244,7 +2343,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.step.started"
         properties: {
           timestamp: number
@@ -2256,7 +2355,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.step.streamed"
         properties: {
           timestamp: number
@@ -2265,7 +2364,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.step.ended"
         properties: {
           timestamp: number
@@ -2287,7 +2386,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.step.failed"
         properties: {
           timestamp: number
@@ -2297,7 +2396,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.text.started"
         properties: {
           timestamp: number
@@ -2307,7 +2406,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.text.delta"
         properties: {
           timestamp: number
@@ -2318,7 +2417,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.text.ended"
         properties: {
           timestamp: number
@@ -2329,7 +2428,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.reasoning.started"
         properties: {
           timestamp: number
@@ -2340,7 +2439,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.reasoning.delta"
         properties: {
           timestamp: number
@@ -2351,7 +2450,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.reasoning.ended"
         properties: {
           timestamp: number
@@ -2363,7 +2462,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.tool.input.started"
         properties: {
           timestamp: number
@@ -2374,7 +2473,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.tool.input.delta"
         properties: {
           timestamp: number
@@ -2385,7 +2484,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.tool.input.ended"
         properties: {
           timestamp: number
@@ -2396,7 +2495,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.tool.called"
         properties: {
           timestamp: number
@@ -2414,7 +2513,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.tool.progress"
         properties: {
           timestamp: number
@@ -2428,7 +2527,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.tool.success"
         properties: {
           timestamp: number
@@ -2448,7 +2547,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.tool.failed"
         properties: {
           timestamp: number
@@ -2464,7 +2563,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.retried"
         properties: {
           timestamp: number
@@ -2474,7 +2573,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.compaction.started"
         properties: {
           timestamp: number
@@ -2484,7 +2583,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.compaction.delta"
         properties: {
           timestamp: number
@@ -2494,7 +2593,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.compaction.ended"
         properties: {
           timestamp: number
@@ -2506,7 +2605,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.revert.staged"
         properties: {
           timestamp: number
@@ -2515,7 +2614,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.revert.cleared"
         properties: {
           timestamp: number
@@ -2523,7 +2622,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.next.revert.committed"
         properties: {
           timestamp: number
@@ -2532,7 +2631,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "message.part.delta"
         properties: {
           sessionID: string
@@ -2543,7 +2642,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.diff"
         properties: {
           sessionID: string
@@ -2551,7 +2650,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.error"
         properties: {
           sessionID?: string
@@ -2567,33 +2666,33 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "installation.updated"
         properties: {
           version: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "installation.update-available"
         properties: {
           version: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "file.edited"
         properties: {
           file: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "reference.updated"
         properties: unknown
       }
     | {
-        id: string
+        id: EventId
         type: "permission.v2.asked"
         properties: {
           id: string
@@ -2608,7 +2707,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "permission.v2.replied"
         properties: {
           sessionID: string
@@ -2617,21 +2716,21 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "plugin.added"
         properties: {
           id: PluginId
         }
       }
     | {
-        id: string
+        id: EventId
         type: "project.directories.updated"
         properties: {
           projectID: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "file.watcher.updated"
         properties: {
           file: string
@@ -2639,21 +2738,21 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "pty.created"
         properties: {
           info: Pty
         }
       }
     | {
-        id: string
+        id: EventId
         type: "pty.updated"
         properties: {
           info: Pty
         }
       }
     | {
-        id: string
+        id: EventId
         type: "pty.exited"
         properties: {
           id: string
@@ -2661,14 +2760,14 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "pty.deleted"
         properties: {
           id: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "question.v2.asked"
         properties: {
           id: string
@@ -2681,7 +2780,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "question.v2.replied"
         properties: {
           sessionID: string
@@ -2690,7 +2789,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "question.v2.rejected"
         properties: {
           sessionID: string
@@ -2698,7 +2797,38 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
+        type: "experimental.job.updated"
+        properties: {
+          info: JobInfo
+        }
+      }
+    | {
+        id: EventId
+        type: "form.created"
+        properties: {
+          form: FormInfo
+        }
+      }
+    | {
+        id: EventId
+        type: "form.replied"
+        properties: {
+          id: FormId
+          sessionID: string
+          answer: FormAnswer
+        }
+      }
+    | {
+        id: EventId
+        type: "form.cancelled"
+        properties: {
+          id: FormId
+          sessionID: string
+        }
+      }
+    | {
+        id: EventId
         type: "todo.updated"
         properties: {
           sessionID: string
@@ -2706,7 +2836,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "goal.updated"
         properties: {
           sessionID: string
@@ -2714,12 +2844,12 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "lsp.updated"
         properties: unknown
       }
     | {
-        id: string
+        id: EventId
         type: "permission.asked"
         properties: {
           id: string
@@ -2737,7 +2867,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "permission.replied"
         properties: {
           sessionID: string
@@ -2746,14 +2876,14 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "tui.prompt.append"
         properties: {
           text: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "tui.command.execute"
         properties: {
           command:
@@ -2777,7 +2907,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "tui.toast.show"
         properties: {
           title?: string
@@ -2787,7 +2917,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "tui.session.select"
         properties: {
           /**
@@ -2797,14 +2927,14 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "mcp.tools.changed"
         properties: {
           server: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "mcp.browser.open.failed"
         properties: {
           mcpName: string
@@ -2812,7 +2942,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "command.executed"
         properties: {
           name: string
@@ -2822,7 +2952,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "project.updated"
         properties: {
           id: string
@@ -2836,7 +2966,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.status"
         properties: {
           sessionID: string
@@ -2844,14 +2974,14 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.idle"
         properties: {
           sessionID: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "question.asked"
         properties: {
           id: string
@@ -2864,7 +2994,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "question.replied"
         properties: {
           sessionID: string
@@ -2873,7 +3003,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "question.rejected"
         properties: {
           sessionID: string
@@ -2881,35 +3011,35 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "session.compacted"
         properties: {
           sessionID: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "vcs.branch.updated"
         properties: {
           branch?: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "workspace.ready"
         properties: {
           name: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "workspace.failed"
         properties: {
           message: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "workspace.status"
         properties: {
           workspaceID: string
@@ -2917,7 +3047,7 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "worktree.ready"
         properties: {
           name: string
@@ -2925,19 +3055,19 @@ export type GlobalEvent = {
         }
       }
     | {
-        id: string
+        id: EventId
         type: "worktree.failed"
         properties: {
           message: string
         }
       }
     | {
-        id: string
+        id: EventId
         type: "server.connected"
         properties: unknown
       }
     | {
-        id: string
+        id: EventId
         type: "global.disposed"
         properties: unknown
       }
@@ -2952,6 +3082,16 @@ export type GlobalEvent = {
     | SyncEventSessionNextAgentSwitched
     | SyncEventSessionNextModelSwitched
     | SyncEventSessionNextMoved
+    | SyncEventSessionNextRenamed
+    | SyncEventSessionNextMetadataUpdated
+    | SyncEventSessionNextPermissions
+    | SyncEventSessionNextViewed
+    | SyncEventSessionNextArchived
+    | SyncEventSessionNextUnarchived
+    | SyncEventSessionNextForked
+    | SyncEventSessionNextInboxEnqueued
+    | SyncEventSessionNextInboxCancelled
+    | SyncEventSessionNextInboxDeliveryChanged
     | SyncEventSessionNextPrompted
     | SyncEventSessionNextPromptAdmitted
     | SyncEventSessionNextContextUpdated
@@ -2997,6 +3137,16 @@ export type V2Event =
   | SessionNextAgentSwitched
   | SessionNextModelSwitched
   | SessionNextMoved
+  | SessionNextRenamed
+  | SessionNextMetadataUpdated
+  | SessionNextPermissions
+  | SessionNextViewed
+  | SessionNextArchived
+  | SessionNextUnarchived
+  | SessionNextForked
+  | SessionNextInboxEnqueued
+  | SessionNextInboxCancelled
+  | SessionNextInboxDeliveryChanged
   | SessionNextPrompted
   | SessionNextPromptAdmitted
   | SessionNextContextUpdated
@@ -3046,6 +3196,10 @@ export type V2Event =
   | QuestionV2Asked
   | QuestionV2Replied
   | QuestionV2Rejected
+  | ExperimentalJobUpdated
+  | FormCreated
+  | FormReplied
+  | FormCancelled
   | TodoUpdated
   | GoalUpdated
   | LspUpdated
@@ -3183,19 +3337,21 @@ export type EventServerInstanceDisposed = {
 }
 
 export type EventGlobalDisposed = {
-  id: string
+  id: EventId
   type: "global.disposed"
   properties: unknown
 }
 
+export type EventId = string
+
 export type EventServerConnected = {
-  id: string
+  id: EventId
   type: "server.connected"
   properties: unknown
 }
 
 export type EventWorktreeFailed = {
-  id: string
+  id: EventId
   type: "worktree.failed"
   properties: {
     message: string
@@ -3203,7 +3359,7 @@ export type EventWorktreeFailed = {
 }
 
 export type EventWorktreeReady = {
-  id: string
+  id: EventId
   type: "worktree.ready"
   properties: {
     name: string
@@ -3212,7 +3368,7 @@ export type EventWorktreeReady = {
 }
 
 export type EventWorkspaceStatus = {
-  id: string
+  id: EventId
   type: "workspace.status"
   properties: {
     workspaceID: string
@@ -3221,7 +3377,7 @@ export type EventWorkspaceStatus = {
 }
 
 export type EventWorkspaceFailed = {
-  id: string
+  id: EventId
   type: "workspace.failed"
   properties: {
     message: string
@@ -3229,7 +3385,7 @@ export type EventWorkspaceFailed = {
 }
 
 export type EventWorkspaceReady = {
-  id: string
+  id: EventId
   type: "workspace.ready"
   properties: {
     name: string
@@ -3237,7 +3393,7 @@ export type EventWorkspaceReady = {
 }
 
 export type EventVcsBranchUpdated = {
-  id: string
+  id: EventId
   type: "vcs.branch.updated"
   properties: {
     branch?: string
@@ -3245,7 +3401,7 @@ export type EventVcsBranchUpdated = {
 }
 
 export type EventSessionCompacted = {
-  id: string
+  id: EventId
   type: "session.compacted"
   properties: {
     sessionID: string
@@ -3253,7 +3409,7 @@ export type EventSessionCompacted = {
 }
 
 export type EventQuestionRejected = {
-  id: string
+  id: EventId
   type: "question.rejected"
   properties: {
     sessionID: string
@@ -3262,7 +3418,7 @@ export type EventQuestionRejected = {
 }
 
 export type EventQuestionReplied = {
-  id: string
+  id: EventId
   type: "question.replied"
   properties: {
     sessionID: string
@@ -3272,7 +3428,7 @@ export type EventQuestionReplied = {
 }
 
 export type EventQuestionAsked = {
-  id: string
+  id: EventId
   type: "question.asked"
   properties: {
     id: string
@@ -3286,7 +3442,7 @@ export type EventQuestionAsked = {
 }
 
 export type EventSessionIdle = {
-  id: string
+  id: EventId
   type: "session.idle"
   properties: {
     sessionID: string
@@ -3294,7 +3450,7 @@ export type EventSessionIdle = {
 }
 
 export type EventSessionStatus = {
-  id: string
+  id: EventId
   type: "session.status"
   properties: {
     sessionID: string
@@ -3303,7 +3459,7 @@ export type EventSessionStatus = {
 }
 
 export type EventProjectUpdated = {
-  id: string
+  id: EventId
   type: "project.updated"
   properties: {
     id: string
@@ -3339,7 +3495,7 @@ export type ProjectIcon = {
 export type ProjectVcs = "git"
 
 export type EventCommandExecuted = {
-  id: string
+  id: EventId
   type: "command.executed"
   properties: {
     name: string
@@ -3350,7 +3506,7 @@ export type EventCommandExecuted = {
 }
 
 export type EventMcpBrowserOpenFailed = {
-  id: string
+  id: EventId
   type: "mcp.browser.open.failed"
   properties: {
     mcpName: string
@@ -3359,7 +3515,7 @@ export type EventMcpBrowserOpenFailed = {
 }
 
 export type EventMcpToolsChanged = {
-  id: string
+  id: EventId
   type: "mcp.tools.changed"
   properties: {
     server: string
@@ -3367,7 +3523,7 @@ export type EventMcpToolsChanged = {
 }
 
 export type EventPermissionReplied = {
-  id: string
+  id: EventId
   type: "permission.replied"
   properties: {
     sessionID: string
@@ -3377,7 +3533,7 @@ export type EventPermissionReplied = {
 }
 
 export type EventPermissionAsked = {
-  id: string
+  id: EventId
   type: "permission.asked"
   properties: {
     id: string
@@ -3396,13 +3552,13 @@ export type EventPermissionAsked = {
 }
 
 export type EventLspUpdated = {
-  id: string
+  id: EventId
   type: "lsp.updated"
   properties: unknown
 }
 
 export type EventGoalUpdated = {
-  id: string
+  id: EventId
   type: "goal.updated"
   properties: {
     sessionID: string
@@ -3423,7 +3579,7 @@ export type GoalState = {
 }
 
 export type EventTodoUpdated = {
-  id: string
+  id: EventId
   type: "todo.updated"
   properties: {
     sessionID: string
@@ -3431,8 +3587,228 @@ export type EventTodoUpdated = {
   }
 }
 
-export type EventQuestionV2Rejected = {
+export type EventFormCancelled = {
+  id: EventId
+  type: "form.cancelled"
+  properties: {
+    id: FormId
+    sessionID: string
+  }
+}
+
+export type FormId = string
+
+export type EventFormReplied = {
+  id: EventId
+  type: "form.replied"
+  properties: {
+    id: FormId
+    sessionID: string
+    answer: FormAnswer
+  }
+}
+
+export type FormAnswer = {
+  [key: string]: FormValue
+}
+
+export type FormValue = string | number | "Infinity" | "-Infinity" | "NaN" | boolean | Array<string>
+
+export type EventFormCreated = {
+  id: EventId
+  type: "form.created"
+  properties: {
+    form: FormInfo
+  }
+}
+
+export type FormInfo = {
+  id: FormId
+  sessionID: string
+  title: string
+  metadata?: FormMetadata
+  fields: FormFields
+}
+
+export type FormFields = Array<FormField>
+
+export type FormField =
+  | FormStringField
+  | FormNumberField
+  | FormIntegerField
+  | FormBooleanField
+  | FormMultiselectField
+  | FormExternalField
+
+export type FormExternalField = {
+  key: string
+  type: "external"
+  url: string
+  title?: string
+  description?: string
+}
+
+export type FormMultiselectField = {
+  key: string
+  title?: string
+  description?: string
+  required?: boolean
+  hidden?: boolean
+  when?: Array<FormWhen>
+  type: "multiselect"
+  options: Array<FormOption>
+  minItems?: number
+  maxItems?: number
+  custom?: boolean
+  default?: Array<string>
+}
+
+export type FormOption = {
+  value: string
+  label: string
+  description?: string
+}
+
+export type FormWhen = {
+  key: string
+  op: "eq" | "neq"
+  value: string | number | "Infinity" | "-Infinity" | "NaN" | boolean
+}
+
+export type FormBooleanField = {
+  key: string
+  title?: string
+  description?: string
+  required?: boolean
+  hidden?: boolean
+  when?: Array<FormWhen>
+  type: "boolean"
+  default?: boolean
+}
+
+export type FormIntegerField = {
+  key: string
+  title?: string
+  description?: string
+  required?: boolean
+  hidden?: boolean
+  when?: Array<FormWhen>
+  type: "integer"
+  minimum?: number | "Infinity" | "-Infinity" | "NaN"
+  maximum?: number | "Infinity" | "-Infinity" | "NaN"
+  default?: number | "Infinity" | "-Infinity" | "NaN"
+}
+
+export type FormNumberField = {
+  key: string
+  title?: string
+  description?: string
+  required?: boolean
+  hidden?: boolean
+  when?: Array<FormWhen>
+  type: "number"
+  minimum?: number | "Infinity" | "-Infinity" | "NaN"
+  maximum?: number | "Infinity" | "-Infinity" | "NaN"
+  default?: number | "Infinity" | "-Infinity" | "NaN"
+}
+
+export type FormStringField = {
+  key: string
+  title?: string
+  description?: string
+  required?: boolean
+  hidden?: boolean
+  when?: Array<FormWhen>
+  type: "string"
+  format?: "email" | "uri" | "date" | "date-time"
+  minLength?: number
+  maxLength?: number
+  pattern?: string
+  placeholder?: string
+  default?: string
+  options?: Array<FormOption>
+  custom?: boolean
+}
+
+export type FormMetadata = {
+  [key: string]: unknown
+}
+
+export type EventExperimentalJobUpdated = {
+  id: EventId
+  type: "experimental.job.updated"
+  properties: {
+    info: JobInfo
+  }
+}
+
+export type JobInfo = JobShell | JobSubagent | JobImage | JobVideo | JobCodeMode
+
+export type JobCodeMode = {
+  kind: "codemode"
   id: string
+  sessionID: string
+  status: JobStatus
+  title?: string
+  time: JobTime
+}
+
+export type JobTime = {
+  /**
+   * Start time in milliseconds since the Unix epoch
+   */
+  started: number
+  completed?: number
+}
+
+export type JobStatus = "running" | "completed" | "error" | "cancelled"
+
+export type JobVideo = {
+  kind: "video"
+  id: string
+  sessionID: string
+  status: JobStatus
+  title?: string
+  time: JobTime
+  path: string
+}
+
+export type JobImage = {
+  kind: "image"
+  id: string
+  sessionID: string
+  status: JobStatus
+  title?: string
+  time: JobTime
+  path: string
+  model: string
+}
+
+export type JobSubagent = {
+  kind: "subagent"
+  id: string
+  sessionID: string
+  status: JobStatus
+  title?: string
+  time: JobTime
+  childSessionID: string
+  agent: string
+  description: string
+}
+
+export type JobShell = {
+  kind: "shell"
+  id: string
+  sessionID: string
+  status: JobStatus
+  title?: string
+  time: JobTime
+  shellID: string
+  command: string
+}
+
+export type EventQuestionV2Rejected = {
+  id: EventId
   type: "question.v2.rejected"
   properties: {
     sessionID: string
@@ -3441,7 +3817,7 @@ export type EventQuestionV2Rejected = {
 }
 
 export type EventQuestionV2Replied = {
-  id: string
+  id: EventId
   type: "question.v2.replied"
   properties: {
     sessionID: string
@@ -3453,7 +3829,7 @@ export type EventQuestionV2Replied = {
 export type QuestionV2Answer = Array<string>
 
 export type EventQuestionV2Asked = {
-  id: string
+  id: EventId
   type: "question.v2.asked"
   properties: {
     id: string
@@ -3500,7 +3876,7 @@ export type QuestionV2Option = {
 }
 
 export type EventPtyDeleted = {
-  id: string
+  id: EventId
   type: "pty.deleted"
   properties: {
     id: string
@@ -3508,7 +3884,7 @@ export type EventPtyDeleted = {
 }
 
 export type EventPtyExited = {
-  id: string
+  id: EventId
   type: "pty.exited"
   properties: {
     id: string
@@ -3517,7 +3893,7 @@ export type EventPtyExited = {
 }
 
 export type EventPtyUpdated = {
-  id: string
+  id: EventId
   type: "pty.updated"
   properties: {
     info: Pty
@@ -3525,7 +3901,7 @@ export type EventPtyUpdated = {
 }
 
 export type EventPtyCreated = {
-  id: string
+  id: EventId
   type: "pty.created"
   properties: {
     info: Pty
@@ -3533,7 +3909,7 @@ export type EventPtyCreated = {
 }
 
 export type EventFileWatcherUpdated = {
-  id: string
+  id: EventId
   type: "file.watcher.updated"
   properties: {
     file: string
@@ -3542,7 +3918,7 @@ export type EventFileWatcherUpdated = {
 }
 
 export type EventProjectDirectoriesUpdated = {
-  id: string
+  id: EventId
   type: "project.directories.updated"
   properties: {
     projectID: string
@@ -3550,7 +3926,7 @@ export type EventProjectDirectoriesUpdated = {
 }
 
 export type EventPluginAdded = {
-  id: string
+  id: EventId
   type: "plugin.added"
   properties: {
     id: PluginId
@@ -3560,7 +3936,7 @@ export type EventPluginAdded = {
 export type PluginId = string
 
 export type EventPermissionV2Replied = {
-  id: string
+  id: EventId
   type: "permission.v2.replied"
   properties: {
     sessionID: string
@@ -3572,7 +3948,7 @@ export type EventPermissionV2Replied = {
 export type PermissionV2Reply = "once" | "always" | "reject"
 
 export type EventPermissionV2Asked = {
-  id: string
+  id: EventId
   type: "permission.v2.asked"
   properties: {
     id: string
@@ -3594,13 +3970,13 @@ export type PermissionV2Source = {
 }
 
 export type EventReferenceUpdated = {
-  id: string
+  id: EventId
   type: "reference.updated"
   properties: unknown
 }
 
 export type EventFileEdited = {
-  id: string
+  id: EventId
   type: "file.edited"
   properties: {
     file: string
@@ -3608,7 +3984,7 @@ export type EventFileEdited = {
 }
 
 export type EventInstallationUpdateAvailable = {
-  id: string
+  id: EventId
   type: "installation.update-available"
   properties: {
     version: string
@@ -3616,7 +3992,7 @@ export type EventInstallationUpdateAvailable = {
 }
 
 export type EventInstallationUpdated = {
-  id: string
+  id: EventId
   type: "installation.updated"
   properties: {
     version: string
@@ -3624,7 +4000,7 @@ export type EventInstallationUpdated = {
 }
 
 export type EventSessionError = {
-  id: string
+  id: EventId
   type: "session.error"
   properties: {
     sessionID?: string
@@ -3641,7 +4017,7 @@ export type EventSessionError = {
 }
 
 export type EventSessionDiff = {
-  id: string
+  id: EventId
   type: "session.diff"
   properties: {
     sessionID: string
@@ -3650,7 +4026,7 @@ export type EventSessionDiff = {
 }
 
 export type EventMessagePartDelta = {
-  id: string
+  id: EventId
   type: "message.part.delta"
   properties: {
     sessionID: string
@@ -3662,7 +4038,7 @@ export type EventMessagePartDelta = {
 }
 
 export type EventSessionNextRevertCommitted = {
-  id: string
+  id: EventId
   type: "session.next.revert.committed"
   properties: {
     timestamp: number
@@ -3672,7 +4048,7 @@ export type EventSessionNextRevertCommitted = {
 }
 
 export type EventSessionNextRevertCleared = {
-  id: string
+  id: EventId
   type: "session.next.revert.cleared"
   properties: {
     timestamp: number
@@ -3681,7 +4057,7 @@ export type EventSessionNextRevertCleared = {
 }
 
 export type EventSessionNextRevertStaged = {
-  id: string
+  id: EventId
   type: "session.next.revert.staged"
   properties: {
     timestamp: number
@@ -3707,7 +4083,7 @@ export type FileDiff = {
 }
 
 export type EventSessionNextCompactionEnded = {
-  id: string
+  id: EventId
   type: "session.next.compaction.ended"
   properties: {
     timestamp: number
@@ -3720,7 +4096,7 @@ export type EventSessionNextCompactionEnded = {
 }
 
 export type EventSessionNextCompactionDelta = {
-  id: string
+  id: EventId
   type: "session.next.compaction.delta"
   properties: {
     timestamp: number
@@ -3731,7 +4107,7 @@ export type EventSessionNextCompactionDelta = {
 }
 
 export type EventSessionNextCompactionStarted = {
-  id: string
+  id: EventId
   type: "session.next.compaction.started"
   properties: {
     timestamp: number
@@ -3742,7 +4118,7 @@ export type EventSessionNextCompactionStarted = {
 }
 
 export type EventSessionNextRetried = {
-  id: string
+  id: EventId
   type: "session.next.retried"
   properties: {
     timestamp: number
@@ -3766,7 +4142,7 @@ export type SessionNextRetryError = {
 }
 
 export type EventSessionNextToolFailed = {
-  id: string
+  id: EventId
   type: "session.next.tool.failed"
   properties: {
     timestamp: number
@@ -3794,7 +4170,7 @@ export type SessionErrorUnknown = {
 }
 
 export type EventSessionNextToolSuccess = {
-  id: string
+  id: EventId
   type: "session.next.tool.success"
   properties: {
     timestamp: number
@@ -3829,7 +4205,7 @@ export type ToolTextContent = {
 }
 
 export type EventSessionNextToolProgress = {
-  id: string
+  id: EventId
   type: "session.next.tool.progress"
   properties: {
     timestamp: number
@@ -3844,7 +4220,7 @@ export type EventSessionNextToolProgress = {
 }
 
 export type EventSessionNextToolCalled = {
-  id: string
+  id: EventId
   type: "session.next.tool.called"
   properties: {
     timestamp: number
@@ -3863,7 +4239,7 @@ export type EventSessionNextToolCalled = {
 }
 
 export type EventSessionNextToolInputEnded = {
-  id: string
+  id: EventId
   type: "session.next.tool.input.ended"
   properties: {
     timestamp: number
@@ -3875,7 +4251,7 @@ export type EventSessionNextToolInputEnded = {
 }
 
 export type EventSessionNextToolInputDelta = {
-  id: string
+  id: EventId
   type: "session.next.tool.input.delta"
   properties: {
     timestamp: number
@@ -3887,7 +4263,7 @@ export type EventSessionNextToolInputDelta = {
 }
 
 export type EventSessionNextToolInputStarted = {
-  id: string
+  id: EventId
   type: "session.next.tool.input.started"
   properties: {
     timestamp: number
@@ -3899,7 +4275,7 @@ export type EventSessionNextToolInputStarted = {
 }
 
 export type EventSessionNextReasoningEnded = {
-  id: string
+  id: EventId
   type: "session.next.reasoning.ended"
   properties: {
     timestamp: number
@@ -3912,7 +4288,7 @@ export type EventSessionNextReasoningEnded = {
 }
 
 export type EventSessionNextReasoningDelta = {
-  id: string
+  id: EventId
   type: "session.next.reasoning.delta"
   properties: {
     timestamp: number
@@ -3924,7 +4300,7 @@ export type EventSessionNextReasoningDelta = {
 }
 
 export type EventSessionNextReasoningStarted = {
-  id: string
+  id: EventId
   type: "session.next.reasoning.started"
   properties: {
     timestamp: number
@@ -3936,7 +4312,7 @@ export type EventSessionNextReasoningStarted = {
 }
 
 export type EventSessionNextTextEnded = {
-  id: string
+  id: EventId
   type: "session.next.text.ended"
   properties: {
     timestamp: number
@@ -3948,7 +4324,7 @@ export type EventSessionNextTextEnded = {
 }
 
 export type EventSessionNextTextDelta = {
-  id: string
+  id: EventId
   type: "session.next.text.delta"
   properties: {
     timestamp: number
@@ -3960,7 +4336,7 @@ export type EventSessionNextTextDelta = {
 }
 
 export type EventSessionNextTextStarted = {
-  id: string
+  id: EventId
   type: "session.next.text.started"
   properties: {
     timestamp: number
@@ -3971,7 +4347,7 @@ export type EventSessionNextTextStarted = {
 }
 
 export type EventSessionNextStepFailed = {
-  id: string
+  id: EventId
   type: "session.next.step.failed"
   properties: {
     timestamp: number
@@ -3982,7 +4358,7 @@ export type EventSessionNextStepFailed = {
 }
 
 export type EventSessionNextStepEnded = {
-  id: string
+  id: EventId
   type: "session.next.step.ended"
   properties: {
     timestamp: number
@@ -4005,7 +4381,7 @@ export type EventSessionNextStepEnded = {
 }
 
 export type EventSessionNextStepStreamed = {
-  id: string
+  id: EventId
   type: "session.next.step.streamed"
   properties: {
     timestamp: number
@@ -4015,7 +4391,7 @@ export type EventSessionNextStepStreamed = {
 }
 
 export type EventSessionNextStepStarted = {
-  id: string
+  id: EventId
   type: "session.next.step.started"
   properties: {
     timestamp: number
@@ -4034,7 +4410,7 @@ export type ModelRef = {
 }
 
 export type EventSessionNextShellEnded = {
-  id: string
+  id: EventId
   type: "session.next.shell.ended"
   properties: {
     timestamp: number
@@ -4045,7 +4421,7 @@ export type EventSessionNextShellEnded = {
 }
 
 export type EventSessionNextShellStarted = {
-  id: string
+  id: EventId
   type: "session.next.shell.started"
   properties: {
     timestamp: number
@@ -4057,18 +4433,22 @@ export type EventSessionNextShellStarted = {
 }
 
 export type EventSessionNextSynthetic = {
-  id: string
+  id: EventId
   type: "session.next.synthetic"
   properties: {
     timestamp: number
     sessionID: string
     messageID: string
     text: string
+    description?: string
+    metadata?: {
+      [key: string]: unknown
+    }
   }
 }
 
 export type EventSessionNextContextUpdated = {
-  id: string
+  id: EventId
   type: "session.next.context.updated"
   properties: {
     timestamp: number
@@ -4079,16 +4459,36 @@ export type EventSessionNextContextUpdated = {
 }
 
 export type EventSessionNextPromptAdmitted = {
-  id: string
+  id: EventId
   type: "session.next.prompt.admitted"
   properties: {
     timestamp: number
     sessionID: string
     messageID: string
     prompt: Prompt
+    metadata?: {
+      [key: string]: unknown
+    }
     delivery: "steer" | "queue"
   }
 }
+
+export type PromptSkillAttachment = {
+  id: SkillId
+  name: SkillName
+  text?: string
+  mention?: PromptMention
+}
+
+export type PromptMention = {
+  start: number
+  end: number
+  text: string
+}
+
+export type SkillName = string
+
+export type SkillId = string
 
 export type PromptAgentAttachment = {
   name: string
@@ -4110,26 +4510,80 @@ export type PromptFileAttachment = {
 }
 
 export type EventSessionNextPrompted = {
-  id: string
+  id: EventId
   type: "session.next.prompted"
   properties: {
     timestamp: number
     sessionID: string
     messageID: string
     prompt: Prompt
+    metadata?: {
+      [key: string]: unknown
+    }
     delivery: "steer" | "queue"
   }
 }
 
-export type EventSessionNextMoved = {
-  id: string
-  type: "session.next.moved"
+export type EventSessionNextInboxDeliveryChanged = {
+  id: EventId
+  type: "session.next.inbox.delivery.changed"
   properties: {
     timestamp: number
     sessionID: string
-    location: LocationRef
-    subdirectory?: string
+    inboxID: string
+    delivery: "steer" | "queue"
   }
+}
+
+export type EventSessionNextInboxCancelled = {
+  id: EventId
+  type: "session.next.inbox.cancelled"
+  properties: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+  }
+}
+
+export type EventSessionNextInboxEnqueued = {
+  id: EventId
+  type: "session.next.inbox.enqueued"
+  properties: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+    item: SessionInboxItem
+  }
+}
+
+export type SessionInboxItem =
+  | {
+      type: "user"
+      payload: SessionInboxUserPayload
+      delivery: SessionInboxDelivery
+    }
+  | {
+      type: "synthetic"
+      payload: SessionInboxSyntheticPayload
+      delivery: SessionInboxDelivery
+    }
+  | {
+      type: "compaction"
+      payload: SessionInboxCompactionPayload
+      delivery: SessionInboxDelivery
+    }
+  | {
+      type: "move"
+      payload: SessionInboxMovePayload
+      delivery: SessionInboxDelivery
+    }
+
+export type SessionInboxDelivery = "steer" | "queue"
+
+export type SessionInboxMovePayload = {
+  location: LocationRef
+  projectID: string
+  subpath?: string
 }
 
 export type LocationRef = {
@@ -4137,8 +4591,134 @@ export type LocationRef = {
   workspaceID?: string
 }
 
+export type SessionInboxCompactionPayload = unknown
+
+export type SessionInboxSyntheticPayload = {
+  text: string
+  description?: string
+  metadata?: {
+    [key: string]: unknown
+  }
+}
+
+export type SessionInboxUserPayload = {
+  text: string
+  files?: Array<PromptFileAttachment>
+  agents?: Array<PromptAgentAttachment>
+  skills?: Array<PromptSkillAttachment>
+  metadata?: {
+    [key: string]: unknown
+  }
+}
+
+export type EventSessionNextForked = {
+  id: EventId
+  type: "session.next.forked"
+  properties: {
+    timestamp: number
+    sessionID: string
+    parentID: string
+    boundary: SessionForkBoundary
+  }
+}
+
+export type SessionForkBoundary =
+  | {
+      type: "before"
+      messageID: string
+    }
+  | {
+      type: "through"
+      messageID: string
+    }
+
+export type EventSessionNextUnarchived = {
+  id: EventId
+  type: "session.next.unarchived"
+  properties: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type EventSessionNextArchived = {
+  id: EventId
+  type: "session.next.archived"
+  properties: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type EventSessionNextViewed = {
+  id: EventId
+  type: "session.next.viewed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    idle: number
+  }
+}
+
+export type EventSessionNextPermissions = {
+  id: EventId
+  type: "session.next.permissions"
+  properties: {
+    timestamp: number
+    sessionID: string
+    permissions: PermissionV2Ruleset
+  }
+}
+
+export type PermissionV2Ruleset = Array<PermissionV2Rule>
+
+export type PermissionV2Rule = {
+  action: string
+  resource: string
+  effect: PermissionV2Effect
+}
+
+export type PermissionV2Effect = "allow" | "deny" | "ask"
+
+export type EventSessionNextMetadataUpdated = {
+  id: EventId
+  type: "session.next.metadata.updated"
+  properties: {
+    timestamp: number
+    sessionID: string
+    metadata: SessionMetadata
+  }
+}
+
+export type SessionMetadata = {
+  [key: string]: unknown
+}
+
+export type EventSessionNextRenamed = {
+  id: EventId
+  type: "session.next.renamed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    title: string
+  }
+}
+
+export type EventSessionNextMoved = {
+  id: EventId
+  type: "session.next.moved"
+  properties: {
+    timestamp: number
+    sessionID: string
+    location: LocationRef
+    subdirectory?: string
+    projectID?: string
+    subpath?: string
+  }
+}
+
 export type EventSessionNextModelSwitched = {
-  id: string
+  id: EventId
   type: "session.next.model.switched"
   properties: {
     timestamp: number
@@ -4149,7 +4729,7 @@ export type EventSessionNextModelSwitched = {
 }
 
 export type EventSessionNextAgentSwitched = {
-  id: string
+  id: EventId
   type: "session.next.agent.switched"
   properties: {
     timestamp: number
@@ -4160,7 +4740,7 @@ export type EventSessionNextAgentSwitched = {
 }
 
 export type EventMessagePartRemoved = {
-  id: string
+  id: EventId
   type: "message.part.removed"
   properties: {
     sessionID: string
@@ -4170,7 +4750,7 @@ export type EventMessagePartRemoved = {
 }
 
 export type EventMessagePartUpdated = {
-  id: string
+  id: EventId
   type: "message.part.updated"
   properties: {
     sessionID: string
@@ -4180,7 +4760,7 @@ export type EventMessagePartUpdated = {
 }
 
 export type EventMessageRemoved = {
-  id: string
+  id: EventId
   type: "message.removed"
   properties: {
     sessionID: string
@@ -4189,7 +4769,7 @@ export type EventMessageRemoved = {
 }
 
 export type EventMessageUpdated = {
-  id: string
+  id: EventId
   type: "message.updated"
   properties: {
     sessionID: string
@@ -4208,7 +4788,7 @@ export type OutputFormatText = {
 }
 
 export type EventSessionDeleted = {
-  id: string
+  id: EventId
   type: "session.deleted"
   properties: {
     sessionID: string
@@ -4217,7 +4797,7 @@ export type EventSessionDeleted = {
 }
 
 export type EventSessionUpdated = {
-  id: string
+  id: EventId
   type: "session.updated"
   properties: {
     sessionID: string
@@ -4226,7 +4806,7 @@ export type EventSessionUpdated = {
 }
 
 export type EventSessionCreated = {
-  id: string
+  id: EventId
   type: "session.created"
   properties: {
     sessionID: string
@@ -4235,13 +4815,13 @@ export type EventSessionCreated = {
 }
 
 export type EventCatalogUpdated = {
-  id: string
+  id: EventId
   type: "catalog.updated"
   properties: unknown
 }
 
 export type EventIntegrationConnectionUpdated = {
-  id: string
+  id: EventId
   type: "integration.connection.updated"
   properties: {
     integrationID: string
@@ -4249,13 +4829,13 @@ export type EventIntegrationConnectionUpdated = {
 }
 
 export type EventIntegrationUpdated = {
-  id: string
+  id: EventId
   type: "integration.updated"
   properties: unknown
 }
 
 export type EventModelsDevRefreshed = {
-  id: string
+  id: EventId
   type: "models-dev.refreshed"
   properties: unknown
 }
@@ -4332,12 +4912,6 @@ export type WorktreeList = Array<WorktreeDirectory>
 export type WorktreeDirectory = {
   directory: string
   strategy?: string
-}
-
-export type FormNotFoundError = {
-  _tag: "FormNotFoundError"
-  formID: string
-  message: string
 }
 
 export type McpResourceCatalog = {
@@ -4485,6 +5059,18 @@ export type PersistentPtyReadResult = {
       y: number
     }
   }
+}
+
+export type JobKind = "shell" | "subagent" | "image" | "video" | "codemode"
+
+export type LocationNotFoundError = {
+  _tag: "LocationNotFoundError"
+  location: LocationPublicRef
+  message: string
+}
+
+export type LocationPublicRef = {
+  directory: string
 }
 
 export type UsageLimitsInfo = {
@@ -4684,7 +5270,8 @@ export type QuestionV2Request = {
 }
 
 export type GlobalDisposed = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4699,7 +5286,8 @@ export type GlobalDisposed = {
 }
 
 export type ServerConnected = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4714,7 +5302,8 @@ export type ServerConnected = {
 }
 
 export type WorktreeFailed = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4731,7 +5320,8 @@ export type WorktreeFailed = {
 }
 
 export type WorktreeReady = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4749,7 +5339,8 @@ export type WorktreeReady = {
 }
 
 export type WorkspaceStatus = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4767,7 +5358,8 @@ export type WorkspaceStatus = {
 }
 
 export type WorkspaceFailed = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4784,7 +5376,8 @@ export type WorkspaceFailed = {
 }
 
 export type WorkspaceReady = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4801,7 +5394,8 @@ export type WorkspaceReady = {
 }
 
 export type VcsBranchUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4818,7 +5412,8 @@ export type VcsBranchUpdated = {
 }
 
 export type SessionCompacted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4835,7 +5430,8 @@ export type SessionCompacted = {
 }
 
 export type QuestionAsked = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4858,7 +5454,8 @@ export type QuestionAsked = {
 }
 
 export type SessionIdle = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4875,7 +5472,8 @@ export type SessionIdle = {
 }
 
 export type ProjectUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4899,7 +5497,8 @@ export type ProjectUpdated = {
 }
 
 export type CommandExecuted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4919,7 +5518,8 @@ export type CommandExecuted = {
 }
 
 export type McpBrowserOpenFailed = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4937,7 +5537,8 @@ export type McpBrowserOpenFailed = {
 }
 
 export type McpToolsChanged = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4954,7 +5555,8 @@ export type McpToolsChanged = {
 }
 
 export type TuiSessionSelect = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4974,7 +5576,8 @@ export type TuiSessionSelect = {
 }
 
 export type TuiToastShow = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -4994,7 +5597,8 @@ export type TuiToastShow = {
 }
 
 export type TuiCommandExecute = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5028,7 +5632,8 @@ export type TuiCommandExecute = {
 }
 
 export type TuiPromptAppend = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5045,7 +5650,8 @@ export type TuiPromptAppend = {
 }
 
 export type PermissionReplied = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5064,7 +5670,8 @@ export type PermissionReplied = {
 }
 
 export type PermissionAsked = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5092,7 +5699,8 @@ export type PermissionAsked = {
 }
 
 export type LspUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5107,7 +5715,8 @@ export type LspUpdated = {
 }
 
 export type GoalUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5137,7 +5746,8 @@ export type GoalState2 = {
 }
 
 export type TodoUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5154,8 +5764,118 @@ export type TodoUpdated = {
   }
 }
 
+export type FormCancelled = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "form.cancelled"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    id: FormId
+    sessionID: string
+  }
+}
+
+export type FormReplied = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "form.replied"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    id: FormId
+    sessionID: string
+    answer: FormAnswer
+  }
+}
+
+export type FormValue1 = string | number | "NaN" | "Infinity" | "-Infinity" | boolean | Array<string>
+
+export type FormCreated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "form.created"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    form: FormInfo
+  }
+}
+
+export type FormWhen1 = {
+  key: string
+  op: "eq" | "neq"
+  value: string | number | "NaN" | "Infinity" | "-Infinity" | boolean
+}
+
+export type FormIntegerField1 = {
+  key: string
+  title?: string
+  description?: string
+  required?: boolean
+  hidden?: boolean
+  when?: Array<FormWhen1>
+  type: "integer"
+  minimum?: number | "NaN" | "Infinity" | "-Infinity"
+  maximum?: number | "NaN" | "Infinity" | "-Infinity"
+  default?: number | "NaN" | "Infinity" | "-Infinity"
+}
+
+export type FormNumberField1 = {
+  key: string
+  title?: string
+  description?: string
+  required?: boolean
+  hidden?: boolean
+  when?: Array<FormWhen1>
+  type: "number"
+  minimum?: number | "NaN" | "Infinity" | "-Infinity"
+  maximum?: number | "NaN" | "Infinity" | "-Infinity"
+  default?: number | "NaN" | "Infinity" | "-Infinity"
+}
+
+export type ExperimentalJobUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "experimental.job.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    info: JobInfo
+  }
+}
+
 export type QuestionV2Rejected = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5173,7 +5893,8 @@ export type QuestionV2Rejected = {
 }
 
 export type QuestionV2Replied = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5192,7 +5913,8 @@ export type QuestionV2Replied = {
 }
 
 export type QuestionV2Asked = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5215,7 +5937,8 @@ export type QuestionV2Asked = {
 }
 
 export type PtyDeleted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5232,7 +5955,8 @@ export type PtyDeleted = {
 }
 
 export type PtyExited = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5250,7 +5974,8 @@ export type PtyExited = {
 }
 
 export type PtyUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5267,7 +5992,8 @@ export type PtyUpdated = {
 }
 
 export type PtyCreated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5284,7 +6010,8 @@ export type PtyCreated = {
 }
 
 export type FileWatcherUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5302,7 +6029,8 @@ export type FileWatcherUpdated = {
 }
 
 export type ProjectDirectoriesUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5319,7 +6047,8 @@ export type ProjectDirectoriesUpdated = {
 }
 
 export type PluginAdded = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5336,7 +6065,8 @@ export type PluginAdded = {
 }
 
 export type PermissionV2Replied = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5355,7 +6085,8 @@ export type PermissionV2Replied = {
 }
 
 export type PermissionV2Asked = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5380,7 +6111,8 @@ export type PermissionV2Asked = {
 }
 
 export type ReferenceUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5395,7 +6127,8 @@ export type ReferenceUpdated = {
 }
 
 export type FileEdited = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5412,7 +6145,8 @@ export type FileEdited = {
 }
 
 export type InstallationUpdateAvailable = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5429,7 +6163,8 @@ export type InstallationUpdateAvailable = {
 }
 
 export type InstallationUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5446,7 +6181,8 @@ export type InstallationUpdated = {
 }
 
 export type SessionError = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5472,7 +6208,8 @@ export type SessionError = {
 }
 
 export type SessionDiff = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5490,7 +6227,8 @@ export type SessionDiff = {
 }
 
 export type MessagePartDelta = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5511,7 +6249,8 @@ export type MessagePartDelta = {
 }
 
 export type SessionNextCompactionDelta = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5531,7 +6270,8 @@ export type SessionNextCompactionDelta = {
 }
 
 export type SessionNextToolInputDelta = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5552,7 +6292,8 @@ export type SessionNextToolInputDelta = {
 }
 
 export type SessionNextReasoningDelta = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5573,7 +6314,8 @@ export type SessionNextReasoningDelta = {
 }
 
 export type SessionNextTextDelta = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5594,7 +6336,8 @@ export type SessionNextTextDelta = {
 }
 
 export type MessagePartRemoved = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5613,7 +6356,8 @@ export type MessagePartRemoved = {
 }
 
 export type MessagePartUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5632,7 +6376,8 @@ export type MessagePartUpdated = {
 }
 
 export type MessageRemoved = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5650,7 +6395,8 @@ export type MessageRemoved = {
 }
 
 export type MessageUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5668,7 +6414,8 @@ export type MessageUpdated = {
 }
 
 export type SessionDeleted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5686,7 +6433,8 @@ export type SessionDeleted = {
 }
 
 export type SessionUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5704,7 +6452,8 @@ export type SessionUpdated = {
 }
 
 export type SessionCreated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5722,7 +6471,8 @@ export type SessionCreated = {
 }
 
 export type CatalogUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5737,7 +6487,8 @@ export type CatalogUpdated = {
 }
 
 export type IntegrationConnectionUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5754,7 +6505,8 @@ export type IntegrationConnectionUpdated = {
 }
 
 export type IntegrationUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5769,7 +6521,8 @@ export type IntegrationUpdated = {
 }
 
 export type ModelsDevRefreshed = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -5781,6 +6534,18 @@ export type ModelsDevRefreshed = {
   }
   location?: LocationRef
   data: unknown
+}
+
+export type SkillLoadError = {
+  _tag: "SkillLoadError"
+  skill: SkillId
+  message: string
+}
+
+export type SkillNotFoundError = {
+  _tag: "SkillNotFoundError"
+  skill: SkillId
+  message: string
 }
 
 export type CommandV2Info = {
@@ -5814,8 +6579,6 @@ export type PermissionV2Request = {
   }
   source?: PermissionV2Source
 }
-
-export type PermissionV2Effect = "allow" | "deny" | "ask"
 
 export type PermissionSavedInfo = {
   id: string
@@ -5955,6 +6718,9 @@ export type ModelV2Info = {
       [key: string]: unknown
     }
   }>
+  experimental?: {
+    speed?: ModelSpeed
+  }
   time: {
     released: number
   }
@@ -5979,6 +6745,12 @@ export type ModelCost = {
     read: number
     write: number
   }
+}
+
+export type ModelSpeed = {
+  base: string
+  id: string
+  faster: boolean
 }
 
 export type ModelCapabilities = {
@@ -6179,6 +6951,7 @@ export type SessionMessageSystem = {
   }
   type: "system"
   text: string
+  description?: string
 }
 
 export type SessionMessageSynthetic = {
@@ -6191,6 +6964,7 @@ export type SessionMessageSynthetic = {
   }
   sessionID: string
   text: string
+  description?: string
   type: "synthetic"
 }
 
@@ -6205,6 +6979,7 @@ export type SessionMessageUser = {
   text: string
   files?: Array<PromptFileAttachment>
   agents?: Array<PromptAgentAttachment>
+  skills?: Array<PromptSkillAttachment>
   type: "user"
 }
 
@@ -6256,11 +7031,14 @@ export type SessionV2Info = {
   time: {
     created: number
     updated: number
+    viewed?: number
     archived?: number
   }
   title: string
   location: LocationRef
   subpath?: string
+  metadata?: SessionMetadata
+  permissions?: PermissionV2Ruleset
   revert?: RevertState
 }
 
@@ -6278,7 +7056,8 @@ export type MessageNotFoundError = {
 }
 
 export type SessionNextRevertCommitted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6297,7 +7076,8 @@ export type SessionNextRevertCommitted = {
 }
 
 export type SessionNextRevertCleared = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6315,7 +7095,8 @@ export type SessionNextRevertCleared = {
 }
 
 export type SessionNextRevertStaged = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6334,7 +7115,8 @@ export type SessionNextRevertStaged = {
 }
 
 export type SessionNextCompactionEnded = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6356,7 +7138,8 @@ export type SessionNextCompactionEnded = {
 }
 
 export type SessionNextCompactionStarted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6376,7 +7159,8 @@ export type SessionNextCompactionStarted = {
 }
 
 export type SessionNextRetried = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6396,7 +7180,8 @@ export type SessionNextRetried = {
 }
 
 export type SessionNextReasoningEnded = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6418,7 +7203,8 @@ export type SessionNextReasoningEnded = {
 }
 
 export type SessionNextReasoningStarted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6439,7 +7225,8 @@ export type SessionNextReasoningStarted = {
 }
 
 export type SessionNextToolFailed = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6465,7 +7252,8 @@ export type SessionNextToolFailed = {
 }
 
 export type SessionNextToolSuccess = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6495,7 +7283,8 @@ export type SessionNextToolSuccess = {
 }
 
 export type SessionNextToolProgress = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6519,7 +7308,8 @@ export type SessionNextToolProgress = {
 }
 
 export type SessionNextToolCalled = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6547,7 +7337,8 @@ export type SessionNextToolCalled = {
 }
 
 export type SessionNextToolInputEnded = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6568,7 +7359,8 @@ export type SessionNextToolInputEnded = {
 }
 
 export type SessionNextToolInputStarted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6589,7 +7381,8 @@ export type SessionNextToolInputStarted = {
 }
 
 export type SessionNextTextEnded = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6610,7 +7403,8 @@ export type SessionNextTextEnded = {
 }
 
 export type SessionNextTextStarted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6630,7 +7424,8 @@ export type SessionNextTextStarted = {
 }
 
 export type SessionNextStepFailed = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6650,7 +7445,8 @@ export type SessionNextStepFailed = {
 }
 
 export type SessionNextStepEnded = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6682,7 +7478,8 @@ export type SessionNextStepEnded = {
 }
 
 export type SessionNextStepStreamed = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6701,7 +7498,8 @@ export type SessionNextStepStreamed = {
 }
 
 export type SessionNextStepStarted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6723,7 +7521,8 @@ export type SessionNextStepStarted = {
 }
 
 export type SessionNextShellEnded = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6743,7 +7542,8 @@ export type SessionNextShellEnded = {
 }
 
 export type SessionNextShellStarted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6764,7 +7564,8 @@ export type SessionNextShellStarted = {
 }
 
 export type SessionNextSynthetic = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6780,11 +7581,16 @@ export type SessionNextSynthetic = {
     sessionID: string
     messageID: string
     text: string
+    description?: string
+    metadata?: {
+      [key: string]: unknown
+    }
   }
 }
 
 export type SessionNextContextUpdated = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6804,7 +7610,8 @@ export type SessionNextContextUpdated = {
 }
 
 export type SessionNextPromptAdmitted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6820,12 +7627,16 @@ export type SessionNextPromptAdmitted = {
     sessionID: string
     messageID: string
     prompt: Prompt
+    metadata?: {
+      [key: string]: unknown
+    }
     delivery: "steer" | "queue"
   }
 }
 
 export type SessionNextPrompted = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6841,12 +7652,217 @@ export type SessionNextPrompted = {
     sessionID: string
     messageID: string
     prompt: Prompt
+    metadata?: {
+      [key: string]: unknown
+    }
     delivery: "steer" | "queue"
   }
 }
 
+export type SessionNextInboxDeliveryChanged = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.inbox.delivery.changed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+    delivery: "steer" | "queue"
+  }
+}
+
+export type SessionNextInboxCancelled = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.inbox.cancelled"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+  }
+}
+
+export type SessionNextInboxEnqueued = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.inbox.enqueued"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+    item: SessionInboxItem
+  }
+}
+
+export type SessionNextForked = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.forked"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    parentID: string
+    boundary: SessionForkBoundary
+  }
+}
+
+export type SessionNextUnarchived = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.unarchived"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type SessionNextArchived = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.archived"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type SessionNextViewed = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.viewed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    idle: number
+  }
+}
+
+export type SessionNextPermissions = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.permissions"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    permissions: PermissionV2Ruleset
+  }
+}
+
+export type SessionNextMetadataUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.metadata.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    metadata: SessionMetadata
+  }
+}
+
+export type SessionNextRenamed = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.next.renamed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    title: string
+  }
+}
+
 export type SessionNextMoved = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6862,11 +7878,14 @@ export type SessionNextMoved = {
     sessionID: string
     location: LocationRef
     subdirectory?: string
+    projectID?: string
+    subpath?: string
   }
 }
 
 export type SessionNextModelSwitched = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6886,7 +7905,8 @@ export type SessionNextModelSwitched = {
 }
 
 export type SessionNextAgentSwitched = {
-  id: string
+  id: EventId
+  created: number
   metadata?: {
     [key: string]: unknown
   }
@@ -6910,14 +7930,6 @@ export type PromptInputSkillAttachment = {
   mention?: PromptMention
 }
 
-export type PromptMention = {
-  start: number
-  end: number
-  text: string
-}
-
-export type SkillId = string
-
 export type PromptInputFileAttachment = {
   uri: string
   name?: string
@@ -6930,9 +7942,67 @@ export type SessionInputAdmitted = {
   id: string
   sessionID: string
   prompt: Prompt
+  metadata?: {
+    [key: string]: unknown
+  }
   delivery: "steer" | "queue"
   timeCreated: number
   promotedSeq?: number
+}
+
+export type FormAlreadySettledError = {
+  _tag: "FormAlreadySettledError"
+  id: string
+  message: string
+}
+
+export type FormNotFoundError = {
+  _tag: "FormNotFoundError"
+  id: string
+  message: string
+}
+
+export type FormInvalidAnswerError = {
+  _tag: "FormInvalidAnswerError"
+  id: string
+  message: string
+}
+
+export type FormReply = {
+  answer: FormAnswer
+}
+
+export type FormDetail = {
+  id: FormId
+  sessionID: string
+  title: string
+  metadata?: FormMetadata
+  fields: FormFields
+  state: FormState
+}
+
+export type FormState =
+  | {
+      status: "pending"
+    }
+  | {
+      status: "answered"
+      answer: FormAnswer
+    }
+  | {
+      status: "cancelled"
+      message?: string
+    }
+
+export type SessionInboxSynthetic = {
+  id: string
+  sessionID: string
+  time: {
+    created: number
+  }
+  type: "synthetic"
+  payload: SessionInboxSyntheticPayload
+  delivery: SessionInboxDelivery
 }
 
 export type SessionInboxInfo = SessionInboxUser | SessionInboxSynthetic | SessionInboxCompaction | SessionInboxMove
@@ -6948,14 +8018,6 @@ export type SessionInboxMove = {
   delivery: SessionInboxDelivery
 }
 
-export type SessionInboxDelivery = "steer" | "queue"
-
-export type SessionInboxMovePayload = {
-  location: LocationRef
-  projectID: string
-  subpath?: string
-}
-
 export type SessionInboxCompaction = {
   id: string
   sessionID: string
@@ -6965,27 +8027,6 @@ export type SessionInboxCompaction = {
   type: "compaction"
   payload: SessionInboxCompactionPayload
   delivery: SessionInboxDelivery
-}
-
-export type SessionInboxCompactionPayload = unknown
-
-export type SessionInboxSynthetic = {
-  id: string
-  sessionID: string
-  time: {
-    created: number
-  }
-  type: "synthetic"
-  payload: SessionInboxSyntheticPayload
-  delivery: SessionInboxDelivery
-}
-
-export type SessionInboxSyntheticPayload = {
-  text: string
-  description?: string
-  metadata?: {
-    [key: string]: unknown
-  }
 }
 
 export type SessionInboxUser = {
@@ -6999,15 +8040,6 @@ export type SessionInboxUser = {
   delivery: SessionInboxDelivery
 }
 
-export type SessionInboxUserPayload = {
-  text: string
-  files?: Array<PromptFileAttachment>
-  agents?: Array<PromptAgentAttachment>
-  metadata?: {
-    [key: string]: unknown
-  }
-}
-
 export type AgentV2Info = {
   id: string
   model?: ModelRef
@@ -7019,14 +8051,6 @@ export type AgentV2Info = {
   color?: AgentColor
   steps?: number
   permissions: PermissionV2Ruleset
-}
-
-export type PermissionV2Ruleset = Array<PermissionV2Rule>
-
-export type PermissionV2Rule = {
-  action: string
-  resource: string
-  effect: PermissionV2Effect
 }
 
 export type AgentColor = string | "primary" | "secondary" | "accent" | "success" | "warning" | "error" | "info"
@@ -7322,10 +8346,11 @@ export type ConfigV2ReferenceGit = {
 
 export type SyncEventSessionNextRevertCommitted = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.revert.committed.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7338,10 +8363,11 @@ export type SyncEventSessionNextRevertCommitted = {
 
 export type SyncEventSessionNextRevertCleared = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.revert.cleared.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7353,10 +8379,11 @@ export type SyncEventSessionNextRevertCleared = {
 
 export type SyncEventSessionNextRevertStaged = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.revert.staged.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7369,10 +8396,11 @@ export type SyncEventSessionNextRevertStaged = {
 
 export type SyncEventSessionNextCompactionEnded = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.compaction.ended.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7388,10 +8416,11 @@ export type SyncEventSessionNextCompactionEnded = {
 
 export type SyncEventSessionNextCompactionStarted = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.compaction.started.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7405,10 +8434,11 @@ export type SyncEventSessionNextCompactionStarted = {
 
 export type SyncEventSessionNextRetried = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.retried.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7422,10 +8452,11 @@ export type SyncEventSessionNextRetried = {
 
 export type SyncEventSessionNextToolFailed = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.tool.failed.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7445,10 +8476,11 @@ export type SyncEventSessionNextToolFailed = {
 
 export type SyncEventSessionNextToolSuccess = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.tool.success.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7472,10 +8504,11 @@ export type SyncEventSessionNextToolSuccess = {
 
 export type SyncEventSessionNextToolProgress = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.tool.progress.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7493,10 +8526,11 @@ export type SyncEventSessionNextToolProgress = {
 
 export type SyncEventSessionNextToolCalled = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.tool.called.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7518,10 +8552,11 @@ export type SyncEventSessionNextToolCalled = {
 
 export type SyncEventSessionNextToolInputEnded = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.tool.input.ended.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7536,10 +8571,11 @@ export type SyncEventSessionNextToolInputEnded = {
 
 export type SyncEventSessionNextToolInputStarted = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.tool.input.started.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7554,10 +8590,11 @@ export type SyncEventSessionNextToolInputStarted = {
 
 export type SyncEventSessionNextReasoningEnded = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.reasoning.ended.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7573,10 +8610,11 @@ export type SyncEventSessionNextReasoningEnded = {
 
 export type SyncEventSessionNextReasoningStarted = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.reasoning.started.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7591,10 +8629,11 @@ export type SyncEventSessionNextReasoningStarted = {
 
 export type SyncEventSessionNextTextEnded = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.text.ended.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7609,10 +8648,11 @@ export type SyncEventSessionNextTextEnded = {
 
 export type SyncEventSessionNextTextStarted = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.text.started.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7626,10 +8666,11 @@ export type SyncEventSessionNextTextStarted = {
 
 export type SyncEventSessionNextStepFailed = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.step.failed.2"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7643,10 +8684,11 @@ export type SyncEventSessionNextStepFailed = {
 
 export type SyncEventSessionNextStepEnded = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.step.ended.2"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7672,10 +8714,11 @@ export type SyncEventSessionNextStepEnded = {
 
 export type SyncEventSessionNextStepStreamed = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.step.streamed.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7688,10 +8731,11 @@ export type SyncEventSessionNextStepStreamed = {
 
 export type SyncEventSessionNextStepStarted = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.step.started.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7707,10 +8751,11 @@ export type SyncEventSessionNextStepStarted = {
 
 export type SyncEventSessionNextShellEnded = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.shell.ended.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7724,10 +8769,11 @@ export type SyncEventSessionNextShellEnded = {
 
 export type SyncEventSessionNextShellStarted = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.shell.started.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7742,10 +8788,11 @@ export type SyncEventSessionNextShellStarted = {
 
 export type SyncEventSessionNextSynthetic = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.synthetic.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7753,16 +8800,21 @@ export type SyncEventSessionNextSynthetic = {
       sessionID: string
       messageID: string
       text: string
+      description?: string
+      metadata?: {
+        [key: string]: unknown
+      }
     }
   }
 }
 
 export type SyncEventSessionNextContextUpdated = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.context.updated.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7776,10 +8828,11 @@ export type SyncEventSessionNextContextUpdated = {
 
 export type SyncEventSessionNextPromptAdmitted = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.prompt.admitted.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7787,6 +8840,9 @@ export type SyncEventSessionNextPromptAdmitted = {
       sessionID: string
       messageID: string
       prompt: Prompt
+      metadata?: {
+        [key: string]: unknown
+      }
       delivery: "steer" | "queue"
     }
   }
@@ -7794,10 +8850,11 @@ export type SyncEventSessionNextPromptAdmitted = {
 
 export type SyncEventSessionNextPrompted = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.prompted.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7805,17 +8862,192 @@ export type SyncEventSessionNextPrompted = {
       sessionID: string
       messageID: string
       prompt: Prompt
+      metadata?: {
+        [key: string]: unknown
+      }
       delivery: "steer" | "queue"
+    }
+  }
+}
+
+export type SyncEventSessionNextInboxDeliveryChanged = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.next.inbox.delivery.changed.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      inboxID: string
+      delivery: "steer" | "queue"
+    }
+  }
+}
+
+export type SyncEventSessionNextInboxCancelled = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.next.inbox.cancelled.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      inboxID: string
+    }
+  }
+}
+
+export type SyncEventSessionNextInboxEnqueued = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.next.inbox.enqueued.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      inboxID: string
+      item: SessionInboxItem
+    }
+  }
+}
+
+export type SyncEventSessionNextForked = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.next.forked.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      parentID: string
+      boundary: SessionForkBoundary
+    }
+  }
+}
+
+export type SyncEventSessionNextUnarchived = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.next.unarchived.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+    }
+  }
+}
+
+export type SyncEventSessionNextArchived = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.next.archived.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+    }
+  }
+}
+
+export type SyncEventSessionNextViewed = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.next.viewed.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      idle: number
+    }
+  }
+}
+
+export type SyncEventSessionNextPermissions = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.next.permissions.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      permissions: PermissionV2Ruleset
+    }
+  }
+}
+
+export type SyncEventSessionNextMetadataUpdated = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.next.metadata.updated.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      metadata: SessionMetadata
+    }
+  }
+}
+
+export type SyncEventSessionNextRenamed = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.next.renamed.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      title: string
     }
   }
 }
 
 export type SyncEventSessionNextMoved = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.moved.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7823,16 +9055,19 @@ export type SyncEventSessionNextMoved = {
       sessionID: string
       location: LocationRef
       subdirectory?: string
+      projectID?: string
+      subpath?: string
     }
   }
 }
 
 export type SyncEventSessionNextModelSwitched = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.model.switched.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7846,10 +9081,11 @@ export type SyncEventSessionNextModelSwitched = {
 
 export type SyncEventSessionNextAgentSwitched = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.next.agent.switched.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7863,10 +9099,11 @@ export type SyncEventSessionNextAgentSwitched = {
 
 export type SyncEventMessagePartRemoved = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "message.part.removed.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7879,10 +9116,11 @@ export type SyncEventMessagePartRemoved = {
 
 export type SyncEventMessagePartUpdated = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "message.part.updated.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7895,10 +9133,11 @@ export type SyncEventMessagePartUpdated = {
 
 export type SyncEventMessageRemoved = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "message.removed.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7910,10 +9149,11 @@ export type SyncEventMessageRemoved = {
 
 export type SyncEventMessageUpdated = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "message.updated.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7925,10 +9165,11 @@ export type SyncEventMessageUpdated = {
 
 export type SyncEventSessionDeleted = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.deleted.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7940,10 +9181,11 @@ export type SyncEventSessionDeleted = {
 
 export type SyncEventSessionUpdated = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.updated.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -7955,10 +9197,11 @@ export type SyncEventSessionUpdated = {
 
 export type SyncEventSessionCreated = {
   type: "sync"
-  id: string
+  id: EventId
   syncEvent: {
     type: "session.created.1"
-    id: string
+    id: EventId
+    created: number
     seq: number
     aggregateID: string
     data: {
@@ -10776,6 +12019,7 @@ export type SessionUpdateData = {
       [key: string]: unknown
     }
     permission?: PermissionRuleset
+    archived?: boolean
     time?: {
       archived?: number
     }
@@ -10988,7 +12232,7 @@ export type SessionGenerateResponses = {
   200: string
 }
 
-export type SessionGenerateResponse = SessionGenerateResponses[keyof SessionGenerateResponses]
+export type SessionGenerateResponse2 = SessionGenerateResponses[keyof SessionGenerateResponses]
 
 export type SessionDiffData = {
   body?: never
@@ -11945,7 +13189,8 @@ export type SyncReplayData = {
   body?: {
     directory: string
     events: Array<{
-      id: string
+      id: EventId
+      created?: number
       aggregateID: string
       seq: number
       type: string
@@ -12040,9 +13285,10 @@ export type SyncHistoryListResponses = {
    * Sync events
    */
   200: Array<{
-    id: string
+    id: EventId
     aggregate_id: string
     seq: number
+    created: number
     type: string
     data: {
       [key: string]: unknown
@@ -12724,6 +13970,62 @@ export type V2InfoGetResponses = {
 
 export type V2InfoGetResponse = V2InfoGetResponses[keyof V2InfoGetResponses]
 
+export type ServerPairData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/api/pair"
+}
+
+export type ServerPairErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ServerPairError = ServerPairErrors[keyof ServerPairErrors]
+
+export type ServerPairResponses = {
+  /**
+   * PairingCode
+   */
+  200: PairingCode
+}
+
+export type ServerPairResponse = ServerPairResponses[keyof ServerPairResponses]
+
+export type ServerConnectData = {
+  body?: never
+  path: {
+    code: string
+  }
+  query?: never
+  url: "/auth/connect/{code}"
+}
+
+export type ServerConnectErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+}
+
+export type ServerConnectError = ServerConnectErrors[keyof ServerConnectErrors]
+
+export type ServerConnectResponses = {
+  /**
+   * PairingSession
+   */
+  200: PairingSession
+}
+
+export type ServerConnectResponse = ServerConnectResponses[keyof ServerConnectResponses]
+
 export type V2DebugHeapDumpData = {
   body?: never
   path?: never
@@ -12909,6 +14211,11 @@ export type V2SessionListData = {
     limit?: number
     order?: "asc" | "desc"
     search?: string
+    /**
+     * Filter by parent session. Use null to return only root sessions.
+     */
+    parentID?: string | "null"
+    archived?: "true" | "false"
     directory?: string
     project?: string
     subpath?: string
@@ -12945,9 +14252,13 @@ export type V2SessionListResponse = V2SessionListResponses[keyof V2SessionListRe
 export type V2SessionCreateData = {
   body: {
     id?: string
+    parentID?: string
+    title?: string
     agent?: string
     model?: ModelRef
     location?: LocationRef
+    metadata?: SessionMetadata
+    permissions?: PermissionV2Ruleset
   }
   path?: never
   query?: never
@@ -13083,6 +14394,49 @@ export type V2SessionGetResponses = {
 
 export type V2SessionGetResponse = V2SessionGetResponses[keyof V2SessionGetResponses]
 
+export type V2SessionUpdateData = {
+  body: {
+    title?: string
+    metadata?: SessionMetadata
+    permissions?: PermissionV2Ruleset
+    archived?: boolean
+    time?: {
+      archived?: number
+    }
+  }
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}"
+}
+
+export type V2SessionUpdateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError | LocationNotFoundError
+   */
+  404: SessionNotFoundError | LocationNotFoundError
+}
+
+export type V2SessionUpdateError = V2SessionUpdateErrors[keyof V2SessionUpdateErrors]
+
+export type V2SessionUpdateResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2SessionUpdateResponse = V2SessionUpdateResponses[keyof V2SessionUpdateResponses]
+
 export type V2SessionInboxListData = {
   body?: never
   path: {
@@ -13194,11 +14548,548 @@ export type V2SessionSwitchModelResponses = {
 
 export type V2SessionSwitchModelResponse = V2SessionSwitchModelResponses[keyof V2SessionSwitchModelResponses]
 
+export type V2SessionMoveData = {
+  body: {
+    directory: string
+    delivery?: SessionInboxDelivery
+  }
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}/move"
+}
+
+export type V2SessionMoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type V2SessionMoveError = V2SessionMoveErrors[keyof V2SessionMoveErrors]
+
+export type V2SessionMoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2SessionMoveResponse = V2SessionMoveResponses[keyof V2SessionMoveResponses]
+
+export type V2SessionForkData = {
+  body: {
+    before?: string
+  }
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}/fork"
+}
+
+export type V2SessionForkErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError | MessageNotFoundError
+   */
+  404: SessionNotFoundError | MessageNotFoundError
+}
+
+export type V2SessionForkError = V2SessionForkErrors[keyof V2SessionForkErrors]
+
+export type V2SessionForkResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: SessionV2Info
+  }
+}
+
+export type V2SessionForkResponse = V2SessionForkResponses[keyof V2SessionForkResponses]
+
+export type V2SessionDiffData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: {
+    from?: string
+    to?: string
+    context?: string
+  }
+  url: "/api/session/{sessionID}/diff"
+}
+
+export type V2SessionDiffErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * MessageNotFoundError | SessionNotFoundError
+   */
+  404: MessageNotFoundError | SessionNotFoundError
+  /**
+   * UnknownError
+   */
+  500: UnknownError
+}
+
+export type V2SessionDiffError = V2SessionDiffErrors[keyof V2SessionDiffErrors]
+
+export type V2SessionDiffResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: Array<SnapshotFileDiff>
+  }
+}
+
+export type V2SessionDiffResponse = V2SessionDiffResponses[keyof V2SessionDiffResponses]
+
+export type V2SessionViewData = {
+  body: {
+    idle: number
+  }
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}/view"
+}
+
+export type V2SessionViewErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type V2SessionViewError = V2SessionViewErrors[keyof V2SessionViewErrors]
+
+export type V2SessionViewResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2SessionViewResponse = V2SessionViewResponses[keyof V2SessionViewResponses]
+
+export type V2SessionGenerateData = {
+  body: {
+    prompt: string
+  }
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}/generate"
+}
+
+export type V2SessionGenerateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2SessionGenerateError = V2SessionGenerateErrors[keyof V2SessionGenerateErrors]
+
+export type V2SessionGenerateResponses = {
+  /**
+   * SessionGenerateResponse
+   */
+  200: SessionGenerateResponse
+}
+
+export type V2SessionGenerateResponse = V2SessionGenerateResponses[keyof V2SessionGenerateResponses]
+
+export type V2SessionSyntheticData = {
+  body: {
+    id?: string
+    text: string
+    description?: string
+    metadata?: {
+      [key: string]: unknown
+    }
+    delivery?: SessionInboxDelivery
+    resume?: boolean
+  }
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}/synthetic"
+}
+
+export type V2SessionSyntheticErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+  /**
+   * ConflictError
+   */
+  409: ConflictError
+}
+
+export type V2SessionSyntheticError = V2SessionSyntheticErrors[keyof V2SessionSyntheticErrors]
+
+export type V2SessionSyntheticResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: SessionInboxSynthetic
+  }
+}
+
+export type V2SessionSyntheticResponse = V2SessionSyntheticResponses[keyof V2SessionSyntheticResponses]
+
+export type V2SessionInboxCancelData = {
+  body?: never
+  path: {
+    sessionID: string
+    inboxID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}/inbox/{inboxID}"
+}
+
+export type V2SessionInboxCancelErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type V2SessionInboxCancelError = V2SessionInboxCancelErrors[keyof V2SessionInboxCancelErrors]
+
+export type V2SessionInboxCancelResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2SessionInboxCancelResponse = V2SessionInboxCancelResponses[keyof V2SessionInboxCancelResponses]
+
+export type V2SessionInboxUpdateData = {
+  body: {
+    delivery: SessionInboxDelivery
+  }
+  path: {
+    sessionID: string
+    inboxID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}/inbox/{inboxID}"
+}
+
+export type V2SessionInboxUpdateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+  /**
+   * ConflictError
+   */
+  409: ConflictError
+}
+
+export type V2SessionInboxUpdateError = V2SessionInboxUpdateErrors[keyof V2SessionInboxUpdateErrors]
+
+export type V2SessionInboxUpdateResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2SessionInboxUpdateResponse = V2SessionInboxUpdateResponses[keyof V2SessionInboxUpdateResponses]
+
+export type V2SessionFormListData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}/form"
+}
+
+export type V2SessionFormListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type V2SessionFormListError = V2SessionFormListErrors[keyof V2SessionFormListErrors]
+
+export type V2SessionFormListResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: Array<FormInfo>
+  }
+}
+
+export type V2SessionFormListResponse = V2SessionFormListResponses[keyof V2SessionFormListResponses]
+
+export type V2SessionFormCreateData = {
+  body: {
+    id?: FormId
+    title: string
+    metadata?: FormMetadata
+    fields: FormFields
+  }
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/session/{sessionID}/form"
+}
+
+export type V2SessionFormCreateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+  /**
+   * ConflictError
+   */
+  409: ConflictError
+}
+
+export type V2SessionFormCreateError = V2SessionFormCreateErrors[keyof V2SessionFormCreateErrors]
+
+export type V2SessionFormCreateResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: FormInfo
+  }
+}
+
+export type V2SessionFormCreateResponse = V2SessionFormCreateResponses[keyof V2SessionFormCreateResponses]
+
+export type V2SessionFormCancelData = {
+  body?: never
+  path: {
+    sessionID: string
+    formID: FormId
+  }
+  query?: {
+    message?: string
+  }
+  url: "/api/session/{sessionID}/form/{formID}"
+}
+
+export type V2SessionFormCancelErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError | FormNotFoundError
+   */
+  404: SessionNotFoundError | FormNotFoundError
+  /**
+   * FormAlreadySettledError
+   */
+  409: FormAlreadySettledError
+}
+
+export type V2SessionFormCancelError = V2SessionFormCancelErrors[keyof V2SessionFormCancelErrors]
+
+export type V2SessionFormCancelResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2SessionFormCancelResponse = V2SessionFormCancelResponses[keyof V2SessionFormCancelResponses]
+
+export type V2SessionFormGetData = {
+  body?: never
+  path: {
+    sessionID: string
+    formID: FormId
+  }
+  query?: never
+  url: "/api/session/{sessionID}/form/{formID}"
+}
+
+export type V2SessionFormGetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError | FormNotFoundError
+   */
+  404: SessionNotFoundError | FormNotFoundError
+}
+
+export type V2SessionFormGetError = V2SessionFormGetErrors[keyof V2SessionFormGetErrors]
+
+export type V2SessionFormGetResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: FormDetail
+  }
+}
+
+export type V2SessionFormGetResponse = V2SessionFormGetResponses[keyof V2SessionFormGetResponses]
+
+export type V2SessionFormReplyData = {
+  body: FormReply
+  path: {
+    sessionID: string
+    formID: FormId
+  }
+  query?: never
+  url: "/api/session/{sessionID}/form/{formID}/reply"
+}
+
+export type V2SessionFormReplyErrors = {
+  /**
+   * FormInvalidAnswerError | InvalidRequestError
+   */
+  400: FormInvalidAnswerError | InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError | FormNotFoundError
+   */
+  404: SessionNotFoundError | FormNotFoundError
+  /**
+   * FormAlreadySettledError
+   */
+  409: FormAlreadySettledError
+}
+
+export type V2SessionFormReplyError = V2SessionFormReplyErrors[keyof V2SessionFormReplyErrors]
+
+export type V2SessionFormReplyResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2SessionFormReplyResponse = V2SessionFormReplyResponses[keyof V2SessionFormReplyResponses]
+
 export type V2SessionPromptData = {
   body: {
     id?: string
     prompt?: PromptInput
     text?: string
+    files?: Array<PromptInputFileAttachment>
+    agents?: Array<PromptAgentAttachment>
+    skills?: Array<PromptInputSkillAttachment>
+    metadata?: {
+      [key: string]: unknown
+    }
     delivery?: "steer" | "queue"
     resume?: boolean
   }
@@ -13734,12 +15625,49 @@ export type V2SessionEventsResponses = {
 
 export type V2SessionEventsResponse = V2SessionEventsResponses[keyof V2SessionEventsResponses]
 
-export type V2SessionInterruptData = {
+export type SessionBackgroundData = {
   body?: never
   path: {
     sessionID: string
   }
   query?: never
+  url: "/api/session/{sessionID}/background"
+}
+
+export type SessionBackgroundErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type SessionBackgroundError = SessionBackgroundErrors[keyof SessionBackgroundErrors]
+
+export type SessionBackgroundResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type SessionBackgroundResponse = SessionBackgroundResponses[keyof SessionBackgroundResponses]
+
+export type V2SessionInterruptData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: {
+    resume?: string
+  }
   url: "/api/session/{sessionID}/interrupt"
 }
 
@@ -14873,6 +16801,50 @@ export type V2SkillListResponses = {
 
 export type V2SkillListResponse = V2SkillListResponses[keyof V2SkillListResponses]
 
+export type ExperimentalSkillFileData = {
+  body?: never
+  path: {
+    skillID: SkillId
+  }
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/experimental/skill/{skillID}/file/*"
+}
+
+export type ExperimentalSkillFileErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SkillNotFoundError | FileNotFoundError
+   */
+  404: SkillNotFoundError | FileNotFoundError
+  /**
+   * SkillLoadError
+   */
+  502: SkillLoadError
+}
+
+export type ExperimentalSkillFileError = ExperimentalSkillFileErrors[keyof ExperimentalSkillFileErrors]
+
+export type ExperimentalSkillFileResponses = {
+  /**
+   * Success
+   */
+  200: Blob | File
+}
+
+export type ExperimentalSkillFileResponse = ExperimentalSkillFileResponses[keyof ExperimentalSkillFileResponses]
+
 export type V2EventSubscribeData = {
   body?: never
   path?: never
@@ -15353,6 +17325,43 @@ export type V2SessionQuestionRejectResponses = {
 
 export type V2SessionQuestionRejectResponse = V2SessionQuestionRejectResponses[keyof V2SessionQuestionRejectResponses]
 
+export type FormListData = {
+  body?: never
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/form"
+}
+
+export type FormListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type FormListError = FormListErrors[keyof FormListErrors]
+
+export type FormListResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: Array<FormInfo>
+  }
+}
+
+export type FormListResponse = FormListResponses[keyof FormListResponses]
+
 export type V2ReferenceListData = {
   body?: never
   path?: never
@@ -15584,6 +17593,10 @@ export type ExperimentalVoiceModelsErrors = {
    */
   401: UnauthorizedError
   /**
+   * LocationNotFoundError
+   */
+  404: LocationNotFoundError
+  /**
    * ServiceUnavailableError
    */
   503: ServiceUnavailableError
@@ -15623,6 +17636,10 @@ export type ExperimentalVoiceSessionErrors = {
    */
   401: UnauthorizedError
   /**
+   * LocationNotFoundError
+   */
+  404: LocationNotFoundError
+  /**
    * ServiceUnavailableError
    */
   503: ServiceUnavailableError
@@ -15639,6 +17656,77 @@ export type ExperimentalVoiceSessionResponses = {
 
 export type ExperimentalVoiceSessionResponse =
   ExperimentalVoiceSessionResponses[keyof ExperimentalVoiceSessionResponses]
+
+export type ExperimentalJobListData = {
+  body?: never
+  path?: never
+  query?: {
+    sessionID?: string
+    kind?: JobKind
+    status?: JobStatus
+    descendants?: "true" | "false"
+  }
+  url: "/api/experimental/job"
+}
+
+export type ExperimentalJobListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type ExperimentalJobListError = ExperimentalJobListErrors[keyof ExperimentalJobListErrors]
+
+export type ExperimentalJobListResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: Array<JobInfo>
+  }
+}
+
+export type ExperimentalJobListResponse = ExperimentalJobListResponses[keyof ExperimentalJobListResponses]
+
+export type ExperimentalJobCancelData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: never
+  url: "/api/experimental/job/{id}/cancel"
+}
+
+export type ExperimentalJobCancelErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ExperimentalJobCancelError = ExperimentalJobCancelErrors[keyof ExperimentalJobCancelErrors]
+
+export type ExperimentalJobCancelResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type ExperimentalJobCancelResponse = ExperimentalJobCancelResponses[keyof ExperimentalJobCancelResponses]
 
 export type V2PersistentPtyListData = {
   body?: never
@@ -16352,130 +18440,6 @@ export type V2ConfigShellsResponses = {
 }
 
 export type V2ConfigShellsResponse = V2ConfigShellsResponses[keyof V2ConfigShellsResponses]
-
-export type V2FormListData = {
-  body?: never
-  path?: never
-  query?: {
-    location?: {
-      directory?: string
-      workspace?: string
-    }
-  }
-  url: "/api/form"
-}
-
-export type V2FormListErrors = {
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-}
-
-export type V2FormListError = V2FormListErrors[keyof V2FormListErrors]
-
-export type V2FormListResponses = {
-  /**
-   * Success
-   */
-  200: {
-    location: LocationInfo
-    data: Array<FormDetail>
-  }
-}
-
-export type V2FormListResponse = V2FormListResponses[keyof V2FormListResponses]
-
-export type V2SessionFormListData = {
-  body?: never
-  path: {
-    sessionID: string
-  }
-  query?: never
-  url: "/api/session/{sessionID}/form"
-}
-
-export type V2SessionFormListErrors = {
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-}
-
-export type V2SessionFormListError = V2SessionFormListErrors[keyof V2SessionFormListErrors]
-
-export type V2SessionFormListResponses = {
-  /**
-   * Success
-   */
-  200: Array<FormDetail>
-}
-
-export type V2SessionFormListResponse = V2SessionFormListResponses[keyof V2SessionFormListResponses]
-
-export type V2SessionFormReplyData = {
-  body: FormReplyInput
-  path: {
-    sessionID: string
-    formID: string
-  }
-  query?: never
-  url: "/api/session/{sessionID}/form/{formID}/reply"
-}
-
-export type V2SessionFormReplyErrors = {
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-  /**
-   * FormNotFoundError
-   */
-  404: FormNotFoundError
-}
-
-export type V2SessionFormReplyError = V2SessionFormReplyErrors[keyof V2SessionFormReplyErrors]
-
-export type V2SessionFormReplyResponses = {
-  /**
-   * <No Content>
-   */
-  204: void
-}
-
-export type V2SessionFormReplyResponse = V2SessionFormReplyResponses[keyof V2SessionFormReplyResponses]
-
-export type V2SessionFormCancelData = {
-  body?: never
-  path: {
-    sessionID: string
-    formID: string
-  }
-  query?: never
-  url: "/api/session/{sessionID}/form/{formID}"
-}
-
-export type V2SessionFormCancelErrors = {
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-  /**
-   * FormNotFoundError
-   */
-  404: FormNotFoundError
-}
-
-export type V2SessionFormCancelError = V2SessionFormCancelErrors[keyof V2SessionFormCancelErrors]
-
-export type V2SessionFormCancelResponses = {
-  /**
-   * <No Content>
-   */
-  204: void
-}
-
-export type V2SessionFormCancelResponse = V2SessionFormCancelResponses[keyof V2SessionFormCancelResponses]
 
 export type ServerWorktreeRemoveData = {
   body: WorktreeRemoveInput

@@ -12,6 +12,7 @@ import { SessionID } from "./session-id.js"
 import { State } from "./revert.js"
 import { SessionMetadata } from "./session-metadata.js"
 import { SessionFork } from "./session-fork.js"
+import { Permission } from "./permission.js"
 
 export const ID = SessionID
 export type ID = SessionID
@@ -47,11 +48,14 @@ export const Info = Schema.Struct({
   time: Schema.Struct({
     created: DateTimeUtcFromMillis,
     updated: DateTimeUtcFromMillis,
+    viewed: DateTimeUtcFromMillis.pipe(optional),
     archived: DateTimeUtcFromMillis.pipe(optional),
   }),
   title: Schema.String,
   location: Location.Ref,
   subpath: RelativePath.pipe(optional),
+  metadata: Metadata.pipe(optional),
+  permissions: Permission.Ruleset.pipe(optional),
   revert: Revert.pipe(optional),
 }).annotate({ identifier: "SessionV2.Info" })
 

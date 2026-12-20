@@ -265,14 +265,6 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
       return yield* requireSession(ctx.params.sessionID)
     })
 
-    const updateV2 = Effect.fn("SessionHttpApi.updateV2")(function* (ctx: {
-      params: { sessionID: SessionID }
-      payload: typeof UpdatePayload.Type
-    }) {
-      yield* applyUpdate(ctx.params.sessionID, ctx.payload)
-      return HttpApiSchema.NoContent.make()
-    })
-
     const fork = Effect.fn("SessionHttpApi.fork")(function* (ctx: {
       params: { sessionID: SessionID }
       payload?: typeof ForkPayload.Type
@@ -507,7 +499,6 @@ export const sessionHandlers = HttpApiBuilder.group(InstanceHttpApi, "session", 
       .handleRaw("create", createRaw)
       .handle("remove", remove)
       .handle("update", update)
-      .handle("updateV2", updateV2)
       .handleRaw("fork", forkRaw)
       .handle("abort", abort)
       .handle("init", init)

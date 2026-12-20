@@ -24,6 +24,7 @@ const SyncEventSchemas = EventManifest.Latest.values()
         syncEvent: Schema.Struct({
           type: Schema.Literal(EventV2.versionedType(definition.type, definition.durable.version)),
           id: EventV2.ID,
+          created: Schema.Finite,
           seq: Schema.Finite,
           aggregateID: Schema.String,
           data: definition.data,

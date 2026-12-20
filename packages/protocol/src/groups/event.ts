@@ -7,6 +7,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/ht
 
 const fields = {
   id: Event.ID,
+  created: Schema.Finite,
   metadata: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
   durable: Schema.optional(Schema.Struct({ aggregateID: Schema.String, seq: Schema.Int, version: Schema.Int })),
   location: Schema.optional(Location.Ref),

@@ -25,6 +25,34 @@ import type {
   SessionsSwitchAgentOutput,
   SessionsSwitchModelInput,
   SessionsSwitchModelOutput,
+  SessionsUpdateInput,
+  SessionsUpdateOutput,
+  SessionsMoveInput,
+  SessionsMoveOutput,
+  SessionsForkInput,
+  SessionsForkOutput,
+  SessionsDiffInput,
+  SessionsDiffOutput,
+  SessionsViewInput,
+  SessionsViewOutput,
+  SessionsGenerateInput,
+  SessionsGenerateOutput,
+  SessionsSyntheticInput,
+  SessionsSyntheticOutput,
+  SessionsInboxCancelInput,
+  SessionsInboxCancelOutput,
+  SessionsInboxUpdateInput,
+  SessionsInboxUpdateOutput,
+  SessionsFormListInput,
+  SessionsFormListOutput,
+  SessionsFormCreateInput,
+  SessionsFormCreateOutput,
+  SessionsFormGetInput,
+  SessionsFormGetOutput,
+  SessionsFormReplyInput,
+  SessionsFormReplyOutput,
+  SessionsFormCancelInput,
+  SessionsFormCancelOutput,
   SessionsPromptInput,
   SessionsPromptOutput,
   SessionsShellInput,
@@ -130,6 +158,8 @@ import type {
   QuestionsReplyOutput,
   QuestionsRejectInput,
   QuestionsRejectOutput,
+  ServerFormListInput,
+  ServerFormListOutput,
   ReferencesListInput,
   ReferencesListOutput,
   ProjectCopiesCreateInput,
@@ -426,6 +456,8 @@ export function make(options: ClientOptions) {
               agent: input?.["agent"],
               model: input?.["model"],
               location: input?.["location"],
+              metadata: input?.["metadata"],
+              permissions: input?.["permissions"],
             },
             successStatus: 200,
             declaredStatuses: [401, 400],
@@ -486,6 +518,184 @@ export function make(options: ClientOptions) {
             body: { model: input["model"] },
             successStatus: 204,
             declaredStatuses: [404, 400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      update: (input: SessionsUpdateInput, requestOptions?: RequestOptions) =>
+        request<SessionsUpdateOutput>(
+          {
+            method: "PATCH",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}`,
+            body: {
+              title: input["title"],
+              metadata: input["metadata"],
+              permissions: input["permissions"],
+              archived: input["archived"],
+              time: input["time"],
+            },
+            successStatus: 204,
+            declaredStatuses: [404, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      move: (input: SessionsMoveInput, requestOptions?: RequestOptions) =>
+        request<SessionsMoveOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/move`,
+            body: { directory: input["directory"], delivery: input["delivery"] },
+            successStatus: 204,
+            declaredStatuses: [404, 400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      fork: (input: SessionsForkInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsForkOutput }>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/fork`,
+            body: { before: input["before"] },
+            successStatus: 200,
+            declaredStatuses: [404, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      diff: (input: SessionsDiffInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsDiffOutput }>(
+          {
+            method: "GET",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/diff`,
+            query: { from: input["from"], to: input["to"], context: input["context"] },
+            successStatus: 200,
+            declaredStatuses: [400, 404, 500, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      view: (input: SessionsViewInput, requestOptions?: RequestOptions) =>
+        request<SessionsViewOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/view`,
+            body: { idle: input["idle"] },
+            successStatus: 204,
+            declaredStatuses: [404, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      generate: (input: SessionsGenerateInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsGenerateOutput }>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/generate`,
+            body: { prompt: input["prompt"] },
+            successStatus: 200,
+            declaredStatuses: [404, 503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      synthetic: (input: SessionsSyntheticInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsSyntheticOutput }>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/synthetic`,
+            body: {
+              id: input["id"],
+              text: input["text"],
+              description: input["description"],
+              metadata: input["metadata"],
+              delivery: input["delivery"],
+              resume: input["resume"],
+            },
+            successStatus: 200,
+            declaredStatuses: [409, 404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      "inbox.cancel": (input: SessionsInboxCancelInput, requestOptions?: RequestOptions) =>
+        request<SessionsInboxCancelOutput>(
+          {
+            method: "DELETE",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/inbox/${encodeURIComponent(input.inboxID)}`,
+            successStatus: 204,
+            declaredStatuses: [404, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      "inbox.update": (input: SessionsInboxUpdateInput, requestOptions?: RequestOptions) =>
+        request<SessionsInboxUpdateOutput>(
+          {
+            method: "PATCH",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/inbox/${encodeURIComponent(input.inboxID)}`,
+            body: { delivery: input["delivery"] },
+            successStatus: 204,
+            declaredStatuses: [409, 404, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      "form.list": (input: SessionsFormListInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsFormListOutput }>(
+          {
+            method: "GET",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/form`,
+            successStatus: 200,
+            declaredStatuses: [404, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      "form.create": (input: SessionsFormCreateInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsFormCreateOutput }>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/form`,
+            body: { id: input["id"], title: input["title"], metadata: input["metadata"], fields: input["fields"] },
+            successStatus: 200,
+            declaredStatuses: [404, 409, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      "form.get": (input: SessionsFormGetInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SessionsFormGetOutput }>(
+          {
+            method: "GET",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/form/${encodeURIComponent(input.formID)}`,
+            successStatus: 200,
+            declaredStatuses: [404, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      "form.reply": (input: SessionsFormReplyInput, requestOptions?: RequestOptions) =>
+        request<SessionsFormReplyOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/form/${encodeURIComponent(input.formID)}/reply`,
+            body: { answer: input["answer"] },
+            successStatus: 204,
+            declaredStatuses: [404, 409, 400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      "form.cancel": (input: SessionsFormCancelInput, requestOptions?: RequestOptions) =>
+        request<SessionsFormCancelOutput>(
+          {
+            method: "DELETE",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/form/${encodeURIComponent(input.formID)}`,
+            query: { message: input["message"] },
+            successStatus: 204,
+            declaredStatuses: [404, 409, 400, 401],
             empty: true,
           },
           requestOptions,
@@ -1163,6 +1373,20 @@ export function make(options: ClientOptions) {
             successStatus: 204,
             declaredStatuses: [404, 400, 401],
             empty: true,
+          },
+          requestOptions,
+        ),
+    },
+    "server.form": {
+      list: (input?: ServerFormListInput, requestOptions?: RequestOptions) =>
+        request<ServerFormListOutput>(
+          {
+            method: "GET",
+            path: `/api/form`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
           },
           requestOptions,
         ),

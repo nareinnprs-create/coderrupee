@@ -94,6 +94,8 @@ describe("EventV2", () => {
 
       expect(received).toEqual([event])
       expect(event.type).toBe("test.message")
+      expect(event.created).toBeNumber()
+      expect(event.created).toBeGreaterThanOrEqual(0)
       expect(event).not.toHaveProperty("version")
       expect(event.data).toEqual({ text: "hello" })
       expect(event.location).toEqual({
@@ -386,7 +388,7 @@ describe("EventV2", () => {
       const { db } = yield* Database.Service
       const aggregateID = EventV2.ID.create()
 
-      yield* events.publish(SyncMessage, { id: aggregateID, text: "first" })
+      const published = yield* events.publish(SyncMessage, { id: aggregateID, text: "first" })
       const rows = yield* db
         .select()
         .from(EventTable)
@@ -397,6 +399,7 @@ describe("EventV2", () => {
       expect(rows).toHaveLength(1)
       expect(rows[0]?.type).toBe(EventV2.versionedType(SyncMessage.type, 1))
       expect(rows[0]?.aggregate_id).toBe(aggregateID)
+      expect(rows[0]?.created).toBe(published.created)
     }),
   )
 
@@ -1074,6 +1077,31 @@ describe("EventV2", () => {
       expect(rows).toHaveLength(1)
       expect(sequence).toEqual({ seq: 0, ownerID: "owner-1" })
       expect(received).toHaveLength(0)
+    }),
+  )
+
+  it.effect("replay preserves the created timestamp", () =>
+    Effect.gen(function* () {
+      const events = yield* EventV2.Service
+      const { db } = yield* Database.Service
+      const aggregateID = Session.ID.create()
+      const id = EventV2.ID.create()
+      yield* events.replay({
+        id,
+        created: 1234,
+        type: EventV2.versionedType(DurableMessage.type, 1),
+        seq: 0,
+        aggregateID,
+        data: durableData(aggregateID, "replayed"),
+      })
+      const row = yield* db
+        .select({ created: EventTable.created })
+        .from(EventTable)
+        .where(eq(EventTable.id, id))
+        .get()
+        .pipe(Effect.orDie)
+
+      expect(row?.created).toBe(1234)
     }),
   )
 

@@ -756,7 +756,7 @@ http.protected.get("/api/health", "v2.health.get").json(200, (body) => {
       path: route("/api/session/{sessionID}/form", { sessionID: "ses_httpapi_missing" }),
       headers: ctx.headers(),
     }))
-    .json(200, array),
+    .status(404),
   http.protected
     .post("/api/session/{sessionID}/form/{formID}/reply", "v2.session.form.reply")
     .at((ctx) => ({

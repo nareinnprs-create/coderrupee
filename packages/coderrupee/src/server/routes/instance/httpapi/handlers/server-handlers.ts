@@ -3,6 +3,7 @@ import { HealthHandler } from "@coderrupee/server/handlers/health"
 import { LocationHandler } from "@coderrupee/server/handlers/location"
 import { DebugHandler } from "@coderrupee/server/handlers/debug"
 import { SessionHandler } from "@coderrupee/server/handlers/session"
+import { FormHandler } from "@coderrupee/server/handlers/form"
 import { StatsHandler } from "@coderrupee/server/handlers/stats"
 import { MessageHandler } from "@coderrupee/server/handlers/message"
 import { IntegrationHandler } from "@coderrupee/server/handlers/integration"
@@ -32,6 +33,7 @@ export const handlers = Layer.mergeAll(
   LocationHandler,
   DebugHandler,
   SessionHandler,
+  FormHandler,
   StatsHandler,
   MessageHandler,
   IntegrationHandler,

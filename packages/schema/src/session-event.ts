@@ -5,6 +5,7 @@ import { optional } from "./schema.js"
 import { Event } from "./event.js"
 import { ProviderMetadata, ToolContent } from "./llm.js"
 import { Delivery } from "./session-delivery.js"
+import { SessionInbox } from "./session-inbox.js"
 import { Model } from "./model.js"
 import { DateTimeUtcFromMillis, NonNegativeInt, RelativePath } from "./schema.js"
 import { FileAttachment, Prompt } from "./prompt.js"
@@ -12,6 +13,10 @@ import { SessionID } from "./session-id.js"
 import { Location } from "./location.js"
 import { SessionMessage } from "./session-message.js"
 import { Revert } from "./revert.js"
+import { Permission } from "./permission.js"
+import { SessionMetadata } from "./session-metadata.js"
+import { SessionFork } from "./session-fork.js"
+import { Project } from "./project.js"
 
 export { FileAttachment }
 
@@ -32,6 +37,7 @@ const PromptFields = {
   ...Base,
   messageID: SessionMessage.ID,
   prompt: Prompt,
+  metadata: Schema.Record(Schema.String, Schema.Unknown).pipe(optional),
   delivery: Delivery,
 }
 
@@ -80,9 +86,90 @@ export const Moved = Event.define({
     ...Base,
     location: Location.Ref,
     subdirectory: RelativePath.pipe(optional),
+    projectID: Project.ID.pipe(optional),
+    subpath: RelativePath.pipe(optional),
   },
 })
 export type Moved = typeof Moved.Type
+
+export const Renamed = Event.define({
+  type: "session.next.renamed",
+  ...options,
+  schema: { ...Base, title: Schema.String },
+})
+export type Renamed = typeof Renamed.Type
+
+export const MetadataUpdated = Event.define({
+  type: "session.next.metadata.updated",
+  ...options,
+  schema: { ...Base, metadata: SessionMetadata },
+})
+export type MetadataUpdated = typeof MetadataUpdated.Type
+
+export const Permissions = Event.define({
+  type: "session.next.permissions",
+  ...options,
+  schema: { ...Base, permissions: Permission.Ruleset },
+})
+export type Permissions = typeof Permissions.Type
+
+export const Viewed = Event.define({
+  type: "session.next.viewed",
+  ...options,
+  schema: { ...Base, idle: Schema.Finite },
+})
+export type Viewed = typeof Viewed.Type
+
+export const Archived = Event.define({
+  type: "session.next.archived",
+  ...options,
+  schema: Base,
+})
+export type Archived = typeof Archived.Type
+
+export const Unarchived = Event.define({
+  type: "session.next.unarchived",
+  ...options,
+  schema: Base,
+})
+export type Unarchived = typeof Unarchived.Type
+
+export const Forked = Event.define({
+  type: "session.next.forked",
+  ...options,
+  schema: {
+    ...Base,
+    parentID: SessionID,
+    boundary: SessionFork.Boundary,
+  },
+})
+export type Forked = typeof Forked.Type
+
+const InboxRef = { ...Base, inboxID: SessionMessage.ID }
+
+export const InboxEnqueued = Event.define({
+  type: "session.next.inbox.enqueued",
+  ...options,
+  schema: {
+    ...InboxRef,
+    item: SessionInbox.Item,
+  },
+})
+export type InboxEnqueued = typeof InboxEnqueued.Type
+
+export const InboxCancelled = Event.define({
+  type: "session.next.inbox.cancelled",
+  ...options,
+  schema: InboxRef,
+})
+export type InboxCancelled = typeof InboxCancelled.Type
+
+export const InboxDeliveryChanged = Event.define({
+  type: "session.next.inbox.delivery.changed",
+  ...options,
+  schema: { ...InboxRef, delivery: Delivery },
+})
+export type InboxDeliveryChanged = typeof InboxDeliveryChanged.Type
 
 export const Prompted = Event.define({
   type: "session.next.prompted",
@@ -116,6 +203,8 @@ export const Synthetic = Event.define({
     ...Base,
     messageID: SessionMessage.ID,
     text: Schema.String,
+    description: Schema.String.pipe(optional),
+    metadata: Schema.Record(Schema.String, Schema.Unknown).pipe(optional),
   },
 })
 export type Synthetic = typeof Synthetic.Type
@@ -460,6 +549,16 @@ export const DurableDefinitions = Event.inventory(
   AgentSwitched,
   ModelSwitched,
   Moved,
+  Renamed,
+  MetadataUpdated,
+  Permissions,
+  Viewed,
+  Archived,
+  Unarchived,
+  Forked,
+  InboxEnqueued,
+  InboxCancelled,
+  InboxDeliveryChanged,
   Prompted,
   PromptAdmitted,
   ContextUpdated,
@@ -492,6 +591,16 @@ export const Definitions = Event.inventory(
   AgentSwitched,
   ModelSwitched,
   Moved,
+  Renamed,
+  MetadataUpdated,
+  Permissions,
+  Viewed,
+  Archived,
+  Unarchived,
+  Forked,
+  InboxEnqueued,
+  InboxCancelled,
+  InboxDeliveryChanged,
   Prompted,
   PromptAdmitted,
   ContextUpdated,

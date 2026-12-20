@@ -2,8 +2,10 @@ export * as SessionV2 from "./session"
 export * from "./session/schema"
 
 import { DateTime, Effect, Layer, Schema, Context, Stream } from "effect"
-import { ListAnchor } from "@coderrupee/schema/session"
-import { and, asc, desc, eq, gt, isNotNull, isNull, like, lt, or, type SQL } from "drizzle-orm"
+import { ListAnchor, Session } from "@coderrupee/schema/session"
+import { and, asc, desc, eq, gt, isNotNull, isNull, like, lt, lte, or, sql, type SQL } from "drizzle-orm"
+import { LLM, LLMClient, Message, SystemPart } from "@coderrupee/llm"
+import { EventSequenceTable } from "./event/sql"
 import { ProjectV2 } from "./project"
 import { WorkspaceV2 } from "./workspace"
 import { ModelV2 } from "./model"
@@ -41,6 +43,16 @@ import { SessionRevert } from "./session/revert"
 import { Revert } from "@coderrupee/schema/revert"
 import { FSUtil } from "./fs-util"
 import { SessionDurable } from "@coderrupee/schema/durable-event-manifest"
+import { SessionRunnerModel } from "./session/runner/model"
+import { toLLMMessages } from "./session/runner/to-llm-message"
+import { llmClient } from "./effect/app-node-platform"
+import { SkillV2 } from "./skill"
+import { SessionInbox } from "@coderrupee/schema/session-inbox"
+import { SessionDiff, TurnRangeError } from "./session/diff"
+import { FileDiff } from "@coderrupee/schema/file-diff"
+import { Permission } from "@coderrupee/schema/permission"
+import { Money } from "@coderrupee/schema/money"
+import { Skill } from "@coderrupee/schema/skill"
 
 export const RevertState = Revert.State
 export type RevertState = Revert.State
@@ -90,6 +102,8 @@ type CreateInput = {
   title?: string
   agent?: AgentV2.ID
   model?: ModelV2.Ref
+  metadata?: Session.Metadata
+  permissions?: Permission.Ruleset
   location: Location.Ref
 }
 
@@ -118,7 +132,54 @@ export class PromptConflictError extends Schema.TaggedError<PromptConflictError>
 export const MessageNotFoundError = SessionRevert.MessageNotFoundError
 export type MessageNotFoundError = SessionRevert.MessageNotFoundError
 
-export type Error = NotFoundError | MessageDecodeError | OperationUnavailableError | PromptConflictError
+export class ForkEmptyError extends Schema.TaggedError<ForkEmptyError>()("Session.ForkEmptyError", {
+  sessionID: SessionSchema.ID,
+}) {
+  override get message() {
+    return `Session has no messages to fork: ${this.sessionID}`
+  }
+}
+
+export class SyntheticConflictError extends Schema.TaggedError<SyntheticConflictError>()(
+  "Session.SyntheticConflictError",
+  { sessionID: SessionSchema.ID, inputID: SessionMessage.ID },
+) {}
+
+export class InboxConflictError extends Schema.TaggedError<InboxConflictError>()("Session.InboxConflictError", {
+  sessionID: SessionSchema.ID,
+  inboxID: SessionMessage.ID,
+}) {}
+
+export class DestinationNotFoundError extends Schema.TaggedError<DestinationNotFoundError>()(
+  "Session.DestinationNotFoundError",
+  { directory: AbsolutePath },
+) {}
+
+export class DestinationNotDirectoryError extends Schema.TaggedError<DestinationNotDirectoryError>()(
+  "Session.DestinationNotDirectoryError",
+  { directory: AbsolutePath },
+) {}
+
+export class GenerateError extends Schema.TaggedError<GenerateError>()("Session.GenerateError", {
+  message: Schema.String,
+}) {}
+
+export { TurnRangeError }
+
+export type Error =
+  | NotFoundError
+  | MessageDecodeError
+  | OperationUnavailableError
+  | PromptConflictError
+  | ForkEmptyError
+  | SyntheticConflictError
+  | InboxConflictError
+  | DestinationNotFoundError
+  | DestinationNotDirectoryError
+  | MessageNotFoundError
+  | TurnRangeError
+  | Snapshot.Error
+  | GenerateError
 
 export interface Interface {
   readonly list: (input?: ListInput) => Effect.Effect<SessionSchema.Info[]>
@@ -158,9 +219,59 @@ export interface Interface {
     id?: SessionMessage.ID
     sessionID: SessionSchema.ID
     prompt: PromptInput.Prompt
+    metadata?: Record<string, unknown>
     delivery?: SessionInput.Delivery
     resume?: boolean
   }) => Effect.Effect<SessionInput.Admitted, NotFoundError | PromptConflictError>
+  readonly update: (input: {
+    sessionID: SessionSchema.ID
+    title?: string
+    metadata?: Session.Metadata
+    permissions?: Permission.Ruleset
+    archived?: boolean
+    archivedAt?: number
+  }) => Effect.Effect<void, NotFoundError>
+  readonly move: (input: {
+    sessionID: SessionSchema.ID
+    directory: AbsolutePath
+    delivery?: SessionInput.Delivery
+  }) => Effect.Effect<void, NotFoundError | DestinationNotFoundError | DestinationNotDirectoryError>
+  readonly fork: (input: {
+    sessionID: SessionSchema.ID
+    before?: SessionMessage.ID
+  }) => Effect.Effect<SessionSchema.Info, NotFoundError | MessageNotFoundError | ForkEmptyError>
+  readonly diff: (input: {
+    sessionID: SessionSchema.ID
+    from?: SessionMessage.ID
+    to?: SessionMessage.ID
+    context?: number
+  }) => Effect.Effect<
+    readonly FileDiff.Info[],
+    NotFoundError | MessageNotFoundError | TurnRangeError | Snapshot.Error
+  >
+  readonly view: (input: { sessionID: SessionSchema.ID; idle: number }) => Effect.Effect<void, NotFoundError>
+  readonly generate: (input: {
+    sessionID: SessionSchema.ID
+    prompt: string
+  }) => Effect.Effect<{ text: string; tokens: { input: number; output: number; reasoning: number; cache: { read: number; write: number } }; cost: Money.USD }, NotFoundError | GenerateError>
+  readonly synthetic: (input: {
+    sessionID: SessionSchema.ID
+    id?: SessionMessage.ID
+    text: string
+    description?: string
+    metadata?: Record<string, unknown>
+    delivery?: SessionInput.Delivery
+    resume?: boolean
+  }) => Effect.Effect<SessionInbox.Synthetic, NotFoundError | SyntheticConflictError>
+  readonly cancelInbox: (input: {
+    sessionID: SessionSchema.ID
+    inboxID: SessionMessage.ID
+  }) => Effect.Effect<void, NotFoundError | InboxConflictError>
+  readonly updateInbox: (input: {
+    sessionID: SessionSchema.ID
+    inboxID: SessionMessage.ID
+    delivery: SessionInput.Delivery
+  }) => Effect.Effect<void, NotFoundError | InboxConflictError>
   readonly shell: (input: {
     id?: SessionMessage.ID
     sessionID: SessionSchema.ID
@@ -202,6 +313,8 @@ const layer = Layer.effect(
     const execution = yield* SessionExecution.Service
     const store = yield* SessionStore.Service
     const locations = yield* LocationServiceMap.Service
+    const fs = yield* FSUtil.Service
+    const llm = yield* LLMClient.Service
     const decodeMessage = Schema.decodeUnknownEffect(SessionMessage.Message)
     const isDurableSessionEvent = Schema.is(SessionEvent.Durable)
     const decode = (row: typeof SessionMessageTable.$inferSelect) =>
@@ -248,6 +361,7 @@ const layer = Layer.effect(
             : undefined,
           cost: 0,
           tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+          metadata: input.metadata,
           time: { created: now, updated: now },
         })
         const projected = yield* events
@@ -269,6 +383,12 @@ const layer = Layer.effect(
             }),
           )
         if (projected.type === "existing") return projected.session
+        if (input.permissions !== undefined)
+          yield* events.publish(SessionEvent.Permissions, {
+            sessionID,
+            timestamp: yield* DateTime.now,
+            permissions: input.permissions,
+          })
         // Recorded sessions are not restored onto replacement synchronized workspaces;
         // that needs an explicit restore API slice (session store is location-bound).
         return yield* result.get(sessionID).pipe(Effect.orDie)
@@ -377,15 +497,33 @@ const layer = Layer.effect(
       prompt: Effect.fn("V2Session.prompt")((input) =>
         Effect.uninterruptible(
           Effect.gen(function* () {
-            yield* result.get(input.sessionID)
-            const prompt = yield* resolvePrompt(db, input.prompt)
+            const session = yield* result.get(input.sessionID)
+            const base = yield* resolvePrompt(db, input.prompt)
+            const skills = input.prompt.skills?.length
+              ? yield* resolveSkills(locations, session.location, input.prompt.skills)
+              : undefined
+            const prompt = skills?.length
+              ? Prompt.make({
+                  text: base.text,
+                  ...(base.files === undefined ? {} : { files: base.files }),
+                  ...(base.agents === undefined ? {} : { agents: base.agents }),
+                  skills,
+                })
+              : base
             const messageID = input.id ?? SessionMessage.ID.create()
             const delivery = input.delivery ?? "steer"
-            const expected = { sessionID: input.sessionID, messageID, prompt, delivery }
+            const expected = {
+              sessionID: input.sessionID,
+              messageID,
+              prompt,
+              metadata: input.metadata,
+              delivery,
+            }
             const admitted = yield* SessionInput.admit(db, events, {
               id: messageID,
               sessionID: input.sessionID,
               prompt,
+              metadata: input.metadata,
               delivery,
             }).pipe(
               Effect.catchDefect((defect) =>
@@ -401,6 +539,263 @@ const layer = Layer.effect(
           }),
         ),
       ),
+      update: Effect.fn("V2Session.update")(function* (input) {
+        const session = yield* result.get(input.sessionID)
+        if (input.title !== undefined && input.title.length > 0)
+          yield* events.publish(SessionEvent.Renamed, {
+            sessionID: session.id,
+            timestamp: yield* DateTime.now,
+            title: input.title,
+          })
+        if (input.metadata !== undefined)
+          yield* events.publish(SessionEvent.MetadataUpdated, {
+            sessionID: session.id,
+            timestamp: yield* DateTime.now,
+            metadata: input.metadata,
+          })
+        if (input.permissions !== undefined)
+          yield* events.publish(SessionEvent.Permissions, {
+            sessionID: session.id,
+            timestamp: yield* DateTime.now,
+            permissions: input.permissions,
+          })
+        const currentArchived = session.time.archived ? DateTime.toEpochMillis(session.time.archived) : undefined
+        if (input.archivedAt !== undefined && currentArchived !== input.archivedAt)
+          yield* events.publish(SessionEvent.Archived, {
+            sessionID: session.id,
+            timestamp: DateTime.makeUnsafe(input.archivedAt),
+          })
+        else if (input.archived === true && !session.time.archived)
+          yield* events.publish(SessionEvent.Archived, {
+            sessionID: session.id,
+            timestamp: yield* DateTime.now,
+          })
+        if (input.archived === false && session.time.archived)
+          yield* events.publish(SessionEvent.Unarchived, {
+            sessionID: session.id,
+            timestamp: yield* DateTime.now,
+          })
+      }),
+      move: Effect.fn("V2Session.move")(function* (input) {
+        const session = yield* result.get(input.sessionID)
+        const directory = AbsolutePath.make(input.directory)
+        const info = yield* fs.stat(directory).pipe(Effect.orElseSucceed(() => undefined))
+        if (!info) return yield* new DestinationNotFoundError({ directory })
+        if (info.type !== "Directory") return yield* new DestinationNotDirectoryError({ directory })
+        const project = yield* projects.resolve(directory)
+        const subpath = RelativePath.make(path.relative(project.directory, directory).replaceAll("\\", "/"))
+        const location = Location.Ref.make({
+          directory,
+          workspaceID: session.location.workspaceID,
+        })
+        yield* events.publish(SessionEvent.Moved, {
+          sessionID: session.id,
+          timestamp: yield* DateTime.now,
+          location,
+          subdirectory: subpath,
+          projectID: project.id,
+          subpath,
+        })
+        const children = yield* db
+          .select({ id: SessionTable.id })
+          .from(SessionTable)
+          .where(and(eq(SessionTable.parent_id, session.id), eq(SessionTable.directory, session.location.directory)))
+          .all()
+          .pipe(Effect.orDie)
+        yield* Effect.forEach(
+          children,
+          (child) =>
+            result.move({ sessionID: child.id, directory, delivery: input.delivery }).pipe(
+              Effect.catch((error) => Effect.logWarning("session move did not reach child", { sessionID: child.id, error })),
+            ),
+          { discard: true },
+        )
+      }),
+      fork: Effect.fn("V2Session.fork")(function* (input) {
+        const parent = yield* result.get(input.sessionID)
+        const boundary = yield* db
+          .select({ id: SessionMessageTable.id, seq: SessionMessageTable.seq })
+          .from(SessionMessageTable)
+          .where(
+            and(
+              eq(SessionMessageTable.session_id, input.sessionID),
+              input.before ? eq(SessionMessageTable.id, input.before) : undefined,
+            ),
+          )
+          .orderBy(desc(SessionMessageTable.seq))
+          .limit(1)
+          .get()
+          .pipe(Effect.orDie)
+        if (!boundary && input.before)
+          return yield* new MessageNotFoundError({ sessionID: input.sessionID, messageID: input.before })
+        if (!boundary) return yield* new ForkEmptyError({ sessionID: input.sessionID })
+        const sessionID = SessionSchema.ID.create()
+        const title = forkTitle(parent.title)
+        yield* result.create({
+          id: sessionID,
+          parentID: parent.id,
+          title,
+          agent: parent.agent,
+          model: parent.model,
+          metadata: parent.metadata,
+          location: parent.location,
+        })
+        const rows = yield* db
+          .select()
+          .from(SessionMessageTable)
+          .where(
+            and(
+              eq(SessionMessageTable.session_id, parent.id),
+              input.before ? lt(SessionMessageTable.seq, boundary.seq) : lte(SessionMessageTable.seq, boundary.seq),
+            ),
+          )
+          .orderBy(asc(SessionMessageTable.seq))
+          .all()
+          .pipe(Effect.orDie)
+        if (rows.length > 0) {
+          yield* db
+            .insert(SessionMessageTable)
+            .values(rows.map((row) => ({ ...row, id: SessionMessage.ID.create(), session_id: sessionID })))
+            .run()
+            .pipe(Effect.orDie)
+          const maxSeq = rows.at(-1)!.seq
+          yield* db
+            .insert(EventSequenceTable)
+            .values({ aggregate_id: sessionID, seq: maxSeq })
+            .onConflictDoUpdate({
+              target: EventSequenceTable.aggregate_id,
+              set: { seq: sql`max(seq, excluded.seq)` },
+            })
+            .run()
+            .pipe(Effect.orDie)
+        }
+        yield* events.publish(SessionEvent.Forked, {
+          sessionID,
+          timestamp: yield* DateTime.now,
+          parentID: parent.id,
+          boundary: { type: input.before ? "before" : "through", messageID: boundary.id },
+        })
+        return yield* result.get(sessionID).pipe(Effect.orDie)
+      }),
+      diff: Effect.fn("V2Session.diff")(function* (input) {
+        const session = yield* result.get(input.sessionID)
+        const active = (yield* execution.active).has(input.sessionID)
+        return yield* SessionDiff.turn(db, locations, {
+          session,
+          active,
+          from: input.from,
+          to: input.to,
+          context: input.context,
+        })
+      }),
+      view: Effect.fn("V2Session.view")(function* (input) {
+        const session = yield* result.get(input.sessionID)
+        if (session.time.viewed && DateTime.toEpochMillis(session.time.viewed) >= input.idle) return
+        yield* events.publish(SessionEvent.Viewed, {
+          sessionID: session.id,
+          timestamp: yield* DateTime.now,
+          idle: input.idle,
+        })
+      }),
+      generate: Effect.fn("V2Session.generate")(function* (input) {
+        const session = yield* result.get(input.sessionID)
+        const response = yield* Effect.gen(function* () {
+          const models = yield* SessionRunnerModel.Service
+          const agents = yield* AgentV2.Service
+          const model = yield* models.resolve(session)
+          const agent = yield* agents.select(session.agent)
+          const context = yield* store.context(session.id)
+          const request = LLM.request({
+            model,
+            system: [agent.info?.system].filter((part): part is string => !!part).map(SystemPart.make),
+            messages: [...toLLMMessages(context, model), Message.user(input.prompt)],
+            tools: [],
+          })
+          return yield* llm.generate(request)
+        }).pipe(
+          Effect.provide(locations.get(session.location)),
+          Effect.mapError((error) =>
+            new GenerateError({ message: error instanceof Error ? error.message : String(error) }),
+          ),
+        )
+        const usage = response.usage
+        const safe = (value: number | undefined) => Math.max(0, Number.isFinite(value) ? (value ?? 0) : 0)
+        const tokens = {
+          input: safe(usage?.nonCachedInputTokens),
+          output: safe(usage?.visibleOutputTokens),
+          reasoning: safe(usage?.reasoningTokens),
+          cache: {
+            read: safe(usage?.cacheReadInputTokens),
+            write: safe(usage?.cacheWriteInputTokens),
+          },
+        }
+        const cost = Money.USD.make(0)
+        yield* db
+          .update(SessionTable)
+          .set({
+            cost: sql`${SessionTable.cost} + ${0}`,
+            tokens_input: sql`${SessionTable.tokens_input} + ${tokens.input}`,
+            tokens_output: sql`${SessionTable.tokens_output} + ${tokens.output}`,
+            tokens_reasoning: sql`${SessionTable.tokens_reasoning} + ${tokens.reasoning}`,
+            tokens_cache_read: sql`${SessionTable.tokens_cache_read} + ${tokens.cache.read}`,
+            tokens_cache_write: sql`${SessionTable.tokens_cache_write} + ${tokens.cache.write}`,
+          })
+          .where(eq(SessionTable.id, session.id))
+          .run()
+          .pipe(Effect.orDie)
+        return { text: response.text, tokens, cost }
+      }),
+      synthetic: Effect.fn("V2Session.synthetic")(function* (input) {
+        const session = yield* result.get(input.sessionID)
+        const id = input.id ?? SessionMessage.ID.create()
+        const delivery = input.delivery ?? "steer"
+        const admitted = yield* SessionInput.admitSynthetic(db, events, {
+          id,
+          sessionID: input.sessionID,
+          text: input.text,
+          description: input.description,
+          metadata: input.metadata,
+          delivery,
+        }).pipe(
+          Effect.catchDefect((defect) =>
+            defect instanceof SessionInput.LifecycleConflict
+              ? Effect.fail(new SyntheticConflictError({ sessionID: input.sessionID, inputID: id }))
+              : Effect.die(defect),
+          ),
+        )
+        if (input.resume !== false && !session.revert) yield* execution.wake(session.id)
+        return admitted
+      }),
+      cancelInbox: Effect.fn("V2Session.cancelInbox")(function* (input) {
+        yield* result.get(input.sessionID)
+        const row = yield* SessionInput.pendingRow(db, input.sessionID, input.inboxID)
+        if (!row) return
+        yield* SessionInput.cancel(db, events, { sessionID: input.sessionID, id: input.inboxID }).pipe(
+          Effect.catchDefect((defect) =>
+            defect instanceof SessionInput.LifecycleConflict
+              ? Effect.fail(new InboxConflictError({ sessionID: input.sessionID, inboxID: input.inboxID }))
+              : Effect.die(defect),
+          ),
+        )
+      }),
+      updateInbox: Effect.fn("V2Session.updateInbox")(function* (input) {
+        yield* result.get(input.sessionID)
+        const row = yield* SessionInput.pendingRow(db, input.sessionID, input.inboxID)
+        if (!row || (row.delivery ?? "steer") === input.delivery)
+          return yield* new InboxConflictError({ sessionID: input.sessionID, inboxID: input.inboxID })
+        yield* SessionInput.setDelivery(db, events, {
+          sessionID: input.sessionID,
+          id: input.inboxID,
+          delivery: input.delivery,
+        }).pipe(
+          Effect.catchDefect((defect) =>
+            defect instanceof SessionInput.LifecycleConflict
+              ? Effect.fail(new InboxConflictError({ sessionID: input.sessionID, inboxID: input.inboxID }))
+              : Effect.die(defect),
+          ),
+        )
+        if (input.delivery === "steer") yield* execution.wake(input.sessionID)
+      }),
       shell: Effect.fn("V2Session.shell")(function* (input) {
         const session = yield* result.get(input.sessionID)
         const messageID = input.id ?? SessionMessage.ID.create()
@@ -574,6 +969,31 @@ const resolvePrompt = Effect.fnUntraced(function* (db: Database.Interface["db"],
   })
 })
 
+const resolveSkills = (
+  locations: Context.Service.Shape<typeof LocationServiceMap.Service>,
+  location: Location.Ref,
+  skills: NonNullable<PromptInput.Prompt["skills"]>,
+) =>
+  Effect.gen(function* () {
+    const service = yield* SkillV2.Service
+    const available = yield* service.list()
+    return skills.map((attachment) => {
+      const match = available.find((skill) => skill.name === String(attachment.id))
+      return {
+        id: attachment.id,
+        name: Skill.Name.make(match?.name ?? String(attachment.id)),
+        ...(match === undefined ? {} : { text: match.content }),
+        ...(attachment.mention === undefined ? {} : { mention: attachment.mention }),
+      }
+    })
+  }).pipe(Effect.provide(locations.get(location)))
+
+const forkTitle = (value: string) => {
+  const match = value.match(/^(.+) \(fork #(\d+)\)$/)
+  if (match) return `${match[1]} (fork #${Number.parseInt(match[2]!, 10) + 1})`
+  return `${value} (fork #1)`
+}
+
 export const node = makeGlobalNode({
   service: Service,
   layer: layer.pipe(Layer.orDie),
@@ -586,5 +1006,7 @@ export const node = makeGlobalNode({
     LocationServiceMap.node,
     SessionProjector.node,
     ApplicationTools.node,
+    FSUtil.node,
+    llmClient,
   ],
 })

@@ -29,6 +29,18 @@ const it = testEffect(
 // with path.join (which produces \ on Windows) then normalizes back to /.
 // This helper does the same for expected values so assertions match cross-platform.
 const fwd = (...parts: string[]) => path.join(...parts).replaceAll("\\", "/")
+
+// Windows without Developer Mode denies file symlinks; junctions/hard links keep snapshot tracking exercised.
+const link = async (target: string, dest: string, type: "file" | "dir") => {
+  try {
+    await fs.symlink(target, dest, type)
+  } catch (error) {
+    if (process.platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM") throw error
+    // Junctions are traversed as directories by git; a placeholder file keeps the path-tracked assertion.
+    if (type === "dir") await fs.writeFile(dest, target)
+    else await fs.link(target, dest)
+  }
+}
 const SNAPSHOT_BATCH_BOUNDARY = 100
 const OVER_BATCH_COUNT = SNAPSHOT_BATCH_BOUNDARY + 1
 const MIXED_BATCH_GROUP_COUNT = Math.ceil(OVER_BATCH_COUNT / 4)
@@ -202,7 +214,7 @@ it.instance(
   "symlink handling",
   withTrackedSnapshot(({ tmp, snapshot, before }) =>
     Effect.gen(function* () {
-      yield* Effect.promise(() => fs.symlink(`${tmp.path}/a.txt`, `${tmp.path}/link.txt`, "file"))
+      yield* Effect.promise(() => link(`${tmp.path}/a.txt`, `${tmp.path}/link.txt`, "file"))
       expect((yield* snapshot.patch(before)).files).toContain(fwd(tmp.path, "link.txt"))
     }),
   ),
@@ -403,8 +415,8 @@ it.instance(
     Effect.gen(function* () {
       yield* mkdirp(`${tmp.path}/sub/dir`)
       yield* write(`${tmp.path}/sub/dir/target.txt`, "target content")
-      yield* Effect.promise(() => fs.symlink(`${tmp.path}/sub/dir/target.txt`, `${tmp.path}/sub/dir/link.txt`, "file"))
-      yield* Effect.promise(() => fs.symlink(`${tmp.path}/sub`, `${tmp.path}/sub-link`, "dir"))
+      yield* Effect.promise(() => link(`${tmp.path}/sub/dir/target.txt`, `${tmp.path}/sub/dir/link.txt`, "file"))
+      yield* Effect.promise(() => link(`${tmp.path}/sub`, `${tmp.path}/sub-link`, "dir"))
       const patch = yield* snapshot.patch(before)
       expect(patch.files).toContain(fwd(tmp.path, "sub", "dir", "link.txt"))
       expect(patch.files).toContain(fwd(tmp.path, "sub-link"))

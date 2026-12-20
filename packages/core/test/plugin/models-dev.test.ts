@@ -2,6 +2,7 @@ import path from "path"
 import { describe, expect } from "bun:test"
 import { Effect, Layer } from "effect"
 import { Catalog } from "@coderrupee/core/catalog"
+import { Config } from "@coderrupee/core/config"
 import { Integration } from "@coderrupee/core/integration"
 import { AppNodeBuilder } from "@coderrupee/core/effect/app-node-builder"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
@@ -121,6 +122,132 @@ describe("ModelsDevPlugin", () => {
           cache: { read: 0.5, write: 0 },
         },
       ])
+    }),
+  )
+
+  it.effect("lists models.dev service tiers as speeds of the base model", () =>
+    Effect.gen(function* () {
+      const integrations = yield* Integration.Service
+      const catalog = yield* Catalog.Service
+      const models = ModelsDev.Service.of({
+        get: () =>
+          Effect.succeed({
+            acme: {
+              id: "acme",
+              name: "Acme",
+              env: [],
+              npm: "@ai-sdk/openai-compatible",
+              api: "https://api.acme.test/v1",
+              models: {
+                "gpt-5.4": {
+                  id: "gpt-5.4",
+                  name: "GPT-5.4",
+                  family: "gpt",
+                  release_date: "2026-01-01",
+                  attachment: false,
+                  reasoning: true,
+                  temperature: true,
+                  tool_call: true,
+                  capabilities: { service_tier: ["ultrafast", "standby", "priority", "flex"] },
+                  limit: { context: 128_000, output: 16_000 },
+                  experimental: {
+                    modes: {
+                      fast: {
+                        service_tier: "priority",
+                        cost: { input: 5, output: 30 },
+                        provider: { body: { service_tier: "priority" }, headers: { "x-old": "1" } },
+                      },
+                      pro: { provider: { body: { reasoning: { mode: "pro" } } } },
+                    },
+                  },
+                },
+              },
+            },
+          } satisfies Record<string, ModelsDev.Provider>),
+        refresh: () => Effect.void,
+      })
+
+      yield* ModelsDevPlugin.effect(
+        host({
+          catalog: catalogHost(catalog),
+          integration: integrationHost(integrations),
+        }),
+      ).pipe(Effect.provideService(ModelsDev.Service, models))
+
+      const providerID = ProviderV2.ID.make("acme")
+      const model = (id: string) => catalog.model.get(providerID, ModelV2.ID.make(id))
+      expect((yield* model("gpt-5.4"))?.experimental).toBeUndefined()
+      const baseID = ModelV2.ID.make("gpt-5.4")
+      expect((yield* model("gpt-5.4-flex"))?.experimental).toEqual({
+        speed: { base: baseID, id: "flex", faster: false },
+      })
+      expect(yield* model("gpt-5.4-fast")).toMatchObject({
+        name: "GPT-5.4 Fast",
+        experimental: { speed: { base: baseID, id: "fast", faster: true } },
+        request: { body: { service_tier: "priority" } },
+        cost: [{ input: 5, output: 30, cache: { read: 0, write: 0 } }],
+      })
+      expect((yield* model("gpt-5.4-ultrafast"))?.experimental?.speed).toEqual({
+        base: baseID,
+        id: "ultrafast",
+        faster: true,
+      })
+      expect((yield* model("gpt-5.4-standby"))?.experimental?.speed).toEqual({
+        base: baseID,
+        id: "standby",
+        faster: false,
+      })
+      expect((yield* model("gpt-5.4-pro"))?.experimental).toBeUndefined()
+    }),
+  )
+
+  it.effect("model_speeds can disable listing service tiers", () =>
+    Effect.gen(function* () {
+      const integrations = yield* Integration.Service
+      const catalog = yield* Catalog.Service
+      const models = ModelsDev.Service.of({
+        get: () =>
+          Effect.succeed({
+            acme: {
+              id: "acme",
+              name: "Acme",
+              env: [],
+              npm: "@ai-sdk/openai-compatible",
+              api: "https://api.acme.test/v1",
+              models: {
+                "gpt-5.4": {
+                  id: "gpt-5.4",
+                  name: "GPT-5.4",
+                  release_date: "2026-01-01",
+                  attachment: false,
+                  reasoning: false,
+                  temperature: true,
+                  tool_call: true,
+                  capabilities: { service_tier: ["flex"] },
+                  limit: { context: 128_000, output: 16_000 },
+                },
+              },
+            },
+          } satisfies Record<string, ModelsDev.Provider>),
+        refresh: () => Effect.void,
+      })
+      const document = {
+        type: "document" as const,
+        info: { experimental: { model_speeds: false } },
+      } as unknown as Config.Entry
+
+      yield* ModelsDevPlugin.effect(
+        host({
+          catalog: catalogHost(catalog),
+          integration: integrationHost(integrations),
+        }),
+      ).pipe(
+        Effect.provideService(ModelsDev.Service, models),
+        Effect.provideService(Config.Service, Config.Service.of({ entries: () => Effect.succeed([document]) })),
+      )
+
+      const providerID = ProviderV2.ID.make("acme")
+      expect(yield* catalog.model.get(providerID, ModelV2.ID.make("gpt-5.4-flex"))).toBeUndefined()
     }),
   )
 

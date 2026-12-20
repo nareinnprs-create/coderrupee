@@ -34,4 +34,16 @@ describe("public event schemas", () => {
 
     expect(Event.durable([definition]).get("test.durable.1")).toBe(definition)
   })
+
+  test("definitions require the created envelope timestamp", () => {
+    const definition = Event.define({ type: "test.created", schema: {} })
+    const id = Event.ID.create()
+    expect(Schema.decodeUnknownSync(definition)({ id, created: 123, type: "test.created", data: {} })).toEqual({
+      id,
+      created: 123,
+      type: "test.created",
+      data: {},
+    })
+    expect(() => Schema.decodeUnknownSync(definition)({ id, type: "test.created", data: {} })).toThrow()
+  })
 })

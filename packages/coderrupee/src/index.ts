@@ -33,6 +33,7 @@ import { DeployCommand } from "./cli/cmd/deploy"
 import { VoiceCommand } from "./cli/cmd/voice"
 import { StartCommand } from "./cli/cmd/start"
 import { AccountKeysCommand } from "./cli/cmd/account-keys"
+import { ControlPlaneCommand } from "./cli/cmd/control-plane"
 import { WhoCommand } from "./cli/cmd/who"
 import { ShareCommand } from "./cli/cmd/share"
 import { MemoryCommand } from "./cli/cmd/memory"
@@ -123,6 +124,7 @@ const cli = yargs(args)
   .command(VoiceCommand)
   .command(StartCommand)
   .command(AccountKeysCommand)
+  .command(ControlPlaneCommand)
   .command(WhoCommand)
   .command(ShareCommand)
   .command(MemoryCommand)

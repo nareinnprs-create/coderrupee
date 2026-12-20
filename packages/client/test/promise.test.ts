@@ -66,7 +66,7 @@ test("events.subscribe exposes the Promise event stream wire projection", async 
     baseUrl: "http://localhost:3000",
     fetch: async () =>
       new Response(
-        `: heartbeat\n\ndata: ${JSON.stringify({ id: "evt_connected", type: "server.connected", data: {} })}\n\n` +
+        `: heartbeat\n\ndata: ${JSON.stringify({ id: "evt_connected", created: 1_717_171_717_000, type: "server.connected", data: {} })}\n\n` +
           `data: ${JSON.stringify(modelSwitchedEvent)}\n\n`,
         { headers: { "content-type": "text/event-stream" } },
       ),
@@ -74,7 +74,9 @@ test("events.subscribe exposes the Promise event stream wire projection", async 
   const events = []
   for await (const event of client.events.subscribe()) events.push(event)
 
-  expect(events).toEqual([{ id: "evt_connected", type: "server.connected", data: {} }, modelSwitchedEvent])
+  expect(events).toEqual(
+    [{ id: "evt_connected", created: 1_717_171_717_000, type: "server.connected", data: {} }, modelSwitchedEvent],
+  )
   expect(events[1]?.type === "session.next.model.switched" && events[1].data.timestamp).toBe(1_717_171_717_000)
 })
 
@@ -251,6 +253,7 @@ const modelSwitchedMessage = {
 
 const modelSwitchedEvent = {
   id: "evt_model",
+  created: 1_717_171_717_000,
   type: "session.next.model.switched",
   durable: { aggregateID: "ses_test", seq: 1, version: 1 },
   data: {

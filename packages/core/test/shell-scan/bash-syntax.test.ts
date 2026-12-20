@@ -87,23 +87,29 @@ describe("ordinary Bash and Zsh syntax", () => {
     }
   })
 
+  const zshExecutable = whichShell("zsh")
+  const bashExecutable = whichShell("bash")
   for (const shell of ["bash", "zsh"]) {
     const executable = whichShell(shell)
     for (const [source] of fixtures) {
-      // These are Bash spellings; Zsh's fd allocation is a standalone statement. Bash parses extglob
-      // patterns only when extglob is enabled.
-      test.skipIf(
-        !executable ||
-        (shell === "zsh" && (source.includes('$"') || source.startsWith("{fd}") || source.includes("$["))) ||
-        (shell === "bash" && source.includes("@(")),
-      )(`${shell} accepts the source grammar: ${source}`, () => {
+      // These are Bash spellings: Zsh's fd allocation is a standalone statement and Zsh evaluates
+      // `$[...]` arithmetic at parse time when a command substitution has not run under `-n`.
+      // Bash parses extglob patterns only when extglob is enabled.
+      const zshRejects = shell === "zsh" && (source.startsWith("{fd}") || source.includes("$["))
+      const bashExtglob = shell === "bash" && source.includes("@(")
+      test.skipIf(!executable)(`${shell} ${zshRejects ? "rejects" : "accepts"} the source grammar: ${source}`, () => {
         const result = Bun.spawnSync([
           executable ?? shell,
-          ...(shell === "bash" ? ["--noprofile", "--norc"] : ["-f"]),
+          ...(shell === "bash" ? ["--noprofile", "--norc", ...(bashExtglob ? ["-O", "extglob"] : [])] : ["-f"]),
           "-n",
           "-c",
           source + "\n:",
         ])
+        if (zshRejects) {
+          expect(result.exitCode).not.toBe(0)
+          expect(result.stderr.toString()).not.toBe("")
+          return
+        }
         expect(result.stderr.toString()).toBe("")
         // Zsh negates the skipped command's status even under NOEXEC.
         expect(result.exitCode).toBe(shell === "zsh" && source.startsWith("! ") ? 1 : 0)
@@ -143,6 +149,72 @@ describe("ordinary Bash and Zsh syntax", () => {
       expect(result.commands.some((command) => command.words[0] === "scan_ignored")).toBe(false)
     })
   }
+
+  test.skipIf(!zshExecutable)(
+    "Zsh parses $[...] arithmetic but evaluates a nested command substitution during parsing",
+    () => {
+      const source = "printf '%s' $[1 + $(scan_probe)]"
+      const syntax = Bun.spawnSync([zshExecutable!, "-f", "-n", "-c", source + "\n:"])
+      expect(syntax.exitCode).not.toBe(0)
+      expect(syntax.stderr.toString()).toContain("bad math expression")
+      const execution = Bun.spawnSync(
+        [zshExecutable!, "-f", "-c", `scan_probe() { printf 'scan_probe\\n' >&2; printf 1; }; ${source}`],
+        { env: { PATH: "/usr/bin:/bin", LC_ALL: "C" } },
+      )
+      expect(execution.exitCode).toBe(0)
+      expect(execution.stderr.toString()).toBe("scan_probe\n")
+      expect(execution.stdout.toString()).toBe("2")
+    },
+  )
+
+  test.skipIf(!zshExecutable || !bashExecutable)(
+    'Zsh parses $"" as a literal dollar before a quoted substitution',
+    () => {
+      const source = 'printf %s $"$(scan_probe)"'
+      const script = `scan_probe() { printf 'scan_probe\\n' >&2; printf 1; }; ${source}`
+      const bash = Bun.spawnSync(
+        [bashExecutable!, "--noprofile", "--norc", "-c", script],
+        { env: { PATH: "/usr/bin:/bin", LC_ALL: "C" } },
+      )
+      const zsh = Bun.spawnSync([zshExecutable!, "-f", "-c", script], {
+        env: { PATH: "/usr/bin:/bin", LC_ALL: "C" },
+      })
+      expect(bash.exitCode).toBe(0)
+      expect(bash.stderr.toString()).toBe("scan_probe\n")
+      expect(bash.stdout.toString()).toBe("1")
+      expect(zsh.exitCode).toBe(0)
+      expect(zsh.stderr.toString()).toBe("scan_probe\n")
+      expect(zsh.stdout.toString()).toBe("$1")
+    },
+  )
+
+  test.skipIf(!zshExecutable)("Zsh parses fd allocation only as a standalone statement", () => {
+    const accepts = Bun.spawnSync([zshExecutable!, "-f", "-n", "-c", "{fd}>/dev/null; scan_probe\n:"])
+    expect(accepts.exitCode).toBe(0)
+    expect(accepts.stderr.toString()).toBe("")
+    const rejects = Bun.spawnSync([zshExecutable!, "-f", "-n", "-c", "{fd}>/dev/null scan_probe\n:"])
+    expect(rejects.exitCode).not.toBe(0)
+    expect(rejects.stderr.toString()).toContain("parse error")
+  })
+
+  test.skipIf(!bashExecutable)("Bash requires extglob to parse @(...) patterns", () => {
+    const source = 'echo "$(case x in @(a)) echo hi;; esac)"'
+    const rejects = Bun.spawnSync([bashExecutable!, "--noprofile", "--norc", "-n", "-c", source + "\n:"])
+    expect(rejects.exitCode).not.toBe(0)
+    expect(rejects.stderr.toString()).toContain("syntax error")
+    const accepts = Bun.spawnSync([
+      bashExecutable!,
+      "--noprofile",
+      "--norc",
+      "-O",
+      "extglob",
+      "-n",
+      "-c",
+      source + "\n:",
+    ])
+    expect(accepts.exitCode).toBe(0)
+    expect(accepts.stderr.toString()).toBe("")
+  })
 
   test.each([
     "for value in one; do",

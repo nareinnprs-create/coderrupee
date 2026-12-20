@@ -15,6 +15,14 @@ export class Policy extends Schema.Class<Policy>("ConfigV2.Experimental.Policy")
 
 export class Experimental extends Schema.Class<Experimental>("ConfigV2.Experimental")({
   policies: Policy.pipe(Schema.Array, Schema.optional),
+  model_speeds: Schema.Boolean.pipe(Schema.optional).annotate({
+    description:
+      "Offer a model's faster and slower service tiers as speeds of that model. Defaults to on in local and dev builds and off in releases.",
+  }),
+  all_flags: Schema.Boolean.pipe(Schema.optional).annotate({
+    description:
+      "Enable all flags except opt-in-only flags on any build channel, like OPENCODE_FLAGS=all. Per-flag config settings take precedence over all_flags.",
+  }),
   flags: Schema.Record(Schema.String, Schema.Boolean).pipe(Schema.optional).annotate({
     description: "Local overrides for remotely configured feature flags",
   }),

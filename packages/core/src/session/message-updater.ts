@@ -123,15 +123,26 @@ export function update(adapter: Adapter, event: SessionEvent.Event) {
         )
       },
       "session.next.moved": () => Effect.void,
+      "session.next.renamed": () => Effect.void,
+      "session.next.metadata.updated": () => Effect.void,
+      "session.next.permissions": () => Effect.void,
+      "session.next.viewed": () => Effect.void,
+      "session.next.archived": () => Effect.void,
+      "session.next.unarchived": () => Effect.void,
+      "session.next.forked": () => Effect.void,
+      "session.next.inbox.enqueued": () => Effect.void,
+      "session.next.inbox.cancelled": () => Effect.void,
+      "session.next.inbox.delivery.changed": () => Effect.void,
       "session.next.prompted": (event) => {
         return adapter.appendMessage(
           SessionMessage.User.make({
             id: event.data.messageID,
             type: "user",
-            metadata: event.metadata,
+            metadata: event.data.metadata ?? event.metadata,
             text: event.data.prompt.text,
             files: event.data.prompt.files,
             agents: event.data.prompt.agents,
+            skills: event.data.prompt.skills,
             time: { created: event.data.timestamp },
           }),
         )
@@ -151,6 +162,8 @@ export function update(adapter: Adapter, event: SessionEvent.Event) {
           SessionMessage.Synthetic.make({
             sessionID: event.data.sessionID,
             text: event.data.text,
+            description: event.data.description,
+            metadata: event.data.metadata ?? event.metadata,
             id: event.data.messageID,
             type: "synthetic",
             time: { created: event.data.timestamp },

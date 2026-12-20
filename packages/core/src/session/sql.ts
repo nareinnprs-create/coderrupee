@@ -14,6 +14,7 @@ import { WorkspaceV2 } from "../workspace"
 import { Timestamps } from "../database/schema.sql"
 import type { SystemContext } from "../system-context/index"
 import type { Revert } from "@coderrupee/schema/revert"
+import type { Permission } from "@coderrupee/schema/permission"
 
 type SessionMessageData = Omit<(typeof SessionMessage.Message)["Encoded"], "type" | "id">
 type V1MessageData = Omit<SessionV1.Info, "id" | "sessionID">
@@ -48,6 +49,7 @@ export const SessionTable = sqliteTable(
     tokens_cache_write: integer().notNull().default(0),
     revert: text({ mode: "json" }).$type<Revert.State>(),
     permission: text({ mode: "json" }).$type<PermissionV1.Ruleset>(),
+    permissions: text("session_permissions", { mode: "json" }).$type<Permission.Ruleset>(),
     agent: text(),
     model: text({ mode: "json" }).$type<{
       id: string
@@ -56,6 +58,7 @@ export const SessionTable = sqliteTable(
     }>(),
     ...Timestamps,
     time_compacting: integer(),
+    time_viewed: integer(),
     time_archived: integer(),
   },
   (table) => [

@@ -46,5 +46,7 @@ export const migrations = (
     import("./migration/20261218000000_media"),
     import("./migration/20261218000000_worktree_shell"),
     import("./migration/20261219000000_generic_session_input"),
+    import("./migration/20261220011645_event_created"),
+    import("./migration/20261220081500_session_permissions_viewed"),
   ])
 ).map((module) => module.default) satisfies DatabaseMigration.Migration[]
