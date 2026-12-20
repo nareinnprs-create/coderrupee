@@ -10,7 +10,7 @@ import { InstanceBootstrap } from "../../src/project/bootstrap"
 import { InstanceStore } from "../../src/project/instance-store"
 import { disposeAllInstances, tmpdirScoped } from "../fixture/fixture"
 import { testEffect } from "../lib/effect"
-import { waitGlobalBusEvent } from "../server/global-bus"
+import { GlobalBus, type GlobalEvent } from "@/bus/global"
 
 const it = testEffect(
   LayerNode.compile(LayerNode.group([InstanceStore.node, CrossSpawnSpawner.node]), [
@@ -61,9 +61,18 @@ const bootstrapFixture = Effect.gen(function* () {
 })
 
 function waitDisposed(directory: string) {
-  return waitGlobalBusEvent({
-    message: "timed out waiting for CLI bootstrap instance disposal",
-    predicate: (event) => event.payload.type === "server.instance.disposed" && event.directory === directory,
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      GlobalBus.off("event", handler)
+      reject(new Error("timed out waiting for CLI bootstrap instance disposal"))
+    }, 30_000)
+    const handler = (event: GlobalEvent) => {
+      if (event.payload?.type !== "server.instance.disposed" || event.directory !== directory) return
+      clearTimeout(timer)
+      GlobalBus.off("event", handler)
+      resolve()
+    }
+    GlobalBus.on("event", handler)
   })
 }
 
@@ -91,7 +100,7 @@ it.live("CLI bootstrap runs InstanceBootstrap before callback", () =>
 it.live("CLI bootstrap disposes the instance when the callback rejects", () =>
   Effect.gen(function* () {
     const tmp = yield* bootstrapFixture
-    const disposed = yield* waitDisposed(tmp.directory).pipe(Effect.forkScoped({ startImmediately: true }))
+    const disposed = waitDisposed(tmp.directory)
 
     const exit = yield* Effect.promise(() =>
       cliBootstrap(tmp.directory, async () => Promise.reject(new Error("boom"))),
@@ -99,7 +108,7 @@ it.live("CLI bootstrap disposes the instance when the callback rejects", () =>
 
     expect(Exit.isFailure(exit)).toBe(true)
     if (Exit.isFailure(exit)) expect(Cause.squash(exit.cause)).toMatchObject({ message: "boom" })
-    yield* Fiber.join(disposed)
+    yield* Effect.promise(() => disposed)
   }),
 )
 

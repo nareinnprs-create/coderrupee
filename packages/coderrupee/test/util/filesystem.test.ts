@@ -4,6 +4,15 @@ import fs from "fs/promises"
 import { Filesystem } from "@/util/filesystem"
 import { tmpdir } from "../fixture/fixture"
 
+const symlinkDir = async (target: string, link: string) => {
+  try {
+    await fs.symlink(target, link)
+  } catch (error) {
+    if (process.platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM") throw error
+    await fs.symlink(target, link, "junction")
+  }
+}
+
 describe("filesystem", () => {
   describe("exists()", () => {
     test("returns true for existing file", async () => {
@@ -597,7 +606,7 @@ describe("filesystem", () => {
       const target = path.join(tmp.path, "real")
       await fs.mkdir(target)
       const link = path.join(tmp.path, "link")
-      await fs.symlink(target, link)
+      await symlinkDir(target, link)
       expect(Filesystem.resolve(link)).toBe(Filesystem.resolve(target))
     })
 
@@ -612,8 +621,8 @@ describe("filesystem", () => {
       await using tmp = await tmpdir()
       const a = path.join(tmp.path, "a")
       const b = path.join(tmp.path, "b")
-      await fs.symlink(b, a)
-      await fs.symlink(a, b)
+      await symlinkDir(b, a)
+      await symlinkDir(a, b)
       expect(() => Filesystem.resolve(a)).toThrow()
     })
 

@@ -4,6 +4,15 @@ import fs from "fs/promises"
 import { Glob } from "@coderrupee/core/util/glob"
 import { tmpdir } from "../fixture/fixture"
 
+const symlinkDir = async (target: string, link: string) => {
+  try {
+    await fs.symlink(target, link)
+  } catch (error) {
+    if (process.platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM") throw error
+    await fs.symlink(target, link, "junction")
+  }
+}
+
 describe("Glob", () => {
   describe("scan()", () => {
     test("finds files matching pattern", async () => {
@@ -78,7 +87,7 @@ describe("Glob", () => {
       await using tmp = await tmpdir()
       await fs.mkdir(path.join(tmp.path, "realdir"))
       await fs.writeFile(path.join(tmp.path, "realdir", "file.txt"), "", "utf-8")
-      await fs.symlink(path.join(tmp.path, "realdir"), path.join(tmp.path, "linkdir"))
+      await symlinkDir(path.join(tmp.path, "realdir"), path.join(tmp.path, "linkdir"))
 
       const results = await Glob.scan("**/*.txt", { cwd: tmp.path })
 
@@ -89,7 +98,7 @@ describe("Glob", () => {
       await using tmp = await tmpdir()
       await fs.mkdir(path.join(tmp.path, "realdir"))
       await fs.writeFile(path.join(tmp.path, "realdir", "file.txt"), "", "utf-8")
-      await fs.symlink(path.join(tmp.path, "realdir"), path.join(tmp.path, "linkdir"))
+      await symlinkDir(path.join(tmp.path, "realdir"), path.join(tmp.path, "linkdir"))
 
       const results = await Glob.scan("**/*.txt", { cwd: tmp.path, symlink: true })
 

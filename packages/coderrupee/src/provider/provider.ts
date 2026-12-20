@@ -1585,25 +1585,28 @@ const layer = Layer.effect(
           provider.models = yield* Effect.promise(async () => {
             const next = await models(toPublicInfo(provider), { auth: pluginAuth })
             return Object.fromEntries(
-              Object.entries(next).map(([id, model]) => [
-                id,
-                {
-                  ...model,
-                  id: ModelV2.ID.make(id),
-                  providerID,
-                  ...(model.experimental?.speed
-                    ? {
-                        experimental: {
-                          ...model.experimental,
-                          speed: {
-                            ...model.experimental.speed,
-                            base: ModelV2.ID.make(model.experimental.speed.base),
+              Object.entries(next).map(([id, model]) => {
+                const { experimental, ...rest } = model
+                return [
+                  id,
+                  {
+                    ...rest,
+                    id: ModelV2.ID.make(id),
+                    providerID,
+                    ...(experimental?.speed
+                      ? {
+                          experimental: {
+                            ...experimental,
+                            speed: {
+                              ...experimental.speed,
+                              base: ModelV2.ID.make(experimental.speed.base),
+                            },
                           },
-                        },
-                      }
-                    : {}),
-                },
-              ]),
+                        }
+                      : {}),
+                  },
+                ]
+              }),
             )
           })
         }
@@ -2060,10 +2063,19 @@ const layer = Layer.effect(
         { model: undefined },
       )
       if (experimental.model) {
+        const { experimental: exp, ...rest } = experimental.model
         return {
-          ...experimental.model,
+          ...rest,
           id: ModelV2.ID.make(experimental.model.id),
           providerID: ProviderV2.ID.make(experimental.model.providerID),
+          ...(exp?.speed
+            ? {
+                experimental: {
+                  ...exp,
+                  speed: { ...exp.speed, base: ModelV2.ID.make(exp.speed.base) },
+                },
+              }
+            : {}),
         }
       }
 

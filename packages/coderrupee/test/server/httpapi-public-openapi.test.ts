@@ -93,15 +93,23 @@ describe("PublicApi OpenAPI v2 errors", () => {
     const schema = spec.components.schemas.SyncEventSessionCreated
 
     expect(schema?.required).toEqual(["type", "id", "syncEvent"])
+    expect(schema?.additionalProperties).toBe(false)
     expect(schema?.properties?.type?.enum).toEqual(["sync"])
+    expect(schema?.properties?.id).toEqual({ $ref: "#/components/schemas/EventID" })
     expect(schema?.properties?.syncEvent).toMatchObject({
       required: ["type", "id", "created", "seq", "aggregateID", "data"],
+      additionalProperties: false,
       properties: {
         type: { enum: ["session.created.1"] },
-        id: { type: "string" },
+        id: { $ref: "#/components/schemas/EventID" },
         created: { type: "number" },
         seq: { type: "number" },
         aggregateID: { type: "string" },
+        data: {
+          type: "object",
+          required: ["sessionID", "info"],
+          additionalProperties: false,
+        },
       },
     })
   })

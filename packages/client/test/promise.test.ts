@@ -22,6 +22,7 @@ test("exposes every standard HTTP API group", () => {
     "events",
     "ptys",
     "questions",
+    "server.form",
     "references",
     "projectCopies",
     "stats",

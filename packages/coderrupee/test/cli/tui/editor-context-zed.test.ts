@@ -81,7 +81,12 @@ test("offsetToPosition converts Zed offsets to 1-based editor positions", () => 
 test("resolveZedDbPath skips candidates that cannot be stated", async () => {
   await using tmp = await tmpdir()
   const loop = path.join(tmp.path, "loop")
-  await symlink(loop, loop)
+  try {
+    await symlink(loop, loop)
+  } catch (error) {
+    if (process.platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM") throw error
+    await symlink(loop, loop, "junction")
+  }
   const home = spyOn(os, "homedir").mockImplementation(() => tmp.path)
   const previous = process.env.CODERRUPEE_ZED_DB
   process.env.CODERRUPEE_ZED_DB = loop

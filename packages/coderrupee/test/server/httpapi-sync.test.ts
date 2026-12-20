@@ -46,6 +46,7 @@ describe("sync HttpApi", () => {
           aggregate_id: string
           seq: number
           type: string
+          created: number
           data: Record<string, unknown>
         }>
         expect(rows.map((row) => row.aggregate_id)).toContain(session.id)
@@ -62,6 +63,7 @@ describe("sync HttpApi", () => {
                 aggregateID: row.aggregate_id,
                 seq: row.seq,
                 type: row.type,
+                created: row.created,
                 data: row.data,
               })),
           }),
