@@ -28,21 +28,30 @@ const dictionary = /^app\/src\/runtime\/i18n\/[a-z]+\.ts$/
 const root = '[data-timeline="next"]'
 
 describe("New timeline boundary", () => {
-  test("only the switches import the New timeline", async () => {
-    const importers = (await sources()).filter(
-      (file) => !inFolder(file.path) && /["'](@opencode\/session-ui\/|(\.\.\/)+)timeline-next\b/.test(file.text),
-    )
+  test(
+    "only the switches import the New timeline",
+    async () => {
+      const importers = (await sources()).filter(
+        (file) => !inFolder(file.path) && /["'](@opencode\/session-ui\/|(\.\.\/)+)timeline-next\b/.test(file.text),
+      )
 
-    expect(importers.map((file) => file.name).filter((name) => !switches.includes(name))).toEqual([])
-  })
+      expect(importers.map((file) => file.name).filter((name) => !switches.includes(name))).toEqual([])
+    },
+    // Cold scans of the whole source tree exceed the default 5s on Windows.
+    process.platform === "win32" ? 30_000 : 5_000,
+  )
 
-  test("only the setting's own files and the switches read the experiment", async () => {
-    const readers = (await sources()).filter((file) => !inFolder(file.path) && /\bnewTimeline\b/.test(file.text))
+  test(
+    "only the setting's own files and the switches read the experiment",
+    async () => {
+      const readers = (await sources()).filter((file) => !inFolder(file.path) && /\bnewTimeline\b/.test(file.text))
 
-    expect(
-      readers.map((file) => file.name).filter((name) => !setting.includes(name) && !dictionary.test(name)),
-    ).toEqual([])
-  })
+      expect(
+        readers.map((file) => file.name).filter((name) => !setting.includes(name) && !dictionary.test(name)),
+      ).toEqual([])
+    },
+    process.platform === "win32" ? 30_000 : 5_000,
+  )
 
   test("every style in the folder is scoped to the New timeline", async () => {
     const files = await Array.fromAsync(new Bun.Glob("**/*.css").scan({ cwd: folder, absolute: true }))
