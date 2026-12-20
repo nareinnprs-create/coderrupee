@@ -1,5 +1,6 @@
 import { AwsClient } from "aws4fetch"
-import { lazy } from "@coderrupee/core/util/lazy"
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
+import path from "node:path"
 
 export namespace Storage {
   export interface Adapter {
@@ -83,12 +84,59 @@ export namespace Storage {
     return createAdapter(client, `https://${accountId}.r2.cloudflarestorage.com`, process.env.CODERRUPEE_STORAGE_BUCKET!)
   }
 
-  const adapter = lazy(() => {
+  function local(): Adapter {
+    const root = () => path.resolve(process.env.CODERRUPEE_STORAGE_DIR ?? path.join(process.cwd(), ".coderrupee-storage"))
+    const resolve = (key: string) => {
+      const base = root()
+      const full = path.resolve(base, key)
+      if (full !== base && !full.startsWith(base + path.sep)) throw new Error(`Invalid storage path: ${key}`)
+      return full
+    }
+    const walk = async (dir: string, prefix: string): Promise<string[]> => {
+      const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+      const keys: string[] = []
+      for (const entry of entries) {
+        const key = prefix ? `${prefix}/${entry.name}` : entry.name
+        if (entry.isDirectory()) keys.push(...(await walk(path.join(dir, entry.name), key)))
+        else if (entry.isFile() && key.endsWith(".json")) keys.push(key)
+      }
+      return keys
+    }
+    return {
+      async read(key) {
+        return readFile(resolve(key), "utf8").catch((error: NodeJS.ErrnoException) => {
+          if (error.code === "ENOENT") return undefined
+          throw error
+        })
+      },
+      async write(key, value) {
+        const full = resolve(key)
+        await mkdir(path.dirname(full), { recursive: true })
+        await writeFile(full, value, "utf8")
+      },
+      async remove(key) {
+        await rm(resolve(key), { force: true })
+      },
+      async list(options) {
+        const prefix = options?.prefix ?? ""
+        let keys = (await walk(root(), "")).filter((key) => key.startsWith(prefix)).sort()
+        if (options?.after) keys = keys.filter((key) => key > prefix + options.after + ".json")
+        if (options?.before) keys = keys.filter((key) => key < prefix + options.before + ".json")
+        if (options?.limit) keys = keys.slice(0, options.limit)
+        return keys
+      },
+    }
+  }
+
+  function adapter(): Adapter {
     const type = process.env.CODERRUPEE_STORAGE_ADAPTER
+    if (type === "local") return local()
     if (type === "r2") return r2()
     if (type === "s3") return s3()
-    throw new Error("No storage adapter configured")
-  })
+    throw new Error(
+      "No storage adapter configured; set CODERRUPEE_STORAGE_ADAPTER to local (with CODERRUPEE_STORAGE_DIR), s3 or r2",
+    )
+  }
 
   function resolve(key: string[]) {
     return key.join("/") + ".json"

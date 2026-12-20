@@ -10,6 +10,7 @@ import { call, owner } from "./control-api"
 export const AccountKeysCommand = effectCmd({
   command: "account-keys <action>",
   describe: "mint, list or revoke team API keys (action: key | attach | list | revoke)",
+  instance: false,
   builder: (yargs) =>
     yargs
       .positional("action", { choices: ["key", "attach", "list", "revoke"] as const, demandOption: true })

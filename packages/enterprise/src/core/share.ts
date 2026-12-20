@@ -135,10 +135,12 @@ export namespace Share {
     const share = await get(body.id)
     if (!share) throw new Errors.NotFound(body.id)
     if (share.secret !== body.secret) throw new Errors.InvalidSecret(body.id)
-    await Storage.remove(["share", body.id])
+    await Promise.all([
+      Storage.remove(["share", body.id]),
+      Storage.remove(["share_snapshot", body.id]),
+      Storage.remove(["share_compaction", body.id]),
+    ])
     const groups = await Promise.all([
-      Storage.list({ prefix: ["share_snapshot", body.id] }),
-      Storage.list({ prefix: ["share_compaction", body.id] }),
       Storage.list({ prefix: ["share_event", body.id] }),
       Storage.list({ prefix: ["share_data", body.id] }),
     ])

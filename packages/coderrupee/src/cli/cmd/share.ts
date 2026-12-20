@@ -6,6 +6,7 @@ import { call, owner } from "./control-api"
 export const ShareCommand = effectCmd({
   command: "share <action> [url]",
   describe: "publish, list or revoke team share links (action: publish | list | revoke)",
+  instance: false,
   builder: (yargs) =>
     yargs
       .positional("action", { choices: ["publish", "list", "revoke"] as const, demandOption: true })

@@ -207,10 +207,12 @@ const layer = Layer.effect(
       const headers: Record<string, string> = {}
       const active = yield* account.active()
       if (Option.isNone(active) || !active.value.active_org_id) {
-        const baseUrl = (yield* cfg.get()).enterprise?.url
+        const baseUrl = (yield* cfg.get()).enterprise?.url ?? process.env.CODERRUPEE_SHARE_URL
         if (!baseUrl)
           return yield* Effect.fail(
-            new Error("Sharing requires a CoderRupee account with an active workspace or an enterprise share URL"),
+            new Error(
+              "Sharing requires a CoderRupee account with an active workspace or a self-hosted share server. Set `enterprise.url` in config or CODERRUPEE_SHARE_URL to your share server URL.",
+            ),
           )
         return { headers, api: legacyApi, baseUrl } satisfies Req
       }

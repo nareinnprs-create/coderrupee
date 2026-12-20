@@ -1,10 +1,10 @@
 /** The CoderRupee control API client shared by the CLI commands that talk to it. */
 
-const BASE = process.env.CODERRUPEE_API_URL ?? "https://coderrupee.opraiz.com"
+const baseUrl = () => process.env.CODERRUPEE_API_URL ?? "https://coderrupee.opraiz.com"
 
 export function serviceToken() {
   const token = process.env.CODERRUPEE_SERVICE_TOKEN
-  if (!token) throw new Error("CODERRUPEE_SERVICE_TOKEN is not set; ask the founder for the team token")
+  if (!token) throw new Error("CODERRUPEE_SERVICE_TOKEN is not set; set it to the control plane service token")
   return token
 }
 
@@ -16,14 +16,21 @@ export function owner(explicit?: string) {
 }
 
 export async function call(path: string, init: { method?: string; body?: unknown } = {}) {
-  const response = await fetch(`${BASE}${path}`, {
-    method: init.method ?? "GET",
-    headers: {
-      authorization: `Bearer ${serviceToken()}`,
-      ...(init.body === undefined ? {} : { "content-type": "application/json" }),
-    },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  })
+  const base = baseUrl()
+  const token = serviceToken()
+  let response: Response
+  try {
+    response = await fetch(`${base}${path}`, {
+      method: init.method ?? "GET",
+      headers: {
+        authorization: `Bearer ${token}`,
+        ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    })
+  } catch (error) {
+    throw new Error(`Could not reach ${base}${path}: ${error instanceof Error ? error.message : String(error)}`)
+  }
   const body = await response.json().catch(() => ({}))
 
   if (!response.ok) throw new Error(`${path}: ${response.status} ${JSON.stringify(body)}`)

@@ -11,7 +11,7 @@ const Parameters = Schema.Struct({
   }),
 })
 
-const API = process.env.CODERRUPEE_API_URL ?? "https://coderrupee.opraiz.com"
+const apiUrl = () => process.env.CODERRUPEE_API_URL ?? "https://coderrupee.opraiz.com"
 
 /** One local preview server per process, serving `.coderrupee/artifacts` on a loopback port. */
 let preview: number | undefined
@@ -65,7 +65,7 @@ export const ArtifactTool = Tool.define(
             lines.push("Publish skipped: CODERRUPEE_SERVICE_TOKEN is not set.")
           } else {
             const published = yield* Effect.promise(() =>
-              fetch(`${API}/api/artifacts`, {
+              fetch(`${apiUrl()}/api/artifacts`, {
                 method: "POST",
                 headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
                 body: JSON.stringify({

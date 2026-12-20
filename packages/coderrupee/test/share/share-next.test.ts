@@ -18,6 +18,7 @@ import { eq } from "drizzle-orm"
 import { provideTmpdirInstance } from "../fixture/fixture"
 import { resetDatabase } from "../fixture/db"
 import { pollWithTimeout, testEffect } from "../lib/effect"
+import { startControlPlane } from "../../src/server/control-plane"
 
 const env = LayerNode.compile(LayerNode.group([CrossSpawnSpawner.node]))
 const it = testEffect(env)
@@ -38,19 +39,18 @@ function requestLayer(client: HttpClient.HttpClient) {
   return LayerNode.compile(LayerNode.group([ShareNext.node, AccountRepo.node]), [replacement])
 }
 
-function integrationLayer(client: HttpClient.HttpClient) {
+function integrationLayer(client?: HttpClient.HttpClient) {
+  const nodes = LayerNode.group([
+    ShareNext.node,
+    EventV2Bridge.node,
+    Session.node,
+    SessionProjector.node,
+    AccountRepo.node,
+    Database.node,
+  ])
+  if (!client) return LayerNode.compile(nodes)
   const replacement = [httpClient, Layer.succeed(HttpClient.HttpClient, client)] as const
-  return LayerNode.compile(
-    LayerNode.group([
-      ShareNext.node,
-      EventV2Bridge.node,
-      Session.node,
-      SessionProjector.node,
-      AccountRepo.node,
-      Database.node,
-    ]),
-    [replacement],
-  )
+  return LayerNode.compile(nodes, [replacement])
 }
 
 const share = (id: SessionID) =>
@@ -101,15 +101,36 @@ describe("ShareNext", () => {
     ),
   )
 
-  it.live("request fails without an account or enterprise share URL instead of calling an upstream host", () =>
+  it.live("request fails without an account or share server URL and explains how to configure one", () =>
     provideTmpdirInstance(() =>
       ShareNext.Service.use((svc) =>
         Effect.gen(function* () {
           const error = yield* svc.request().pipe(Effect.flip)
 
           expect(String(error)).toContain("Sharing requires a CoderRupee account")
+          expect(String(error)).toContain("enterprise.url")
+          expect(String(error)).toContain("CODERRUPEE_SHARE_URL")
         }),
       ).pipe(Effect.provide(requestLayer(none))),
+    ),
+  )
+
+  it.live("request uses CODERRUPEE_SHARE_URL when no account or enterprise config is set", () =>
+    provideTmpdirInstance(() =>
+      ShareNext.Service.use((svc) =>
+        Effect.gen(function* () {
+          process.env.CODERRUPEE_SHARE_URL = "http://127.0.0.1:7777"
+          const req = yield* svc.request()
+          expect(req.api.create).toBe("/api/share")
+          expect(req.baseUrl).toBe("http://127.0.0.1:7777")
+        }),
+      ).pipe(Effect.provide(requestLayer(none))),
+    ).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          delete process.env.CODERRUPEE_SHARE_URL
+        }),
+      ),
     ),
   )
 
@@ -319,4 +340,45 @@ describe("ShareNext", () => {
       { config: { enterprise: { url: "https://legacy-share.example.com" } } },
     ),
   )
+
+  it.live("creates, syncs, fetches and removes a share against a local control-plane server", () => {
+    const plane = startControlPlane({ port: 0, serviceToken: "unused", dbPath: ":memory:" })
+    const previous = process.env.CODERRUPEE_SHARE_URL
+    process.env.CODERRUPEE_SHARE_URL = plane.url
+    return provideTmpdirInstance(
+      () =>
+        Effect.gen(function* () {
+          const session = yield* (yield* Session.Service).create({ title: "local share" })
+          const service = yield* ShareNext.Service
+          const result = yield* service.create(session.id)
+
+          expect(result.url).toBe(`${plane.url}/share/${result.id}`)
+          const fetched = yield* pollWithTimeout(
+            Effect.promise(async () => {
+              const response = await fetch(`${plane.url}/api/share/${result.id}/data`)
+              const data = (await response.json()) as Array<{ type: string }>
+              return data.some((item) => item.type === "session") ? data : undefined
+            }),
+            "timed out waiting for local share data",
+            "5 seconds",
+          )
+          expect(fetched.some((item) => item.type === "session")).toBe(true)
+
+          yield* service.remove(session.id)
+          expect(yield* share(session.id)).toBeUndefined()
+          const after = yield* Effect.promise(() =>
+            fetch(`${plane.url}/api/share/${result.id}/data`).then((response) => response.json()),
+          )
+          expect(after).toEqual([])
+        }).pipe(Effect.provide(integrationLayer())),
+    ).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          plane.stop()
+          if (previous === undefined) delete process.env.CODERRUPEE_SHARE_URL
+          else process.env.CODERRUPEE_SHARE_URL = previous
+        }),
+      ),
+    )
+  })
 })
