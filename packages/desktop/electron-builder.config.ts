@@ -37,9 +37,11 @@ const nodePtyExcludes = nodePtyVariants
   .filter((name) => name !== `@lydell/node-pty-${process.platform}-${process.arch}`)
   .map((name) => `!**/node_modules/${name}{,/**/*}`)
 
+const env = (...names: string[]) =>
+  names.map((name) => process.env[name]?.trim()).find((value): value is string => Boolean(value))
+
 async function signWindows(configuration: { path: string }) {
-  if (process.platform !== "win32") return
-  if (process.env.GITHUB_ACTIONS !== "true") return
+  if (process.platform !== "win32") throw new Error("Azure Trusted Signing requires a Windows build host")
 
   await execFileAsync(
     "pwsh",
@@ -47,6 +49,14 @@ async function signWindows(configuration: { path: string }) {
     { cwd: rootDir },
   )
 }
+
+const azureTrustedSigning =
+  Boolean(env("AZURE_TRUSTED_SIGNING_ENDPOINT")) &&
+  Boolean(env("AZURE_TRUSTED_SIGNING_ACCOUNT_NAME")) &&
+  Boolean(env("AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE"))
+const windowsCertificateSubjectName = env("WINDOWS_CERTIFICATE_SUBJECT_NAME")
+const windowsCertificateSha1 = env("WINDOWS_CERTIFICATE_SHA1")
+const windowsCertificateLink = env("WIN_CSC_LINK", "CSC_LINK")
 
 const channel = (() => {
   const raw = process.env.CODERRUPEE_CHANNEL
@@ -174,12 +184,25 @@ const getBase = (appId: string): Configuration => ({
         // metadata onto the exe. `signAndEditExecutable: false` also skipped that, which left
         // the binary reporting Electron's own name and version in Windows properties.
         { signExecutable: false }
-      : {
-          signtoolOptions: {
-            certificateSubjectName: "Opraiz Technology Pvt Ltd",
-            sign: signWindows,
-          },
-        }),
+      : azureTrustedSigning
+        ? {
+            signtoolOptions: {
+              sign: signWindows,
+              // Azure Trusted Signing is SHA-256 only; the default signs once per hash.
+              signingHashAlgorithms: ["sha256"],
+            },
+          }
+        : windowsCertificateSubjectName || windowsCertificateSha1
+          ? {
+              signtoolOptions: {
+                ...(windowsCertificateSubjectName ? { certificateSubjectName: windowsCertificateSubjectName } : {}),
+                ...(windowsCertificateSha1 ? { certificateSha1: windowsCertificateSha1 } : {}),
+                signingHashAlgorithms: ["sha256"],
+              },
+            }
+          : windowsCertificateLink
+            ? { signtoolOptions: { signingHashAlgorithms: ["sha256"] } }
+            : { signExecutable: false }),
     target: ["nsis"],
     verifyUpdateCodeSignature: false,
   },

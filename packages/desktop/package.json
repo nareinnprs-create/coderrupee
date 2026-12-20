@@ -25,6 +25,7 @@
     "package:internal:win": "bun ./scripts/package-unsigned.ts --win",
     "package:internal:mac": "bun ./scripts/package-unsigned.ts --mac",
     "package:internal:linux": "bun ./scripts/package-unsigned.ts --linux",
+    "signing:check": "bun ./scripts/validate-signing.ts",
     "native:build": "bun install --cwd native"
   },
   "main": "./out/main/index.js",

@@ -9,20 +9,15 @@ if (-not $Path -or $Path.Count -eq 0) {
   throw "At least one path is required"
 }
 
-if ($env:GITHUB_ACTIONS -ne "true") {
-  Write-Host "Skipping Windows signing because this is not running on GitHub Actions"
-  exit 0
-}
-
 $vars = @{
   endpoint = $env:AZURE_TRUSTED_SIGNING_ENDPOINT
   account = $env:AZURE_TRUSTED_SIGNING_ACCOUNT_NAME
   profile = $env:AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE
 }
 
-if ($vars.Values | Where-Object { -not $_ }) {
-  Write-Host "Skipping Windows signing because Azure Artifact Signing is not configured"
-  exit 0
+$missing = @($vars.GetEnumerator() | Where-Object { -not $_.Value } | ForEach-Object { $_.Key })
+if ($missing.Count -gt 0) {
+  throw "Azure Trusted Signing is not configured: missing $($missing -join ', ')"
 }
 
 $moduleVersion = "0.5.8"

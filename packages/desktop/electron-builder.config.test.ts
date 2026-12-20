@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { existsSync } from "node:fs"
 import type { Configuration } from "electron-builder"
 
 const legacyDesktopEntry = "resources/linux/coderrupee-desktop.desktop"
@@ -16,15 +17,36 @@ const channels = [
   { channel: "prod", appId: "ai.coderrupee.desktop" },
 ] as const
 
-async function load(channel: string) {
-  const previous = process.env.CODERRUPEE_CHANNEL
-  process.env.CODERRUPEE_CHANNEL = channel
+const signingEnvNames = [
+  "CODERRUPEE_UNSIGNED",
+  "WIN_CSC_LINK",
+  "CSC_LINK",
+  "WIN_CSC_KEY_PASSWORD",
+  "CSC_KEY_PASSWORD",
+  "WINDOWS_CERTIFICATE_SUBJECT_NAME",
+  "WINDOWS_CERTIFICATE_SHA1",
+  "AZURE_TRUSTED_SIGNING_ENDPOINT",
+  "AZURE_TRUSTED_SIGNING_ACCOUNT_NAME",
+  "AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE",
+] as const
+let loadVersion = 0
 
-  const module = await import(`./electron-builder.config.ts?channel=${channel}`)
+async function load(channel: string, env: Partial<Record<(typeof signingEnvNames)[number], string>> = {}) {
+  const previousChannel = process.env.CODERRUPEE_CHANNEL
+  const previousEnv = Object.fromEntries(signingEnvNames.map((name) => [name, process.env[name]]))
+  process.env.CODERRUPEE_CHANNEL = channel
+  for (const name of signingEnvNames) delete process.env[name]
+  for (const [name, value] of Object.entries(env)) if (value !== undefined) process.env[name] = value
+
+  const module = await import(`./electron-builder.config.ts?channel=${channel}&signing=${loadVersion++}`)
   const config = module.default as Configuration
 
-  if (previous === undefined) delete process.env.CODERRUPEE_CHANNEL
-  else process.env.CODERRUPEE_CHANNEL = previous
+  if (previousChannel === undefined) delete process.env.CODERRUPEE_CHANNEL
+  else process.env.CODERRUPEE_CHANNEL = previousChannel
+  for (const name of signingEnvNames) {
+    if (previousEnv[name] === undefined) delete process.env[name]
+    else process.env[name] = previousEnv[name]
+  }
 
   return config
 }
@@ -166,14 +188,73 @@ test("bundles the CLI outside the dev app archive", async () => {
   })
 })
 
-for (const channel of ["beta", "prod"] as const) {
-  test(`does not bundle the CLI in ${channel} builds`, async () => {
-    const config = await load(channel)
+const cliArtifact = existsSync("resources/coderrupee-cli.exe") || existsSync("resources/coderrupee-cli")
 
-    expect(config.extraResources).not.toContainEqual({
-      from: "resources/",
-      to: "",
-      filter: ["coderrupee-cli*"],
-    })
+for (const channel of ["beta", "prod"] as const) {
+  test(`bundles the CLI in ${channel} builds only when the artifact is present`, async () => {
+    const config = await load(channel)
+    const entry = { from: "resources/", to: "", filter: ["coderrupee-cli*"] }
+
+    if (cliArtifact) expect(config.extraResources).toContainEqual(entry)
+    else expect(config.extraResources).not.toContainEqual(entry)
   })
 }
+
+test("signs Windows with an env-provided PFX through signtool", async () => {
+  const config = await load("prod", { CSC_LINK: "/tmp/code-signing.pfx", CSC_KEY_PASSWORD: "secret" })
+
+  expect(config.win?.signExecutable).toBeUndefined()
+  expect(config.win?.signtoolOptions?.sign).toBeUndefined()
+  expect(config.win?.signtoolOptions?.certificateSubjectName).toBeUndefined()
+  expect(config.win?.signtoolOptions?.certificateSha1).toBeUndefined()
+  expect(config.win?.signtoolOptions?.signingHashAlgorithms).toEqual(["sha256"])
+})
+
+test("reads Windows certificate subject name and SHA1 from env", async () => {
+  const config = await load("prod", {
+    WINDOWS_CERTIFICATE_SUBJECT_NAME: "Opraiz Technology Pvt Ltd",
+    WINDOWS_CERTIFICATE_SHA1: "AABBCC",
+  })
+
+  expect(config.win?.signExecutable).toBeUndefined()
+  expect(config.win?.signtoolOptions?.certificateSubjectName).toBe("Opraiz Technology Pvt Ltd")
+  expect(config.win?.signtoolOptions?.certificateSha1).toBe("AABBCC")
+  expect(config.win?.signtoolOptions?.sign).toBeUndefined()
+  expect(config.win?.signtoolOptions?.signingHashAlgorithms).toEqual(["sha256"])
+})
+
+test("uses the Azure Trusted Signing hook when Azure env is complete", async () => {
+  const config = await load("prod", {
+    AZURE_TRUSTED_SIGNING_ENDPOINT: "https://eus.codesigning.azure.net",
+    AZURE_TRUSTED_SIGNING_ACCOUNT_NAME: "account",
+    AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE: "profile",
+  })
+
+  expect(config.win?.signExecutable).toBeUndefined()
+  expect(typeof config.win?.signtoolOptions?.sign).toBe("function")
+  expect(config.win?.signtoolOptions?.certificateSubjectName).toBeUndefined()
+  expect(config.win?.signtoolOptions?.signingHashAlgorithms).toEqual(["sha256"])
+})
+
+test("does not enable Windows signing from partial signing env", async () => {
+  const config = await load("prod", { AZURE_TRUSTED_SIGNING_ENDPOINT: "https://eus.codesigning.azure.net" })
+
+  expect(config.win?.signExecutable).toBe(false)
+})
+
+test("disables macOS signing and notarization when unsigned", async () => {
+  const config = await load("prod", { CODERRUPEE_UNSIGNED: "1" })
+
+  expect(config.mac?.notarize).toBe(false)
+  expect(config.mac?.identity).toBeNull()
+  expect(config.dmg?.sign).toBe(false)
+  expect(config.win?.signExecutable).toBe(false)
+})
+
+test("enables macOS signing and notarization for signed builds", async () => {
+  const config = await load("prod")
+
+  expect(config.mac?.notarize).toBe(true)
+  expect(config.mac?.identity).toBeUndefined()
+  expect(config.dmg?.sign).toBe(true)
+})

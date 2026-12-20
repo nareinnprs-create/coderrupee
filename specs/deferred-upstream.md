@@ -11,7 +11,7 @@ v1.2.0 integration wave. Revisit when the listed blocker changes.
 - **Stats / usage poster backend**, Discord announce, Stripe/AWS billing — upstream `services/*` + sst infra. Refs: `73c95abac2`, #60371.
 
 ## Requires upstream identities/accounts we do not hold
-- Apple Developer ID + passwordless notarization; Azure Trusted Signing (upstream Windows signing). Refs: #59768/#59760, #48566/#48567.
+- Apple Developer ID + passwordless notarization; Azure Trusted Signing (upstream Windows signing). Refs: #59768/#59760, #48566/#48567. Signing inputs are wired and locally validated; real credentials remain external (see `specs/code-signing.md`).
 - `@opencode` npm org, `sst-dev` VS Code publisher, homebrew-tap deploy key, AUR/WinGet accounts.
 - GitHub Action upstream removed in v2.2.0 (#59032) — our GitHub Action equivalent already diverged.
 
