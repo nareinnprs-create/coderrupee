@@ -178,7 +178,11 @@ const nativeLayer = (config: Config) =>
       const { DatabaseSync: DatabaseSyncCtor } = yield* Effect.promise(
         () => import("node" + ":sqlite") as Promise<{ DatabaseSync: DatabaseSyncCtor }>,
       )
-      Sqlite.restrictToOwner(config.filename, (config.create ?? true) && config.readonly !== true)
+      Sqlite.restrictToOwner(
+        config.filename,
+        (config.create ?? true) && config.readonly !== true,
+        config.disableWAL !== true,
+      )
       const native = new DatabaseSyncCtor(config.filename, {
         readOnly: config.readonly,
         timeout: config.timeout,

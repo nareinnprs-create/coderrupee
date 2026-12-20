@@ -164,7 +164,11 @@ const nativeLayer = (config: Config) =>
   Layer.effect(
     Sqlite.Native,
     Effect.gen(function* () {
-      Sqlite.restrictToOwner(config.filename, (config.create ?? true) && config.readonly !== true)
+      Sqlite.restrictToOwner(
+        config.filename,
+        (config.create ?? true) && config.readonly !== true,
+        config.disableWAL !== true,
+      )
       const native = new Database(config.filename, {
         readonly: config.readonly,
         readwrite: config.readwrite ?? true,

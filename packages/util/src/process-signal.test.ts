@@ -1,7 +1,12 @@
 import { expect, test } from "bun:test"
 
-// Windows does not deliver POSIX user signals.
-test.skipIf(process.platform === "win32")(
+const windows = process.platform === "win32"
+// Windows terminates the process on process.kill instead of delivering catchable signals;
+// exercise the installed SIGINT handler through the process event emitter instead.
+const signal = windows ? "SIGINT" : "SIGUSR2"
+const deliver = windows ? `process.emit(${JSON.stringify(signal)})` : `process.kill(process.pid, ${JSON.stringify(signal)})`
+
+test(
   "an installed signal survives absent and removed subscribers",
   async () => {
     const child = Bun.spawn(
@@ -9,23 +14,23 @@ test.skipIf(process.platform === "win32")(
         process.execPath,
         "-e",
         `
-    import { ProcessSignal } from ${JSON.stringify(new URL("./process-signal.ts", import.meta.url).pathname)};
+    import { ProcessSignal } from ${JSON.stringify(new URL("./process-signal.ts", import.meta.url).href)};
     const deadline = setTimeout(() => process.exit(2), 10000);
     let ignored = 0;
-    ProcessSignal.install("SIGUSR2", () => {
+    ProcessSignal.install(${JSON.stringify(signal)}, () => {
       console.log("ignored");
       if (++ignored === 2) {
         clearTimeout(deadline);
         process.exit(0);
       }
-      const remove = ProcessSignal.subscribe("SIGUSR2", () => {
+      const remove = ProcessSignal.subscribe(${JSON.stringify(signal)}, () => {
         console.log("captured");
         remove();
-        process.kill(process.pid, "SIGUSR2");
+        ${deliver};
       });
-      process.kill(process.pid, "SIGUSR2");
+      ${deliver};
     });
-    process.kill(process.pid, "SIGUSR2");
+    ${deliver};
   `,
       ],
       { stdout: "pipe", stderr: "pipe" },
