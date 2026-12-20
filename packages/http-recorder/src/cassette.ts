@@ -2,7 +2,14 @@ import { Context, Effect, FileSystem, Layer, Schema, Semaphore } from "effect"
 import * as fs from "node:fs"
 import * as path from "node:path"
 import { secretFindings, SecretFindingSchema, type SecretFinding } from "./redaction.js"
-import { CassetteSchema, encodeCassette, type Cassette, type CassetteMetadata, type Interaction } from "./schema.js"
+import {
+  encodeCassette,
+  normalizeCassette,
+  StoredCassetteSchema,
+  type Cassette,
+  type CassetteMetadata,
+  type Interaction,
+} from "./schema.js"
 
 const DEFAULT_RECORDINGS_DIR = path.resolve(process.cwd(), "test", "fixtures", "recordings")
 
@@ -64,7 +71,8 @@ const buildCassette = (
 
 const formatCassette = (cassette: Cassette) => `${JSON.stringify(encodeCassette(cassette), null, 2)}\n`
 
-const parseCassette = Schema.decodeUnknownSync(Schema.fromJsonString(CassetteSchema))
+const decodeStoredCassette = Schema.decodeUnknownSync(Schema.fromJsonString(StoredCassetteSchema))
+const parseCassette = (raw: string): Cassette => normalizeCassette(decodeStoredCassette(raw))
 
 const failIfUnsafe = (name: string, findings: ReadonlyArray<SecretFinding>) =>
   findings.length === 0 ? Effect.void : Effect.fail(new UnsafeCassetteError({ cassetteName: name, findings }))

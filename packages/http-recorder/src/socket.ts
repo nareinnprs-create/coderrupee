@@ -261,6 +261,139 @@ const makeReplaySocket = (
     })
   })
 
+type WebSocketListener = (event: Socket.WebSocketEvent) => void
+type WebSocketEventType = "open" | "message" | "error" | "close"
+type ReplayWebSocketEvent = Socket.WebSocketEvent & { readonly error?: unknown; readonly message?: string }
+
+const makeReplayWebSocketConstructor = (
+  cassette: CassetteService.Interface,
+  name: string,
+  redactor: Redactor,
+): Effect.Effect<Socket.WebSocketConstructor["Service"], never, Scope.Scope> =>
+  Effect.gen(function* () {
+    const replay = yield* makeReplayState(cassette, name, webSocketInteractions)
+    return (url) => {
+      const listeners = new Map<WebSocketEventType, Array<{ listener: WebSocketListener; once: boolean }>>()
+      const removeEventListener = (type: WebSocketEventType, listener: WebSocketListener) => {
+        listeners.set(
+          type,
+          (listeners.get(type) ?? []).filter((entry) => entry.listener !== listener),
+        )
+      }
+      const dispatch = (type: WebSocketEventType, event: Omit<ReplayWebSocketEvent, "type">) => {
+        for (const entry of [...(listeners.get(type) ?? [])]) {
+          if (entry.once) removeEventListener(type, entry.listener)
+          entry.listener({ type, ...event })
+        }
+      }
+      const request = redactor.request({ method: "WEBSOCKET", url, headers: {}, body: "" })
+      let readyState = 0
+      let interaction: WebSocketInteraction | undefined
+      let position = 0
+      let finished = false
+      let closeRequested = false
+      let operations = Promise.resolve()
+      const fail = (error: unknown) => {
+        if (finished) return
+        finished = true
+        readyState = 3
+        dispatch("error", { error, message: error instanceof Error ? error.message : String(error) })
+      }
+      const finish = () => {
+        if (finished || !interaction || position !== interaction.events.length) return
+        finished = true
+        readyState = 3
+        dispatch("close", { code: 1000, reason: "" })
+      }
+      const drive = () => {
+        if (!interaction || finished) return
+        while (interaction.events[position]?.direction === "server") {
+          const event = interaction.events[position++]
+          if (!event) break
+          dispatch("message", { data: decodeEvent(event) })
+        }
+        if (position === interaction.events.length) setTimeout(finish, 0)
+      }
+      Effect.runPromise(
+        replay
+          .claim((recorded, index) =>
+            Effect.sync(() => {
+              if (!recorded) throw new Error(`Missing recorded WebSocket connection ${index + 1}`)
+              if (recorded.open.url !== request.url)
+                throw new Error(
+                  `WebSocket connection ${index + 1}: expected URL ${safeText(recorded.open.url)}, received ${safeText(request.url)}`,
+                )
+            }),
+          )
+          .pipe(Effect.orDie),
+      ).then((claimed) => {
+        if (closeRequested) return fail(new Error("WebSocket closed before it opened"))
+        interaction = claimed.interaction
+        readyState = 1
+        dispatch("open", {})
+        drive()
+      }, fail)
+
+      return {
+        get readyState() {
+          return readyState
+        },
+        addEventListener: (
+          type: WebSocketEventType,
+          listener: WebSocketListener,
+          options?: { readonly once?: boolean },
+        ) => {
+          listeners.set(type, [...(listeners.get(type) ?? []), { listener, once: options?.once === true }])
+        },
+        removeEventListener,
+        send: (data) => {
+          if (!interaction || readyState !== 1 || closeRequested) throw new Error("WebSocket is not open")
+          const frame: Frame = typeof data === "string" ? data : new Uint8Array(data)
+          operations = operations.then(() => {
+            try {
+              if (!interaction) return
+              const actual = redactEvent(encodeEvent("client", frame), redactor)
+              Effect.runSync(assertEvent(actual, interaction.events[position], position, true))
+              position += 1
+              drive()
+            } catch (error) {
+              fail(error)
+            }
+          })
+        },
+        close: () => {
+          if (closeRequested || readyState === 3) return
+          closeRequested = true
+          readyState = 2
+          operations = operations.then(() => {
+            if (!interaction) return
+            if (position !== interaction.events.length)
+              return fail(
+                new Error(`WebSocket closed with unconsumed events: used ${position} of ${interaction.events.length}`),
+              )
+            finish()
+          })
+        },
+      }
+    }
+  })
+
+export const webSocketConstructorLayer = (
+  name: string,
+  options: WebSocketRecorderOptions = {},
+): Layer.Layer<Socket.WebSocketConstructor> =>
+  Layer.effect(
+    Socket.WebSocketConstructor,
+    Effect.gen(function* () {
+      const cassette = yield* CassetteService.Service
+      const redactor = make(options.redact)
+      return yield* makeReplayWebSocketConstructor(cassette, name, redactor)
+    }),
+  ).pipe(
+    Layer.provide(CassetteService.fileSystem({ directory: options.directory })),
+    Layer.provide(NodeFileSystem.layer),
+  )
+
 const recordingLayer = (
   name: string,
   request: WebSocketRequest,

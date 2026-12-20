@@ -1,7 +1,9 @@
-import { HttpRecorder } from "@opencode/http-recorder"
+import { HttpRecorder } from "@coderrupee/http-recorder"
+import { HttpRecorderInternal } from "@coderrupee/http-recorder/internal"
 import { NodeWS } from "@effect/platform-node"
 import { Effect, Layer } from "effect"
 import { Socket } from "effect/socket"
+import { readFileSync, rmSync } from "node:fs"
 import * as path from "node:path"
 import { fileURLToPath } from "node:url"
 import { LLMClient, RequestExecutor } from "../src/route.js"
@@ -78,32 +80,57 @@ const mergeOptions = (
   }
 }
 
+const hasWebSocketCassette = (cassette: string) => {
+  try {
+    const data = JSON.parse(readFileSync(path.join(FIXTURES_DIR, `${cassette}.json`), "utf8")) as {
+      interactions?: ReadonlyArray<{ transport?: string }>
+    }
+    return data.interactions?.some((interaction) => interaction.transport === "websocket") ?? false
+  } catch {
+    return false
+  }
+}
+
 export const recordedTests = (options: RecordedTestsOptions) =>
   recordedEffectGroup<RecordedEnv, never, RecordedTestsOptions, RecordedCaseOptions>({
     duplicateLabel: "recorded cassette",
     options,
-    cassetteExists: (cassette) => HttpRecorder.hasCassetteSync(cassette, { directory: FIXTURES_DIR }),
-    layer: ({ cassette, metadata, options, caseOptions, recording }) => {
+    cassetteExists: (cassette) => HttpRecorderInternal.hasCassetteSync(cassette, { directory: FIXTURES_DIR }),
+    layer: ({ cassette, metadata, tags, options, caseOptions, recording }) => {
       const recorderOptions = mergeOptions(options.options, caseOptions.options)
       const recorderMetadata = {
         ...recorderOptions?.metadata,
         ...metadata,
       }
       if (recording && process.env.CI !== undefined) throw new Error("Unset CI before recording cassettes")
-      const requestExecutor = RequestExecutor.layer.pipe(
-        Layer.provide(
-          HttpRecorder.layerFetch(cassette, {
-            ...recorderOptions,
+      const webSocketTest = tags.includes("transport:websocket") || hasWebSocketCassette(cassette)
+      if (recording && webSocketTest) {
+        throw new Error(
+          `WebSocket cassette recording is not supported by the current @coderrupee/http-recorder (${cassette}).`,
+        )
+      }
+      const recordedHttp = recording
+        ? HttpRecorderInternal.cassetteLayer(cassette, {
+            directory: FIXTURES_DIR,
+            mode: "record",
+            metadata: recorderMetadata,
+            redactor: HttpRecorderInternal.Redactor.make(recorderOptions?.redact),
+            match: recorderOptions?.match,
+          })
+        : HttpRecorder.http(cassette, {
             directory: FIXTURES_DIR,
             metadata: recorderMetadata,
-          }),
-        ),
-      )
-      const webSocket = HttpRecorder.layerWebSocketConstructor(cassette, {
-        ...recorderOptions,
-        directory: FIXTURES_DIR,
-        metadata: recorderMetadata,
-      }).pipe(Layer.provide(NodeWS.layerWebSocketConstructor))
+            redact: recorderOptions?.redact,
+            match: recorderOptions?.match,
+          })
+      const requestExecutor = RequestExecutor.layer.pipe(Layer.provide(recordedHttp))
+      const webSocket = webSocketTest
+        ? HttpRecorderInternal.webSocketConstructorLayer(cassette, {
+            directory: FIXTURES_DIR,
+            metadata: recorderMetadata,
+            redact: recorderOptions?.redact,
+          })
+        : NodeWS.layerWebSocketConstructor
       const layer = Layer.mergeAll(
         requestExecutor,
         LLMClient.layer.pipe(Layer.provide(requestExecutor)),
@@ -119,7 +146,7 @@ export const recordedTests = (options: RecordedTestsOptions) =>
       // Remove the cassette when the test runs, not when it is registered, so tests filtered out by `-t` keep theirs.
       return Layer.unwrap(
         Effect.sync(() => {
-          HttpRecorder.removeCassetteSync(cassette, { directory: FIXTURES_DIR })
+          rmSync(path.join(FIXTURES_DIR, `${cassette}.json`), { force: true })
           return layer
         }),
       )

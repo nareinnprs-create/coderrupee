@@ -1525,10 +1525,17 @@ providerOptions: {
 
 ### Recording tests
 
-Tests cover serialized round trips, real local HTTP plus a tool loop, WebSocket recovery, provider errors, malformed blocks, and usage accounting. Live provider tests are gated by `RECORD=true` and the relevant API keys:
+Tests cover serialized round trips, real local HTTP plus a tool loop, WebSocket recovery, provider errors, malformed blocks, and usage accounting. Provider tests replay cassettes from `test/fixtures/recordings/` by default and need no API keys. Live provider tests are gated by `RECORD=true` and the relevant API keys (unset `CI`; `CI=true` forces replay and fails on missing cassettes).
 
 ```sh
-# Run from packages/ai. Only records the selected new cassette group.
+# Run from packages/ai. Add credentials to .env.local (auto-loaded by Bun) once:
+bun run setup:recording-env
+# Status only, no prompts:
+bun run setup:recording-env -- --check
+
+# Only records the selected cassette group (RECORDED_PREFIX, RECORDED_PROVIDER,
+# RECORDED_TAGS, or RECORDED_TEST narrows the run; a selected test missing its
+# required env fails with the missing variable names).
 RECORD=true RECORDED_PREFIX=openai-compaction bun test test/provider/compaction.recorded.test.ts
 RECORD=true RECORDED_PREFIX=xai-compaction bun test test/provider/compaction.recorded.test.ts
 RECORD=true RECORDED_PREFIX=anthropic-compaction bun test test/provider/compaction.recorded.test.ts

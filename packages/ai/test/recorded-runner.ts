@@ -1,8 +1,8 @@
-import type { HttpRecorder } from "@opencode/http-recorder"
+import type { HttpRecorder } from "@coderrupee/http-recorder"
 import { test, type TestOptions } from "bun:test"
 import { Effect, type Layer } from "effect"
 import { testEffect } from "./lib/effect.js"
-import { cassetteName, classifiedTags, matchesSelected, missingEnv, unique } from "./recorded-utils.js"
+import { cassetteName, classifiedTags, envList, matchesSelected, missingEnv, unique } from "./recorded-utils.js"
 
 export type RecordedBody<A, E, R> = Effect.Effect<A, E, R> | (() => Effect.Effect<A, E, R>)
 
@@ -68,7 +68,17 @@ export const recordedEffectGroup = <
 
     const recording = process.env.RECORD === "true"
     if (recording) {
-      if (missingEnv([...(input.options.requires ?? []), ...(caseOptions.requires ?? [])]).length > 0) {
+      const missing = missingEnv([...(input.options.requires ?? []), ...(caseOptions.requires ?? [])])
+      if (missing.length > 0) {
+        if (hasSelectionFilter()) {
+          return test(
+            name,
+            () => {
+              throw new Error(`Cannot record "${cassette}": missing ${missing.join(", ")}`)
+            },
+            testOptions,
+          )
+        }
         return test.skip(name, () => {}, testOptions)
       }
     } else if (!input.cassetteExists(cassette)) {
@@ -86,6 +96,9 @@ export const recordedEffectGroup = <
       }),
     ).live(name, body, testOptions)
   }
+
+  const hasSelectionFilter = () =>
+    ["RECORDED_PREFIX", "RECORDED_PROVIDER", "RECORDED_TAGS", "RECORDED_TEST"].some((name) => envList(name).length > 0)
 
   const effect = <A, E2>(name: string, body: RecordedBody<A, E2, R>, testOptions?: number | TestOptions) =>
     run(name, {} as CaseOptions, body, testOptions)

@@ -62,22 +62,39 @@ const makeScriptedUpstream = (
         ),
         upgrade: () => Effect.die(new Error("scripted upstream does not support TLS upgrade")),
       }),
-      writer: Effect.succeed((chunk: RawFrame | Socket.CloseEvent) =>
-        Effect.sync(() => {
-          onWrite(
-            chunk,
-            (frame) => Queue.offerUnsafe(queue, { frame }),
-            () => Queue.offerUnsafe(queue, { end: true }),
-          )
-        }),
-      ),
+      writer: Effect.succeed({
+        write: (chunk: RawFrame | Socket.CloseEvent) =>
+          Effect.sync(() => {
+            onWrite(
+              chunk,
+              (frame) => Queue.offerUnsafe(queue, { frame }),
+              () => Queue.offerUnsafe(queue, { end: true }),
+            )
+          }),
+        writeAll: (chunks: ReadonlyArray<RawFrame>) =>
+          Effect.forEach(
+            chunks,
+            (chunk) =>
+              Effect.sync(() => {
+                onWrite(
+                  chunk,
+                  (frame) => Queue.offerUnsafe(queue, { frame }),
+                  () => Queue.offerUnsafe(queue, { end: true }),
+                )
+              }),
+            { discard: true },
+          ),
+      }),
     })
   })
 
 const deadUpstream = (message: string) =>
   Socket.make({
     reader: Effect.die(new Error(message)),
-    writer: Effect.succeed(() => Effect.die(new Error(message))),
+    writer: Effect.succeed({
+      write: () => Effect.die(new Error(message)),
+      writeAll: () => Effect.die(new Error(message)),
+    }),
   })
 
 
@@ -284,9 +301,9 @@ describe("http-recorder", () => {
     await Effect.runPromise(
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
-        const write = yield* socket.writer
+        const writer = yield* socket.writer
         yield* runRawFrames(socket, () => {}, {
-          onOpen: write(JSON.stringify({ type: "response.create", token: "client-secret" })),
+          onOpen: writer.write(JSON.stringify({ type: "response.create", token: "client-secret" })),
           onClose: () => Effect.void,
         })
       }).pipe(
@@ -344,14 +361,14 @@ describe("http-recorder", () => {
     await Effect.runPromise(
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
-        const write = yield* socket.writer
+        const writer = yield* socket.writer
         yield* runRawFrames(
           socket,
           (message) => {
             if (typeof message !== "string") return
             received.push(message)
             if (JSON.parse(message).type === "session.created")
-              return write('{"prompt":"hello","type":"response.create"}')
+              return writer.write('{"prompt":"hello","type":"response.create"}')
           },
           { onClose: () => Effect.void },
         )
@@ -387,15 +404,15 @@ describe("http-recorder", () => {
     await Effect.runPromise(
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
-        const write = yield* socket.writer
+        const writer = yield* socket.writer
         yield* runRawFrames(
           socket,
           (message) =>
             Effect.gen(function* () {
               received.push(String(message))
-              yield* write(new Socket.CloseEvent(1000))
+              yield* writer.write(new Socket.CloseEvent(1000))
             }),
-          { onOpen: write("hello") },
+          { onOpen: writer.write("hello") },
         )
       }).pipe(
         Effect.scoped,
@@ -461,8 +478,8 @@ describe("http-recorder", () => {
     const exit = await Effect.runPromise(
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
-        const write = yield* socket.writer
-        return yield* Effect.exit(runRawFrames(socket, () => {}, { onOpen: write(new Socket.CloseEvent(1000)) }))
+        const writer = yield* socket.writer
+        return yield* Effect.exit(runRawFrames(socket, () => {}, { onOpen: writer.write(new Socket.CloseEvent(1000)) }))
       }).pipe(
         Effect.scoped,
         Effect.provide(
@@ -497,7 +514,10 @@ describe("http-recorder", () => {
                 Socket.Socket,
                 Socket.make({
                   reader: Effect.die(new Error("connection failed")),
-                  writer: Effect.succeed(() => Effect.void),
+                  writer: Effect.succeed({
+                    write: () => Effect.void,
+                    writeAll: () => Effect.void,
+                  }),
                 }),
               ),
             ),
@@ -536,14 +556,14 @@ describe("http-recorder", () => {
     await Effect.runPromise(
       Effect.gen(function* () {
         const socket = yield* Socket.Socket
-        const write = yield* socket.writer
+        const writer = yield* socket.writer
         const run = runRawFrames(
           socket,
           (message) => {
             if (typeof message === "string") throw new Error("Expected a binary WebSocket frame")
             received.push([...message])
           },
-          { onOpen: write(new Uint8Array([1, 2])), onClose: () => Effect.void },
+          { onOpen: writer.write(new Uint8Array([1, 2])), onClose: () => Effect.void },
         )
         yield* run
         yield* run
@@ -563,6 +583,56 @@ describe("http-recorder", () => {
       [3, 4],
       [3, 4],
     ])
+  })
+
+  test("WebSocket constructor replay accepts legacy connection cassettes", async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "http-recorder-websocket-legacy-"))
+    const target = path.join(directory, "websocket/legacy.json")
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.writeFileSync(
+      target,
+      JSON.stringify({
+        version: 1,
+        interactions: [
+          {
+            transport: "websocket",
+            connection: {
+              sequence: 0,
+              url: "wss://example.test/realtime",
+              protocols: [],
+              close: { code: 1000, reason: "" },
+            },
+            events: [
+              { direction: "client", kind: "text", body: '{"type":"response.create"}' },
+              { direction: "server", kind: "text", body: '{"type":"response.completed"}' },
+            ],
+          },
+        ],
+      }),
+    )
+    const opened = Promise.withResolvers<void>()
+    const closed = Promise.withResolvers<void>()
+    const messages: unknown[] = []
+
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const constructor = yield* Socket.WebSocketConstructor
+        const socket = constructor("wss://example.test/realtime")
+        socket.addEventListener("open", () => {
+          opened.resolve()
+          socket.send('{"type":"response.create"}')
+        })
+        socket.addEventListener("message", (event) => messages.push(event.data))
+        socket.addEventListener("close", () => closed.resolve())
+        yield* Effect.promise(() => opened.promise)
+        yield* Effect.promise(() => closed.promise)
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(HttpRecorderInternal.webSocketConstructorLayer("websocket/legacy", { directory })),
+      ),
+    )
+
+    expect(messages).toEqual(['{"type":"response.completed"}'])
   })
 
   test("replay returns recorded responses in order for identical requests", async () => {

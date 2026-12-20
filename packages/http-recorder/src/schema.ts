@@ -62,10 +62,52 @@ export const WebSocketInteractionSchema = Schema.Struct({
   events: Schema.Array(WebSocketEventSchema),
 })
 
+// Legacy cassettes store handshake metadata under `connection` instead of `open`.
+const LegacyWebSocketInteractionSchema = Schema.Struct({
+  transport: Schema.tag("websocket"),
+  connection: Schema.Struct({
+    sequence: Schema.Number,
+    url: Schema.String,
+    protocols: Schema.Array(Schema.String),
+    close: Schema.Struct({
+      code: Schema.Number,
+      reason: Schema.String,
+    }),
+  }),
+  events: Schema.Array(WebSocketEventSchema),
+})
+
 export const InteractionSchema = Schema.Union([HttpInteractionSchema, WebSocketInteractionSchema]).pipe(
   Schema.toTaggedUnion("transport"),
 )
 export type Interaction = Schema.Schema.Type<typeof InteractionSchema>
+
+const StoredInteractionSchema = Schema.Union([
+  HttpInteractionSchema,
+  WebSocketInteractionSchema,
+  LegacyWebSocketInteractionSchema,
+])
+
+export const StoredCassetteSchema = Schema.Struct({
+  version: Schema.Literal(1),
+  metadata: Schema.optional(CassetteMetadataSchema),
+  interactions: Schema.Array(StoredInteractionSchema),
+})
+
+export const normalizeCassette = (
+  cassette: Schema.Schema.Type<typeof StoredCassetteSchema>,
+): Cassette => ({
+  ...cassette,
+  interactions: cassette.interactions.map((interaction) =>
+    interaction.transport === "websocket" && "connection" in interaction
+      ? {
+          transport: "websocket" as const,
+          open: { url: interaction.connection.url, headers: {} },
+          events: interaction.events,
+        }
+      : interaction,
+  ),
+})
 
 export const isHttpInteraction = InteractionSchema.guards.http
 

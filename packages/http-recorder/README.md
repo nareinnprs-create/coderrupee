@@ -100,15 +100,15 @@ import { HttpRecorder } from "@coderrupee/http-recorder"
 
 const echo = Effect.gen(function* () {
   const socket = yield* Socket.Socket
-  const write = yield* socket.writer
+  const writer = yield* socket.writer
 
   yield* socket.runString(
     (message) =>
       Effect.gen(function* () {
         assert.strictEqual(message, "hello")
-        yield* write(new Socket.CloseEvent(1000))
+        yield* writer.write(new Socket.CloseEvent(1000))
       }),
-    { onOpen: write("hello") },
+    { onOpen: writer.write("hello") },
   )
 })
 
