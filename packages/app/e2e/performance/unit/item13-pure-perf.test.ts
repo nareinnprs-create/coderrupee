@@ -219,12 +219,13 @@ test(
   // --- A. Timeline projection over the synthetic session --------------------
   const session = buildSession(PARTS)
   // The projection chain pulls the client Solid build; without the `solid`
-  // condition Kobalte throws at module load, so bail with a skip marker.
-  const rowsModule = await import("../../../src/pages/session/timeline/rows").catch(() => undefined)
-  if (!rowsModule) {
-    console.log("ITEM13 SKIP: run with `bun test --conditions=solid` (client Solid build required)")
-    return
-  }
+  // condition Kobalte throws at module load, so require the package test flags.
+  const rowsModule = await import("../../../src/pages/session/timeline/rows").catch((error) => {
+    throw new Error(
+      "item13 requires the client Solid build: run with `bun test --conditions=solid --tsconfig-override=tsconfig.test.json`",
+      { cause: error },
+    )
+  })
   const Timeline = rowsModule.Timeline as {
     constructSessionMessageRows: (...args: never[]) => { rows: Array<{ _tag: string }> }
   }

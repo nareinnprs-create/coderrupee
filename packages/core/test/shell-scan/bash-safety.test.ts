@@ -224,7 +224,7 @@ describe("Bash real-shell differential grammar", () => {
     (source: string) => `${source} >/dev/null`,
   ]
 
-  for (const shell of ["bash", "zsh", Bun.which("dash") ? "dash" : "sh"]) {
+  for (const shell of ["bash", "zsh", whichShell("dash") ? "dash" : "sh"]) {
     const executable = whichShell(shell)
     const sources = (
       shell === "bash" || shell === "zsh"

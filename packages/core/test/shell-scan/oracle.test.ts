@@ -46,25 +46,29 @@ function shellFlags(executable: string) {
   return []
 }
 
+let probeLogID = 0
 // Runs source in a real shell and returns the lines it logged.
 function observe(executable: string, source: string) {
-  fs.writeFileSync(log, "")
+  // A unique log keeps async probes from one shell out of another shell's results.
+  const probeLog = `${log}-${++probeLogID}`
   Bun.spawnSync([executable, ...shellFlags(executable), "-c", source], {
     cwd: root,
-    env: { PATH: `${bin}:/usr/bin:/bin`, HOME: root, LC_ALL: "C", SCAN_PROBE_LOG: log },
-    timeout: 2_000,
+    env: { PATH: `${bin}:/usr/bin:/bin`, HOME: root, LC_ALL: "C", SCAN_PROBE_LOG: probeLog },
+    timeout: 10_000,
   })
-  return fs
-    .readFileSync(log, "utf8")
+  const output = fs.existsSync(probeLog) ? fs.readFileSync(probeLog, "utf8") : ""
+  fs.rmSync(probeLog, { force: true })
+  return output
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)
 }
 
 // Each dialect must report what its shells run; posix, the default, covers every shell.
+const shellName = (executable: string) => path.basename(executable).toLowerCase().replace(/\.exe$/, "")
 const dialects = {
-  bash: (executable: string) => path.basename(executable) === "bash",
-  zsh: (executable: string) => path.basename(executable) === "zsh",
+  bash: (executable: string) => shellName(executable) === "bash",
+  zsh: (executable: string) => shellName(executable) === "zsh",
   posix: () => true,
 } satisfies Record<ShellScan.Dialect, (executable: string) => boolean>
 

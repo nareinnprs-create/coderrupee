@@ -67,7 +67,7 @@
   },
   "scripts": {
     "typecheck": "tsgo --noEmit",
-    "test": "bun test src --only-failures --tsconfig-override=tsconfig.test.json"
+    "test": "bun test src --conditions=browser --only-failures --tsconfig-override=tsconfig.test.json"
   },
   "devDependencies": {
     "@tsconfig/node22": "catalog:",
