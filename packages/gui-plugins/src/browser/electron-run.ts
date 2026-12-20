@@ -82,26 +82,28 @@ export async function runElectronFixture(input: {
     const launch = async (attempt: number): Promise<string> => {
       await settled()
 
-      const child = await spawn(
-        [
-          binary,
-          `--user-data-dir=${path.join(out, `profile-${attempt}`)}`,
-          // CI's Linux runners have no display, and node_modules' chrome-sandbox is not set up as root.
-          ...(process.platform === "linux" ? ["--ozone-platform=headless", "--no-sandbox", "--disable-gpu"] : []),
-          path.join(out, "loader.cjs"),
-        ],
-        {
-          ...process.env,
-          ...input.env,
-          ELECTRON_RUN_AS_NODE: undefined,
-          ELECTRON_ENABLE_LOGGING: undefined,
-          ELECTRON_FIXTURE_LOG: log,
-          ELECTRON_FIXTURE_ENTRY: path.join(out, "fixture.mjs"),
-        ELECTRON_FIXTURE_SCHEMES: input.schemes ? JSON.stringify(input.schemes) : undefined,
-        },
-      )
+      const [stdout, stderr, code] = await withSlot(async () => {
+        const child = await spawn(
+          [
+            binary,
+            `--user-data-dir=${path.join(out, `profile-${attempt}`)}`,
+            // CI's Linux runners have no display, and node_modules' chrome-sandbox is not set up as root.
+            ...(process.platform === "linux" ? ["--ozone-platform=headless", "--no-sandbox", "--disable-gpu"] : []),
+            path.join(out, "loader.cjs"),
+          ],
+          {
+            ...process.env,
+            ...input.env,
+            ELECTRON_RUN_AS_NODE: undefined,
+            ELECTRON_ENABLE_LOGGING: undefined,
+            ELECTRON_FIXTURE_LOG: log,
+            ELECTRON_FIXTURE_ENTRY: path.join(out, "fixture.mjs"),
+            ELECTRON_FIXTURE_SCHEMES: input.schemes ? JSON.stringify(input.schemes) : undefined,
+          },
+        )
 
-      const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+        return await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+      })
       const line = stdout.split("\n").find((text) => text.startsWith("{"))
 
       if (line) return line
@@ -168,14 +170,34 @@ async function settled() {
   }
 }
 
+// Each fixture is a full Electron browser with its GPU and renderer processes. Running several at once exhausts
+// memory on Windows runners, where a renderer's first load then stalls past the page's deadline.
+const MAX_CONCURRENT_FIXTURES = 2
+let activeFixtures = 0
+const waitingFixtures: (() => void)[] = []
+
+async function withSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (activeFixtures >= MAX_CONCURRENT_FIXTURES) await new Promise<void>((resolve) => waitingFixtures.push(resolve))
+  else activeFixtures++
+
+  try {
+    return await work()
+  } finally {
+    const next = waitingFixtures.shift()
+
+    if (next) next()
+    else activeFixtures--
+  }
+}
+
 /** Another suite's install may hold the binary open for writing for a moment after this one found it in place. */
 async function spawn(command: string[], env: Readonly<Record<string, string | undefined>>) {
   const deadline = Date.now() + 10_000
 
   for (let wait = 50; ; wait = Math.min(wait * 2, 1_000)) {
     try {
-      // Ended before the test's own 60 s timeout, so no Electron outlives its test.
-      return Bun.spawn(command, { env, stdout: "pipe", stderr: "pipe", timeout: 55_000 })
+      // Ended before the test's own 120 s timeout, so no Electron outlives its test.
+      return Bun.spawn(command, { env, stdout: "pipe", stderr: "pipe", timeout: 110_000 })
     } catch (error) {
       if (!(error instanceof Error && error.message.includes("ETXTBSY")) || Date.now() + wait > deadline) throw error
       await Bun.sleep(wait)

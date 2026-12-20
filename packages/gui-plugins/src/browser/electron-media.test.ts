@@ -21,5 +21,5 @@ test(
     expect(result.legacy).toBe("NotAllowedError")
   },
   // Starting Electron takes seconds on a loaded runner; each held call waits 300 ms for its answer.
-  60_000,
+  120_000,
 )

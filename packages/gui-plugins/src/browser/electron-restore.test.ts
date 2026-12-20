@@ -30,5 +30,5 @@ test(
     expect(result.untitled.last).toEqual({ title: "Real title", loading: false, url: result.untitled.url })
   },
   // Starting Electron takes seconds on a loaded runner.
-  60_000,
+  120_000,
 )

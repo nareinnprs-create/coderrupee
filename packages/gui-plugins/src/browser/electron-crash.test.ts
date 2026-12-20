@@ -77,5 +77,5 @@ test(
     expect(JSON.stringify([result.lines, result.crashed.failure, result.killed.failure])).not.toMatch(/mail|inbox|alex|token|s3cret|message-42|Payroll|493817/i)
   },
   // Starting Electron takes seconds on a loaded runner.
-  60_000,
+  120_000,
 )

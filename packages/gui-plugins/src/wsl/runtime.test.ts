@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { createWslRuntime, wslArgs } from "./runtime"
+import { createWslRuntime, wslArgs, wslCliInstallCommand } from "./runtime"
 
 test("wslArgs bypasses the distro default shell", () => {
   expect(wslArgs(["sh", "-lc", 'printf "%s\\n" "$HOME"'], "Debian")).toEqual([
@@ -19,6 +19,14 @@ test("wslArgs bypasses the distro default shell", () => {
     "bash",
     "-se",
   ])
+})
+
+test("wsl cli install command uses the CoderRupee installer and local binary path", () => {
+  const command = wslCliInstallCommand({ version: "2.0.0", binary: "C:\\Program Files\\coderrupee" })
+
+  expect(command).toContain("https://coderrupee.opraiz.com/install")
+  expect(command).toContain(`--binary "$(wslpath -a 'C:\\Program Files\\coderrupee')"`)
+  expect(command).toContain('"$HOME/.coderrupee/bin/coderrupee" --version')
 })
 
 // Exercise the real wsl.exe argv path: with `--`, WSL routes the command line through the distro's

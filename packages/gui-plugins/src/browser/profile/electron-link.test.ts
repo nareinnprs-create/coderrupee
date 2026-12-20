@@ -79,5 +79,5 @@ test(
     expect(result.stopped).toEqual({ profile: followed, remote: [] })
   },
   // Starting Electron takes seconds on a loaded runner.
-  60_000,
+  120_000,
 )

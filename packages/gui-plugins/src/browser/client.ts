@@ -14,12 +14,16 @@ export function makeBrowserPaneClient(options: { readonly baseUrl: string; reado
     input: Rpc.Input<(typeof methods)[M]["input"]>,
     callOptions?: RpcCallOptions,
   ): Effect.Effect<Rpc.Output<(typeof methods)[M]["output"]>, unknown> =>
-    Effect.tryPromise(() =>
-      raw.rpc.call(
-        { rpcID: Browser.Definition.id, method, location: callOptions?.location, ...payload(input) },
-        { signal: callOptions?.signal, headers: callOptions?.headers },
-      ),
-    ).pipe(
+    // Preserve the rejection itself: pane.ts classifies rpc.unavailable and SessionNotFoundError, which Effect's
+    // default UnknownError wrapper would hide.
+    Effect.tryPromise({
+      try: () =>
+        raw.rpc.call(
+          { rpcID: Browser.Definition.id, method, location: callOptions?.location, ...payload(input) },
+          { signal: callOptions?.signal, headers: callOptions?.headers },
+        ),
+      catch: (error) => error,
+    }).pipe(
       Effect.map((result) =>
         // SAFETY: the server produced `result.output` with this method's schema, so its decoded shape is this method's Type.
         // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
@@ -28,10 +32,12 @@ export function makeBrowserPaneClient(options: { readonly baseUrl: string; reado
     )
   return {
     session: {
-      get: (input: Parameters<typeof raw.session.get>[0]) => Effect.tryPromise(() => raw.session.get(input)),
+      get: (input: Parameters<typeof raw.session.get>[0]) =>
+        Effect.tryPromise({ try: () => raw.session.get(input), catch: (error) => error }),
     },
     plugin: {
-      list: (input?: Parameters<typeof raw.plugin.list>[0]) => Effect.tryPromise(() => raw.plugin.list(input)),
+      list: (input?: Parameters<typeof raw.plugin.list>[0]) =>
+        Effect.tryPromise({ try: () => raw.plugin.list(input), catch: (error) => error }),
     },
     rpc: {
       attach: (input: Rpc.Input<(typeof methods)["attach"]["input"]>, callOptions?: RpcCallOptions) =>

@@ -24,5 +24,5 @@ test(
     expect(result.choosers).toEqual({ user: 0, picks: [1, 1, 1, 1], delayed: 1, returned: 0, intercepts: { backup: 7, product: 5 } })
   },
   // Starting Electron takes seconds on a loaded runner; the takeover's own fallback waits 2 seconds.
-  60_000,
+  120_000,
 )

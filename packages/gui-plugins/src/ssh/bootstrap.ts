@@ -7,17 +7,30 @@ import { RemoteCli } from "./remote-cli"
 // complete private discovery contract; no remote Python/Node runtime is needed.
 const registrationScript = `status=$("$cli" service status) || exit 0
 if [ "$status" = stopped ]; then exit 0; fi
-printf 'OPENCODE_SSH_STATUS=%s\\n' "$status"
-for file in "\${XDG_STATE_HOME:-$HOME/.local/state}"/opencode/service*.json; do
+case "$status" in
+  "running "*) url=\${status#running } ;;
+  \\{*) url=$(printf '%s\\n' "$status" | sed -n 's/.*"url"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p') ;;
+  *) url=$status ;;
+esac
+if [ -z "$url" ]; then exit 0; fi
+printf 'OPENCODE_SSH_STATUS=%s\\n' "$url"
+state="\${XDG_STATE_HOME:-$HOME/.local/state}"
+for file in "$state/coderrupee"/service*.json "$state/coderrupee/server.json" "$state/opencode"/service*.json "$state/opencode/server.json"; do
   if [ ! -f "$file" ]; then continue; fi
   printf 'OPENCODE_SSH_REGISTRATION_BEGIN\\n'
   cat "$file"
   printf '\\nOPENCODE_SSH_REGISTRATION_END\\n'
 done
+for file in "$state/coderrupee/password" "$state/opencode/password"; do
+  if [ ! -f "$file" ]; then continue; fi
+  printf 'OPENCODE_SSH_PASSWORD_BEGIN\\n'
+  cat "$file"
+  printf '\\nOPENCODE_SSH_PASSWORD_END\\n'
+done
 `
 
 export const discoverScript = `set -eu
-${RemoteCli.discoverScript({ fromPath: true, cache: { directory: ".opencode/desktop-ssh", prefix: "0.0.0-beta-" } })}
+${RemoteCli.discoverScript({ fromPath: true, cache: { directory: RemoteCli.cacheDirectory, prefix: "0.0.0-beta-" } })}
 if [ -z "$cli" ]; then exit 0; fi
 ${registrationScript}`
 
@@ -31,33 +44,43 @@ ${registrationScript}`
 const Registration = Schema.fromJsonString(
   Schema.Struct({
     url: Schema.String,
-    password: Schema.String,
+    password: Schema.optional(Schema.String),
     version: Schema.String,
     pid: Schema.Int.check(Schema.isGreaterThan(0)),
   }),
 )
 
 export function parseRegistration(output: string) {
-  const status = output
+  const raw = output
     .split(/\r?\n/)
     .findLast((line) => line.startsWith("OPENCODE_SSH_STATUS="))
     ?.slice("OPENCODE_SSH_STATUS=".length)
+    ?.trim()
 
-  if (!status) return undefined
+  if (!raw || raw === "stopped") return undefined
+  const status = raw.startsWith("running ") ? raw.slice("running ".length).trim() : raw
+  const password =
+    [...output.matchAll(/OPENCODE_SSH_PASSWORD_BEGIN\r?\n([\s\S]*?)\r?\nOPENCODE_SSH_PASSWORD_END/g)]
+      .map((match) => match[1].trim())
+      .find(Boolean) ?? ""
 
   for (const match of output.matchAll(
     /OPENCODE_SSH_REGISTRATION_BEGIN\r?\n([\s\S]*?)\r?\nOPENCODE_SSH_REGISTRATION_END/g,
   )) {
     const result = Schema.decodeUnknownOption(Registration)(match[1])
 
-    if (Option.isSome(result) && result.value.url === status) return result.value
+    if (Option.isSome(result) && result.value.url === status) {
+      const secret = result.value.password || password
+      if (!secret) continue
+      return { ...result.value, password: secret }
+    }
   }
 
   return undefined
 }
 
 export function binaryPath(version: string) {
-  return `$HOME/.opencode/desktop-ssh/${RemoteCli.requireVersion(version)}/opencode`
+  return `$HOME/${RemoteCli.cacheDirectory}/${RemoteCli.requireVersion(version)}/${RemoteCli.binary}`
 }
 
 function connectionAddress(address: string, password: string) {
@@ -105,7 +128,7 @@ export const bootstrap = Effect.fn("Ssh.bootstrap")(function* (input: {
   const version =
     input.development && !staged ? yield* RemoteCli.latestBeta().pipe(Effect.mapError(SshFailure.from)) : input.version
 
-  const setup = { version, directory: `.opencode/desktop-ssh/${version}` }
+  const setup = { version, directory: `${RemoteCli.cacheDirectory}/${version}` }
 
   if (!staged) {
     const output = yield* run(RemoteCli.probeScript).pipe(Effect.mapError(() => new SshFailure("platform")))

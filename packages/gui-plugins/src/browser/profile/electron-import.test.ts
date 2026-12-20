@@ -36,5 +36,5 @@ test(
     }
   },
   // Starting Electron takes seconds on a loaded runner.
-  60_000,
+  120_000,
 )

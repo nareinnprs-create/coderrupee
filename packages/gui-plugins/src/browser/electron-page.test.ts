@@ -28,5 +28,5 @@ test(
     expect(result.windows.other).toEqual(Array(5).fill("browser.pane.unavailable"))
   },
   // Starting Electron takes seconds on a loaded runner.
-  60_000,
+  120_000,
 )

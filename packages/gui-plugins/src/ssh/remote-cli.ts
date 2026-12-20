@@ -23,13 +23,37 @@ export function requireVersion(version: string) {
   return version
 }
 
+export const binary = "coderrupee"
+export const cacheDirectory = ".coderrupee/desktop-ssh"
+export const betaMetadataUrl = "https://registry.npmjs.org/coderrupee-ai/beta"
+
 export function discoverScript(options: { fromPath?: boolean; cache?: { directory: string; prefix: string } } = {}) {
-  return `cli=${options.fromPath ? "$(command -v opencode || true)" : '""'}
+  return `cli=""
+${
+  options.fromPath
+    ? `if [ -z "$cli" ] && command -v ${binary} >/dev/null 2>&1; then cli="$(command -v ${binary})"; fi`
+    : ""
+}
+if [ -z "$cli" ] && [ -x "$HOME/.coderrupee/bin/${binary}" ]; then cli="$HOME/.coderrupee/bin/${binary}"; fi
+${
+  options.cache
+    ? `if [ -z "$cli" ]; then
+  for binary in "$HOME"/${quote(options.cache.directory)}/${quote(options.cache.prefix)}*/${binary}; do
+    if [ -x "$binary" ]; then cli="$binary"; fi
+  done
+fi
+`
+    : ""
+}${
+  options.fromPath
+    ? `if [ -z "$cli" ] && command -v opencode >/dev/null 2>&1; then cli="$(command -v opencode)"; fi`
+    : ""
+}
 if [ -z "$cli" ] && [ -x "$HOME/.opencode/bin/opencode" ]; then cli="$HOME/.opencode/bin/opencode"; fi
 ${
   options.cache
     ? `if [ -z "$cli" ]; then
-  for binary in "$HOME"/${quote(options.cache.directory)}/${quote(options.cache.prefix)}*/opencode; do
+  for binary in "$HOME"/${quote(".opencode/desktop-ssh")}/${quote(options.cache.prefix)}*/opencode; do
     if [ -x "$binary" ]; then cli="$binary"; fi
   done
 fi
@@ -76,7 +100,7 @@ export function archiveUrl(target: string, version: string) {
   if (!/^(linux|darwin)-(x64-baseline|arm64)(-musl)?$/.test(target))
     throw new Failure({ code: "platform", detail: target })
 
-  return `https://registry.npmjs.org/@coderrupee/cli-${target}/-/cli-${target}-${requireVersion(version)}.tgz`
+  return `https://registry.npmjs.org/@coderrupee/${binary}-${target}/-/${binary}-${target}-${requireVersion(version)}.tgz`
 }
 
 type Source = { type: "download"; url: string } | { type: "archive" } | { type: "installer"; binary?: string }
@@ -94,14 +118,14 @@ ${verifyScript('"$HOME/.coderrupee/bin/coderrupee"', version)}
 
   return `set -eu
 umask 077
-destination="$HOME"/${quote(`${input.directory ?? ".opencode/bin"}/opencode`)}
+destination="$HOME"/${quote(`${input.directory ?? ".coderrupee/bin"}/${binary}`)}
 mkdir -p "$(dirname "$destination")"
 stage=$(mktemp -d "$(dirname "$destination")/.install-XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 ${stageBinary(input.source)}
-chmod 755 "$stage/package/bin/opencode"
-${verifyScript('"$stage/package/bin/opencode"', version)}
-mv "$stage/package/bin/opencode" "$destination"
+chmod 755 "$stage/package/bin/${binary}"
+${verifyScript(`"$stage/package/bin/${binary}"`, version)}
+mv "$stage/package/bin/${binary}" "$destination"
 `
 }
 
@@ -126,11 +150,11 @@ const Beta = Schema.Struct({ version: Schema.String.check(Schema.isPattern(/^0\.
 export const latestBeta = Effect.fn("RemoteCli.latestBeta")(function* () {
   const http = yield* HttpClient.HttpClient
 
-  const metadata = yield* http.get("https://registry.npmjs.org/@coderrupee%2fcli/beta").pipe(
+  const metadata = yield* http.get(betaMetadataUrl).pipe(
     Effect.flatMap(HttpClientResponse.filterStatusOk),
     Effect.flatMap(HttpClientResponse.schemaBodyJson(Beta)),
     Effect.timeout("30 seconds"),
-    Effect.mapError(() => new Failure({ code: "install", detail: "https://registry.npmjs.org/@coderrupee%2fcli/beta" })),
+    Effect.mapError(() => new Failure({ code: "install", detail: betaMetadataUrl })),
   )
 
   return metadata.version

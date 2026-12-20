@@ -59,5 +59,5 @@ test(
     expect(PASSKEY_REFUSAL).toContain("not supported in this browser")
   },
   // Starting Electron takes seconds on a loaded runner, and the environment's refusals wait for their 1 s timeouts.
-  60_000,
+  120_000,
 )
