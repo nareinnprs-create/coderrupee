@@ -1,15 +1,22 @@
 import { intro, log, outro, spinner } from "@clack/prompts"
 import { Effect } from "effect"
+import semver from "semver"
+import { applyEdits, modify, parse as parseJsonc } from "jsonc-parser"
+import { EOL } from "node:os"
+import path from "node:path"
+import { BUILTIN_PLUGINS, checkPluginSpecs, formatPluginCheck, formatPluginList, removePluginFromConfigText } from "../plugin-helpers"
+
+export { BUILTIN_PLUGINS, checkPluginSpecs, formatPluginCheck, formatPluginList, removePluginFromConfigText } from "../plugin-helpers"
 
 import { ConfigPaths } from "@/config/paths"
 import { Global } from "@coderrupee/core/global"
 import { installPlugin, patchPluginConfig, readPluginManifest } from "../../plugin/install"
-import { resolvePluginTarget } from "../../plugin/shared"
+import { parsePluginSpecifier, resolvePluginTarget } from "../../plugin/shared"
 import { errorMessage } from "../../util/error"
 import { Filesystem } from "@/util/filesystem"
 import { Process } from "@/util/process"
 import { UI } from "../ui"
-import { effectCmd } from "../effect-cmd"
+import { effectCmd, fail } from "../effect-cmd"
 import { InstanceRef } from "@/effect/instance-ref"
 
 type Spin = {
@@ -175,21 +182,144 @@ export function createPlugTask(input: PlugInput, dep: PlugDeps = defaultPlugDeps
   }
 }
 
-export function formatPluginList(specs: ReadonlyArray<string>) {
-  if (specs.length === 0) return "No plugins configured"
-  return specs.map((spec) => `- ${spec}`).join("\n")
-}
+const configuredPluginOrigins = Effect.fn("Cli.plug.origins")(function* () {
+  const { Config } = yield* Effect.promise(() => import("@/config/config"))
+  const { ConfigPlugin } = yield* Effect.promise(() => import("@/config/plugin"))
+  const config = yield* Config.Service.use((cfg) => cfg.get())
+  return (config.plugin_origins ?? []).map((origin) => ({
+    origin,
+    spec: ConfigPlugin.pluginSpecifier(origin.spec),
+  }))
+})
+
+const listPlugins = Effect.fn("Cli.plug.list")(function* (args: { builtin?: boolean }) {
+  const { Config } = yield* Effect.promise(() => import("@/config/config"))
+  const { ConfigPlugin } = yield* Effect.promise(() => import("@/config/plugin"))
+  const config = yield* Config.Service.use((cfg) => cfg.get())
+  const specs = (config.plugin_origins ?? []).map((plugin) => ConfigPlugin.pluginSpecifier(plugin.spec))
+  console.log(formatPluginList(specs, Boolean(args.builtin)))
+})
 
 export const PluginListCommand = effectCmd({
   command: "list",
   aliases: ["ls"],
   describe: "list configured plugins",
-  handler: Effect.fn("Cli.plug.list")(function* () {
-    const { Config } = yield* Effect.promise(() => import("@/config/config"))
-    const { ConfigPlugin } = yield* Effect.promise(() => import("@/config/plugin"))
-    const config = yield* Config.Service.use((cfg) => cfg.get())
-    const specs = (config.plugin_origins ?? []).map((plugin) => ConfigPlugin.pluginSpecifier(plugin.spec))
-    console.log(formatPluginList(specs))
+  builder: (yargs) =>
+    yargs.option("builtin", {
+      type: "boolean",
+      default: false,
+      describe: "include built-in plugins",
+    }),
+  handler: (args) => listPlugins(args),
+})
+
+const PluginCheckCommand = effectCmd({
+  command: "check [target]",
+  describe: "check package plugins for updates",
+  builder: (yargs) =>
+    yargs.positional("target", { type: "string", describe: "configured package target" }),
+  handler: Effect.fn("Cli.plug.check")(function* (args) {
+    const origins = yield* configuredPluginOrigins()
+    const specs = origins.map((item) => item.spec).filter((spec) => !args.target || spec === args.target)
+    if (args.target && !specs.length) return yield* fail(`Plugin is not configured: ${args.target}`)
+    const items = yield* Effect.promise(() => checkPluginSpecs(specs))
+    process.stdout.write((formatPluginCheck(items) || "No package plugins found") + EOL)
+    if (items.some((item) => item.error)) process.exitCode = 1
+  }),
+})
+
+const PluginUpdateCommand = effectCmd({
+  command: "update [target]",
+  describe: "update package plugins",
+  builder: (yargs) =>
+    yargs.positional("target", { type: "string", describe: "configured package target; omit to update all outdated plugins" }),
+  handler: Effect.fn("Cli.plug.update")(function* (args) {
+    const origins = yield* configuredPluginOrigins()
+    const specs = origins.map((item) => item.spec).filter((spec) => !args.target || spec === args.target)
+    if (args.target && !specs.length) return yield* fail(`Plugin is not configured: ${args.target}`)
+    const items = yield* Effect.promise(() => checkPluginSpecs(specs))
+    for (const item of items) {
+      if (!item.error) continue
+      process.stderr.write(`Failed to check plugin "${item.name}": ${item.error}${EOL}`)
+    }
+    const selected = items.filter((item) => item.outdated)
+    if (!selected.length) {
+      process.stdout.write("No plugin updates available" + EOL)
+      if (items.some((item) => item.error)) process.exitCode = 1
+      return
+    }
+    const ctx = yield* InstanceRef
+    if (!ctx) return
+    for (const item of selected) {
+      const origin = origins.find((entry) => entry.spec === item.target)?.origin
+      const parsed = parsePluginSpecifier(item.target)
+      const run = createPlugTask({
+        mod: `${parsed.pkg}@latest`,
+        global: origin?.scope !== "local",
+        force: true,
+      })
+      const ok = yield* Effect.promise(() =>
+        run({ vcs: ctx.project.vcs, worktree: ctx.worktree, directory: ctx.directory }),
+      )
+      if (ok) process.stdout.write(`Updated plugin "${item.name}"${EOL}`)
+      else {
+        process.stderr.write(`Failed to update plugin "${item.name}"${EOL}`)
+        process.exitCode = 1
+      }
+    }
+  }),
+})
+
+const PluginRemoveCommand = effectCmd({
+  command: "remove <package>",
+  describe: "remove a plugin from configuration",
+  builder: (yargs) =>
+    yargs.positional("package", { type: "string", demandOption: true, describe: "configured plugin specifier or package name" }),
+  handler: Effect.fn("Cli.plug.remove")(function* (args) {
+    const origins = yield* configuredPluginOrigins()
+    const targetPkg = parsePluginSpecifier(args.package).pkg
+    const matches = origins.filter(({ spec }) => {
+      if (spec === args.package) return true
+      if (spec.startsWith("file:") || args.package.startsWith("file:")) return false
+      return parsePluginSpecifier(spec).pkg === targetPkg
+    })
+    const sources = [...new Set(matches.map((item) => item.origin.source))].filter(
+      (source) => source && !source.startsWith("http://") && !source.startsWith("https://"),
+    )
+    const files: string[] = []
+    for (const source of sources) {
+      const stat = yield* Effect.promise(() => Filesystem.statAsync(source).catch(() => undefined))
+      if (!stat?.isDirectory()) {
+        files.push(source)
+        continue
+      }
+      const names =
+        source === Global.Path.config
+          ? ["coderrupee.jsonc", "coderrupee.json", "config.json"]
+          : ["coderrupee.json", "coderrupee.jsonc"]
+      const found = yield* Effect.promise(async () => {
+        for (const name of names) {
+          const candidate = path.join(source, name)
+          if (await Filesystem.exists(candidate)) return candidate
+        }
+        return path.join(source, names[0])
+      })
+      files.push(found)
+    }
+    const removed: string[] = []
+    for (const file of files) {
+      const text = yield* Effect.promise(() => Filesystem.readText(file).catch(() => undefined))
+      if (text === undefined) continue
+      const next = removePluginFromConfigText(text, args.package)
+      if (!next.removed) continue
+      yield* Effect.promise(() => Filesystem.write(file, next.text))
+      removed.push(file)
+    }
+    if (!removed.length) {
+      process.stdout.write(`Plugin "${args.package}" is not configured${EOL}`)
+      return
+    }
+    process.stdout.write(`Plugin "${args.package}" removed from ${removed.join(", ")}${EOL}`)
   }),
 })
 
@@ -200,6 +330,9 @@ export const PluginCommand = effectCmd({
   builder: (yargs) =>
     yargs
       .command(PluginListCommand)
+      .command(PluginCheckCommand)
+      .command(PluginUpdateCommand)
+      .command(PluginRemoveCommand)
       .positional("module", {
         type: "string",
         describe: "npm module name",
@@ -218,6 +351,7 @@ export const PluginCommand = effectCmd({
       }),
   handler: Effect.fn("Cli.plug")(function* (args) {
     const mod = String(args.module ?? "").trim()
+    if (mod === "list" || mod === "ls") return yield* listPlugins({})
     if (!mod) {
       UI.error("module is required")
       process.exitCode = 1

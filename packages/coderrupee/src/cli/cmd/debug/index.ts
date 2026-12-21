@@ -16,6 +16,11 @@ import { AgentCommand } from "./agent"
 import { StartupCommand } from "./startup"
 import { V2Command } from "./v2"
 import { HeapDumpCommand } from "./heap-dump"
+import { DebugAgentsCommand } from "./agents"
+import { debugPaths } from "./paths"
+import { UI } from "../../ui"
+
+export { debugPaths }
 
 export const DebugCommand = cmd({
   command: "debug",
@@ -31,6 +36,7 @@ export const DebugCommand = cmd({
       .command(SnapshotCommand)
       .command(StartupCommand)
       .command(AgentCommand)
+      .command(DebugAgentsCommand)
       .command(V2Command)
       .command(HeapDumpCommand)
       .command(InfoCommand)
@@ -79,10 +85,25 @@ const InfoCommand = effectCmd({
 })
 
 const PathsCommand = cmd({
-  command: "paths",
-  describe: "show global paths (data, config, cache, state)",
-  handler() {
-    for (const [key, value] of Object.entries(Global.Path)) {
+  command: "paths [name]",
+  describe: "show global paths (data, config, cache, state, db)",
+  builder: (yargs) =>
+    yargs.positional("name", {
+      type: "string",
+      describe: "print only one path: db, home, data, config, cache, state, tmp, bin, log, repos",
+    }),
+  handler(args) {
+    const paths = debugPaths()
+    if (args.name) {
+      if (!(args.name in paths)) {
+        UI.error(`Unknown path: ${args.name}. Available: ${Object.keys(paths).join(", ")}`)
+        process.exitCode = 1
+        return
+      }
+      console.log(paths[args.name as keyof typeof paths])
+      return
+    }
+    for (const [key, value] of Object.entries(paths)) {
       console.log(key.padEnd(10), value)
     }
   },

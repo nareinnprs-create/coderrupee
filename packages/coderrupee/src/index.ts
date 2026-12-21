@@ -45,8 +45,38 @@ import { CoverageCommand } from "./cli/cmd/coverage"
 import { errorMessage } from "./util/error"
 import { PluginCommand } from "./cli/cmd/plug"
 import { Heap } from "./cli/heap"
+import { ApiCommand } from "./cli/cmd/api"
+import { ReloadCommand } from "./cli/cmd/reload"
+import { PairCommand } from "./cli/cmd/pair"
+import { ServiceCommand } from "./cli/cmd/service"
+import { MigrateCommand } from "./cli/cmd/migrate"
+import { CompletionCommand, SHELLS, extractCompletionsArg, renderCompletions } from "./cli/cmd/completions"
+import { MiniCommand } from "./cli/cmd/tui"
 
-const args = hideBin(process.argv)
+const rawArgs = hideBin(process.argv)
+const completionShell = (() => {
+  try {
+    return extractCompletionsArg(rawArgs)
+  } catch (error) {
+    process.stderr.write(errorMessage(error) + EOL)
+    process.exit(1)
+  }
+})()
+if (completionShell !== undefined) {
+  process.stdout.write(renderCompletions(completionShell))
+  process.exit(0)
+}
+
+// Like git's `--color[=when]`, `--worktree`/`-w` takes its optional name with
+// `=`: the next argument is never consumed, so `run -w "fix it"` keeps the
+// message positional.
+const args = rawArgs.map((arg) =>
+  arg === "--worktree" || arg === "-w"
+    ? "--worktree=true"
+    : arg.startsWith("-w=")
+      ? "--worktree=" + arg.slice(3)
+      : arg,
+)
 
 function show(out: string) {
   const text = out.trimStart()
@@ -79,11 +109,44 @@ const cli = yargs(args)
     describe: "run without external plugins",
     type: "boolean",
   })
+  .option("server", {
+    describe: "connect to a server URL instead of the background service",
+    type: "string",
+  })
+  .option("standalone", {
+    describe: "run with a private server instead of the background service",
+    type: "boolean",
+  })
+  .option("completions", {
+    describe: "print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)",
+    type: "string",
+    choices: [...SHELLS],
+  })
+  .option("wizard", {
+    describe: "print a guided setup checklist",
+    type: "boolean",
+  })
   .middleware(async (opts) => {
     if (opts.printLogs) process.env.CODERRUPEE_PRINT_LOGS = "1"
     if (opts.logLevel) process.env.CODERRUPEE_LOG_LEVEL = opts.logLevel
     if (opts.pure) {
       process.env.CODERRUPEE_PURE = "1"
+    }
+    if (opts.server) process.env.CODERRUPEE_CLI_SERVER = opts.server
+    if (opts.standalone) process.env.CODERRUPEE_CLI_STANDALONE = "1"
+    if (opts.wizard && (!opts._ || opts._.length === 0)) {
+      process.stderr.write(
+        [
+          "CoderRupee setup wizard",
+          "",
+          "  1. coderrupee auth login     connect a provider",
+          "  2. coderrupee models         verify available models",
+          "  3. coderrupee doctor         check installation health",
+          "  4. coderrupee                start the TUI",
+          "",
+        ].join(EOL),
+      )
+      process.exit(0)
     }
 
     Heap.start()
@@ -93,7 +156,7 @@ const cli = yargs(args)
     process.env.CODERRUPEE_PID = String(process.pid)
   })
   .usage("")
-  .completion("completion", "generate shell completion script")
+  .command(CompletionCommand)
   .command(AcpCommand)
   .command(McpCommand)
   .command(TuiThreadCommand)
@@ -133,6 +196,12 @@ const cli = yargs(args)
   .command(MergeCoachCommand)
   .command(CrawlCommand)
   .command(CoverageCommand)
+  .command(ApiCommand)
+  .command(ReloadCommand)
+  .command(PairCommand)
+  .command(ServiceCommand)
+  .command(MigrateCommand)
+  .command(MiniCommand)
   .fail((msg, err) => {
     if (
       msg?.startsWith("Unknown argument") ||

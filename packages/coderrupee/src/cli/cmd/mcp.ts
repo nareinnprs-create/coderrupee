@@ -448,6 +448,11 @@ export const McpAddCommand = effectCmd({
         describe: "HTTP header for a remote MCP server (KEY=VALUE)",
         type: "string",
         array: true,
+      })
+      .option("global", {
+        describe: "write to the global config instead of the project config",
+        type: "boolean",
+        default: false,
       }),
   handler: Effect.fn("Cli.mcp.add")(function* (args) {
     const maybeCtx = yield* InstanceRef
@@ -494,7 +499,13 @@ export const McpAddCommand = effectCmd({
               ...(Object.keys(environment).length ? { environment } : {}),
             }
 
-        const configPath = await resolveConfigPath(Global.Path.config, true)
+        const globalConfigPath = await resolveConfigPath(Global.Path.config, true)
+        const projectConfigPath = await resolveConfigPath(ctx.worktree)
+        const configPath = args.global
+          ? globalConfigPath
+          : (await Filesystem.exists(projectConfigPath))
+            ? projectConfigPath
+            : globalConfigPath
         await addMcpToConfig(args.name, mcpConfig, configPath)
         prompts.log.success(`MCP server "${args.name}" added to ${configPath}`)
         return

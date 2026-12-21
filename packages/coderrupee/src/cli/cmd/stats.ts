@@ -1,5 +1,6 @@
-import { Effect } from "effect"
-import { effectCmd } from "../effect-cmd"
+import { DateTime, Effect } from "effect"
+import { EOL } from "node:os"
+import { CliError, effectCmd, fail } from "../effect-cmd"
 import { Session } from "@/session/session"
 import { NotFoundError } from "@/storage/storage"
 import { Database } from "@coderrupee/core/database/database"
@@ -10,6 +11,10 @@ import { Provider } from "@/provider/provider"
 import { cacheSavings } from "@/session/usage"
 import { renderDashboard } from "./stats-dashboard"
 import { call, owner } from "./control-api"
+import { SessionStats as CoreSessionStats } from "@coderrupee/core/session/stats"
+import { renderStats, statsRange } from "./stats-render"
+
+export { renderStats, statsRange } from "./stats-render"
 
 interface SessionStats {
   totalSessions: number
@@ -61,18 +66,50 @@ export const StatsCommand = effectCmd({
   builder: (yargs) =>
     yargs
       .option("days", {
-        describe: "show stats for the last N days (default: all time)",
+        describe: "show the last N days; 0 means today",
         type: "number",
+      })
+      .option("year", {
+        describe: "show a calendar year",
+        type: "number",
+      })
+      .option("all", {
+        describe: "show lifetime statistics",
+        type: "boolean",
+        default: false,
       })
       .option("tools", {
-        describe: "number of tools to show (default: all)",
-        type: "number",
+        describe: "show tool reliability",
+        type: "boolean",
+        default: false,
       })
       .option("models", {
-        describe: "show model statistics (default: hidden). Pass a number to show top N, otherwise shows all",
+        describe: "show model usage",
+        type: "boolean",
+        default: false,
+      })
+      .option("cost", {
+        describe: "show cost and token details",
+        type: "boolean",
+        default: false,
+      })
+      .option("full", {
+        describe: "show every detailed section",
+        type: "boolean",
+        default: false,
+      })
+      .option("limit", {
+        describe: "number of rows in detailed sections",
+        type: "number",
+        default: 5,
+      })
+      .option("json", {
+        describe: "output statistics as JSON",
+        type: "boolean",
+        default: false,
       })
       .option("project", {
-        describe: "filter by project (default: all projects, empty string: current project)",
+        describe: 'filter by project ID, or use "." for the current project',
         type: "string",
       })
       .option("push", {
@@ -91,27 +128,80 @@ export const StatsCommand = effectCmd({
   handler: Effect.fn("Cli.stats")(function* (args) {
     const ctx = yield* InstanceRef
     if (!ctx) return
-    const stats = yield* aggregateSessionStats(args.days, args.project, ctx.project)
-    let modelLimit: number | undefined
-    if (args.models === true) {
-      modelLimit = Infinity
-    } else if (typeof args.models === "number") {
-      modelLimit = args.models
+    const days = args.days
+    const year = args.year
+    if ([days !== undefined, year !== undefined, args.all].filter(Boolean).length > 1) {
+      return yield* fail("--days, --year, and --all cannot be combined")
     }
-    if (args.push) {
-      const body = yield* Effect.promise(() =>
-        call("/api/spend", {
-          method: "POST",
-          body: { rows: stats.spendRows.map((row) => ({ ...row, owner: owner(args.owner) })) },
-        }),
-      )
+    if (days !== undefined && (!Number.isInteger(days) || days < 0)) {
+      return yield* fail("--days must be a non-negative integer")
+    }
+    if (year !== undefined && (!Number.isInteger(year) || year < 1970 || year > 9999)) {
+      return yield* fail("--year must be a four-digit year")
+    }
+    const limit = args.limit ?? 5
+    if (!Number.isInteger(limit) || limit < 1) return yield* fail("--limit must be a positive integer")
+    const projectID = args.project === "." || args.project === "" ? ctx.project.id : args.project
 
-      console.log(`Pushed ${body.rows} row(s) as ${owner(args.owner)}.`)
+    if (args.serve || args.push) {
+      const legacyDays = args.all
+        ? undefined
+        : year !== undefined
+          ? Math.max(1, Math.ceil((Date.now() - new Date(year, 0, 1).getTime()) / 86_400_000))
+          : days
+      const stats = yield* aggregateSessionStats(
+        legacyDays,
+        args.project === "." ? "" : args.project,
+        ctx.project,
+      )
+      if (args.push) {
+        const body = yield* Effect.promise(() =>
+          call("/api/spend", {
+            method: "POST",
+            body: { rows: stats.spendRows.map((row) => ({ ...row, owner: owner(args.owner) })) },
+          }),
+        )
+
+        console.log(`Pushed ${body.rows} row(s) as ${owner(args.owner)}.`)
+        return
+      }
+      if (args.serve) return yield* Effect.promise(() => serve(stats, args.port ?? 7777))
+      displayStats(stats, undefined, args.models || args.full ? Infinity : undefined)
       return
     }
 
-    if (args.serve) return serve(stats, args.port ?? 7777)
-    displayStats(stats, args.tools, modelLimit)
+    const range = statsRange({ days, year, all: args.all })
+    const details = args.models || args.tools || args.cost || args.full
+    const toolsMode: "none" | "summary" | "detail" =
+      args.json || args.tools || args.full ? "detail" : details ? "none" : "summary"
+    const stats = yield* CoreSessionStats.get({
+      from: range.from,
+      to: range.to,
+      projectID,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      tools: toolsMode,
+    }).pipe(
+      Effect.mapError((error) =>
+        new CliError({
+          message: `Invalid stats range: ${error.from} is not before ${error.to}`,
+        }),
+      ),
+    )
+    const rangeFrom = DateTime.toEpochMillis(stats.range.from)
+    const rangeTo = DateTime.toEpochMillis(stats.range.to)
+    const output = args.json
+      ? JSON.stringify({ ...stats, range: { from: rangeFrom, to: rangeTo } }, null, 2)
+      : renderStats(stats, {
+          label: range.label,
+          scope: args.project === undefined ? "all projects" : args.project === "." || args.project === "" ? "current project" : "selected project",
+          models: args.models || args.full,
+          tools: args.tools || args.full,
+          cost: args.cost || args.full,
+          limit,
+          color: Boolean(process.stdout.isTTY && process.env.NO_COLOR === undefined),
+          width: process.stdout.columns ?? 80,
+        })
+    process.stdout.write(output + EOL)
   }),
 })
 

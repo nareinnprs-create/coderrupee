@@ -97,7 +97,7 @@ export function transformShareData(shareData: ShareData[]): {
 
 type ExportData = { info: SDKSession; messages: Array<{ info: Message; parts: Part[] }> }
 
-type ImportArgs = { file: string; server?: string | undefined }
+type ImportArgs = { file: string; server?: string | undefined; directory?: string | undefined }
 
 const importBuilder = (yargs: Argv) =>
   yargs
@@ -105,6 +105,10 @@ const importBuilder = (yargs: Argv) =>
       describe: "path to JSON file or share URL",
       type: "string",
       demandOption: true,
+    })
+    .option("directory", {
+      describe: "directory in which to import the session",
+      type: "string",
     })
     .option("server", {
       describe: "attach to a running coderrupee server (http://localhost:4096) instead of the local instance",
@@ -115,6 +119,7 @@ const LegacyImportCommand = effectCmd({
   command: "import <file>",
   describe: "import session data from JSON file or URL",
   builder: importBuilder,
+  directory: (args: ImportArgs) => (args.directory ? path.resolve(process.cwd(), args.directory) : process.cwd()),
   handler: Effect.fn("Cli.import")(function* (args) {
     const ctx = yield* InstanceRef
     if (!ctx) return yield* Effect.die("InstanceRef not provided")
@@ -129,7 +134,7 @@ export const ImportCommand = cmd<{}, ImportArgs>({
   async handler(rawArgs) {
     const args = rawArgs as unknown as WithDoubleDash<ImportArgs>
     if (args.server) {
-      await attachImport({ server: args.server, file: args.file })
+      await attachImport({ server: args.server, file: args.file, directory: args.directory })
       return
     }
     await LegacyImportCommand.handler!(args as never)
@@ -138,7 +143,7 @@ export const ImportCommand = cmd<{}, ImportArgs>({
 
 // Attach import posts the transfer document to a running server. The session
 // is imported at the CLI's working directory via the payload location.
-async function attachImport(args: { server: string; file: string }) {
+async function attachImport(args: { server: string; file: string; directory?: string }) {
   let text: string
   try {
     text =
@@ -169,7 +174,10 @@ async function attachImport(args: { server: string; file: string }) {
     response = await fetch(new URL("/api/session/import", args.server), {
       method: "POST",
       headers: { ...ServerAuth.headers(), "content-type": "application/json" },
-      body: JSON.stringify({ ...(encoded as Record<string, unknown>), location: { directory: process.cwd() } }),
+      body: JSON.stringify({
+        ...(encoded as Record<string, unknown>),
+        location: { directory: path.resolve(args.directory ?? process.cwd()) },
+      }),
     })
   } catch (error) {
     UI.error(`Could not reach ${args.server}: ${errorMessage(error)}`)

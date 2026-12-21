@@ -15,7 +15,9 @@ import { InstallationChannel, InstallationVersion } from "@coderrupee/core/insta
 import { NpmConfig } from "@coderrupee/core/npm-config"
 import { InstallationEvent } from "@coderrupee/schema/installation-event"
 
-export type Method = "curl" | "npm" | "yarn" | "pnpm" | "bun" | "brew" | "scoop" | "choco" | "unknown"
+export type Method = "curl" | "npm" | "yarn" | "pnpm" | "bun" | "vp" | "winget" | "brew" | "scoop" | "choco" | "unknown"
+
+const WINGET_PACKAGE = "CoderRupee.CoderRupee"
 
 export type ReleaseType = "patch" | "minor" | "major"
 
@@ -242,6 +244,8 @@ const layer: Layer.Layer<Service, never, HttpClient.HttpClient | AppProcess.Serv
           { name: "yarn", command: () => text(["yarn", "global", "list"]) },
           { name: "pnpm", command: () => text(["pnpm", "list", "-g", "--depth=0"]) },
           { name: "bun", command: () => text(["bun", "pm", "ls", "-g"]) },
+          { name: "vp", command: () => text(["vp", "list", "-g"]) },
+          { name: "winget", command: () => text(["winget", "list", "--id", WINGET_PACKAGE, "--exact"]) },
           { name: "brew", command: () => text(["brew", "list", "--formula", "coderrupee"]) },
           { name: "scoop", command: () => text(["scoop", "list", "coderrupee"]) },
           { name: "choco", command: () => text(["choco", "list", "--limit-output", "coderrupee"]) },
@@ -258,7 +262,11 @@ const layer: Layer.Layer<Service, never, HttpClient.HttpClient | AppProcess.Serv
         for (const check of checks) {
           const output = yield* check.command()
           const installedName =
-            check.name === "brew" || check.name === "choco" || check.name === "scoop" ? "coderrupee" : "coderrupee-ai"
+            check.name === "winget"
+              ? WINGET_PACKAGE
+              : check.name === "brew" || check.name === "choco" || check.name === "scoop"
+                ? "coderrupee"
+                : "coderrupee-ai"
           if (output.includes(installedName)) {
             return check.name
           }
@@ -297,6 +305,26 @@ const layer: Layer.Layer<Service, never, HttpClient.HttpClient | AppProcess.Serv
             break
           case "yarn":
             upgradeResult = yield* run(["yarn", "global", "add", `coderrupee-ai@${target}`])
+            break
+          case "vp":
+            upgradeResult = yield* run(["vp", "update", "-g", `coderrupee-ai@${target}`])
+            break
+          case "winget":
+            upgradeResult = yield* run([
+              "winget",
+              "upgrade",
+              "--id",
+              WINGET_PACKAGE,
+              "--exact",
+              "--source",
+              "winget",
+              "--accept-source-agreements",
+              "--accept-package-agreements",
+              "--disable-interactivity",
+              "--version",
+              target,
+              "--silent",
+            ])
             break
           case "brew": {
             const formula = yield* getBrewFormula()

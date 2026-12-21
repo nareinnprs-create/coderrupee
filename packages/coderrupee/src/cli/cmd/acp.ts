@@ -10,13 +10,32 @@ export const AcpCommand = effectCmd({
   command: "acp",
   describe: "start ACP (Agent Client Protocol) server",
   builder: (yargs) => {
-    return withNetworkOptions(yargs).option("cwd", {
-      describe: "working directory",
-      type: "string",
-      default: process.cwd(),
-    })
+    return withNetworkOptions(yargs)
+      .option("cwd", {
+        describe: "working directory",
+        type: "string",
+        default: process.cwd(),
+      })
+      .option("login", {
+        describe: "run provider login instead of starting the ACP server",
+        type: "boolean",
+        default: false,
+      })
   },
   handler: Effect.fn("Cli.acp")(function* (args) {
+    if (args.login) {
+      const { ProvidersLoginCommand } = yield* Effect.promise(() => import("./providers"))
+      yield* Effect.promise(async () => {
+        await ProvidersLoginCommand.handler!({
+          _: [],
+          $0: "coderrupee",
+          url: undefined,
+          provider: undefined,
+          method: undefined,
+        } as never)
+      })
+      return
+    }
     const { Server } = yield* Effect.promise(() => import("@/server/server"))
     const { ACP } = yield* Effect.promise(() => import("@/acp/agent"))
     ACPProfile.mark("cli.acp.handler")

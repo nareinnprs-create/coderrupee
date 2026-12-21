@@ -49,7 +49,7 @@ export const UpgradeCommand = {
         alias: "m",
         describe: "installation method to use",
         type: "string",
-        choices: ["curl", "npm", "pnpm", "bun", "brew", "choco", "scoop"],
+        choices: ["curl", "npm", "pnpm", "bun", "yarn", "vp", "brew", "winget", "choco", "scoop"],
       })
       .option("rollback", {
         describe: "reinstall the version that was installed before the last update",

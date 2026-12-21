@@ -16,7 +16,12 @@ import type { Hooks } from "@coderrupee/plugin"
 import { Process } from "@/util/process"
 import { errorMessage } from "@/util/error"
 import { text } from "node:stream/consumers"
-import { Effect, Option } from "effect"
+import { Effect, Option, Schema } from "effect"
+import { confirm, isCancel } from "@clack/prompts"
+import { EOL } from "node:os"
+import { parseCredentialsImport, serializeCredentials } from "../auth-transfer"
+
+export { parseCredentialsImport, serializeCredentials } from "../auth-transfer"
 
 type PluginAuth = NonNullable<Hooks["auth"]>
 
@@ -241,7 +246,14 @@ export const ProvidersCommand = cmd({
   aliases: ["auth"],
   describe: "manage AI providers and credentials",
   builder: (yargs) =>
-    yargs.command(ProvidersListCommand).command(ProvidersLoginCommand).command(ProvidersLogoutCommand).demandCommand(),
+    yargs
+      .command(ProvidersListCommand)
+      .command(ProvidersLoginCommand)
+      .command(ProvidersLogoutCommand)
+      .command(ProvidersExportCommand)
+      .command(ProvidersImportCommand)
+      .command(ProvidersSwitchCommand)
+      .demandCommand(),
   async handler() {},
 })
 
@@ -251,25 +263,19 @@ export const ProvidersListCommand = effectCmd({
   describe: "list providers and credentials",
   // Lists global credentials + provider env vars; no project instance needed.
   instance: false,
-  handler: Effect.fn("Cli.providers.list")(function* (_args) {
+  builder: (yargs) =>
+    yargs.option("format", {
+      type: "string",
+      choices: ["default", "json"],
+      default: "default",
+      describe: "output format",
+    }),
+  handler: Effect.fn("Cli.providers.list")(function* (args) {
     const authSvc = yield* Auth.Service
     const modelsDev = yield* ModelsDev.Service
 
-    UI.empty()
-    const authPath = path.join(Global.Path.data, "auth.json")
-    const homedir = os.homedir()
-    const displayPath = authPath.startsWith(homedir) ? authPath.replace(homedir, "~") : authPath
-    yield* Prompt.intro(`Credentials ${UI.Style.TEXT_DIM}${displayPath}`)
-    const results = Object.entries(yield* Effect.orDie(authSvc.all()))
+    const results = Object.entries(yield* Effect.orDie(authSvc.all())).sort(([a], [b]) => a.localeCompare(b))
     const database = yield* modelsDev.get()
-
-    for (const [providerID, result] of results) {
-      const name = database[providerID]?.name || providerID
-      yield* Prompt.log.info(`${name} ${UI.Style.TEXT_DIM}${result.type}`)
-    }
-
-    yield* Prompt.outro(`${results.length} credentials`)
-
     const activeEnvVars: Array<{ provider: string; envVar: string }> = []
 
     for (const [providerID, provider] of Object.entries(database)) {
@@ -283,6 +289,38 @@ export const ProvidersListCommand = effectCmd({
       }
     }
 
+    if (args.format === "json") {
+      process.stdout.write(
+        JSON.stringify(
+          {
+            credentials: results.map(([providerID, result]) => ({
+              id: providerID,
+              name: database[providerID]?.name || providerID,
+              type: result.type,
+            })),
+            environment: activeEnvVars,
+          },
+          null,
+          2,
+        ) +
+          EOL,
+      )
+      return
+    }
+
+    UI.empty()
+    const authPath = path.join(Global.Path.data, "auth.json")
+    const homedir = os.homedir()
+    const displayPath = authPath.startsWith(homedir) ? authPath.replace(homedir, "~") : authPath
+    yield* Prompt.intro(`Credentials ${UI.Style.TEXT_DIM}${displayPath}`)
+
+    for (const [providerID, result] of results) {
+      const name = database[providerID]?.name || providerID
+      yield* Prompt.log.info(`${name} ${UI.Style.TEXT_DIM}${result.type}`)
+    }
+
+    yield* Prompt.outro(`${results.length} credentials`)
+
     if (activeEnvVars.length > 0) {
       UI.empty()
       yield* Prompt.intro("Environment")
@@ -293,6 +331,101 @@ export const ProvidersListCommand = effectCmd({
 
       yield* Prompt.outro(`${activeEnvVars.length} environment variable` + (activeEnvVars.length === 1 ? "" : "s"))
     }
+  }),
+})
+
+export const ProvidersExportCommand = effectCmd({
+  command: "export [provider]",
+  describe: "export stored credentials as JSON (includes secrets)",
+  instance: false,
+  builder: (yargs) =>
+    yargs
+      .positional("provider", { type: "string", describe: "provider id to export (default: all)" })
+      .option("yes", {
+        alias: ["y"],
+        type: "boolean",
+        default: false,
+        describe: "confirm printing credentials including secrets",
+      }),
+  handler: Effect.fn("Cli.providers.export")(function* (args) {
+    const authSvc = yield* Auth.Service
+    if (!args.yes) {
+      if (!process.stdin.isTTY) {
+        return yield* fail("Refusing to export credentials containing secrets without --yes")
+      }
+      const accepted = yield* Effect.promise(() =>
+        confirm({ message: "Print stored credentials, including secrets, to stdout?" }),
+      )
+      if (isCancel(accepted) || !accepted) {
+        return yield* fail("Export cancelled")
+      }
+    }
+    const payload = serializeCredentials(yield* Effect.orDie(authSvc.all()), args.provider)
+    process.stderr.write("Warning: the output contains secrets; redirect it to a file or pipe it to auth import" + EOL)
+    process.stdout.write(payload)
+  }),
+})
+
+export const ProvidersImportCommand = effectCmd({
+  command: "import [file]",
+  describe: "import credentials exported by auth export",
+  instance: false,
+  builder: (yargs) =>
+    yargs
+      .positional("file", { type: "string", describe: "JSON file to import (reads stdin when omitted)" })
+      .option("yes", {
+        alias: ["y"],
+        type: "boolean",
+        default: false,
+        describe: "overwrite existing credentials without prompting",
+      }),
+  handler: Effect.fn("Cli.providers.import")(function* (args) {
+    const authSvc = yield* Auth.Service
+    if (!args.file && process.stdin.isTTY) {
+      return yield* fail("Pipe auth export output into stdin or pass a file to import")
+    }
+    const text = yield* Effect.tryPromise({
+      try: () => (args.file ? Bun.file(args.file).text() : Bun.stdin.text()),
+      catch: (error) => new CliError({ message: `Failed to read credentials: ${errorMessage(error)}` }),
+    })
+    const incoming = yield* Effect.try({
+      try: () => parseCredentialsImport(text),
+      catch: (error) => new CliError({ message: errorMessage(error) }),
+    })
+    const existing = yield* Effect.orDie(authSvc.all())
+    const conflicts = Object.keys(incoming).filter((key) => key in existing)
+    if (conflicts.length && !args.yes) {
+      if (!process.stdin.isTTY) {
+        return yield* fail(
+          `Import would overwrite ${conflicts.length} existing credential(s) (${conflicts.join(", ")}). Pass --yes to overwrite.`,
+        )
+      }
+      const accepted = yield* Effect.promise(() =>
+        confirm({
+          message: `Overwrite ${conflicts.length} existing credential(s): ${conflicts.join(", ")}?`,
+          initialValue: false,
+        }),
+      )
+      if (isCancel(accepted) || !accepted) return yield* fail("Import cancelled")
+    }
+    for (const [providerID, info] of Object.entries(incoming)) {
+      yield* Effect.orDie(authSvc.set(providerID, info))
+    }
+    const count = Object.keys(incoming).length
+    process.stderr.write(`Imported ${count} ${count === 1 ? "credential" : "credentials"}` + EOL)
+  }),
+})
+
+export const ProvidersSwitchCommand = effectCmd({
+  command: "switch [provider]",
+  describe: "switch the active account for a provider",
+  instance: false,
+  builder: (yargs) =>
+    yargs.positional("provider", { type: "string", describe: "provider id to switch" }),
+  handler: Effect.fn("Cli.providers.switch")(function* (_args) {
+    return yield* fail(
+      "Provider credential switching is not supported: this credential store holds one active credential per provider. Run `coderrupee auth login` to replace a provider credential, or use `coderrupee console switch` for console org accounts.",
+    )
   }),
 })
 

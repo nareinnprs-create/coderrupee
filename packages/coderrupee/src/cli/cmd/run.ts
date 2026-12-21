@@ -26,17 +26,11 @@ import { ATTACH_TOKEN_HEADER } from "@/server/shared/attach"
 import { createCoderrupeeClient, type CoderrupeeClient, type ToolPart } from "@coderrupee/sdk/v2"
 import { FormatError, FormatUnknownError } from "../error"
 import { INTERACTIVE_INPUT_ERROR, resolveInteractiveStdin } from "./run/runtime.stdin"
+import { parseRunModel } from "./run/model"
+
+export { parseRunModel }
 
 type ModelInput = Parameters<CoderrupeeClient["session"]["prompt"]>[0]["model"]
-
-function pick(value: string | undefined): ModelInput | undefined {
-  if (!value) return undefined
-  const [providerID, ...rest] = value.split("/")
-  return {
-    providerID,
-    modelID: rest.join("/"),
-  } as ModelInput
-}
 
 function resolveRunInput(value?: string, piped?: string): string | undefined {
   if (!value) {
@@ -198,7 +192,17 @@ export const RunCommand = effectCmd({
       .option("model", {
         type: "string",
         alias: ["m"],
-        describe: "model to use in the format of provider/model",
+        describe: "model to use in the format of provider/model or provider/model#variant",
+      })
+      .option("worktree", {
+        type: "string",
+        alias: ["w"],
+        describe: "start a new session in a new git worktree, optionally named with --worktree=name",
+      })
+      .option("archived", {
+        type: "boolean",
+        default: false,
+        describe: "create the session archived so it stays out of session lists (useful for scripted or CI runs)",
       })
       .option("agent", {
         type: "string",
@@ -310,6 +314,11 @@ export const RunCommand = effectCmd({
       const interactive = args.mini
       const auto = args.auto || args.yolo || args["dangerously-skip-permissions"]
       const thinking = interactive ? (args.thinking ?? true) : (args.thinking ?? false)
+      const parsedModel = parseRunModel(args.model)
+      const model = parsedModel?.model
+      const variant = args.variant ?? parsedModel?.variant
+      const worktreeValue = args.worktree === undefined ? undefined : args.worktree === "" || args.worktree === "true" ? true : args.worktree
+      const worktreeName = worktreeValue === true ? undefined : worktreeValue
       const die = (message: string): never => {
         UI.error(message)
         process.exit(1)
@@ -328,6 +337,10 @@ export const RunCommand = effectCmd({
 
       if (interactive && args.command) {
         die("--mini cannot be used with --command")
+      }
+
+      if (interactive && worktreeValue !== undefined) {
+        die("--worktree is not supported with --mini")
       }
 
       if (interactive && args._?.[0] !== "mini") {
@@ -481,6 +494,11 @@ export const RunCommand = effectCmd({
 
       if (args.fork && !args.continue && !args.session) {
         UI.error("--fork requires --continue or --session")
+        process.exit(1)
+      }
+
+      if (worktreeValue !== undefined && (args.continue || args.session)) {
+        UI.error("--worktree starts a new session and cannot be combined with --continue or --session")
         process.exit(1)
       }
 
@@ -729,13 +747,39 @@ export const RunCommand = effectCmd({
         return localAgent()
       }
 
-      async function execute(sdk: CoderrupeeClient) {
+      async function execute(initialSdk: CoderrupeeClient) {
+        let sdk = initialSdk
+        let worktreeDirectory: string | undefined
+        if (worktreeValue !== undefined) {
+          const creator = args.attach ? attachSDK(directory) : localSDK(directory ?? root)
+          const created = await creator.worktree
+            .create({ worktreeCreateInput: worktreeName ? { name: worktreeName } : {} })
+            .catch((error) => {
+              UI.error(error instanceof Error ? error.message : String(error))
+              process.exit(1)
+            })
+          const directoryPath = created?.data?.directory
+          if (!directoryPath) {
+            UI.error("Failed to create worktree")
+            process.exit(1)
+          }
+          UI.println(UI.Style.TEXT_DIM + "worktree " + directoryPath + UI.Style.TEXT_NORMAL)
+          worktreeDirectory = directoryPath
+          sdk = args.attach ? attachSDK(directoryPath) : localSDK(directoryPath)
+        }
         const sess = await session(sdk)
         if (!sess?.id) {
           UI.error("Session not found")
           process.exit(1)
         }
         const sessionID = sess.id
+        if (args.archived && ((!args.session && !args.continue) || args.fork)) {
+          const updated = await sdk.session.update({ sessionID, archived: true })
+          if (updated.error) {
+            UI.error(formatRunError(updated.error))
+            process.exit(1)
+          }
+        }
 
         function emit(type: string, data: Record<string, unknown>) {
           if (args.format === "json") {
@@ -888,8 +932,10 @@ export const RunCommand = effectCmd({
         // Team auto-worktree lands fresh sessions outside the launch tree; the
         // session's directory wins (mirroring the desktop's session tabs), and
         // the client rebinds so prompts and file ops target that filesystem.
-        const launch = directory ?? root
-        const cwd = args.attach ? (directory ?? sess.directory ?? (await current(sdk))) : (sess.directory ?? launch)
+        const launch = worktreeDirectory ?? directory ?? root
+        const cwd = args.attach
+          ? (worktreeDirectory ?? directory ?? sess.directory ?? (await current(sdk)))
+          : (sess.directory ?? launch)
         const client = args.attach ? attachSDK(cwd) : cwd === launch ? sdk : localSDK(cwd)
 
         // Validate agent if specified
@@ -913,10 +959,10 @@ export const RunCommand = effectCmd({
             const result = await client.session.command({
               sessionID,
               agent,
-              model: args.model,
+              model: model ? `${model.providerID}/${model.modelID}` : args.model,
               command: args.command,
               arguments: message,
-              variant: args.variant,
+              variant,
             })
             if (result.error) {
               if (!emit("error", { error: result.error })) UI.error(formatRunError(result.error))
@@ -927,12 +973,11 @@ export const RunCommand = effectCmd({
             return
           }
 
-          const model = pick(args.model)
           const result = await client.session.prompt({
             sessionID,
             agent,
-            model,
-            variant: args.variant,
+            model: model as ModelInput | undefined,
+            variant,
             parts: [...files, { type: "text", text: message }],
           })
           if (result.error) {
@@ -944,7 +989,6 @@ export const RunCommand = effectCmd({
           return
         }
 
-        const model = pick(args.model)
         const { runInteractiveMode } = await import("./run/runtime")
         try {
           await runInteractiveMode({
@@ -956,8 +1000,8 @@ export const RunCommand = effectCmd({
             replay,
             replayLimit: args["replay-limit"],
             agent,
-            model,
-            variant: args.variant,
+            model: model as ModelInput | undefined,
+            variant,
             files,
             initialInput,
             createSession: createFreshSession,
@@ -972,7 +1016,6 @@ export const RunCommand = effectCmd({
       }
 
       if (interactive && !args.attach && !args.session && !args.continue) {
-        const model = pick(args.model)
         const { runInteractiveLocalMode } = await import("./run/runtime")
 
         try {
@@ -984,8 +1027,8 @@ export const RunCommand = effectCmd({
             share,
             createSession: createFreshSession,
             agent: args.agent,
-            model,
-            variant: args.variant,
+            model: model as ModelInput | undefined,
+            variant,
             replay,
             replayLimit: args["replay-limit"],
             files,
@@ -1039,6 +1082,8 @@ export async function runMini(input: MiniCommandInput) {
     fork: input.fork,
     share: undefined,
     model: input.model,
+    worktree: undefined,
+    archived: false,
     agent: input.agent,
     format: "default",
     file: undefined,

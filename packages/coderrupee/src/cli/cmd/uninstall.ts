@@ -8,10 +8,12 @@ import path from "path"
 import os from "os"
 import { Filesystem } from "@/util/filesystem"
 import { Process } from "@/util/process"
+import { stopService } from "../service-registry"
 
 interface UninstallArgs {
   keepConfig: boolean
   keepData: boolean
+  purge?: boolean
   dryRun: boolean
   force: boolean
 }
@@ -24,19 +26,24 @@ interface RemovalTargets {
 
 export const UninstallCommand = {
   command: "uninstall",
-  describe: "uninstall coderrupee and remove all related files",
+  describe: "uninstall coderrupee, keeping data, config, and state unless --purge is passed",
   builder: (yargs: Argv) =>
     yargs
+      .option("purge", {
+        type: "boolean",
+        describe: "also remove session data, configuration, and state",
+        default: false,
+      })
       .option("keep-config", {
         alias: "c",
         type: "boolean",
-        describe: "keep configuration files",
+        describe: "keep configuration files (default unless --purge)",
         default: false,
       })
       .option("keep-data", {
         alias: "d",
         type: "boolean",
-        describe: "keep session data and snapshots",
+        describe: "keep session data and snapshots (default unless --purge)",
         default: false,
       })
       .option("dry-run", {
@@ -81,6 +88,7 @@ export const UninstallCommand = {
       return
     }
 
+    if (args.purge) await stopService().catch(() => undefined)
     await executeUninstall(method, targets)
 
     prompts.outro("Done")
@@ -88,11 +96,12 @@ export const UninstallCommand = {
 }
 
 async function collectRemovalTargets(args: UninstallArgs, method: Installation.Method): Promise<RemovalTargets> {
+  const purge = args.purge === true
   const directories: RemovalTargets["directories"] = [
-    { path: Global.Path.data, label: "Data", keep: args.keepData },
+    { path: Global.Path.data, label: "Data", keep: !purge || args.keepData },
     { path: Global.Path.cache, label: "Cache", keep: false },
-    { path: Global.Path.config, label: "Config", keep: args.keepConfig },
-    { path: Global.Path.state, label: "State", keep: false },
+    { path: Global.Path.config, label: "Config", keep: !purge || args.keepConfig },
+    { path: Global.Path.state, label: "State", keep: !purge },
   ]
 
   const shellConfig = method === "curl" ? await getShellConfigFile() : null
@@ -103,6 +112,12 @@ async function collectRemovalTargets(args: UninstallArgs, method: Installation.M
 
 async function showRemovalSummary(targets: RemovalTargets, method: Installation.Method) {
   prompts.log.message("The following will be removed:")
+  const kept = targets.directories.filter((dir) => dir.keep).map((dir) => dir.label.toLowerCase())
+  if (kept.length) {
+    prompts.log.info(
+      `Keeping ${kept.join(", ")} by default; pass --purge to remove data, config, and state as well.`,
+    )
+  }
 
   for (const dir of targets.directories) {
     const exists = await fs
@@ -133,6 +148,8 @@ async function showRemovalSummary(targets: RemovalTargets, method: Installation.
       pnpm: "pnpm uninstall -g coderrupee-ai",
       bun: "bun remove -g coderrupee-ai",
       yarn: "yarn global remove coderrupee-ai",
+      vp: "vp uninstall -g coderrupee-ai",
+      winget: "winget uninstall --id CoderRupee.CoderRupee --exact",
       brew: "brew uninstall coderrupee",
       choco: "choco uninstall coderrupee",
       scoop: "scoop uninstall coderrupee",
@@ -147,7 +164,7 @@ async function executeUninstall(method: Installation.Method, targets: RemovalTar
 
   for (const dir of targets.directories) {
     if (dir.keep) {
-      prompts.log.step(`Skipping ${dir.label} (--keep-${dir.label.toLowerCase()})`)
+      prompts.log.step(`Keeping ${dir.label} (pass --purge to remove)`)
       continue
     }
 
@@ -184,6 +201,8 @@ async function executeUninstall(method: Installation.Method, targets: RemovalTar
       pnpm: ["pnpm", "uninstall", "-g", "coderrupee-ai"],
       bun: ["bun", "remove", "-g", "coderrupee-ai"],
       yarn: ["yarn", "global", "remove", "coderrupee-ai"],
+      vp: ["vp", "uninstall", "-g", "coderrupee-ai"],
+      winget: ["winget", "uninstall", "--id", "CoderRupee.CoderRupee", "--exact"],
       brew: ["brew", "uninstall", "coderrupee"],
       choco: ["choco", "uninstall", "coderrupee"],
       scoop: ["scoop", "uninstall", "coderrupee"],
