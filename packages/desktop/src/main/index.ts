@@ -13,13 +13,20 @@ import contextMenu from "electron-context-menu"
 
 import type { ServerReadyData } from "../preload/types"
 import { checkAppExists, resolveAppPath } from "./apps"
-import { CHANNEL } from "./constants"
+import { CHANNEL, UNSIGNED_BUILD } from "./constants"
 import { parseDeepLinksFromArgv } from "./deep-links"
+import { parseStartupMenuCommands } from "./startup-commands"
 import { registerIpcHandlers, sendDeepLinks, sendMenuCommand } from "./ipc"
 import { forwardInitializationFailure } from "./initialization"
 import { exportDebugLogs, initCrashReporter, initLogging, startNetLog, write as writeLog } from "./logging"
 import { createMenu } from "./menu"
-import { createTray, destroyTray, getCloseToTrayEnabled, rebuildTrayMenu } from "./tray"
+import {
+  createTray,
+  destroyTray,
+  getCloseToTrayEnabled,
+  getKeepRunningInBackground,
+  rebuildTrayMenu,
+} from "./tray"
 import {
   finishFirstLaunchOnboarding,
   initializeOldLayoutEligibility,
@@ -33,7 +40,14 @@ import {
   spawnLocalServer,
   type SidecarListener,
 } from "./server"
-import { setupAutoUpdater, showUpdaterDialog } from "./updater"
+import {
+  installUnsignedUpdateOnQuit,
+  setAutoUpdaterInstallOnQuit,
+  setupAutoUpdater,
+  showUpdaterDialog,
+} from "./updater"
+import { createUpdaterSettings, type UpdaterSettings } from "./updater-settings"
+import { restoreJumpList } from "./jump-list"
 import { safeWebContentsURL } from "./window-state"
 import {
   getLastFocusedWindow,
@@ -97,8 +111,9 @@ let backgroundCli: { isRunning: () => Promise<boolean>; stop: () => Promise<void
 let backgroundCliData: Awaited<ReturnType<typeof startBackgroundCli>> | undefined
 let backgroundCliPoll: NodeJS.Timeout | undefined
 let quitting = false
-
+let installOnQuitTriggered = false
 const pendingDeepLinks: string[] = []
+const pendingMenuCommands: string[] = []
 
 function useEnvProxy() {
   try {
@@ -114,6 +129,16 @@ function emitDeepLinks(urls: string[]) {
   pendingDeepLinks.push(...urls)
   const win = getLastFocusedWindow()
   if (win) sendDeepLinks(win, urls)
+}
+
+function emitMenuCommand(id: string) {
+  const win = getLastFocusedWindow()
+  if (win) {
+    sendMenuCommand(win, id)
+
+    return
+  }
+  pendingMenuCommands.push(id)
 }
 
 async function killSidecar() {
@@ -262,6 +287,7 @@ const main = Effect.gen(function* () {
       win.show()
       win.focus()
     }
+    for (const id of parseStartupMenuCommands(argv)) emitMenuCommand(id)
   })
 
   app.on("open-url", (event: Event, url: string) => {
@@ -321,7 +347,22 @@ const main = Effect.gen(function* () {
   app.setAsDefaultProtocolClient("coderrupee")
   registerRendererProtocol()
   setDockIcon()
-  const updater = setupAutoUpdater(stopSidecars)
+  const updaterSettings = createUpdaterSettings({
+    get: (key) => getStore().get(key),
+    set: (key, value) => getStore().set(key, value),
+  })
+  const updater = setupAutoUpdater(stopSidecars, { installOnQuit: updaterSettings.get().installOnQuit })
+  app.on("before-quit", (event) => {
+    if (installOnQuitTriggered || !updaterSettings.get().installOnQuit) return
+    if (updater.getState().status !== "ready") return
+    installOnQuitTriggered = true
+    event.preventDefault()
+    const run = UNSIGNED_BUILD ? installUnsignedUpdateOnQuit() : updater.install()
+    void run
+      .catch((error) => logger.log("update install on quit failed", { error: String(error) }))
+      .finally(() => app.quit())
+  })
+  void restoreJumpList()
   const menuDeps = {
     trigger: (id: string) => {
       const win = getLastFocusedWindow()
@@ -354,14 +395,15 @@ const main = Effect.gen(function* () {
     win.on("session-end", () => {
       sessionEnding = true
     })
+    win.on("focus", () => win.flashFrame(false))
     win.on("show", () => rebuildTrayMenu())
     win.on("hide", () => rebuildTrayMenu())
     win.on("closed", () => rebuildTrayMenu())
-    // Close-to-tray: only intercept when the setting is on and the quit is
-    // not already user- or OS-initiated. The default (setting off) still
-    // quits exactly as before.
+    // Close-to-tray: only intercept when a background setting is on and the
+    // quit is not already user- or OS-initiated. The default (settings off)
+    // still quits exactly as before.
     win.on("close", (event) => {
-      if (quitting || sessionEnding || !getCloseToTrayEnabled()) return
+      if (quitting || sessionEnding || (!getCloseToTrayEnabled() && !getKeepRunningInBackground())) return
       event.preventDefault()
       win.hide()
     })
@@ -380,6 +422,7 @@ const main = Effect.gen(function* () {
       (e) => Effect.runPromise(e),
     ),
     consumeInitialDeepLinks: () => pendingDeepLinks.splice(0),
+    consumeInitialMenuCommands: () => pendingMenuCommands.splice(0),
     getDefaultServerUrl: () => getDefaultServerUrl(),
     setDefaultServerUrl: (url) => setDefaultServerUrl(url),
     isFirstLaunchOnboardingPending,
@@ -394,6 +437,7 @@ const main = Effect.gen(function* () {
     checkAppExists: (appName) => checkAppExists(appName),
     resolveAppPath: async (appName) => resolveAppPath(appName),
     updater,
+    updaterSettings,
     showUpdater: () => showUpdaterDialog(updater, true),
     setBackgroundColor: (color) => setBackgroundColor(color),
     exportDebugLogs: () => exportDebugLogs(),
@@ -406,10 +450,33 @@ const main = Effect.gen(function* () {
     },
   }))
   registerWslIpcHandlers(wslServers)
-  void updater.start()
-  const updateTimer = setInterval(() => void updater.check(), 10 * 60 * 1000)
-  updateTimer.unref()
-  app.once("will-quit", () => clearInterval(updateTimer))
+  let updateTimer: NodeJS.Timeout | undefined
+  const startUpdateTimer = () => {
+    if (updateTimer) return
+    updateTimer = setInterval(() => void updater.check(), 10 * 60 * 1000)
+    updateTimer.unref()
+  }
+  const stopUpdateTimer = () => {
+    if (!updateTimer) return
+    clearInterval(updateTimer)
+    updateTimer = undefined
+  }
+  const syncUpdaterSettings = (settings: UpdaterSettings) => {
+    setAutoUpdaterInstallOnQuit(settings.installOnQuit)
+    if (!settings.autoCheck) {
+      stopUpdateTimer()
+      return
+    }
+    if (updateTimer) return
+    startUpdateTimer()
+    if (updater.getState().status === "idle") void updater.check()
+  }
+  if (updaterSettings.get().autoCheck) {
+    void updater.start()
+    startUpdateTimer()
+  }
+  updaterSettings.subscribe(syncUpdaterSettings)
+  app.once("will-quit", stopUpdateTimer)
   yield* Effect.promise(() => startNetLog()).pipe(
     Effect.catch((error) =>
       Effect.sync(() => {
@@ -553,6 +620,7 @@ const main = Effect.gen(function* () {
 
   app.on("window-all-closed", () => {
     if (process.platform === "darwin") return
+    if (getCloseToTrayEnabled() || getKeepRunningInBackground()) return
     app.quit()
   })
   app.on("activate", () => {
@@ -569,6 +637,12 @@ const main = Effect.gen(function* () {
       logger.log("deep link received at cold start", { urls: coldStartLinks })
       emitDeepLinks(coldStartLinks)
     }
+  }
+
+  const coldStartCommands = parseStartupMenuCommands(process.argv)
+  if (coldStartCommands.length) {
+    logger.log("menu command requested at cold start", { commands: coldStartCommands })
+    coldStartCommands.forEach(emitMenuCommand)
   }
 
   const windows = restoreMainWindows()

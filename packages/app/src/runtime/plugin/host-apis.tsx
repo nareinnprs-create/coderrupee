@@ -52,6 +52,7 @@ import { showToast } from "@/shell/notifications/toast"
 import { useCurrentRoute, useLayout } from "@/shell/state/layout"
 import { sessionPaneTab, sessionTabPane, type SessionPane } from "@/shell/state/session-tabs"
 import { terminalFontFamily, useSettings } from "@/settings/model"
+import { terminalPaneFor } from "@/settings/terminal-runtime"
 import { useSettingsSurface } from "@/settings/surface"
 import { fitsSidePane } from "@/session/session-panel-width"
 import { formatKeybindParts, useCommand } from "@/shell/commands/command"
@@ -881,6 +882,11 @@ export function createPluginAttachment(apis: HostApis) {
   const place = (key: string, session: SessionRef, value: string, options: BuiltinOpenOptions | undefined) => {
     const item = provider(key)
     const placement = options?.tab ?? "open"
+
+    // New terminal tabs land in the pane chosen in Settings (side by default, or the bottom pane).
+    if (key.startsWith("terminal:")) {
+      layout.panel.target(value, terminalPaneFor(settings.general.terminalPlacement()), "terminal")
+    }
 
     // An append adds the tab quietly: no selection, no region change, no preview replacement.
     if (placement === "append") return layout.panel.append(value, key, options?.after)

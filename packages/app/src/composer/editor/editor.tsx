@@ -31,6 +31,7 @@ import { MenuScroll } from "@coderrupee/ui/menu-scroll"
 import { Tooltip } from "@coderrupee/ui/tooltip"
 import { AttachmentCard } from "@coderrupee/session-ui/attachment-card"
 import { useMarkdown } from "@coderrupee/session-ui/context/markdown"
+import { useLanguage } from "@/runtime/i18n/language"
 import { ProgressCircle } from "@coderrupee/ui/progress-circle"
 import type { Upload } from "../attachments/uploads"
 import { CommentCard, commentCardTarget, quoteTooltip } from "@coderrupee/session-ui/comment-card"
@@ -103,6 +104,7 @@ export type ComposerEditorProps = {
 
 export function ComposerEditor(props: ComposerEditorProps) {
   const i18n = useI18n()
+  const language = useLanguage()
   const markdown = useMarkdown()
   const state = props.controller.state
   const view = props.controller.view
@@ -483,26 +485,64 @@ export function ComposerEditor(props: ComposerEditorProps) {
               />
               <Show when={props.controller.voice} keyed>
                 {(voice) => (
-                  <Tooltip
-                    placement="top"
-                    value={voice.state() === "recording" ? i18n.t("ui.promptInput.voiceStop") : i18n.t("ui.promptInput.voiceRecord")}
-                  >
-                    <IconButton
-                      data-action="composer-voice"
-                      type="button"
-                      variant="ghost"
-                      class="size-7 rounded-md p-[6px]"
-                      disabled={view.draftOnly || mode() === "shell"}
-                      aria-label={voice.state() === "recording" ? i18n.t("ui.promptInput.voiceStop") : i18n.t("ui.promptInput.voiceRecord")}
-                      aria-pressed={voice.state() === "recording"}
-                      icon={<Icon name={voice.state() === "recording" ? "stop" : "mic"} class={voice.state() === "recording" ? "text-red-500" : undefined} />}
-                      onClick={(event) => {
-                        event.preventDefault()
-                        event.stopPropagation()
-                        voice.toggle()
-                      }}
-                    />
-                  </Tooltip>
+                  <>
+                    <Tooltip
+                      placement="top"
+                      value={
+                        voice.state() === "starting"
+                          ? language.t("composer.voice.starting")
+                          : voice.state() === "recording"
+                            ? i18n.t("ui.promptInput.voiceStop")
+                            : i18n.t("ui.promptInput.voiceRecord")
+                      }
+                    >
+                      <IconButton
+                        data-action="composer-voice"
+                        type="button"
+                        variant="ghost"
+                        class="size-7 rounded-md p-[6px]"
+                        disabled={
+                          view.draftOnly ||
+                          mode() === "shell" ||
+                          voice.state() === "starting" ||
+                          voice.state() === "saving"
+                        }
+                        aria-label={
+                          voice.state() === "recording"
+                            ? i18n.t("ui.promptInput.voiceStop")
+                            : i18n.t("ui.promptInput.voiceRecord")
+                        }
+                        aria-pressed={voice.state() === "recording"}
+                        icon={
+                          voice.state() === "starting" || voice.state() === "saving" ? (
+                            <Loader class="size-3.5" />
+                          ) : (
+                            <Icon
+                              name={voice.state() === "recording" ? "stop" : "mic"}
+                              class={voice.state() === "recording" ? "text-red-500" : undefined}
+                            />
+                          )
+                        }
+                        onClick={(event) => {
+                          event.preventDefault()
+                          event.stopPropagation()
+                          voice.toggle()
+                        }}
+                      />
+                    </Tooltip>
+                    <Show when={voice.partial()}>
+                      {(partial) => (
+                        <span
+                          data-action="composer-voice-partial"
+                          class="ms-2 max-w-[36vw] truncate text-12-regular text-v2-text-text-muted"
+                          aria-live="polite"
+                          aria-label={language.t("composer.voice.partial")}
+                        >
+                          {partial()}
+                        </span>
+                      )}
+                    </Show>
+                  </>
                 )}
               </Show>
             </div>

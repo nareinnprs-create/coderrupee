@@ -1,4 +1,4 @@
-import { Route, useParams } from "@solidjs/router"
+import { Navigate, Route, useParams } from "@solidjs/router"
 import { createMemo, lazy, Show, Suspense, type ParentProps } from "solid-js"
 import { Home } from "@/home/route"
 import { ServerProvider } from "@/runtime/server/current"
@@ -56,6 +56,8 @@ export function AppRoutes() {
     <Route component={AppLayout}>
       <Route path="/" component={Home} />
       <Route path="/settings" component={SettingsScreen} />
+      <Route path="/automations" component={() => <Navigate href="/settings?tab=automations" />} />
+      <Route path="/automation" component={() => <Navigate href="/settings?tab=automations" />} />
       <Route
         path="/server/:serverKey/session/:id"
         component={() => (

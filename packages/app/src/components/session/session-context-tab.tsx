@@ -1,4 +1,4 @@
-import { createMemo, createEffect, on, onCleanup, For, Show } from "solid-js"
+import { createMemo, createEffect, createResource, on, onCleanup, For, Show } from "solid-js"
 import type { JSX } from "solid-js"
 import { useSync } from "@/context/sync"
 import { checksum } from "@coderrupee/core/util/encode"
@@ -21,6 +21,7 @@ import { useSessionLayout } from "@/pages/session/session-layout"
 import { getSessionContext } from "./session-context-metrics"
 import { estimateSessionContextBreakdown, type SessionContextBreakdownKey } from "./session-context-breakdown"
 import { createSessionContextFormatter } from "./session-context-format"
+import { useSessionExperimentalClient } from "./experimental-client"
 
 const BREAKDOWN_COLOR: Record<SessionContextBreakdownKey, string> = {
   system: "var(--syntax-info)",
@@ -91,6 +92,64 @@ function RawMessage(props: {
   )
 }
 
+function rawField(value: unknown, key: string) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined
+  const field = (value as Record<string, unknown>)[key]
+
+  return field
+}
+
+function RawContextMessage(props: {
+  message: unknown
+  index: number
+  onRendered: () => void
+  time: (value: number | undefined) => string
+}) {
+  const id = () => {
+    const value = rawField(props.message, "id")
+
+    return typeof value === "string" && value ? value : `message-${props.index}`
+  }
+  const type = () => {
+    const value = rawField(props.message, "type")
+
+    return typeof value === "string" ? value : "message"
+  }
+  const created = () => {
+    const value = rawField(rawField(props.message, "time"), "created")
+
+    return typeof value === "number" ? value : undefined
+  }
+  const file = createMemo(() => {
+    const contents = JSON.stringify(props.message, null, 2)
+
+    return { name: `${type()}-${id()}.json`, contents, cacheKey: checksum(contents) }
+  })
+
+  return (
+    <Accordion.Item value={id()}>
+      <StickyAccordionHeader>
+        <Accordion.Trigger>
+          <div class="flex items-center justify-between gap-2 w-full">
+            <div class="min-w-0 truncate">
+              {type()} <span class="text-text-base">• {id()}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="shrink-0 text-12-regular text-text-weak">{props.time(created())}</div>
+              <Icon name="chevron-grabber-vertical" size="small" class="shrink-0 text-text-weak" />
+            </div>
+          </div>
+        </Accordion.Trigger>
+      </StickyAccordionHeader>
+      <Accordion.Content class="bg-background-base">
+        <div class="p-3">
+          <File mode="text" file={file()} overflow="wrap" class="select-text" onRendered={() => requestAnimationFrame(props.onRendered)} />
+        </div>
+      </Accordion.Content>
+    </Accordion.Item>
+  )
+}
+
 const emptyMessages: Message[] = []
 const emptyUserMessages: UserMessage[] = []
 
@@ -100,9 +159,21 @@ export function SessionContextTab() {
   const sdk = useSDK()
   const dialog = useDialog()
   const providers = useProviders(() => sdk().directory)
+  const experimental = useSessionExperimentalClient()
   const { params, view } = useSessionLayout()
 
   const info = createMemo(() => (params.id ? sync().session.get(params.id) : undefined))
+  // Tolerates servers without the experimental context routes by falling back to the synced messages.
+  const [serverUsage] = createResource(
+    () => params.id,
+    (sessionID) => experimental.session.contextUsage(sessionID).catch(() => undefined),
+  )
+  const [serverRaw] = createResource(
+    () => params.id,
+    (sessionID) => experimental.session.contextRaw(sessionID).catch(() => undefined),
+  )
+  const usage = () => serverUsage.latest
+  const rawMessages = createMemo(() => serverRaw.latest ?? [])
 
   const messages = createMemo(
     () => {
@@ -143,7 +214,21 @@ export function SessionContextTab() {
   const formatter = createMemo(() => createSessionContextFormatter(language.intl()))
 
   const cost = createMemo(() => {
-    return usd().format(info()?.cost ?? 0)
+    return usd().format(usage()?.cost ?? info()?.cost ?? 0)
+  })
+
+  const usageTotal = createMemo(() => {
+    const current = usage()
+
+    if (!current) return undefined
+    if (current.contextTokens > 0) return current.contextTokens
+    return (
+      current.tokens.input +
+      current.tokens.output +
+      current.tokens.reasoning +
+      current.tokens.cache.read +
+      current.tokens.cache.write
+    )
   })
 
   const counts = createMemo(() => {
@@ -151,7 +236,7 @@ export function SessionContextTab() {
     const user = all.reduce((count, x) => count + (x.role === "user" ? 1 : 0), 0)
     const assistant = all.reduce((count, x) => count + (x.role === "assistant" ? 1 : 0), 0)
     return {
-      all: all.length,
+      all: usage()?.messages ?? all.length,
       user,
       assistant,
     }
@@ -208,15 +293,32 @@ export function SessionContextTab() {
     { label: "context.stats.provider", value: providerLabel },
     { label: "context.stats.model", value: modelLabel },
     { label: "context.stats.limit", value: () => formatter().number(ctx()?.limit) },
-    { label: "context.stats.totalTokens", value: () => formatter().number(ctx()?.total) },
-    { label: "context.stats.usage", value: () => formatter().percent(ctx()?.usage) },
-    { label: "context.stats.inputTokens", value: () => formatter().number(ctx()?.input) },
-    { label: "context.stats.outputTokens", value: () => formatter().number(ctx()?.message.tokens.output) },
-    { label: "context.stats.reasoningTokens", value: () => formatter().number(ctx()?.message.tokens.reasoning) },
+    { label: "context.stats.totalTokens", value: () => formatter().number(usageTotal() ?? ctx()?.total) },
+    {
+      label: "context.stats.usage",
+      value: () => {
+        const limit = ctx()?.limit
+        const total = usageTotal()
+
+        if (usage() && limit) return formatter().percent(Math.round((total! / limit) * 100))
+        return formatter().percent(ctx()?.usage)
+      },
+    },
+    { label: "context.stats.inputTokens", value: () => formatter().number(usage()?.tokens.input ?? ctx()?.input) },
+    {
+      label: "context.stats.outputTokens",
+      value: () => formatter().number(usage()?.tokens.output ?? ctx()?.message.tokens.output),
+    },
+    {
+      label: "context.stats.reasoningTokens",
+      value: () => formatter().number(usage()?.tokens.reasoning ?? ctx()?.message.tokens.reasoning),
+    },
     {
       label: "context.stats.cacheTokens",
       value: () =>
-        `${formatter().number(ctx()?.message.tokens.cache.read)} / ${formatter().number(ctx()?.message.tokens.cache.write)}`,
+        `${formatter().number(usage()?.tokens.cache.read ?? ctx()?.message.tokens.cache.read)} / ${formatter().number(
+          usage()?.tokens.cache.write ?? ctx()?.message.tokens.cache.write,
+        )}`,
     },
     { label: "context.stats.userMessages", value: () => counts().user.toLocaleString(language.intl()) },
     { label: "context.stats.assistantMessages", value: () => counts().assistant.toLocaleString(language.intl()) },
@@ -351,13 +453,31 @@ export function SessionContextTab() {
               <span>{language.t("context.export.session")}</span>
             </Button>
           </div>
-          <Accordion multiple>
-            <For each={messages()}>
-              {(message) => (
-                <RawMessage message={message} getParts={getParts} onRendered={restoreScroll} time={formatter().time} />
-              )}
-            </For>
-          </Accordion>
+          <Show
+            when={rawMessages().length > 0}
+            fallback={
+              <Accordion multiple>
+                <For each={messages()}>
+                  {(message) => (
+                    <RawMessage message={message} getParts={getParts} onRendered={restoreScroll} time={formatter().time} />
+                  )}
+                </For>
+              </Accordion>
+            }
+          >
+            <Accordion multiple>
+              <For each={rawMessages()}>
+                {(message, index) => (
+                  <RawContextMessage
+                    message={message}
+                    index={index()}
+                    onRendered={restoreScroll}
+                    time={formatter().time}
+                  />
+                )}
+              </For>
+            </Accordion>
+          </Show>
         </div>
       </div>
     </ScrollView>

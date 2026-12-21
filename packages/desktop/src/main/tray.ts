@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url"
 
 import { UPDATER_ENABLED } from "./constants"
 import { createCloseToTraySetting } from "./close-to-tray"
+import { createKeepRunningInBackgroundSetting } from "./background-settings"
 import { write as writeLog } from "./logging"
 import { nativeT } from "./native-translations"
 import { getStore } from "./store"
@@ -19,10 +20,13 @@ export type TrayActions = {
   quit: () => void
 }
 
-const closeToTray = createCloseToTraySetting({
-  get: (key) => getStore().get(key),
-  set: (key, value) => getStore().set(key, value),
-})
+const settingStore = {
+  get: (key: string) => getStore().get(key),
+  set: (key: string, value: unknown) => getStore().set(key, value),
+}
+
+const closeToTray = createCloseToTraySetting(settingStore)
+const keepRunningInBackground = createKeepRunningInBackgroundSetting(settingStore)
 
 let tray: Tray | null = null
 let actions: TrayActions | null = null
@@ -36,6 +40,15 @@ export function setCloseToTrayEnabled(enabled: boolean) {
   if (enabled && !previous) notifyCloseToTrayOnce()
   for (const win of BrowserWindow.getAllWindows()) {
     if (!win.isDestroyed()) win.webContents.send("close-to-tray-enabled-changed", enabled)
+  }
+}
+
+export const getKeepRunningInBackground = keepRunningInBackground.get
+
+export function setKeepRunningInBackground(enabled: boolean) {
+  keepRunningInBackground.set(enabled)
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) win.webContents.send("keep-running-in-background-changed", enabled)
   }
 }
 

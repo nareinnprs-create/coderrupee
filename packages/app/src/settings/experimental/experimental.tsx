@@ -6,6 +6,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { SettingsList } from "@/settings/list"
 import { useSettings } from "@/settings/model"
 import { SettingsRow } from "@/settings/row"
+import { useTimelinePreferences } from "@/session/timeline/preferences"
 import "@/settings/settings.css"
 
 export const experimentalSettingsAvailable = true
@@ -14,6 +15,7 @@ export const SettingsExperimental: Component = () => {
   const language = useLanguage()
   const settings = useSettings()
   const platform = usePlatform()
+  const timelinePreferences = useTimelinePreferences()
 
   const [crashReports, { mutate: setCrashReports }] = createResource(
     () => (platform.getCrashReportsEnabled ? true : false),
@@ -83,6 +85,62 @@ export const SettingsExperimental: Component = () => {
                   hideLabel
                 >
                   {language.t("settings.experimental.row.newTimeline.title")}
+                </Switch>
+              </div>
+            </SettingsRow>
+            <SettingsRow
+              title={language.t("settings.experimental.row.readableTimeline.title")}
+              description={language.t("settings.experimental.row.readableTimeline.description")}
+            >
+              <div data-action="settings-timeline-readable">
+                <Switch
+                  checked={timelinePreferences.preferences().readable}
+                  onChange={(checked) => timelinePreferences.set("readable", checked)}
+                  hideLabel
+                >
+                  {language.t("settings.experimental.row.readableTimeline.title")}
+                </Switch>
+              </div>
+            </SettingsRow>
+            <SettingsRow
+              title={language.t("settings.experimental.row.smoothTimeline.title")}
+              description={language.t("settings.experimental.row.smoothTimeline.description")}
+            >
+              <div data-action="settings-timeline-smooth">
+                <Switch
+                  checked={timelinePreferences.preferences().smooth}
+                  onChange={(checked) => timelinePreferences.set("smooth", checked)}
+                  hideLabel
+                >
+                  {language.t("settings.experimental.row.smoothTimeline.title")}
+                </Switch>
+              </div>
+            </SettingsRow>
+            <SettingsRow
+              title={language.t("settings.experimental.row.timelineIconTiles.title")}
+              description={language.t("settings.experimental.row.timelineIconTiles.description")}
+            >
+              <div data-action="settings-timeline-icon-tiles">
+                <Switch
+                  checked={timelinePreferences.preferences().iconTiles}
+                  onChange={(checked) => timelinePreferences.set("iconTiles", checked)}
+                  hideLabel
+                >
+                  {language.t("settings.experimental.row.timelineIconTiles.title")}
+                </Switch>
+              </div>
+            </SettingsRow>
+            <SettingsRow
+              title={language.t("settings.experimental.row.findPreviews.title")}
+              description={language.t("settings.experimental.row.findPreviews.description")}
+            >
+              <div data-action="settings-find-previews">
+                <Switch
+                  checked={timelinePreferences.preferences().findPreviews}
+                  onChange={(checked) => timelinePreferences.set("findPreviews", checked)}
+                  hideLabel
+                >
+                  {language.t("settings.experimental.row.findPreviews.title")}
                 </Switch>
               </div>
             </SettingsRow>

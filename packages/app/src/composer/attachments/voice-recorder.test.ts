@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { extensionFor, recorderMime, voiceCommand } from "./voice-recorder"
+import { createRoot } from "solid-js"
+import { createVoiceRecorder, extensionFor, recorderMime, voiceCommand, type VoiceRecorder } from "./voice-recorder"
 
 describe("extensionFor", () => {
   test("maps the recorder containers to whisper-readable extensions", () => {
@@ -23,5 +24,59 @@ describe("recorderMime", () => {
   test("reports no support where MediaRecorder does not exist", () => {
     // Bun has no MediaRecorder, which is exactly the unsupported-browser path.
     expect(recorderMime()).toBeUndefined()
+  })
+})
+
+describe("Hex dictation fallback", () => {
+  test("falls back to the local recorder and reports cleanly when Hex is absent", async () => {
+    const errors: unknown[] = []
+    let recorder: VoiceRecorder | undefined
+
+    await new Promise<void>((resolve) => {
+      createRoot((dispose) => {
+        recorder = createVoiceRecorder({
+          save: async () => "/tmp/voice.webm",
+          onReady: () => {},
+          onError: (error) => {
+            errors.push(error)
+            dispose()
+            resolve()
+          },
+        })
+        recorder.toggle()
+      })
+    })
+
+    expect(errors).toHaveLength(1)
+    expect(recorder?.state()).toBe("idle")
+    expect(recorder?.partial()).toBe("")
+  })
+
+  test("falls back to the local recorder when Hex is not running", async () => {
+    const errors: unknown[] = []
+
+    await new Promise<void>((resolve) => {
+      createRoot((dispose) => {
+        const recorder = createVoiceRecorder({
+          hex: {
+            start: async () => ({ ok: false, code: "hex-not-found", message: "Hex is not running" }),
+            audio: async () => ({ ok: true }),
+            finish: async () => ({ ok: true, text: "" }),
+            cancel: async () => {},
+            onEvent: () => () => {},
+          },
+          save: async () => "/tmp/voice.webm",
+          onReady: () => {},
+          onError: (error) => {
+            errors.push(error)
+            dispose()
+            resolve()
+          },
+        })
+        recorder.toggle()
+      })
+    })
+
+    expect(errors).toHaveLength(1)
   })
 })

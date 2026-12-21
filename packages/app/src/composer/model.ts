@@ -364,6 +364,7 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
 
   const attachmentDestination = useAttachmentDestination(adapter.controls)
   const voice = createVoiceRecorder({
+    hex: platform.hexDictation,
     // The recording rides the same server upload as file attachments; the button's saving state is the progress.
     save: (blob, filename) =>
       attachmentDestination().upload(new File([blob], filename, { type: blob.type }), () => {}, new AbortController().signal),

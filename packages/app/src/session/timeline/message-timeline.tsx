@@ -15,6 +15,7 @@ import type { BackgroundTask, MountedSession, SessionScreen } from "@coderrupee/
 import { PluginSlot } from "@/runtime/plugin/render"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSettings } from "@/settings/model"
+import { prefersReducedMotion } from "@coderrupee/ui/motion"
 import { useServer } from "@/runtime/server/current"
 import { useWorkspaceLocation } from "@/workspaces/location"
 import { Timeline } from "@coderrupee/session-ui/timeline/projection"
@@ -30,6 +31,8 @@ import { isWorkspaceDirectory } from "@/workspaces/paths"
 import { parseCommentNote, readPromptPresentation } from "@/composer/comment-note"
 import { parseVoiceDelegation } from "./voice-delegation"
 import { inlineQuotes } from "./inline-quotes"
+import { useTimelinePreferences } from "./preferences"
+import "./timeline-polish.css"
 import { useCommand } from "@/shell/commands/command"
 import { usePluginScoped } from "@/runtime/plugin/commands"
 import {
@@ -198,6 +201,8 @@ function MessageTimelineView(
   const turnPadding = () => "px-4 md:px-6"
   const showHeader = createMemo(() => !props.hideHeader && (props.data.showHeader() || workspaceSession()))
   const messageByID = projection.messageByID
+  const timelinePreferences = useTimelinePreferences().preferences
+  const smoothTimeline = () => timelinePreferences().smooth && !prefersReducedMotion()
 
   const laneSpacing = createMemo(() => {
     if (!props.next) return
@@ -287,6 +292,7 @@ function MessageTimelineView(
     setScrollToEnd: props.setScrollToEnd,
     setPage: props.setPage,
     reveal: props.reveal,
+    smooth: smoothTimeline,
   })
 
   const VirtualizedTimeline = virtualized.View
@@ -358,6 +364,9 @@ function MessageTimelineView(
     padding: turnPadding,
     anchor: props.anchor,
     revealPart: virtualized.revealPart,
+    readable: () => timelinePreferences().readable,
+    smooth: smoothTimeline,
+    iconTiles: () => timelinePreferences().iconTiles,
   }
 
   const nextRenderer = props.next ? createNextTimelineRowRenderer(rowInput) : undefined
@@ -565,6 +574,8 @@ function MessageTimelineView(
           class={turnPadding()}
           spacing={laneSpacing()}
           inRow={inRow}
+          readable={timelinePreferences().readable}
+          smooth={smoothTimeline()}
           label={live() && working() ? language.t(`session.timeline.status.${nextStatus() ?? "working"}`) : undefined}
           collapsed={live() && liveThought() && !working() && !backgroundHintPresence.present()}
         >

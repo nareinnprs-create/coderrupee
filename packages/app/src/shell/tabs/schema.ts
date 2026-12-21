@@ -74,6 +74,15 @@ export const ClosedTab = Persistence.struct({
 
 export const Closed = Persistence.array(ClosedTab)
 
+export const SnoozedEntry = Persistence.struct({
+  tab: Schema.Union([SessionCodec, Draft]),
+  index: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  info: Persistence.optional(Info),
+  until: Schema.Finite,
+})
+
+export const Snoozed = Schema.Record(Schema.String, Schema.mutableKey(SnoozedEntry))
+
 /** A tab keeps its route only when it differs from the session, and the route's parent only with the route. */
 function withRoute(tab: typeof Session.Type) {
   const base = { type: tab.type, server: tab.server, sessionId: tab.sessionId }

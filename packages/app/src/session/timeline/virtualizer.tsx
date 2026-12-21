@@ -133,6 +133,8 @@ type Input = {
   /** Pages the timeline for keys pressed outside it, such as PageUp in the composer. */
   setPage?: (fn: (direction: 1 | -1) => void) => void
   reveal?: TimelineRouteReveal
+  /** Eases rows into place as pending and queued messages arrive. */
+  smooth?: Accessor<boolean>
 }
 
 /** A tool call the route asks this timeline to open on; `consume` marks its history entry attempted. */
@@ -1254,7 +1256,11 @@ export function createTimelineVirtualizer(input: Input) {
     }
 
     return (
-      <div ref={setViewRoot} class="relative w-full h-full min-w-0">
+      <div
+        ref={setViewRoot}
+        class="relative w-full h-full min-w-0"
+        data-timeline-smooth={input.smooth?.() ? "" : undefined}
+      >
         <div
           class="absolute left-1/2 -translate-x-1/2 z-[60] pointer-events-none transition-[opacity,translate]"
           classList={{

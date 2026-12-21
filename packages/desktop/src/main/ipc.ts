@@ -5,7 +5,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, shell } f
 import type { IpcMainEvent, IpcMainInvokeEvent } from "electron"
 import type { DesktopMenuAction } from "@coderrupee/app/desktop-menu"
 import { parseDesktopNativeBundle, type DesktopNativeBundle } from "@coderrupee/app/i18n/desktop-native"
-import { buildSessionDeepLink, type DesktopNotificationRequest, type DesktopNotificationResult } from "@coderrupee/app/notification-decision"
+import { buildSessionDeepLink, type DesktopNotificationResult } from "@coderrupee/app/notification-decision"
 
 import type { FatalRendererError, ServerReadyData, TitlebarTheme } from "../preload/types"
 import { sanitizeAppName } from "./app-name"
@@ -16,17 +16,30 @@ import { write as writeLog } from "./logging"
 import { assertAttachmentBudget, createPickedFileAuthorizations } from "./attachment-picker"
 import { getStore, removeStoreFileIfEmpty } from "./store"
 import { createCrashReportsSetting } from "./crash-reports"
-import { parseNotificationRequest } from "./notifications"
+import { buildNotificationBody, parseNotificationRequest, type ParsedNotificationRequest } from "./notifications"
 import {
   getPinchZoomEnabled,
+  getSpellcheckEnabled,
   getWindowID,
   openExternalURL,
   openLocalFileURL,
   setPinchZoomEnabled,
+  setSpellcheckEnabled,
   setTitlebar,
   updateTitlebar,
 } from "./windows"
-import { getCloseToTrayEnabled, setCloseToTrayEnabled } from "./tray"
+import {
+  getCloseToTrayEnabled,
+  getKeepRunningInBackground,
+  setCloseToTrayEnabled,
+  setKeepRunningInBackground,
+} from "./tray"
+import { getAutoStartEnabled, setAutoStartEnabled } from "./auto-start"
+import { updateRecentProjects } from "./jump-list"
+import { applyBadgeCount, clampBadgeCount, createSmallAppIcon, requestAttention, validDragPath } from "./taskbar"
+import { getCliShimPath, installCliShim } from "./path-shim"
+import { cancelHexSession, finishHexSession, pushHexAudio, startHexSession } from "./hex-dictation"
+import type { UpdaterSettings } from "./updater-settings"
 import type { UpdaterController } from "./updater-controller"
 import { createUpdaterSubscriptions } from "./updater-subscriptions"
 import { openDesktopDraftStore } from "./draft-store"
@@ -44,6 +57,7 @@ type Deps = {
   relaunch: () => void
   awaitInitialization: () => Promise<ServerReadyData>
   consumeInitialDeepLinks: () => Promise<string[]> | string[]
+  consumeInitialMenuCommands: () => Promise<string[]> | string[]
   getDefaultServerUrl: () => Promise<string | null> | string | null
   setDefaultServerUrl: (url: string | null) => Promise<void> | void
   isFirstLaunchOnboardingPending: () => Promise<boolean> | boolean
@@ -54,6 +68,11 @@ type Deps = {
   checkAppExists: (appName: string) => Promise<boolean> | boolean
   resolveAppPath: (appName: string) => Promise<string | null>
   updater: UpdaterController
+  updaterSettings: {
+    get: () => UpdaterSettings
+    setAutoCheck: (enabled: boolean) => void
+    setInstallOnQuit: (enabled: boolean) => void
+  }
   showUpdater: () => Promise<void> | void
   setBackgroundColor: (color: string) => void
   exportDebugLogs: () => Promise<string>
@@ -87,7 +106,7 @@ function requireTrustedSender(channel: string, event: IpcMainInvokeEvent) {
 // renderer already routes coderrupee://session links to the exact session.
 async function showDesktopNotification(
   win: BrowserWindow,
-  request: DesktopNotificationRequest,
+  request: ParsedNotificationRequest,
 ): Promise<DesktopNotificationResult> {
   if (!Notification.isSupported()) {
     writeLog("notify", "notification suppressed", { reason: "unsupported", title: request.title }, "warn")
@@ -103,7 +122,8 @@ async function showDesktopNotification(
 
   const notification = new Notification({
     title: request.title,
-    body: request.body ?? "",
+    body: buildNotificationBody(request.body, request.detail),
+    silent: request.silent === true,
     ...(request.urgency ? { urgency: request.urgency } : {}),
   })
   notification.on("click", () => {
@@ -130,6 +150,30 @@ export async function registerIpcHandlers(deps: Deps) {
   ipcMain.handle("kill-sidecar", () => deps.killSidecar())
   ipcMain.handle("await-initialization", () => deps.awaitInitialization())
   ipcMain.handle("consume-initial-deep-links", () => deps.consumeInitialDeepLinks())
+  ipcMain.handle("consume-initial-menu-commands", () => deps.consumeInitialMenuCommands())
+  ipcMain.handle("hex-dictation-start", (event: IpcMainInvokeEvent) => {
+    requireTrustedSender("hex-dictation-start", event)
+    return startHexSession(event.sender)
+  })
+  ipcMain.handle("hex-dictation-audio", (event: IpcMainInvokeEvent, sessionID: string, data: unknown) => {
+    requireTrustedSender("hex-dictation-audio", event)
+    const bytes =
+      data instanceof ArrayBuffer
+        ? new Uint8Array(data)
+        : ArrayBuffer.isView(data)
+          ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+          : undefined
+    if (!bytes) return { ok: false, code: "invalid-audio" }
+    return pushHexAudio(event.sender, sessionID, bytes)
+  })
+  ipcMain.handle("hex-dictation-finish", (event: IpcMainInvokeEvent, sessionID: string) => {
+    requireTrustedSender("hex-dictation-finish", event)
+    return finishHexSession(event.sender, sessionID)
+  })
+  ipcMain.handle("hex-dictation-cancel", (event: IpcMainInvokeEvent, sessionID: string) => {
+    requireTrustedSender("hex-dictation-cancel", event)
+    return cancelHexSession(event.sender, sessionID)
+  })
   ipcMain.handle("get-default-server-url", () => deps.getDefaultServerUrl())
   ipcMain.handle("set-default-server-url", (event: IpcMainInvokeEvent, url: string | null) => {
     requireTrustedSender("set-default-server-url", event)
@@ -385,6 +429,60 @@ export async function registerIpcHandlers(deps: Deps) {
   ipcMain.handle("set-close-to-tray-enabled", (event: IpcMainInvokeEvent, enabled: boolean) => {
     requireTrustedSender("set-close-to-tray-enabled", event)
     setCloseToTrayEnabled(enabled)
+  })
+  ipcMain.handle("get-keep-running-in-background", () => getKeepRunningInBackground())
+  ipcMain.handle("set-keep-running-in-background", (event: IpcMainInvokeEvent, enabled: boolean) => {
+    requireTrustedSender("set-keep-running-in-background", event)
+    setKeepRunningInBackground(enabled === true)
+  })
+  ipcMain.handle("get-auto-start-enabled", () => getAutoStartEnabled())
+  ipcMain.handle("set-auto-start-enabled", async (event: IpcMainInvokeEvent, enabled: boolean) => {
+    requireTrustedSender("set-auto-start-enabled", event)
+    await setAutoStartEnabled(enabled === true)
+  })
+  ipcMain.handle("set-recent-projects", async (event: IpcMainInvokeEvent, value: unknown) => {
+    requireTrustedSender("set-recent-projects", event)
+    await updateRecentProjects(value)
+  })
+  ipcMain.handle("set-badge-count", async (event: IpcMainInvokeEvent, count: unknown) => {
+    requireTrustedSender("set-badge-count", event)
+    await applyBadgeCount(clampBadgeCount(count))
+  })
+  ipcMain.handle("request-attention", async (event: IpcMainInvokeEvent) => {
+    requireTrustedSender("request-attention", event)
+    await requestAttention(BrowserWindow.fromWebContents(event.sender))
+  })
+  ipcMain.handle("start-file-drag", async (event: IpcMainInvokeEvent, value: unknown) => {
+    requireTrustedSender("start-file-drag", event)
+    const path = validDragPath(value)
+    if (!path) return false
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win || win.isDestroyed()) return false
+    win.webContents.startDrag({ file: path, icon: await createSmallAppIcon() })
+    return true
+  })
+  ipcMain.handle("get-updater-auto-check", () => deps.updaterSettings.get().autoCheck)
+  ipcMain.handle("set-updater-auto-check", (event: IpcMainInvokeEvent, enabled: boolean) => {
+    requireTrustedSender("set-updater-auto-check", event)
+    deps.updaterSettings.setAutoCheck(enabled === true)
+  })
+  ipcMain.handle("get-updater-install-on-quit", () => deps.updaterSettings.get().installOnQuit)
+  ipcMain.handle("set-updater-install-on-quit", (event: IpcMainInvokeEvent, enabled: boolean) => {
+    requireTrustedSender("set-updater-install-on-quit", event)
+    deps.updaterSettings.setInstallOnQuit(enabled === true)
+  })
+  ipcMain.handle("install-cli-shim", (event: IpcMainInvokeEvent) => {
+    requireTrustedSender("install-cli-shim", event)
+    return installCliShim({
+      log: (message, meta) => writeLog("cli-shim", message, meta),
+      error: (message, meta) => writeLog("cli-shim", message, meta, "error"),
+    })
+  })
+  ipcMain.handle("get-cli-shim-path", () => getCliShimPath())
+  ipcMain.handle("get-spellcheck-enabled", () => getSpellcheckEnabled())
+  ipcMain.handle("set-spellcheck-enabled", (event: IpcMainInvokeEvent, enabled: boolean) => {
+    requireTrustedSender("set-spellcheck-enabled", event)
+    setSpellcheckEnabled(enabled === true)
   })
   const crashReports = createCrashReportsSetting({
     get: (key) => getStore().get(key),

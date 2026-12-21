@@ -196,7 +196,12 @@ export const SettingsSchedules: Component = () => {
               <For each={sorted()}>
                 {(item) => (
                   <SettingsRow
-                    title={item.name || item.action.prompt.slice(0, 60)}
+                    title={
+                      item.name ||
+                      (item.action.type === "prompt"
+                        ? item.action.prompt.slice(0, 60)
+                        : JSON.stringify(item.action).slice(0, 60))
+                    }
                     description={`${describeWhen(item.when)} · ${describeNext(item, Date.now())} · ${item.runCount} run${
                       item.runCount === 1 ? "" : "s"
                     }${item.lastOutcome ? ` · last ${item.lastOutcome}` : ""}`}

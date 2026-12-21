@@ -19,6 +19,7 @@ export type SidebarViewState = {
   show: SidebarShow
   filters: SidebarFilters
   collapsed: Record<string, boolean>
+  keepRunningAtBottom?: boolean
 }
 
 export type SidebarRow = {
@@ -77,9 +78,14 @@ export function sidebarView<R extends SidebarRow>(rows: readonly R[], state: Sid
 
   const compare = comparator(state.ordering)
 
+  const runningRank = (row: SidebarRow) => (state.keepRunningAtBottom && row.status === "running" ? 1 : 0)
+
   const top = kept
     .filter((row) => row.parentKey === undefined || !keys.has(row.parentKey))
-    .toSorted((a, b) => Number(b.open) - Number(a.open) || compare(a, b) || byKey(a, b))
+    .toSorted(
+      (a, b) =>
+        Number(b.open) - Number(a.open) || runningRank(a) - runningRank(b) || compare(a, b) || byKey(a, b),
+    )
 
   const withChildren = (row: R): R[] => [
     row,

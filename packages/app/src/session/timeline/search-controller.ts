@@ -7,6 +7,7 @@ import {
   createTimelineSearchState,
   extractSearchableParts,
   findMatchesInParts,
+  nextSearchPreview,
   normalizeSearchQuery,
   timelineSearchView,
   transitionTimelineSearch,
@@ -352,6 +353,11 @@ export function createTranscriptSearch(
       activeDisplay: () => view().activeDisplay,
       count: () => view().count,
       move: (delta: number) => dispatch({ type: "move", delta }),
+      preview: (delta: number) => nextSearchPreview(view().activeDisplay, view().count, delta),
+      previewLabel: (delta: number) => {
+        const preview = nextSearchPreview(view().activeDisplay, view().count, delta)
+        return preview ? language.t("session.search.preview", { index: preview.index, count: preview.count }) : undefined
+      },
       previousLabel: () => language.t("ui.fileSearch.previousMatch"),
       nextLabel: () => language.t("ui.fileSearch.nextMatch"),
     },

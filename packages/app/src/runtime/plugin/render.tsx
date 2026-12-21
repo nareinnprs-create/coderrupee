@@ -36,6 +36,8 @@ import {
 } from "@coderrupee/plugin/gui"
 import { BuiltinAppLink, BuiltinSlot, type BuiltinSlotMap } from "@coderrupee/plugin/gui/builtin"
 import { usePlatform } from "@/runtime/platform/platform"
+import { fileHrefToPath, opensFileLinkInSystem } from "@/runtime/platform/open-file-link"
+import { useSettings } from "@/settings/model"
 import { useLanguage } from "@/runtime/i18n/language"
 import { showToast } from "@/shell/notifications/toast"
 import { appLinkRoute, createAppLinks } from "./app-links"
@@ -160,7 +162,9 @@ export function PluginThemes(props: { loaded: () => boolean }) {
 export function PluginLinks(props: ParentProps<{ session: MountedSession; active?: boolean }>) {
   const host = usePluginHost()
   const markdown = useMarkdown()
-  const desktop = usePlatform().platform === "desktop"
+  const platform = usePlatform()
+  const settings = useSettings()
+  const desktop = platform.platform === "desktop"
 
   // Checks untracked: markdown calls this inside its render effect, which must not follow the routed session.
   const localFileExists = createLinkCheck(
@@ -172,7 +176,19 @@ export function PluginLinks(props: ParentProps<{ session: MountedSession; active
     <MarkdownProvider
       appLinks={desktop}
       readImage={markdown?.readImage}
-      openLocalFile={(href) => void host.links.open({ href, session: props.session })}
+      openLocalFile={(href) => {
+        if (opensFileLinkInSystem(settings.general.openFileLinks()) && platform.openPath) {
+          const path = fileHrefToPath(href)
+
+          if (path) {
+            void platform.openPath(path).catch(() => undefined)
+
+            return
+          }
+        }
+
+        void host.links.open({ href, session: props.session })
+      }}
       localFileExists={localFileExists}
       codeBlocks={inner.codeBlocks}
     >

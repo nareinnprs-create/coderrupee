@@ -181,6 +181,13 @@ export function transitionTimelineSearch(
   return changed({ ...state, retries: state.retries + 1 }, [schedule(state, !state.unfolded)])
 }
 
+/** The match a previous/next move would land on, shown in the hover preview before jumping. */
+export function nextSearchPreview(activeDisplay: number, count: number, delta: number) {
+  if (count <= 0) return undefined
+  const index = mod(activeDisplay - 1 + delta, count) + 1
+  return { index, count }
+}
+
 export function timelineSearchView(state: TimelineSearchState): TimelineSearchView {
   if (state.status === "closed") return CLOSED_VIEW
   const match = state.matches[state.activeIndex]

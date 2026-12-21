@@ -65,7 +65,15 @@ type PlatformBase = {
     title: string,
     description?: string,
     onClick?: () => void,
-    options?: { tag?: string; detail?: string },
+    options?: {
+      tag?: string
+      detail?: string
+      /** Suppress the OS notification sound. */
+      silent?: boolean
+      /** Session to open when the native notification is clicked (desktop only). */
+      directory?: string
+      sessionID?: string
+    },
   ): Promise<void>
 
   /** Take back the system notification sent with this tag, when it is still shown (desktop only) */
@@ -73,6 +81,57 @@ type PlatformBase = {
 
   /** Draw the user to a window in the background, as a flashing taskbar button on Windows (desktop only) */
   requestAttention?(): Promise<void>
+
+  /** Show the unread/attention count on the taskbar/dock icon; 0 clears it (desktop only) */
+  setBadgeCount?(count: number): Promise<void> | void
+
+  /** Publish recent projects to the Windows jump list (desktop only) */
+  setRecentProjects?(projects: { name: string; path: string }[]): Promise<void> | void
+
+  /** Get whether closing the window hides it to the system tray (desktop only) */
+  getCloseToTrayEnabled?(): Promise<boolean> | boolean
+
+  /** Hide the window to the system tray on close (desktop only) */
+  setCloseToTrayEnabled?(enabled: boolean): Promise<void> | void
+
+  /** Observe close-to-tray changes from other windows or the tray menu (desktop only) */
+  onCloseToTrayEnabledChanged?(callback: (enabled: boolean) => void): () => void
+
+  /** Get whether the app keeps running in the background after its windows close (desktop only) */
+  getKeepRunningInBackground?(): Promise<boolean> | boolean
+
+  /** Keep the background service running after its windows close (desktop only) */
+  setKeepRunningInBackground?(enabled: boolean): Promise<void> | void
+
+  /** Observe keep-running-in-background changes from other windows or the tray menu (desktop only) */
+  onKeepRunningInBackgroundChanged?(callback: (enabled: boolean) => void): () => void
+
+  /** Local Hex dictation bridge proxied through the desktop main process (desktop only). */
+  hexDictation?: import("@/composer/attachments/hex-dictation").HexDictationBridge
+
+  /** Get whether the app starts automatically at login (desktop only) */
+  getAutoStartEnabled?(): Promise<boolean> | boolean
+
+  /** Start the app automatically at login (desktop only) */
+  setAutoStartEnabled?(enabled: boolean): Promise<void> | void
+
+  /** Get whether updates are checked on start and every 10 minutes (desktop only) */
+  getUpdaterAutoCheck?(): Promise<boolean> | boolean
+
+  /** Toggle automatic update checks (desktop only) */
+  setUpdaterAutoCheck?(enabled: boolean): Promise<void> | void
+
+  /** Get whether ready updates install when the app quits (desktop only) */
+  getUpdaterInstallOnQuit?(): Promise<boolean> | boolean
+
+  /** Toggle installing ready updates on quit (desktop only) */
+  setUpdaterInstallOnQuit?(enabled: boolean): Promise<void> | void
+
+  /** Install the `coderrupee` command shim into a user-level PATH directory (desktop only) */
+  installCliShim?(): Promise<{ ok: true; path: string } | { ok: false; error: string }>
+
+  /** The user-level directory that holds the `coderrupee` command shim (desktop only) */
+  getCliShimPath?(): Promise<string>
 
   /** Open a native attachment picker and read selected files sequentially (desktop only) */
   openAttachmentPickerDialog?<Value>(

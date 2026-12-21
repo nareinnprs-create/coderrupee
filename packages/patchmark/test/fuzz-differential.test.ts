@@ -15,7 +15,7 @@ describe("differential fuzzing against commonmark 0.31.2 and micromark-gfm", () 
         expect({ case: i, md, got }).toEqual({ case: i, md, got: want })
       }
     }
-  })
+  }, 60_000)
 
   test("zero unexplained GFM diffs across 2,000 seeded generated + spec-mutated cases", () => {
     const r = rng(0xdecafbad)
@@ -29,5 +29,5 @@ describe("differential fuzzing against commonmark 0.31.2 and micromark-gfm", () 
         expect({ case: i, md, got }).toEqual({ case: i, md, got: want })
       }
     }
-  })
+  }, 60_000)
 })

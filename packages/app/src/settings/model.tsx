@@ -33,6 +33,20 @@ export type NotificationSettings = Settings["notifications"]
 
 export type SoundSettings = Settings["sounds"]
 
+export type OpenFileLinks = Settings["general"]["openFileLinks"]
+
+export type TerminalPlacement = Settings["general"]["terminalPlacement"]
+
+export type ShellMarking = Settings["general"]["shellMarking"]
+
+export type SidebarRowActions = Settings["general"]["sidebarRowActions"]
+
+export type SidebarRowDetails = Settings["general"]["sidebarRowDetails"]
+
+export type TextRendering = Settings["developer"]["textRendering"]
+
+export type PushDevice = Settings["push"]["devices"][number]
+
 // Names a project for per-project settings: project IDs are only unique within one server.
 export function projectSettingsKey(scope: ServerScope, projectID: string | undefined) {
   return projectID ? ScopedKey.from(scope, projectID) : undefined
@@ -150,6 +164,21 @@ const generalSchema = Persistence.struct({
   // The key that moves a question dock on, or submits it on the last question. The other Enter selects an answer or
   // starts a new line in the custom answer.
   questionSubmitKey: Schema.Literals(["enter", "mod+enter"]),
+  // Where file links open: the app's side panel, or the system browser.
+  openFileLinks: Schema.Literals(["side", "browser"]),
+  // Jump the transcript back to the newest message when a prompt is submitted.
+  scrollToBottomOnSubmit: Schema.Boolean,
+  terminalPlacement: Schema.Literals(["side", "bottom"]),
+  // Which shell syntax the composer and terminal highlight as a shell command.
+  shellMarking: Schema.Literals(["bash", "cmd", "powershell"]),
+  // Send Option as Meta in the terminal instead of composing special characters.
+  optionAsMeta: Schema.Boolean,
+  // Prefix key for terminal leader chords, e.g. ctrl+b.
+  terminalLeaderKey: Schema.String,
+  sidebarRowActions: Schema.Literals(["hover", "always", "hidden"]),
+  sidebarRowDetails: Schema.Literals(["full", "compact", "hidden"]),
+  sidebarKeepRunningAtBottom: Schema.Boolean,
+  sidebarShowSubagentSessions: Schema.Boolean,
 })
 
 const appearanceSchema = Persistence.struct({
@@ -188,6 +217,8 @@ const notificationsSchema = Persistence.struct({
   permissions: Schema.Boolean,
   questions: Schema.Boolean,
   errors: Schema.Boolean,
+  preview: Schema.Boolean,
+  sound: Schema.Boolean,
 })
 
 const soundsSchema = Persistence.struct({
@@ -202,6 +233,26 @@ const soundsSchema = Persistence.struct({
   interfaceEnabled: Schema.optional(Schema.Boolean),
 })
 
+const developerSchema = Persistence.struct({
+  rewind: Schema.Boolean,
+  diagnosticViewer: Schema.Boolean,
+  textRendering: Schema.Literals(["auto", "optimizeLegibility", "geometricPrecision", "optimizeSpeed"]),
+  fontSmoothing: Schema.Boolean,
+})
+
+const pushSchema = Persistence.struct({
+  paused: Schema.Boolean,
+  pausedUntil: Persistence.optional(Schema.Number),
+  devices: Persistence.array(
+    Persistence.struct({
+      id: Schema.String,
+      name: Schema.String,
+      platform: Persistence.optional(Schema.String),
+      lastSeenAt: Persistence.optional(Schema.Number),
+    }),
+  ),
+})
+
 export const settingsSchema = Persistence.struct({
   general: generalSchema,
   // Owned by the details plugin, which copies it out once; kept so settings rewrites cannot drop it first.
@@ -214,6 +265,8 @@ export const settingsSchema = Persistence.struct({
   workspaces: workspacesSchema,
   notifications: notificationsSchema,
   sounds: soundsSchema,
+  developer: developerSchema,
+  push: pushSchema,
 })
 
 function storedTimelineCategory(category: TimelineCategory) {
@@ -327,12 +380,22 @@ export const defaultSettings: Settings = {
     mobileTitlebarPosition: "top",
     followUpBehavior: "steer",
     questionSubmitKey: "enter",
+    openFileLinks: "side",
+    scrollToBottomOnSubmit: true,
+    terminalPlacement: "side",
+    shellMarking: "bash",
+    optionAsMeta: false,
+    terminalLeaderKey: "ctrl+b",
+    sidebarRowActions: "hover",
+    sidebarRowDetails: "full",
+    sidebarKeepRunningAtBottom: false,
+    sidebarShowSubagentSessions: false,
   },
   appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "horizontal", reduceMotion: "system" },
   keybinds: {},
   permissions: { autoApprove: false, autoApproveProjects: {} },
   workspaces: { defaultDestination: "last-used", lastUsed: {} },
-  notifications: { agent: false, permissions: true, questions: true, errors: false },
+  notifications: { agent: false, permissions: true, questions: true, errors: false, preview: true, sound: true },
   sounds: {
     agentEnabled: true,
     agent: "staplebops-01",
@@ -343,6 +406,16 @@ export const defaultSettings: Settings = {
     errorsEnabled: true,
     errors: "nope-03",
     interfaceEnabled: true,
+  },
+  developer: {
+    rewind: false,
+    diagnosticViewer: false,
+    textRendering: "auto",
+    fontSmoothing: true,
+  },
+  push: {
+    paused: false,
+    devices: [],
   },
 }
 
@@ -413,6 +486,24 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
     createEffect(() => {
       if (typeof document === "undefined") return
       document.documentElement.dataset.timelineWidth = timelineWidth()
+    })
+
+    const textRendering = withFallback(
+      () => store.developer?.textRendering,
+      defaultSettings.developer.textRendering,
+    )
+    const fontSmoothing = withFallback(
+      () => store.developer?.fontSmoothing,
+      defaultSettings.developer.fontSmoothing,
+    )
+
+    // Developer typography preferences are app CSS properties on the root, so every surface follows them.
+    createEffect(() => {
+      if (typeof document === "undefined") return
+      const root = document.documentElement
+      root.style.textRendering = textRendering() === "auto" ? "" : textRendering()
+      root.dataset.fontSmoothing = fontSmoothing() ? "on" : "off"
+      root.style.setProperty("-webkit-font-smoothing", fontSmoothing() ? "antialiased" : "auto")
     })
 
     const autoApproveDefault = withFallback(
@@ -502,6 +593,67 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         ),
         setQuestionSubmitKey(value: QuestionSubmitKey) {
           setStore("general", "questionSubmitKey", value)
+        },
+        openFileLinks: withFallback(() => store.general?.openFileLinks, defaultSettings.general.openFileLinks),
+        setOpenFileLinks(value: OpenFileLinks) {
+          setStore("general", "openFileLinks", value)
+        },
+        scrollToBottomOnSubmit: withFallback(
+          () => store.general?.scrollToBottomOnSubmit,
+          defaultSettings.general.scrollToBottomOnSubmit,
+        ),
+        setScrollToBottomOnSubmit(value: boolean) {
+          setStore("general", "scrollToBottomOnSubmit", value)
+        },
+        terminalPlacement: withFallback(
+          () => store.general?.terminalPlacement,
+          defaultSettings.general.terminalPlacement,
+        ),
+        setTerminalPlacement(value: TerminalPlacement) {
+          setStore("general", "terminalPlacement", value)
+        },
+        shellMarking: withFallback(() => store.general?.shellMarking, defaultSettings.general.shellMarking),
+        setShellMarking(value: ShellMarking) {
+          setStore("general", "shellMarking", value)
+        },
+        optionAsMeta: withFallback(() => store.general?.optionAsMeta, defaultSettings.general.optionAsMeta),
+        setOptionAsMeta(value: boolean) {
+          setStore("general", "optionAsMeta", value)
+        },
+        terminalLeaderKey: withFallback(
+          () => store.general?.terminalLeaderKey,
+          defaultSettings.general.terminalLeaderKey,
+        ),
+        setTerminalLeaderKey(value: string) {
+          setStore("general", "terminalLeaderKey", value.trim())
+        },
+        sidebarRowActions: withFallback(
+          () => store.general?.sidebarRowActions,
+          defaultSettings.general.sidebarRowActions,
+        ),
+        setSidebarRowActions(value: SidebarRowActions) {
+          setStore("general", "sidebarRowActions", value)
+        },
+        sidebarRowDetails: withFallback(
+          () => store.general?.sidebarRowDetails,
+          defaultSettings.general.sidebarRowDetails,
+        ),
+        setSidebarRowDetails(value: SidebarRowDetails) {
+          setStore("general", "sidebarRowDetails", value)
+        },
+        sidebarKeepRunningAtBottom: withFallback(
+          () => store.general?.sidebarKeepRunningAtBottom,
+          defaultSettings.general.sidebarKeepRunningAtBottom,
+        ),
+        setSidebarKeepRunningAtBottom(value: boolean) {
+          setStore("general", "sidebarKeepRunningAtBottom", value)
+        },
+        sidebarShowSubagentSessions: withFallback(
+          () => store.general?.sidebarShowSubagentSessions,
+          defaultSettings.general.sidebarShowSubagentSessions,
+        ),
+        setSidebarShowSubagentSessions(value: boolean) {
+          setStore("general", "sidebarShowSubagentSessions", value)
         },
       },
       visibility: {
@@ -646,6 +798,14 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         setErrors(value: boolean) {
           setStore("notifications", "errors", value)
         },
+        preview: withFallback(() => store.notifications?.preview, defaultSettings.notifications.preview),
+        setPreview(value: boolean) {
+          setStore("notifications", "preview", value)
+        },
+        sound: withFallback(() => store.notifications?.sound, defaultSettings.notifications.sound),
+        setSound(value: boolean) {
+          setStore("notifications", "sound", value)
+        },
       },
       sounds: {
         agentEnabled: withFallback(() => store.sounds?.agentEnabled, defaultSettings.sounds.agentEnabled),
@@ -689,6 +849,61 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         ),
         setInterfaceEnabled(value: boolean) {
           setStore("sounds", "interfaceEnabled", value)
+        },
+      },
+      developer: {
+        rewind: withFallback(() => store.developer?.rewind, defaultSettings.developer.rewind),
+        setRewind(value: boolean) {
+          setStore("developer", "rewind", value)
+        },
+        diagnosticViewer: withFallback(
+          () => store.developer?.diagnosticViewer,
+          defaultSettings.developer.diagnosticViewer,
+        ),
+        setDiagnosticViewer(value: boolean) {
+          setStore("developer", "diagnosticViewer", value)
+        },
+        textRendering,
+        setTextRendering(value: TextRendering) {
+          setStore("developer", "textRendering", value)
+        },
+        fontSmoothing,
+        setFontSmoothing(value: boolean) {
+          setStore("developer", "fontSmoothing", value)
+        },
+      },
+      push: {
+        paused: withFallback(() => store.push?.paused, defaultSettings.push.paused),
+        setPaused(value: boolean) {
+          setStore("push", "paused", value)
+        },
+        pausedUntil: createMemo(() => store.push?.pausedUntil),
+        setPausedUntil(value: number | undefined) {
+          setStore("push", "pausedUntil", value)
+        },
+        devices: withFallback(() => store.push?.devices, defaultSettings.push.devices),
+        addDevice(device: PushDevice) {
+          setStore(
+            "push",
+            "devices",
+            produce((devices: PushDevice[]) => {
+              const index = devices.findIndex((item) => item.id === device.id)
+
+              if (index >= 0) devices[index] = device
+              else devices.push(device)
+            }),
+          )
+        },
+        removeDevice(id: string) {
+          setStore(
+            "push",
+            "devices",
+            produce((devices: PushDevice[]) => {
+              const index = devices.findIndex((item) => item.id === id)
+
+              if (index >= 0) devices.splice(index, 1)
+            }),
+          )
         },
       },
     }

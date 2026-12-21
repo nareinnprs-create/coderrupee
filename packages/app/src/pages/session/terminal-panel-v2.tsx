@@ -27,6 +27,7 @@ import { terminalTabLabel } from "@/pages/session/terminal-label"
 import { createSizing, focusTerminalById } from "@/pages/session/helpers"
 import { getTerminalHandoff, setTerminalHandoff } from "@/pages/session/handoff"
 import { useSessionLayout } from "@/pages/session/session-layout"
+import { useTerminalRuntimeSettings } from "@/settings/terminal-runtime"
 
 export function TerminalPanelV2(
   props: { stacked?: boolean; quote?: TerminalQuoteTarget } = {},
@@ -37,9 +38,11 @@ export function TerminalPanelV2(
   const language = useLanguage()
   const command = useCommand()
   const settings = useSettings()
+  const runtimeSettings = useTerminalRuntimeSettings()
   const { workspaceKey, view } = useSessionLayout()
 
   const isDesktop = createMediaQuery("(min-width: 768px)")
+  const placement = runtimeSettings.placement
   const newLayout = createMemo(() => settings.general.newLayoutDesigns())
   const opened = createMemo(() => view().terminal.opened())
   const size = createSizing()
@@ -58,7 +61,7 @@ export function TerminalPanelV2(
 
   const max = () => store.view * 0.6
   const pane = () => Math.min(height(), max())
-  const stacked = createMemo(() => isDesktop() && props.stacked)
+  const stacked = createMemo(() => isDesktop() && (props.stacked || placement() === "bottom"))
   const panelHeight = createMemo(() =>
     isDesktop() ? (stacked() ? `${pane()}px` : "100%") : opened() ? `${pane()}px` : "0px",
   )
@@ -171,6 +174,7 @@ export function TerminalPanelV2(
     <aside
       ref={root}
       id="terminal-panel"
+      data-terminal-placement={placement()}
       role="region"
       aria-label={language.t("terminal.title")}
       aria-hidden={!opened()}

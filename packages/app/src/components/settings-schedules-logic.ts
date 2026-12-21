@@ -11,10 +11,12 @@ export type CreateForm = {
   times: string
 }
 
+type CreateWhen = Extract<ScheduleWhen, { type: WhenKind }>
+
 export type CreateRequest = {
   sessionID: string
   name?: string
-  when: ScheduleWhen
+  when: CreateWhen
   ends?: { times: number }
   prompt: string
 }
@@ -43,7 +45,7 @@ export function buildCreateRequest(form: CreateForm): CreateResult {
   }
 }
 
-function when(kind: WhenKind, value: string): ScheduleWhen {
+function when(kind: WhenKind, value: string): CreateWhen {
   if (kind === "in") return { type: "in", in: value }
   if (kind === "at") return { type: "at", at: value }
   if (kind === "every") return { type: "every", every: value }
@@ -60,6 +62,8 @@ export function describeWhen(value: ScheduleWhen): string {
       return `every ${value.every}`
     case "cron":
       return `cron ${value.cron}`
+    case "event":
+      return `on ${value.server}/${value.event}`
   }
 }
 

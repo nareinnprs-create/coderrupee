@@ -9,6 +9,7 @@ import { base64Encode } from "@coderrupee/core/util/encode"
 import { defaultTitle, titleNumber } from "./terminal-title"
 import { Persist, persisted, removePersisted } from "@/utils/persist"
 import { ScopedKey, ServerScope, type ServerScope as ServerScopeValue } from "@/utils/server-scope"
+import { terminalShellEnv, useTerminalRuntimeSettings } from "@/settings/terminal-runtime"
 
 export type LocalPTY = {
   id: string
@@ -148,6 +149,7 @@ function createWorkspaceTerminalSession(
   dir: string,
   scope: ServerScopeValue,
   legacySessionID?: string,
+  shellEnv?: () => Record<string, string>,
 ) {
   const location = { directory: sdk.directory }
   const legacy = scope === ServerScope.local ? getLegacyTerminalStorageKeys(dir, legacySessionID) : []
@@ -278,12 +280,13 @@ function createWorkspaceTerminalSession(
     if (!pty) return
     const data = await (async () => {
       if ((await sdk.protocol) === "v1") {
-        return (await sdk.client.pty.create({ title: pty.title })).data
+        return (await sdk.client.pty.create({ title: pty.title, env: shellEnv?.() })).data
       }
       return (
         await sdk.api.pty.create({
           location,
           title: pty.title,
+          env: shellEnv?.(),
         })
       ).data
     })().catch((error: unknown) => {
@@ -327,9 +330,9 @@ function createWorkspaceTerminalSession(
 
       const doCreate = async () => {
         if ((await sdk.protocol) === "v1") {
-          return (await sdk.client.pty.create({ title: defaultTitle(nextNumber) })).data
+          return (await sdk.client.pty.create({ title: defaultTitle(nextNumber), env: shellEnv?.() })).data
         }
-        return (await sdk.api.pty.create({ location, title: defaultTitle(nextNumber) })).data
+        return (await sdk.api.pty.create({ location, title: defaultTitle(nextNumber), env: shellEnv?.() })).data
       }
       doCreate()
         .then((data) => {
@@ -461,6 +464,8 @@ export const { use: useTerminal, provider: TerminalProvider } = createSimpleCont
     const sdk = useSDK()
     const serverSDK = useServerSDK()
     const params = useParams()
+    const runtimeSettings = useTerminalRuntimeSettings()
+    const shellEnv = () => terminalShellEnv(runtimeSettings.shellMarking())
     const cache = new Map<string, TerminalCacheEntry>()
     const scope = () => serverSDK().scope
     const directory = createMemo(() => base64Encode(sdk().directory))
@@ -498,7 +503,7 @@ export const { use: useTerminal, provider: TerminalProvider } = createSimpleCont
       }
 
       const entry = createRoot((dispose) => ({
-        value: createWorkspaceTerminalSession(sdk(), dir, serverScope, legacySessionID),
+        value: createWorkspaceTerminalSession(sdk(), dir, serverScope, legacySessionID, shellEnv),
         dispose,
       }))
 

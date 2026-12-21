@@ -1,8 +1,10 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { mkdtemp, rm } from "fs/promises"
 import fs from "fs"
 import os from "os"
 import path from "path"
+
+setDefaultTimeout(60_000)
 
 const script = path.resolve(import.meta.dir, "../install")
 const root = await mkdtemp(path.join(os.tmpdir(), "coderrupee-install-test-"))

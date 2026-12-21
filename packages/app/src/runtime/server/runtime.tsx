@@ -32,6 +32,9 @@ import { createPermissionAutoApprover } from "@/session/requests/auto-approve"
 import { createSessionMessageHandoffs } from "@/session/handoff"
 import { createServerNotificationState } from "@/shell/notifications/notification"
 import { createNotificationCoordinator } from "@/shell/notifications/coordinator"
+import { createBadgeTracker } from "@/shell/notifications/badge"
+import { createRecentProjectsPublisher } from "@/shell/titlebar/recent-projects-publisher"
+import { usePlatform } from "@/runtime/platform/platform"
 import { useCurrentRoute } from "@/shell/state/layout"
 import { createSessionPreferences } from "@/shell/state/session-preferences"
 import { useTabs } from "@/shell/tabs/tabs"
@@ -55,6 +58,9 @@ export const { use: useGlobal, provider: GlobalProvider } = createSimpleContext(
     const models = createGlobalModels()
     const sessionPreferences = createSessionPreferences()
     const notificationCoordinator = createNotificationCoordinator()
+    const platform = usePlatform()
+    const badge = createBadgeTracker(platform)
+    const recentProjects = createRecentProjectsPublisher(platform)
     const owner = getOwner()
 
     if (!owner) throw new Error("Global provider requires a Solid owner")
@@ -82,6 +88,8 @@ export const { use: useGlobal, provider: GlobalProvider } = createSimpleContext(
                 server.projects.forServer(effect.key),
                 notificationCoordinator,
                 sessionPreferences,
+                badge,
+                recentProjects,
               ),
               dispose,
             }),
@@ -203,6 +211,8 @@ function createServerController(
   projects: ReturnType<typeof createServerProjects>,
   notificationCoordinator: ReturnType<typeof createNotificationCoordinator>,
   sessionPreferences: ReturnType<typeof createSessionPreferences>,
+  badge: ReturnType<typeof createBadgeTracker>,
+  recentProjects: ReturnType<typeof createRecentProjectsPublisher>,
 ) {
   const language = useLanguage()
   const settings = useSettings()
@@ -266,9 +276,18 @@ function createServerController(
     data,
     key: connKey,
     coordinator: notificationCoordinator,
+    badge,
     muted: (id) => sessionPreferences.muted(connKey, id),
     preferencesLoaded: sessionPreferences.ready.promise,
   })
+
+  createEffect(() => {
+    recentProjects.set(
+      connKey,
+      sync.data.project.map((project) => ({ name: project.name ?? project.worktree, path: project.worktree })),
+    )
+  })
+  onCleanup(() => recentProjects.clear(connKey))
 
   // Owned by the server, so a first prompt's handoff outlives the draft that sent it.
   const handoff = createSessionMessageHandoffs({ sdk, data })

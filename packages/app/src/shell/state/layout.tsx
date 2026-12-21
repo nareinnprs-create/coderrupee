@@ -656,6 +656,10 @@ export const { use: useLayout, provider: LayoutProvider } = createSimpleContext(
           if (!current) return
           applyTabs(session, closeSessionTab(tabState(session), tab))
         },
+        /** Directs the next matching tab written to `session` into a pane. */
+        target(session: string, pane: SessionPane, plugin?: string, index?: number) {
+          dispatchIntent({ type: "pane.targeted", session, pane, plugin, index })
+        },
         /**
          * Replaces `to`'s strip, panes, selection, preview tab and scroll offsets with copies of `from`'s, keeping
          * `from`; a key with nothing stored copies as empty. `to` counts as just used, then pruning runs as for any new

@@ -1,11 +1,15 @@
 import { Icon } from "@coderrupee/ui/icon"
 import "@coderrupee/ui/text-input.css"
-import { For, Show } from "solid-js"
+import { createSignal, For, Show } from "solid-js"
 import type { TimelineSearchController } from "./search-controller"
+import { useTimelinePreferences } from "./preferences"
 import "./search-bar.css"
 
-export function TimelineSearchBar(props: { controller: TimelineSearchController }) {
+export function TimelineSearchBar(props: { controller: TimelineSearchController; previews?: boolean }) {
   const c = props.controller
+  const preferences = useTimelinePreferences().preferences
+  const showPreviews = () => props.previews ?? preferences().findPreviews
+  const [hovered, setHovered] = createSignal<-1 | 1 | undefined>()
 
   return (
     <Show when={c.visible()}>
@@ -64,18 +68,29 @@ export function TimelineSearchBar(props: { controller: TimelineSearchController 
               {c.result.activeDisplay()}/{c.result.count()}
             </span>
           </Show>
-          <For each={[-1, 1]}>
+          <For each={[-1, 1] as const}>
             {(delta) => (
-              <button
-                type="button"
-                class="flex size-5 shrink-0 self-center items-center justify-center rounded-[4px] border-0 bg-transparent p-0 text-v2-icon-icon-muted hover:bg-v2-overlay-simple-overlay-hover active:bg-v2-overlay-simple-overlay-pressed focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:opacity-40"
-                disabled={c.result.count() === 0}
-                aria-label={delta < 0 ? c.result.previousLabel() : c.result.nextLabel()}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => c.result.move(delta)}
-              >
-                <Icon name="chevron-down" classList={{ "rotate-180": delta < 0 }} />
-              </button>
+              <span class="relative flex shrink-0 items-center self-center">
+                <button
+                  type="button"
+                  class="flex size-5 shrink-0 items-center justify-center rounded-[4px] border-0 bg-transparent p-0 text-v2-icon-icon-muted hover:bg-v2-overlay-simple-overlay-hover active:bg-v2-overlay-simple-overlay-pressed focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:opacity-40"
+                  disabled={c.result.count() === 0}
+                  aria-label={delta < 0 ? c.result.previousLabel() : c.result.nextLabel()}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onPointerEnter={() => setHovered(delta)}
+                  onPointerLeave={() => setHovered((current) => (current === delta ? undefined : current))}
+                  onFocus={() => setHovered(delta)}
+                  onBlur={() => setHovered((current) => (current === delta ? undefined : current))}
+                  onClick={() => c.result.move(delta)}
+                >
+                  <Icon name="chevron-down" classList={{ "rotate-180": delta < 0 }} />
+                </button>
+                <Show when={showPreviews() && hovered() === delta}>
+                  <span role="tooltip" data-slot="timeline-search-preview">
+                    {c.result.previewLabel(delta)}
+                  </span>
+                </Show>
+              </span>
             )}
           </For>
           <button

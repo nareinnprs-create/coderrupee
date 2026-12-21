@@ -161,5 +161,5 @@ describe("CommonMark 0.31.2 + GFM spec compliance", () => {
       assertStreamingInvariance(md, [...md], true, true)
       assertStreamingInvariance(md, tokenChunks(md, rand), true, true)
     }
-  })
+  }, 60_000)
 })

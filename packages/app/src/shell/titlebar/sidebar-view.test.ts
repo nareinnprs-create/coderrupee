@@ -47,6 +47,31 @@ describe("sidebarView", () => {
     expect(keys(ordering, state({ ordering: mode }))).toEqual([...expected])
   })
 
+  test("keeps running sessions at the bottom when enabled", () => {
+    const rows = [
+      row({ key: "running-open", order: 0, status: "running" }),
+      row({ key: "idle-open", order: 1, status: "idle" }),
+      row({ key: "failed-open", order: 2, status: "failed" }),
+      row({ key: "running-recent", open: false, order: 0, status: "running", updated: 50 }),
+      row({ key: "idle-recent", open: false, order: 0, status: "idle", updated: 10 }),
+    ]
+
+    expect(keys(rows, state({ keepRunningAtBottom: true }))).toEqual([
+      "idle-open",
+      "failed-open",
+      "running-open",
+      "idle-recent",
+      "running-recent",
+    ])
+    expect(keys(rows, state({ keepRunningAtBottom: false }))).toEqual([
+      "running-open",
+      "idle-open",
+      "failed-open",
+      "running-recent",
+      "idle-recent",
+    ])
+  })
+
   test("attention ranks status before recency and breaks ties by updated", () => {
     const rows = [
       row({ key: "idle", status: "idle", updated: 9 }),

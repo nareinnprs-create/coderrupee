@@ -25,6 +25,9 @@ import { useWorkspacesPrefetch } from "./workspaces/queries"
 import { SettingsProjects } from "./workspaces/projects"
 import { SettingsExtensions } from "./providers/extensions"
 import { SettingsAbout } from "./about/about"
+import { SettingsAutomations } from "./automations/automations"
+import { SettingsSecrets } from "./secrets/secrets"
+import { SettingsDeveloper } from "./developer/developer"
 import { SettingsServerDataScope } from "./server-scope"
 import { SettingsNavigation, SettingsPanel, type SettingsNavGroup } from "./navigation"
 import { SettingsProjectGeneral } from "./workspaces/project"
@@ -46,6 +49,8 @@ const serverTabs = [
   { value: "providers", icon: pageIcons.providers, label: "settings.providers.title" },
   { value: "models", icon: pageIcons.models, label: "settings.models.title" },
   { value: "extensions", icon: pageIcons.extensions, label: "settings.tab.extensions" },
+  { value: "automations", icon: pageIcons.automations, label: "settings.tab.automations" },
+  { value: "secrets", icon: pageIcons.secrets, label: "settings.tab.secrets" },
   { value: "projects", icon: pageIcons.projects, label: "settings.tab.projects" },
   { value: "workspaces", icon: pageIcons.workspaces, label: "settings.tab.workspaces" },
 ] as const
@@ -55,9 +60,13 @@ const serverPages = {
   providers: { title: "settings.providers.title", description: "settings.providers.description" },
   models: { title: "settings.models.title", description: "settings.models.description" },
   extensions: { title: "settings.tab.extensions", description: "settings.extensions.description" },
+  automations: { title: "settings.tab.automations", description: "settings.automations.description" },
+  secrets: { title: "settings.tab.secrets", description: "settings.secrets.description" },
   projects: { title: "settings.projects.title", description: "settings.projects.description" },
   workspaces: { title: "settings.tab.workspaces", description: "settings.workspaces.description" },
 } as const
+
+const developerTab = [{ value: "developer", icon: pageIcons.developer, label: "settings.tab.developer" }] as const
 
 const experimentalTab = [
   { value: "experimental", icon: pageIcons.experimental, label: "settings.tab.experimental" },
@@ -227,6 +236,7 @@ function RootSettings() {
       {
         items: [
           ...pluginTabs((page) => page.group === "about"),
+          ...developerTab.map((item) => ({ ...item, label: language.t(item.label) })),
           ...(experimentalSettingsAvailable
             ? experimentalTab.map((item) => ({ ...item, label: language.t(item.label) }))
             : []),
@@ -262,6 +272,9 @@ function RootSettings() {
         <SettingsKeybinds active={surface.view().tab === "shortcuts"} />
       </SettingsPanel>
       <PluginSettingsPages />
+      <SettingsPanel value="developer">
+        <SettingsDeveloper />
+      </SettingsPanel>
       <SettingsPanel value="experimental">
         <SettingsExperimental />
       </SettingsPanel>
@@ -339,6 +352,12 @@ function RootSettings() {
                 resetProjectFilter={() => state.worktreeFilterReset}
                 headerAction={<SettingsServerSwitcher />}
               />
+            </SettingsPanel>
+            <SettingsPanel value="automations">
+              <SettingsAutomations />
+            </SettingsPanel>
+            <SettingsPanel value="secrets">
+              <SettingsSecrets />
             </SettingsPanel>
           </SettingsServerDataScope>
         )}

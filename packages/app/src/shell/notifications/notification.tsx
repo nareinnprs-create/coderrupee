@@ -9,7 +9,9 @@ import { projectSettingsKey, useSettings } from "@/settings/model"
 import { Persist, persisted, removePersisted } from "@/runtime/persistence/storage"
 import { Persistence } from "@/runtime/persistence/schema"
 import { playSoundById } from "@/shell/notifications/sound"
+import { pushPaused } from "@/settings/push-logic"
 import type { createNotificationCoordinator } from "@/shell/notifications/coordinator"
+import type { createBadgeTracker } from "@/shell/notifications/badge"
 import { ServerConnection } from "@/runtime/server/registry"
 import { sessionIDHasOpenTab, useTabs } from "@/shell/tabs/tabs"
 import { useServer } from "@/runtime/server/current"
@@ -94,6 +96,7 @@ export function createServerNotificationState(input: {
   data: Data
   key: ServerConnection.Key
   coordinator: ReturnType<typeof createNotificationCoordinator>
+  badge?: ReturnType<typeof createBadgeTracker>
   muted: (sessionID: string) => boolean
   preferencesLoaded?: Promise<unknown>
 }) {
@@ -308,6 +311,39 @@ export function createServerNotificationState(input: {
 
   const requestTag = (requestID: string) => `${input.key}\0request:${requestID}`
 
+  const previews = () => settings.notifications.preview()
+
+  // Do-not-disturb: the paused/until push setting also silences desktop local notifications and sounds.
+  const paused = () =>
+    pushPaused({ paused: settings.push.paused(), pausedUntil: settings.push.pausedUntil() }, Date.now())
+
+  const notificationOptions = (
+    session: Pick<SessionInfo, "id" | "location"> | undefined,
+    tag: string,
+    detail?: string,
+  ) => ({
+    tag,
+    detail: previews() ? detail : undefined,
+    silent: !settings.notifications.sound(),
+    directory: session?.location.directory,
+    sessionID: session?.id,
+  })
+
+  if (input.badge) {
+    const badge = input.badge
+
+    createEffect(() => {
+      const sessions = input.data.session
+        .list()
+        .filter((session) => !session.parentID && session.time.archived === undefined)
+      badge.set(
+        input.key,
+        sessions.filter((session) => unread(session)).length,
+      )
+    })
+    onCleanup(() => badge.clear(input.key))
+  }
+
   // Requests whose notification may still be shown, with what tells whether they still wait.
   const [shown, setShown] = createSignal<ReadonlyArray<{ readonly id: string; readonly pending: () => boolean }>>([])
 
@@ -344,7 +380,7 @@ export function createServerNotificationState(input: {
     if (hasRunningChild(input.data, sessionID)) return
 
     void lookup(sessionID).then((session) => {
-      if (disposed.value || input.muted(sessionID)) return
+      if (disposed.value || input.muted(sessionID) || paused()) return
 
       if (!session) return
 
@@ -360,9 +396,9 @@ export function createServerNotificationState(input: {
         void input.coordinator.system(`${input.key}\0${eventID}`, () =>
           platform.notify(
             language.t("notification.session.responseReady.title"),
-            session.title ?? sessionID,
+            previews() ? (session.title ?? sessionID) : undefined,
             () => openNotificationSession(tabs, input.key, sessionID),
-            { tag: sessionTag(sessionID) },
+            notificationOptions(session, sessionTag(sessionID)),
           ),
         )
       }
@@ -371,7 +407,7 @@ export function createServerNotificationState(input: {
 
   const handleSessionError = (sessionID: string, eventID: string) => {
     void lookup(sessionID).then((session) => {
-      if (disposed.value || input.muted(sessionID)) return
+      if (disposed.value || input.muted(sessionID) || paused()) return
 
       if (session?.parentID) return
 
@@ -387,9 +423,9 @@ export function createServerNotificationState(input: {
         void input.coordinator.system(`${input.key}\0${eventID}`, () =>
           platform.notify(
             language.t("notification.session.error.title"),
-            description,
+            previews() ? description : undefined,
             () => openNotificationSession(tabs, input.key, sessionID),
-            { tag: sessionTag(sessionID) },
+            notificationOptions(session, sessionTag(sessionID)),
           ),
         )
       }
@@ -397,6 +433,7 @@ export function createServerNotificationState(input: {
   }
 
   const handleRequest = async (kind: keyof typeof requestTitles, sessionID: string, requestID: string) => {
+    if (paused()) return
     const session = await lookup(sessionID)
 
     if (!session || disposed.value) return
@@ -441,9 +478,9 @@ export function createServerNotificationState(input: {
 
       return platform.notify(
         language.t(requestTitles[kind]),
-        session.title ?? sessionID,
+        previews() ? (session.title ?? sessionID) : undefined,
         () => openNotificationSession(tabs, input.key, target),
-        { tag: requestTag(requestID), detail: requestDetail(input.data, kind, sessionID, requestID) },
+        notificationOptions(session, requestTag(requestID), requestDetail(input.data, kind, sessionID, requestID)),
       )
     })
   }

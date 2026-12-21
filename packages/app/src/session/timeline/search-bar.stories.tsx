@@ -41,7 +41,7 @@ const transcript: SessionDocument = {
   ]),
 }
 
-type Args = { query: string; open: boolean; empty: boolean }
+type Args = { query: string; open: boolean; empty: boolean; previews?: boolean }
 
 function FindStory(props: Args) {
   const document = () => (props.empty ? emptySessionDocument : transcript)
@@ -84,7 +84,7 @@ function FindStory(props: Args) {
             </Button>
           }
         >
-          <TimelineSearchBar controller={search} />
+          <TimelineSearchBar controller={search} previews={props.previews} />
         </Show>
       </header>
       <div ref={setScroll} data-scrollable class="min-h-0 max-h-[350px] overflow-y-auto py-4">
@@ -120,3 +120,5 @@ export const EmptyQuery = { args: { query: "" } }
 export const EmptyTranscript = { args: { empty: true } }
 
 export const Closed = { args: { open: false } }
+
+export const MatchPreviews = { args: { previews: true } }

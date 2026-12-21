@@ -15,6 +15,7 @@ import { setCursorPosition } from "@/composer/editor/dom"
 import { promptLength } from "@/composer/prompt-parts"
 import { useCommand } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
+import { useSettings } from "@/settings/model"
 import { useData, useServer } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
 import { showToast } from "@/shell/notifications/toast"
@@ -68,6 +69,7 @@ export function createActiveSessionRegion(input: {
   const server = useServerSDK()
   const dialog = useDialog()
   const language = useLanguage()
+  const settings = useSettings()
   const local = useLocal()
   const location = useWorkspaceLocation()
   const navigate = useNavigate()
@@ -341,7 +343,12 @@ export function createActiveSessionRegion(input: {
     onResponseSubmit: () => {
       const scroll = input.timeline.scroll
 
-      if (input.timeline.follow.following() || !(scroll.overflow && scroll.jump)) input.timeline.actions.resume()
+      if (
+        settings.general.scrollToBottomOnSubmit() ||
+        input.timeline.follow.following() ||
+        !(scroll.overflow && scroll.jump)
+      )
+        input.timeline.actions.resume()
     },
     openParent,
     focusPrompt: () => focusPrompt(),

@@ -7,10 +7,13 @@ export type SettingsRootTab =
   | "shortcuts"
   | "projects"
   | "workspaces"
+  | "automations"
+  | "secrets"
   | "providers"
   | "models"
   | "extensions"
   | "servers"
+  | "developer"
   | "experimental"
   | "about"
 
@@ -20,7 +23,14 @@ declare const pluginTab: unique symbol
 export type SettingsPluginTab = string & { readonly [pluginTab]: true }
 
 /** Root pages that show one server's settings: the selected server, or the default one. */
-export type SettingsServerTab = "projects" | "workspaces" | "providers" | "models" | "extensions"
+export type SettingsServerTab =
+  | "projects"
+  | "workspaces"
+  | "automations"
+  | "secrets"
+  | "providers"
+  | "models"
+  | "extensions"
 
 export type SettingsProjectTab = "general" | "workspaces" | "extensions"
 
@@ -52,10 +62,13 @@ const rootTabs: Record<SettingsRootTab, true> = {
   shortcuts: true,
   projects: true,
   workspaces: true,
+  automations: true,
+  secrets: true,
   providers: true,
   models: true,
   extensions: true,
   servers: true,
+  developer: true,
   experimental: true,
   about: true,
 }
@@ -94,6 +107,9 @@ export function parseSettingsView(
   // The desktop's Plugins page is now the Plugins tab of Extensions, so links to it and `layout.settings("plugins")`
   // land there.
   if (!project && tab === "plugins") return { type: "root", tab: "extensions", server, subtab: "plugins", ...transient }
+
+  // Legacy scheduled-runs links now open Automations.
+  if (!project && tab === "schedules") return { type: "root", tab: "automations", server, ...transient }
 
   if (!project && isRootTab(tab))
     return { type: "root", tab, server, subtab: nested === "lsps" ? undefined : nested, ...transient }

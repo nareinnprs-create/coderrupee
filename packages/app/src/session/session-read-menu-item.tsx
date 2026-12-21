@@ -38,17 +38,39 @@ export function SessionReadMenuItem(props: { server: ServerConnection.Key; sessi
     ctx.notification.session.markUnread(current.id)
   }
 
+  const muted = () => {
+    const current = session()
+
+    return !!current && global.sessionPreferences.muted(props.server, current.id)
+  }
+
+  const toggleMute = () => {
+    const current = session()
+
+    if (!current) return
+    global.sessionPreferences.update("muted", props.server, current.id, !muted())
+  }
+
   return (
-    <Show
-      when={
-        session() &&
-        global.serverCtx(props.server)?.notification.session.ready() &&
-        !status.loading() &&
-        !status.attention() &&
-        (status.unread() || session()?.time.idle !== undefined)
-      }
-    >
-      <Menu.Item onSelect={select}>{language.t(status.unread() ? "session.markRead" : "session.markUnread")}</Menu.Item>
-    </Show>
+    <>
+      <Show
+        when={
+          session() &&
+          global.serverCtx(props.server)?.notification.session.ready() &&
+          !status.loading() &&
+          !status.attention() &&
+          (status.unread() || session()?.time.idle !== undefined)
+        }
+      >
+        <Menu.Item onSelect={select}>
+          {language.t(status.unread() ? "session.markRead" : "session.markUnread")}
+        </Menu.Item>
+      </Show>
+      <Show when={session()}>
+        <Menu.Item onSelect={toggleMute}>
+          {language.t(muted() ? "session.unmuteNotifications" : "session.muteNotifications")}
+        </Menu.Item>
+      </Show>
+    </>
   )
 }

@@ -165,7 +165,22 @@ function attachUpdateNotifications(
   })
 }
 
-export function setupAutoUpdater(stop: () => Promise<void>) {
+export function setAutoUpdaterInstallOnQuit(enabled: boolean) {
+  if (UNSIGNED_BUILD) return
+  autoUpdater.autoInstallOnAppQuit = enabled
+}
+
+let unsignedQuitInstallStarted = false
+
+// Unsigned artifacts cannot use electron-updater's autoInstallOnAppQuit, so
+// the quit path downloads and hands the release asset to the OS instead.
+export async function installUnsignedUpdateOnQuit() {
+  if (!UNSIGNED_BUILD || unsignedQuitInstallStarted) return
+  unsignedQuitInstallStarted = true
+  await installUnsignedUpdate(getLogger())
+}
+
+export function setupAutoUpdater(stop: () => Promise<void>, options?: { installOnQuit?: boolean }) {
   const logger = getLogger()
 
   if (UNSIGNED_BUILD) {
@@ -202,7 +217,7 @@ export function setupAutoUpdater(stop: () => Promise<void>) {
   autoUpdater.allowPrerelease = false
   autoUpdater.allowDowngrade = true
   autoUpdater.autoDownload = false
-  autoUpdater.autoInstallOnAppQuit = false
+  autoUpdater.autoInstallOnAppQuit = options?.installOnQuit === true
   logger.log("auto updater configured", {
     channel: autoUpdater.channel,
     allowPrerelease: autoUpdater.allowPrerelease,

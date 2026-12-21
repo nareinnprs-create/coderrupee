@@ -5,6 +5,12 @@ import type {
 } from "@coderrupee/app/notification-decision"
 import type { WslServersPlatform } from "@coderrupee/app/wsl/types"
 import type { UpdaterState } from "@coderrupee/app/updater"
+import type {
+  HexDictationResult,
+  HexDictationStartResult,
+  HexDictationTextResult,
+  HexStreamEvent,
+} from "@coderrupee/app/hex-dictation"
 import type { DesktopNativeBundle } from "@coderrupee/app/i18n/desktop-native"
 export type {
   WslDistroProbe,
@@ -54,6 +60,14 @@ export type ElectronAPI = {
   wslServers: WslServersAPI
   updater: UpdaterAPI
   consumeInitialDeepLinks: () => Promise<string[]>
+  consumeInitialMenuCommands: () => Promise<string[]>
+  hexDictation: {
+    start: () => Promise<HexDictationStartResult>
+    audio: (sessionID: string, bytes: ArrayBuffer) => Promise<HexDictationResult>
+    finish: (sessionID: string) => Promise<HexDictationTextResult>
+    cancel: (sessionID: string) => Promise<void>
+    onEvent: (cb: (payload: { sessionID: string; event: HexStreamEvent }) => void) => () => void
+  }
   getDefaultServerUrl: () => Promise<string | null>
   setDefaultServerUrl: (url: string | null) => Promise<void>
   isFirstLaunchOnboardingPending: () => Promise<boolean>
@@ -113,6 +127,23 @@ export type ElectronAPI = {
   getCloseToTrayEnabled: () => Promise<boolean>
   setCloseToTrayEnabled: (enabled: boolean) => Promise<void>
   onCloseToTrayEnabledChanged: (cb: (enabled: boolean) => void) => () => void
+  getKeepRunningInBackground: () => Promise<boolean>
+  setKeepRunningInBackground: (enabled: boolean) => Promise<void>
+  onKeepRunningInBackgroundChanged: (cb: (enabled: boolean) => void) => () => void
+  getAutoStartEnabled: () => Promise<boolean>
+  setAutoStartEnabled: (enabled: boolean) => Promise<void>
+  getUpdaterAutoCheck: () => Promise<boolean>
+  setUpdaterAutoCheck: (enabled: boolean) => Promise<void>
+  getUpdaterInstallOnQuit: () => Promise<boolean>
+  setUpdaterInstallOnQuit: (enabled: boolean) => Promise<void>
+  setBadgeCount: (count: number) => Promise<void>
+  requestAttention: () => Promise<void>
+  startFileDrag: (path: string) => Promise<boolean>
+  setRecentProjects: (projects: { name: string; path: string }[]) => Promise<void>
+  installCliShim: () => Promise<{ ok: true; path: string } | { ok: false; error: string }>
+  getCliShimPath: () => Promise<string>
+  getSpellcheckEnabled: () => Promise<boolean>
+  setSpellcheckEnabled: (enabled: boolean) => Promise<void>
   getCrashReportsEnabled: () => Promise<boolean>
   setCrashReportsEnabled: (enabled: boolean) => Promise<void>
   onZoomFactorChanged: (cb: (factor: number) => void) => () => void

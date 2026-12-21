@@ -7,13 +7,20 @@ import { showToast } from "@/utils/toast"
 import type { FitAddon, Ghostty, Terminal as Term } from "ghostty-web"
 import { type ComponentProps, createEffect, createMemo, createSignal, onCleanup, onMount, Show, splitProps } from "solid-js"
 import { SerializeAddon } from "@/addons/serialize"
-import { matchKeybind, parseKeybind } from "@/context/command"
+import { matchKeybind, parseKeybind, useCommand } from "@/context/command"
 import { useLanguage } from "@/context/language"
 import { usePlatform } from "@/context/platform"
 import { useSDK } from "@/context/sdk"
 import { useServerSDK } from "@/context/server-sdk"
 import { terminalFontFamily, useSettings } from "@/context/settings"
-import type { LocalPTY } from "@/context/terminal"
+import { useTerminal, type LocalPTY } from "@/context/terminal"
+import {
+  initialTerminalLeaderState,
+  terminalOptionAsMeta,
+  transitionTerminalLeader,
+  useTerminalRuntimeSettings,
+  type TerminalLeaderAction,
+} from "@/settings/terminal-runtime"
 import { disposeIfDisposable, getHoveredLinkText, setOptionIfSupported } from "@/utils/runtime-adapters"
 import { terminalWriter } from "@/utils/terminal-writer"
 import { terminalWebSocketURL } from "@/utils/terminal-websocket-url"
@@ -176,8 +183,28 @@ export const Terminal = (props: TerminalProps) => {
   const platform = usePlatform()
   const sdk = useSDK()
   const settings = useSettings()
+  const runtimeSettings = useTerminalRuntimeSettings()
+  const terminal = useTerminal()
+  const command = useCommand()
   const theme = useTheme()
   const language = useLanguage()
+  let leaderState = initialTerminalLeaderState
+
+  const runLeaderAction = (action: TerminalLeaderAction) => {
+    if (action === "new") return void terminal.new()
+    if (action === "toggle") return void command.trigger("terminal.toggle")
+
+    const id = terminal.active()
+
+    if (action === "close") {
+      if (id) void terminal.close(id)
+
+      return
+    }
+
+    if (action === "next") return terminal.next()
+    if (action === "previous") return terminal.previous()
+  }
   // Terminal captures its connection for the PTY lifetime, so callers must key it per server/session.
   const connection = useServerSDK()().server
   const directory = sdk().directory
@@ -432,6 +459,23 @@ export const Terminal = (props: TerminalProps) => {
 
       t.attachCustomKeyEventHandler((event) => {
         const key = event.key.toLowerCase()
+        const leader = transitionTerminalLeader(leaderState, event, runtimeSettings.leaderKey())
+
+        leaderState = leader.state
+
+        if (leader.consume) {
+          if (leader.action) runLeaderAction(leader.action)
+
+          return true
+        }
+
+        const optionMeta = terminalOptionAsMeta(event, runtimeSettings.optionAsMeta())
+
+        if (optionMeta) {
+          t.input(optionMeta, true)
+
+          return true
+        }
 
         if (event.ctrlKey && event.shiftKey && !event.metaKey && key === "c") {
           document.execCommand("copy")

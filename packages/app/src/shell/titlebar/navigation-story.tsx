@@ -15,6 +15,7 @@ import { useGlobal } from "@/runtime/server/runtime"
 import { tabHref, tabKey, useTabs, type Tab } from "@/shell/tabs/tabs"
 import { createRouteTabSync } from "./route-sync"
 import { SidebarCustomized, type SidebarStripGrouping } from "./sidebar-customized"
+import { TabGroupsProvider } from "./tab-groups-ui"
 import type { SidebarViewState } from "./sidebar-view"
 import { TitlebarTabStrip } from "./tab-strip"
 import "./titlebar.css"
@@ -195,12 +196,14 @@ function NavigationSurface(props: { sidebar: boolean; width: number }) {
         class="flex h-[440px] max-w-full flex-col rounded-md bg-v2-background-bg-deep p-2"
         style={{ width: `${props.width}px` }}
       >
-        <SidebarCustomized
-          currentTab={route.currentTab()}
-          onNewSession={() => void tabs.newDraft({ server, directory: STORY_DIRECTORY })}
-        >
-          {strip}
-        </SidebarCustomized>
+        <TabGroupsProvider currentTab={route.currentTab}>
+          <SidebarCustomized
+            currentTab={route.currentTab()}
+            onNewSession={() => void tabs.newDraft({ server, directory: STORY_DIRECTORY })}
+          >
+            {strip}
+          </SidebarCustomized>
+        </TabGroupsProvider>
       </div>
     </Show>
   )

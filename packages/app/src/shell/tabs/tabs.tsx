@@ -31,6 +31,7 @@ import {
 } from "@/composer/state"
 import { appendPrompt, promptLength } from "@/composer/prompt-parts"
 import { TabStorage } from "./schema"
+import { expiredSnoozes, nextSnoozeExpiry } from "./snooze"
 import { useCurrentRoute, type LayoutRoute } from "@/shell/state/layout"
 import {
   INITIAL_TAB_PROMOTION_STATE,
@@ -124,6 +125,7 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
     const shared = (region: TabRegion) => region === "side" && settings.general.sharedSidePanel()
 
     const [closed, setClosed, , closedReady] = persisted(Persist.window("tabs.closed"), TabStorage.Closed, [])
+    const [snoozed, setSnoozed, , snoozedReady] = persisted(Persist.window("tabs.snoozed"), TabStorage.Snoozed, {})
     const [promotion, setPromotion] = createSignal(INITIAL_TAB_PROMOTION_STATE)
 
     const navigate = useNavigate()
@@ -381,6 +383,41 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
 
       if (tab.type === "draft") removeDraftPersisted(tab.draftID)
     }
+
+    const restoreSnoozed = (key: string, entry: typeof TabStorage.SnoozedEntry.Type) => {
+      setSnoozed(
+        produce((draft) => {
+          delete draft[key]
+        }),
+      )
+
+      if (store.some((tab) => tabKey(tab) === key)) return
+      if (entry.info) setInfo(key, { ...entry.info })
+      const index = Math.min(entry.index, store.length)
+
+      setStore(
+        produce((tabs) => {
+          if (tabs.some((tab) => tabKey(tab) === key)) return
+          tabs.splice(index, 0, { ...entry.tab } as Tab)
+        }),
+      )
+    }
+
+    // Restores snoozed tabs as their timers elapse, and prunes any that expired while the app was closed.
+    createEffect(() => {
+      if (!snoozedReady()) return
+      const now = Date.now()
+
+      for (const [key, entry] of expiredSnoozes(snoozed, now)) restoreSnoozed(key, entry)
+      const next = nextSnoozeExpiry(snoozed, now)
+
+      if (next === undefined) return
+      const timer = setTimeout(() => {
+        const at = Date.now()
+        for (const [key, entry] of expiredSnoozes(snoozed, at)) restoreSnoozed(key, entry)
+      }, Math.max(0, next - now) + 10)
+      onCleanup(() => clearTimeout(timer))
+    })
 
     const preview = createSessionPreview({
       tabs: () => store,
@@ -685,6 +722,50 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
         })
         entries.forEach((entry) => disposeTab(entry.tab))
       },
+      snoozedUntil(key: string) {
+        return snoozed[key]?.until
+      },
+      snoozedEntries() {
+        return snoozed
+      },
+      snoozeTab(key: string, until: number) {
+        const index = store.findIndex((tab) => tabKey(tab) === key)
+        const tab = store[index]
+
+        if (!tab || until <= Date.now()) return
+        const shown = !previewRoute() && tabMatchesRoute(tab, currentRoute())
+        const nextTab = nextTabAfterClose(store, index, shown)
+        const snapshot = info[key]
+        const entry: typeof TabStorage.SnoozedEntry.Type = snapshot
+          ? { tab: { ...tab } as Tab, index, info: { ...snapshot }, until }
+          : { tab: { ...tab } as Tab, index, until }
+
+        setSnoozed(key, entry)
+        setStore(
+          produce((tabs) => {
+            const at = tabs.findIndex((item) => tabKey(item) === key)
+            if (at !== -1) tabs.splice(at, 1)
+          }),
+        )
+
+        if (shown) {
+          if (nextTab) navigateTab(nextTab)
+          else {
+            setRecentKey(undefined)
+            navigate("/")
+          }
+
+          return
+        }
+
+        if (recentKey() === key) setRecentKey(nextTab ? tabKey(nextTab) : undefined)
+      },
+      unsnoozeTab(key: string) {
+        const entry = snoozed[key]
+
+        if (!entry) return
+        restoreSnoozed(key, entry)
+      },
       lastClosedTime: () => latestClosedTime(closed, store),
       reopenClosedTab(target?: SessionTab, options?: { append?: boolean }) {
         dispatchHydration({ type: "closed.op", op: { kind: "reopen", target, options } })
@@ -922,6 +1003,18 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
       },
     }
 
-    return { ...actions, store, info, closed, ready, infoReady, recentReady, recentKey, closedReady, regionsReady }
+    return {
+      ...actions,
+      store,
+      info,
+      closed,
+      snoozed,
+      ready,
+      infoReady,
+      recentReady,
+      recentKey,
+      closedReady,
+      regionsReady,
+    }
   },
 })

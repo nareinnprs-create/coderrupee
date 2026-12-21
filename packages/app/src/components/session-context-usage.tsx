@@ -1,4 +1,4 @@
-import { Match, Show, Switch, createMemo, type ComponentProps, type JSX } from "solid-js"
+import { Match, Show, Switch, createMemo, createResource, type ComponentProps, type JSX } from "solid-js"
 import { ProgressCircle } from "@coderrupee/ui/progress-circle"
 import { ProgressCircleV2 } from "@coderrupee/ui/v2/progress-circle-v2"
 import { Button } from "@coderrupee/ui/button"
@@ -16,6 +16,7 @@ import { getSessionContext } from "@/components/session/session-context-metrics"
 import { useSessionLayout } from "@/pages/session/session-layout"
 import { createSessionTabs } from "@/pages/session/helpers"
 import { useSettings } from "@/context/settings"
+import { useSessionExperimentalClient } from "@/components/session/experimental-client"
 
 interface SessionContextUsageProps {
   variant?: "button" | "indicator"
@@ -51,6 +52,7 @@ export function SessionContextUsage(props: SessionContextUsageProps) {
   const sdk = useSDK()
   const settings = useSettings()
   const providers = useProviders(() => sdk().directory)
+  const experimental = useSessionExperimentalClient()
   const { params, tabs, view } = useSessionLayout()
   const isDesktop = createMediaQuery("(min-width: 768px)")
 
@@ -64,6 +66,12 @@ export function SessionContextUsage(props: SessionContextUsageProps) {
   })
   const messages = createMemo(() => (params.id ? (sync().data.message[params.id] ?? []) : []))
   const info = createMemo(() => (params.id ? sync().session.get(params.id) : undefined))
+  // Tolerates servers without the experimental context usage route by keeping the message-derived totals.
+  const [serverUsage] = createResource(
+    () => params.id,
+    (sessionID) => experimental.session.contextUsage(sessionID).catch(() => undefined),
+  )
+  const usage = () => serverUsage.latest
 
   const usd = createMemo(
     () =>
@@ -74,8 +82,27 @@ export function SessionContextUsage(props: SessionContextUsageProps) {
   )
 
   const context = createMemo(() => getSessionContext(messages(), [...providers.all().values()]))
+  const total = createMemo(() => {
+    const current = usage()
+
+    if (!current) return context()?.total ?? 0
+    if (current.contextTokens > 0) return current.contextTokens
+    return (
+      current.tokens.input +
+      current.tokens.output +
+      current.tokens.reasoning +
+      current.tokens.cache.read +
+      current.tokens.cache.write
+    )
+  })
+  const percent = createMemo(() => {
+    const limit = context()?.limit
+
+    if (usage() && limit) return Math.round((total() / limit) * 100)
+    return context()?.usage ?? null
+  })
   const cost = createMemo(() => {
-    return usd().format(info()?.cost ?? 0)
+    return usd().format(usage()?.cost ?? info()?.cost ?? 0)
   })
   const contextVisible = createMemo(() => view().reviewPanel.opened() && tabState.activeTab() === "context")
   const hasOtherTabs = createMemo(() =>
@@ -106,7 +133,7 @@ export function SessionContextUsage(props: SessionContextUsageProps) {
       <ProgressCircle
         size={16}
         strokeWidth={2}
-        percentage={context()?.usage ?? 0}
+        percentage={percent() ?? 0}
         style={
           variant() === "indicator"
             ? {
@@ -121,17 +148,17 @@ export function SessionContextUsage(props: SessionContextUsageProps) {
   )
   const circleV2 = () => (
     <div class="flex items-center justify-center">
-      <ProgressCircleV2 percentage={context()?.usage ?? 0} />
+      <ProgressCircleV2 percentage={percent() ?? 0} />
     </div>
   )
 
   const tooltipValue = () => (
     <div class="flex w-[120px] flex-col gap-2">
       <ContextTooltipRow name={language.t("context.usage.cost")} value={cost()} />
-      <ContextTooltipRow name={language.t("context.usage.usage")} value={`${context()?.usage ?? 0}%`} />
+      <ContextTooltipRow name={language.t("context.usage.usage")} value={`${percent() ?? 0}%`} />
       <ContextTooltipRow
         name={language.t("context.usage.tokens")}
-        value={context()?.total.toLocaleString(language.intl()) ?? "0"}
+        value={total().toLocaleString(language.intl())}
       />
     </div>
   )

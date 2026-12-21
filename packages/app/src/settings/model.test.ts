@@ -106,6 +106,16 @@ describe("settings schema", () => {
         mobileTitlebarPosition: "top",
         followUpBehavior: "steer",
         questionSubmitKey: "enter",
+        openFileLinks: "side",
+        scrollToBottomOnSubmit: true,
+        terminalPlacement: "side",
+        shellMarking: "bash",
+        optionAsMeta: false,
+        terminalLeaderKey: "ctrl+b",
+        sidebarRowActions: "hover",
+        sidebarRowDetails: "full",
+        sidebarKeepRunningAtBottom: false,
+        sidebarShowSubagentSessions: false,
       },
       appearance: {
         fontSize: 14,
@@ -118,7 +128,7 @@ describe("settings schema", () => {
       keybinds: {},
       permissions: { autoApprove: false, autoApproveProjects: {} },
       workspaces: { defaultDestination: "last-used", lastUsed: {} },
-      notifications: { agent: false, permissions: true, questions: true, errors: false },
+      notifications: { agent: false, permissions: true, questions: true, errors: false, preview: true, sound: true },
       sounds: {
         agentEnabled: true,
         agent: "staplebops-01",
@@ -130,7 +140,41 @@ describe("settings schema", () => {
         errors: "nope-03",
         interfaceEnabled: true,
       },
+      developer: {
+        rewind: false,
+        diagnosticViewer: false,
+        textRendering: "auto",
+        fontSmoothing: true,
+      },
+      push: {
+        paused: false,
+        devices: [],
+      },
     })
+  })
+
+  test("round trips developer and push settings", () => {
+    const settings = decode({
+      developer: { rewind: true, diagnosticViewer: true, textRendering: "optimizeLegibility", fontSmoothing: false },
+      push: {
+        paused: true,
+        pausedUntil: 123456,
+        devices: [{ id: "local", name: "This computer", platform: "desktop", lastSeenAt: 100 }],
+      },
+    })
+
+    expect(settings.developer).toEqual({
+      rewind: true,
+      diagnosticViewer: true,
+      textRendering: "optimizeLegibility",
+      fontSmoothing: false,
+    })
+    expect(settings.push).toEqual({
+      paused: true,
+      pausedUntil: 123456,
+      devices: [{ id: "local", name: "This computer", platform: "desktop", lastSeenAt: 100 }],
+    })
+    expect(decode(encode(settings))).toEqual(settings)
   })
 
   test.each(["list", "projects", "customize", "recent", "consolidated"])(
@@ -194,7 +238,14 @@ describe("settings schema", () => {
     expect(settings.permissions).toEqual({ autoApprove: true, autoApproveProjects: { on: true, off: false } })
     expect(settings.workspaces).toEqual({ defaultDestination: "new", lastUsed: { good: "workspace" } })
     expect(settings.keybinds).toEqual({ good: "ctrl+k" })
-    expect(settings.notifications).toEqual({ agent: false, permissions: true, questions: true, errors: true })
+    expect(settings.notifications).toEqual({
+      agent: false,
+      permissions: true,
+      questions: true,
+      errors: true,
+      preview: true,
+      sound: true,
+    })
     expect(settings.sounds).toMatchObject({ agent: "custom", agentEnabled: false, permissions: "staplebops-02" })
     expect(decode(encode(settings))).toEqual(settings)
   })

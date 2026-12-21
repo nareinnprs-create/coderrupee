@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from "electron"
 import type { ElectronAPI, WslServersEvent } from "./types"
 import type { DesktopNotificationRequest } from "@coderrupee/app/notification-decision"
 import type { UpdaterState } from "@coderrupee/app/updater"
+import type { HexStreamEvent } from "@coderrupee/app/hex-dictation"
 
 const updaterCallbacks = new Set<(state: UpdaterState) => void>()
 let updaterState: UpdaterState | undefined
@@ -57,6 +58,18 @@ const api: ElectronAPI = {
     install: () => ipcRenderer.invoke("updater-install"),
   },
   consumeInitialDeepLinks: () => ipcRenderer.invoke("consume-initial-deep-links"),
+  consumeInitialMenuCommands: () => ipcRenderer.invoke("consume-initial-menu-commands"),
+  hexDictation: {
+    start: () => ipcRenderer.invoke("hex-dictation-start"),
+    audio: (sessionID, bytes) => ipcRenderer.invoke("hex-dictation-audio", sessionID, bytes),
+    finish: (sessionID) => ipcRenderer.invoke("hex-dictation-finish", sessionID),
+    cancel: (sessionID) => ipcRenderer.invoke("hex-dictation-cancel", sessionID),
+    onEvent: (cb) => {
+      const handler = (_: unknown, payload: { sessionID: string; event: HexStreamEvent }) => cb(payload)
+      ipcRenderer.on("hex-dictation-event", handler)
+      return () => ipcRenderer.removeListener("hex-dictation-event", handler)
+    },
+  },
   getDefaultServerUrl: () => ipcRenderer.invoke("get-default-server-url"),
   setDefaultServerUrl: (url) => ipcRenderer.invoke("set-default-server-url", url),
   isFirstLaunchOnboardingPending: () => ipcRenderer.invoke("is-first-launch-onboarding-pending"),
@@ -130,6 +143,28 @@ const api: ElectronAPI = {
     ipcRenderer.on("close-to-tray-enabled-changed", handler)
     return () => ipcRenderer.removeListener("close-to-tray-enabled-changed", handler)
   },
+  getKeepRunningInBackground: () => ipcRenderer.invoke("get-keep-running-in-background"),
+  setKeepRunningInBackground: (enabled: boolean) => ipcRenderer.invoke("set-keep-running-in-background", enabled),
+  onKeepRunningInBackgroundChanged: (cb) => {
+    const handler = (_: unknown, enabled: boolean) => cb(enabled)
+    ipcRenderer.on("keep-running-in-background-changed", handler)
+    return () => ipcRenderer.removeListener("keep-running-in-background-changed", handler)
+  },
+  getAutoStartEnabled: () => ipcRenderer.invoke("get-auto-start-enabled"),
+  setAutoStartEnabled: (enabled: boolean) => ipcRenderer.invoke("set-auto-start-enabled", enabled),
+  getUpdaterAutoCheck: () => ipcRenderer.invoke("get-updater-auto-check"),
+  setUpdaterAutoCheck: (enabled: boolean) => ipcRenderer.invoke("set-updater-auto-check", enabled),
+  getUpdaterInstallOnQuit: () => ipcRenderer.invoke("get-updater-install-on-quit"),
+  setUpdaterInstallOnQuit: (enabled: boolean) => ipcRenderer.invoke("set-updater-install-on-quit", enabled),
+  setBadgeCount: (count: number) => ipcRenderer.invoke("set-badge-count", count),
+  requestAttention: () => ipcRenderer.invoke("request-attention"),
+  startFileDrag: (path: string) => ipcRenderer.invoke("start-file-drag", path),
+  setRecentProjects: (projects: { name: string; path: string }[]) =>
+    ipcRenderer.invoke("set-recent-projects", projects),
+  installCliShim: () => ipcRenderer.invoke("install-cli-shim"),
+  getCliShimPath: () => ipcRenderer.invoke("get-cli-shim-path"),
+  getSpellcheckEnabled: () => ipcRenderer.invoke("get-spellcheck-enabled"),
+  setSpellcheckEnabled: (enabled: boolean) => ipcRenderer.invoke("set-spellcheck-enabled", enabled),
   onZoomFactorChanged: (cb) => {
     const handler = (_: unknown, factor: number) => cb(factor)
     ipcRenderer.on("zoom-factor-changed", handler)

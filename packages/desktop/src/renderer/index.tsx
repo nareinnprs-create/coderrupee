@@ -230,13 +230,24 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
       window.api.relaunch()
     },
 
-    notify: async (title, description, onClick) => {
-      // Route through the main-process Notification so OS notification
-      // permission and the Windows app user model ID are honored; click
-      // focus-and-routing uses the coderrupee://session deep link.
+    notify: async (title, description, onClick, options) => {
+      if (options?.directory && options?.sessionID) {
+        const request = {
+          title,
+          body: description,
+          silent: options.silent,
+          detail: options.detail,
+          tag: options.tag,
+          directory: options.directory,
+          sessionID: options.sessionID,
+        }
+        await window.api.notify(request)
+        return
+      }
       const notification = new Notification(title, {
         body: description ?? "",
         icon: "https://coderrupee.opraiz.com/favicon-96x96-v3.png",
+        silent: options?.silent,
       })
       notification.onclick = () => {
         void window.api.showWindow()
@@ -263,6 +274,39 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
 
     setCrashReportsEnabled: (enabled: boolean) => window.api.setCrashReportsEnabled(enabled),
 
+    getCloseToTrayEnabled: () => window.api.getCloseToTrayEnabled(),
+    setCloseToTrayEnabled: (enabled: boolean) => window.api.setCloseToTrayEnabled(enabled),
+    onCloseToTrayEnabledChanged: (callback) => window.api.onCloseToTrayEnabledChanged(callback),
+    getKeepRunningInBackground: () => window.api.getKeepRunningInBackground(),
+    setKeepRunningInBackground: (enabled: boolean) => window.api.setKeepRunningInBackground(enabled),
+    onKeepRunningInBackgroundChanged: (callback) => window.api.onKeepRunningInBackgroundChanged(callback),
+    getAutoStartEnabled: () => window.api.getAutoStartEnabled(),
+    setAutoStartEnabled: (enabled: boolean) => window.api.setAutoStartEnabled(enabled),
+    getUpdaterAutoCheck: () => window.api.getUpdaterAutoCheck(),
+    setUpdaterAutoCheck: (enabled: boolean) => window.api.setUpdaterAutoCheck(enabled),
+    getUpdaterInstallOnQuit: () => window.api.getUpdaterInstallOnQuit(),
+    setUpdaterInstallOnQuit: (enabled: boolean) => window.api.setUpdaterInstallOnQuit(enabled),
+    getSpellcheckEnabled: () => window.api.getSpellcheckEnabled(),
+    setSpellcheckEnabled: (enabled: boolean) => window.api.setSpellcheckEnabled(enabled),
+    requestAttention: () => window.api.requestAttention(),
+    setBadgeCount: (count: number) => window.api.setBadgeCount(count),
+    setRecentProjects: (projects) => window.api.setRecentProjects(projects),
+    startFileDrag: (path: string) => window.api.startFileDrag(path),
+    installCliShim: () => window.api.installCliShim(),
+    getCliShimPath: () => window.api.getCliShimPath(),
+    hexDictation: {
+      start: () => window.api.hexDictation.start(),
+      audio: (sessionID, bytes) =>
+        window.api.hexDictation.audio(
+          sessionID,
+          bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+        ),
+      finish: (sessionID) => window.api.hexDictation.finish(sessionID),
+      cancel: (sessionID) => window.api.hexDictation.cancel(sessionID),
+      onEvent: (listener) =>
+        window.api.hexDictation.onEvent((payload) => listener(payload.sessionID, payload.event)),
+    },
+
     runDesktopMenuAction,
 
     checkAppExists: async (appName: string) => {
@@ -281,9 +325,17 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
 }
 
 let menuTrigger = null as null | ((id: string) => void)
-window.api.onMenuCommand((id) => {
-  menuTrigger?.(id)
-})
+const pendingMenuCommands: string[] = []
+const dispatchMenuCommand = (id: string) => {
+  if (menuTrigger) {
+    menuTrigger(id)
+
+    return
+  }
+  pendingMenuCommands.push(id)
+}
+window.api.onMenuCommand(dispatchMenuCommand)
+void window.api.consumeInitialMenuCommands().then((ids) => ids.forEach(dispatchMenuCommand))
 listenForDeepLinks()
 
 function LoadingSplash() {
@@ -319,6 +371,7 @@ function DesktopRoot(props: { windowState: DesktopWindowState }) {
   function Inner() {
     const cmd = useCommand()
     menuTrigger = (id) => cmd.trigger(id)
+    for (const pending of pendingMenuCommands.splice(0)) cmd.trigger(pending)
 
     const theme = useTheme()
 

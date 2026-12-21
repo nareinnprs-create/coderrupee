@@ -22,6 +22,7 @@ import { terminalTabLabel } from "@/pages/session/terminal-label"
 import { createSizing, focusTerminalById } from "@/pages/session/helpers"
 import { getTerminalHandoff, setTerminalHandoff } from "@/pages/session/handoff"
 import { useSessionLayout } from "@/pages/session/session-layout"
+import { useTerminalRuntimeSettings } from "@/settings/terminal-runtime"
 
 export function TerminalPanel(props: { quote?: TerminalQuoteTarget } = {}) {
   const delays = [120, 240]
@@ -31,6 +32,8 @@ export function TerminalPanel(props: { quote?: TerminalQuoteTarget } = {}) {
   const language = useLanguage()
   const command = useCommand()
   const settings = useSettings()
+  const runtimeSettings = useTerminalRuntimeSettings()
+  const placement = runtimeSettings.placement
   const { workspaceKey, view } = useSessionLayout()
 
   const opened = createMemo(() => view().terminal.opened())
@@ -201,16 +204,18 @@ export function TerminalPanel(props: { quote?: TerminalQuoteTarget } = {}) {
     <div
       ref={root}
       id="terminal-panel"
+      data-terminal-placement={placement()}
       role="region"
       aria-label={language.t("terminal.title")}
       aria-hidden={!opened()}
       inert={!opened()}
       class="relative w-full shrink-0 bg-background-stronger"
       classList={{
+        "h-full": placement() === "side" && opened(),
         "transition-[height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[height] motion-reduce:transition-none":
           !size.active(),
       }}
-      style={{ height: opened() ? `${pane()}px` : "0px" }}
+      style={{ height: opened() ? (placement() === "side" ? "100%" : `${pane()}px`) : "0px" }}
     >
       <div class="hidden md:block" onPointerDown={() => size.start()}>
         <ResizeHandle

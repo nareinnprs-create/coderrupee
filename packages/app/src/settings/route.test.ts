@@ -49,6 +49,18 @@ describe("settings route", () => {
     })
   })
 
+  test("routes legacy scheduled-runs links to Automations and supports the new pages", () => {
+    expect(parseSettingsView("?tab=schedules")).toEqual({
+      type: "root",
+      tab: "automations",
+      server: undefined,
+      subtab: undefined,
+    })
+    expect(parseSettingsView("?tab=automations")).toMatchObject({ type: "root", tab: "automations" })
+    expect(parseSettingsView("?tab=secrets")).toMatchObject({ type: "root", tab: "secrets" })
+    expect(parseSettingsView("?tab=developer")).toMatchObject({ type: "root", tab: "developer" })
+  })
+
   test("keeps search reveal state transient", () => {
     expect(
       parseSettingsView("?server=local&project=%2Fwork&tab=extensions&subtab=plugins", {

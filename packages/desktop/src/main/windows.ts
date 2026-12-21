@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import type { TitlebarTheme } from "../preload/types"
 import { exportDebugLogs, write as writeLog } from "./logging"
 import { getStore, removeStoreFile } from "./store"
-import { PINCH_ZOOM_ENABLED_KEY, WINDOW_IDS_KEY } from "./store-keys"
+import { PINCH_ZOOM_ENABLED_KEY, SPELLCHECK_ENABLED_KEY, WINDOW_IDS_KEY } from "./store-keys"
 import { createUnresponsiveSampler } from "./unresponsive"
 import { nativeT } from "./native-translations"
 import { cspHeader, resolveCspMode } from "./csp"
@@ -89,9 +89,12 @@ function iconsDir() {
   return app.isPackaged ? join(process.resourcesPath, "icons") : join(root, "../../resources/icons")
 }
 
-function iconPath() {
-  const ext = process.platform === "win32" ? "ico" : "png"
+export function appIconPath(ext = process.platform === "win32" ? "ico" : "png") {
   return join(iconsDir(), `icon.${ext}`)
+}
+
+function iconPath() {
+  return appIconPath()
 }
 
 function tone() {
@@ -140,6 +143,17 @@ export function setPinchZoomEnabled(enabled: boolean) {
 
 export function getPinchZoomEnabled() {
   return getStore().get(PINCH_ZOOM_ENABLED_KEY) === true
+}
+
+export function getSpellcheckEnabled() {
+  return getStore().get(SPELLCHECK_ENABLED_KEY) !== false
+}
+
+export function setSpellcheckEnabled(enabled: boolean) {
+  getStore().set(SPELLCHECK_ENABLED_KEY, enabled)
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) win.webContents.session.setSpellCheckerEnabled(enabled)
+  }
 }
 
 export function getWindowID(win: BrowserWindow) {
@@ -207,6 +221,7 @@ export function createMainWindow(id: string = randomUUID()) {
   allowRendererPermissions(win)
   wireWindowRecovery(win, id)
   wireNavigationPolicy(win)
+  win.webContents.session.setSpellCheckerEnabled(getSpellcheckEnabled())
 
   win.webContents.session.webRequest.onBeforeSendHeaders((details, callback) => {
     const { requestHeaders } = details

@@ -4,9 +4,16 @@ import { Predicate } from "effect"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { ActivityRing } from "@coderrupee/ui/activity-ring"
+import { Button } from "@coderrupee/ui/button"
+import { useDialog } from "@coderrupee/ui/context/dialog"
+import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@coderrupee/ui/dialog"
 import { IconButton } from "@coderrupee/ui/icon-button"
 import { Icon } from "@coderrupee/ui/icon"
 import { Menu } from "@coderrupee/ui/menu"
+import { TextInput } from "@coderrupee/ui/text-input"
+import { tabHref, tabKey, useTabs } from "@/shell/tabs/tabs"
+import { snoozeUntil } from "@/shell/tabs/snooze"
+import { bulkSelection } from "./bulk-selection"
 import { useServerCtx } from "@/runtime/server/runtime"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
@@ -65,6 +72,95 @@ type SessionTabActions = TabCloseActions & {
   onDelete: () => void
 }
 
+function defaultSnoozeUntil() {
+  const date = new Date(Date.now() + 60 * 60_000)
+  const pad = (value: number) => String(value).padStart(2, "0")
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function SnoozeUntilDialog(props: { onConfirm: (until: number) => void }) {
+  const language = useLanguage()
+  const dialog = useDialog()
+  const [value, setValue] = createSignal(defaultSnoozeUntil())
+
+  const confirm = () => {
+    const until = new Date(value()).getTime()
+
+    if (!Number.isFinite(until) || until <= Date.now()) return
+    props.onConfirm(until)
+    dialog.close()
+  }
+
+  return (
+    <Dialog fit>
+      <DialogHeader hideClose>
+        <DialogTitleGroup
+          title={language.t("tab.snooze.until.title")}
+          description={language.t("tab.snooze.until.description")}
+        />
+      </DialogHeader>
+      <form
+        class="contents"
+        onSubmit={(event) => {
+          event.preventDefault()
+          confirm()
+        }}
+      >
+        <TextInput
+          type="datetime-local"
+          value={value()}
+          onInput={(event) => setValue(event.currentTarget.value)}
+          aria-label={language.t("tab.snooze.until.title")}
+          autofocus
+        />
+        <DialogFooter>
+          <Button variant="ghost" type="button" onClick={() => dialog.close()}>
+            {language.t("common.cancel")}
+          </Button>
+          <Button variant="primary" type="submit">
+            {language.t("tab.snooze.until.confirm")}
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
+  )
+}
+
+function SnoozeMenuItems(props: { onSnooze: (until: number) => void }) {
+  const language = useLanguage()
+  const dialog = useDialog()
+
+  return (
+    <Menu.Sub gutter={4} overflowPadding={16} overlap>
+      <Menu.SubTrigger>{language.t("tab.snooze")}</Menu.SubTrigger>
+      <Menu.Portal>
+        <Menu.SubContent class="w-max min-w-[172px]">
+          <Menu.Item onSelect={() => props.onSnooze(snoozeUntil("30m"))}>{language.t("tab.snooze.30m")}</Menu.Item>
+          <Menu.Item onSelect={() => props.onSnooze(snoozeUntil("1h"))}>{language.t("tab.snooze.1h")}</Menu.Item>
+          <Menu.Item onSelect={() => props.onSnooze(snoozeUntil("3h"))}>{language.t("tab.snooze.3h")}</Menu.Item>
+          <Menu.Item onSelect={() => props.onSnooze(snoozeUntil("tomorrow"))}>
+            {language.t("tab.snooze.tomorrow")}
+          </Menu.Item>
+          <Menu.Item
+            onSelect={() =>
+              void dialog.show(() => (
+                <SnoozeUntilDialog
+                  onConfirm={(until) => {
+                    props.onSnooze(until)
+                  }}
+                />
+              ))
+            }
+          >
+            {language.t("tab.snooze.until")}
+          </Menu.Item>
+        </Menu.SubContent>
+      </Menu.Portal>
+    </Menu.Sub>
+  )
+}
+
 /** A session row: an open tab with its close actions, or a list row with its own menu that can start the inline rename. */
 export function TabNavItem(
   props: (SessionTabActions | { menu: (rename: () => void) => JSX.Element }) & {
@@ -100,7 +196,33 @@ export function TabNavItem(
   },
 ) {
   const language = useLanguage()
+  const tabs = useTabs()
   const actions = "onClose" in props ? props : undefined
+  const snooze = (until: number) => {
+    const tab = tabs.store.find((item) => tabHref(item) === props.href)
+
+    if (tab) tabs.snoozeTab(tabKey(tab), until)
+  }
+  const bulkKeyOf = () => {
+    const tab = tabs.store.find((item) => tabHref(item) === props.href)
+
+    return tab ? tabKey(tab) : undefined
+  }
+  const bulkSelected = () => {
+    const key = bulkKeyOf()
+
+    return !!key && !!bulkSelection.selected[key]
+  }
+  const toggleBulk = (event: Event) => {
+    const key = bulkKeyOf()
+
+    if (!key) return false
+    event.preventDefault()
+    event.stopPropagation()
+    bulkSelection.toggle(key)
+
+    return true
+  }
   const [renameState, setRenameState] = createSignal(INITIAL_TAB_RENAME_STATE)
   const editing = () => isTabRenaming(renameState())
   const [titleOverflowing, setTitleOverflowing] = createSignal(false)
@@ -449,11 +571,16 @@ export function TabNavItem(
       data-editing={editing()}
       data-avatar={props.hideAvatar ? "hidden" : undefined}
       class="group relative flex h-7 w-full min-w-0 select-none flex-row items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-[6px] px-1.5 [container-type:inline-size]"
-      classList={{ invisible: props.hidden }}
+      classList={{
+        invisible: props.hidden,
+        "bg-v2-overlay-simple-overlay-hover": bulkSelected(),
+      }}
       data-active={props.active}
       data-status={status()}
       data-dragging={props.dragging}
+      data-bulk-selected={bulkSelected() || undefined}
       data-state={props.active || props.pressed ? "pressed" : undefined}
+      aria-pressed={bulkSelection.active ? bulkSelected() : undefined}
       onPointerEnter={() => hover(true)}
       onPointerLeave={() => hover(false)}
       onMouseDown={(event) => {
@@ -493,6 +620,8 @@ export function TabNavItem(
           // Navigate on mousedown to shave the press-release delay off tab switches.
           if (event.button !== 0) return
 
+          if (bulkSelection.active) return toggleBulk(event)
+
           if (editing()) return
 
           if (props.suppressNavigation) return
@@ -504,6 +633,8 @@ export function TabNavItem(
           // Mouse navigation already happened on mousedown; detail 0 means keyboard activation.
           if (event.detail > 0) return
 
+          if (bulkSelection.active) return toggleBulk(event)
+
           if (editing()) return
 
           if (props.suppressNavigation) return
@@ -511,6 +642,18 @@ export function TabNavItem(
         }}
         class="flex h-full min-w-0 flex-1 flex-row items-center gap-1.5 text-[13px] font-medium text-v2-text-text-faint group-data-[active='true']:text-v2-text-text-base group-data-[editing='true']:text-v2-text-text-base [-webkit-user-drag:none]"
       >
+        <Show when={bulkSelection.active}>
+          <span
+            data-slot="bulk-check"
+            class="flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-v2-border-border-base"
+            classList={{ "bg-v2-background-bg-accent text-v2-text-text-inverse": bulkSelected() }}
+            aria-hidden="true"
+          >
+            <Show when={bulkSelected()}>
+              <Icon name="check" size="small" />
+            </Show>
+          </span>
+        </Show>
         <span data-slot="project-avatar-slot" class="flex size-4 shrink-0 items-center justify-center">
           <Show
             when={props.session?.location.directory ?? props.fallbackDirectory}
@@ -686,6 +829,8 @@ export function TabNavItem(
                 )}
               </Show>
               <Menu.Separator />
+              <SnoozeMenuItems onSnooze={snooze} />
+              <Menu.Separator />
               <TabCloseMenuItems
                 orientation={props.orientation}
                 onClose={props.onClose}
@@ -744,6 +889,32 @@ export function DraftTabItem(
   },
 ) {
   const language = useLanguage()
+  const tabs = useTabs()
+  const snooze = (until: number) => {
+    const tab = tabs.store.find((item) => tabHref(item) === props.href)
+
+    if (tab) tabs.snoozeTab(tabKey(tab), until)
+  }
+  const bulkKeyOf = () => {
+    const tab = tabs.store.find((item) => tabHref(item) === props.href)
+
+    return tab ? tabKey(tab) : undefined
+  }
+  const bulkSelected = () => {
+    const key = bulkKeyOf()
+
+    return !!key && !!bulkSelection.selected[key]
+  }
+  const toggleBulk = (event: Event) => {
+    const key = bulkKeyOf()
+
+    if (!key) return false
+    event.preventDefault()
+    event.stopPropagation()
+    bulkSelection.toggle(key)
+
+    return true
+  }
 
   const [menu, setMenu] = createStore({ open: false })
 
@@ -764,9 +935,11 @@ export function DraftTabItem(
         data-orientation={props.orientation ?? "horizontal"}
         data-active={props.active}
         data-dragging={props.dragging}
+        data-bulk-selected={bulkSelected() || undefined}
         data-state={props.active || props.pressed ? "pressed" : undefined}
         class="group relative flex h-7 w-full min-w-0 flex-row items-center gap-1.5 overflow-hidden rounded-[6px] px-1.5 [container-type:inline-size] whitespace-nowrap"
-        classList={{ invisible: props.hidden }}
+        classList={{ invisible: props.hidden, "bg-v2-overlay-simple-overlay-hover": bulkSelected() }}
+        aria-pressed={bulkSelection.active ? bulkSelected() : undefined}
         onMouseDown={(event) => {
           if (event.button !== MIDDLE_MOUSE_BUTTON) return
           event.preventDefault()
@@ -794,6 +967,8 @@ export function DraftTabItem(
             // Navigate on mousedown to shave the press-release delay off tab switches.
             if (event.button !== 0) return
 
+            if (bulkSelection.active) return toggleBulk(event)
+
             if (props.suppressNavigation) return
             props.onNavigate()
           }}
@@ -803,11 +978,25 @@ export function DraftTabItem(
             // Mouse navigation already happened on mousedown; detail 0 means keyboard activation.
             if (event.detail > 0) return
 
+            if (bulkSelection.active) return toggleBulk(event)
+
             if (props.suppressNavigation) return
             props.onNavigate()
           }}
           class="flex h-full min-w-0 flex-1 flex-row items-center gap-1.5 text-[13px] font-medium text-v2-text-text-faint group-data-[active='true']:text-v2-text-text-base [-webkit-user-drag:none]"
         >
+          <Show when={bulkSelection.active}>
+            <span
+              data-slot="bulk-check"
+              class="flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-v2-border-border-base"
+              classList={{ "bg-v2-background-bg-accent text-v2-text-text-inverse": bulkSelected() }}
+              aria-hidden="true"
+            >
+              <Show when={bulkSelected()}>
+                <Icon name="check" size="small" />
+              </Show>
+            </span>
+          </Show>
           <span class="relative flex size-4 shrink-0 items-center justify-center">
             <svg
               data-slot="tab-icon-face"
@@ -878,6 +1067,8 @@ export function DraftTabItem(
               </>
             )}
           </Show>
+          <SnoozeMenuItems onSnooze={snooze} />
+          <Menu.Separator />
           <TabCloseMenuItems
             orientation={props.orientation}
             onClose={props.onClose}

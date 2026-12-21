@@ -1,11 +1,14 @@
 import { Schema } from "effect"
 import { createEffect, createMemo, For, onCleanup, Show, type JSX } from "solid-js"
 import { createStore } from "solid-js/store"
-import { useQueries } from "@tanstack/solid-query"
+import { useQueries, useQueryClient } from "@tanstack/solid-query"
 import type { SessionInfo } from "@coderrupee/client/promise"
 import { Button } from "@coderrupee/ui/button"
+import { useDialog } from "@coderrupee/ui/context/dialog"
+import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@coderrupee/ui/dialog"
 import { Icon } from "@coderrupee/ui/icon"
 import { IconButton } from "@coderrupee/ui/icon-button"
+import { Menu } from "@coderrupee/ui/menu"
 import { displayName } from "@coderrupee/ui/project-avatar"
 import { homeSessionsQuery } from "@/home/sessions/queries"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -21,6 +24,10 @@ import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
 import { tabKey, useTabs, type SessionTab, type Tab } from "@/shell/tabs/tabs"
 import { ProjectSessionRow } from "./project-session-row"
 import { isSidebarSessionActivity, mergeSidebarSessions } from "./sidebar-sessions"
+import { bulkSelection } from "./bulk-selection"
+import { useTabGroups } from "./tab-groups-ui"
+import { notifySessionTabsRemoved } from "./session-events"
+import { sessionTreeIDs } from "@/session/requests/session-request-tree"
 import type { TabStripLeading, TabStripSection } from "./tab-strip"
 import { SidebarViewMenu } from "./sidebar-view-menu"
 import {
@@ -116,6 +123,9 @@ export function SidebarCustomized(props: {
   const settings = useSettings()
 
   const tabs = useTabs()
+  const tabGroups = useTabGroups()
+  const dialog = useDialog()
+  const queryClient = useQueryClient()
 
   const actions = createProjectSessionActions()
 
@@ -160,12 +170,15 @@ export function SidebarCustomized(props: {
       ? view.grouping
       : "project"
 
+  const showSubagents = () => settings.general.sidebarShowSubagentSessions()
+
   const state = (): SidebarViewState => ({
     grouping: grouping(),
     ordering: view.ordering,
-    show: view.show,
+    show: { ...view.show, subagents: showSubagents() },
     filters: local.filters,
     collapsed: view.collapsed,
+    keepRunningAtBottom: settings.general.sidebarKeepRunningAtBottom(),
   })
 
   // Status is the one per-row read that walks the whole session store, so only work it out when it changes the view.
@@ -252,7 +265,7 @@ export function SidebarCustomized(props: {
       // `apply` drops sessions being deleted or already deleted, which the fetched lists still hold until they refetch.
       const indexed = ctx.data.session.apply(mergeSidebarSessions(recent, ctx.data.session.known()))
 
-      const children = view.show.subagents
+      const children = showSubagents()
         ? ctx.data.session.list().filter((session) => !!session.parentID && session.time.archived === undefined)
         : []
 
@@ -314,6 +327,7 @@ export function SidebarCustomized(props: {
     [...projectLabels().values()].map((project) => ({ id: project.id, label: displayName(project) }))
 
   const showLabel = (row: Row, group: SidebarGroup<Row> | undefined) => {
+    if (settings.general.sidebarRowDetails() !== "full") return
     if (!view.show.serverLabels || !row.conn) return
 
     if (group && group.kind !== "all" && !group.spansServers) return
@@ -670,8 +684,95 @@ export function SidebarCustomized(props: {
 
   const filterCount = () => local.filters.status.length + local.filters.server.length + local.filters.project.length
 
+  const selectedOpenTabs = () => tabs.store.filter((tab) => bulkSelection.selected[tabKey(tab)])
+
+  const selectedRows = () => {
+    const keys = new Set(bulkSelection.selectedKeys())
+
+    return rows().filter((row) => keys.has(row.key) || (row.tab && keys.has(tabKey(row.tab))))
+  }
+
+  const selectedSessions = () =>
+    selectedRows().flatMap((row) => {
+      const conn = row.conn ?? connOf(row.server)
+
+      return row.session && conn
+        ? [{ row, session: row.session, conn, server: ServerConnection.key(conn) }]
+        : []
+    })
+
+  const closeSelectedTabs = () => {
+    const keys = new Set(selectedOpenTabs().map(tabKey))
+
+    if (keys.size === 0) return
+    const indices = tabs.store.flatMap((tab, index) => (keys.has(tabKey(tab)) ? [index] : []))
+
+    for (const index of indices.toReversed()) tabs.closeTab(index)
+    bulkSelection.end()
+  }
+
+  const deleteSelectedSessions = () => {
+    const entries = selectedSessions()
+
+    if (entries.length === 0) return
+    void dialog.show(() => (
+      <BulkDeleteDialog
+        count={entries.length}
+        onConfirm={() => {
+          dialog.close()
+          const seen = new Set<string>()
+
+          entries.forEach(({ session, conn, server }) => {
+            const ctx = ctxOf(server)
+
+            if (!ctx) return
+            const key = `${server}\u0000${session.id}`
+
+            if (seen.has(key)) return
+            seen.add(key)
+            const ids = sessionTreeIDs(ctx.data.session.list(), session.id)
+
+            queryClient.setQueryData<SessionInfo[]>(["home-sessions", conn], (sessions) =>
+              sessions?.filter((item) => !ids.includes(item.id)),
+            )
+            void ctx.data.session
+              .remove(session.id)
+              .then(() => {
+                notifySessionTabsRemoved({
+                  server,
+                  directory: session.location.directory,
+                  sessionIDs: ids,
+                })
+              })
+              .finally(() => {
+                void queryClient.invalidateQueries({ queryKey: ["home-sessions", conn], exact: true })
+              })
+          })
+          bulkSelection.end()
+        }}
+      />
+    ))
+  }
+
+  const moveSelectedToGroup = (groupId: string | "new" | "none") => {
+    const chosen = selectedOpenTabs()
+
+    if (chosen.length === 0) return
+
+    if (groupId === "new") tabGroups.createManualGroup(chosen)
+    else if (groupId === "none") chosen.forEach((tab) => tabGroups.assignTabToManualGroup(tab, undefined))
+    else chosen.forEach((tab) => tabGroups.assignTabToManualGroup(tab, groupId))
+
+    bulkSelection.end()
+  }
+
   return (
-    <div class="flex min-h-0 flex-1 flex-col [app-region:no-drag]">
+    <div
+      data-sidebar-customized
+      data-row-actions={settings.general.sidebarRowActions()}
+      data-row-details={settings.general.sidebarRowDetails()}
+      class="flex min-h-0 flex-1 flex-col [app-region:no-drag]"
+    >
       <div class="flex h-7 shrink-0 items-center gap-1.5 ps-2 pe-1">
         <span class="min-w-0 flex-1 truncate text-[13px] leading-[var(--line-height-compact)] font-medium text-v2-text-text-muted">
           {language.t("sidebar.view.sessions")}
@@ -683,10 +784,26 @@ export function SidebarCustomized(props: {
           canMarkRead={anyUnread()}
           onGrouping={(value) => setView("grouping", value)}
           onOrdering={(value) => setView("ordering", value)}
-          onShow={(key, value) => setView("show", key, value)}
+          onShow={(key, value) => {
+            if (key === "subagents") {
+              settings.general.setSidebarShowSubagentSessions(value)
+
+              return
+            }
+
+            setView("show", key, value)
+          }}
           onFilter={toggleFilter}
           onResetFilters={() => setLocal("filters", { status: [], server: [], project: [] })}
           onMarkRead={markAllRead}
+        />
+        <IconButton
+          icon={<Icon name="checklist" />}
+          variant="ghost-muted"
+          size="small"
+          aria-label={language.t("tabs.bulk.select")}
+          aria-pressed={bulkSelection.active}
+          onClick={() => (bulkSelection.active ? bulkSelection.end() : bulkSelection.begin())}
         />
         <IconButton
           icon={<Icon name="plus" />}
@@ -696,6 +813,51 @@ export function SidebarCustomized(props: {
           onClick={props.onNewSession}
         />
       </div>
+      <Show when={bulkSelection.active}>
+        <div
+          data-slot="sidebar-bulk-bar"
+          class="flex flex-wrap items-center gap-1 px-2 pb-1 text-11-regular text-v2-text-text-muted"
+        >
+          <span class="me-auto">
+            {language.t("tabs.bulk.selected", { count: bulkSelection.selectedKeys().length })}
+          </span>
+          <Button
+            variant="ghost-muted"
+            size="small"
+            disabled={selectedOpenTabs().length === 0}
+            onClick={closeSelectedTabs}
+          >
+            {language.t("tabs.bulk.close")}
+          </Button>
+          <Button
+            variant="ghost-muted"
+            size="small"
+            disabled={selectedSessions().length === 0}
+            onClick={deleteSelectedSessions}
+          >
+            {language.t("tabs.bulk.delete")}
+          </Button>
+          <Menu gutter={4} modal={false} placement="bottom-start">
+            <Menu.Trigger as={Button} variant="ghost-muted" size="small" disabled={selectedOpenTabs().length === 0}>
+              {language.t("tabs.bulk.move")}
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Content>
+                <For each={tabGroups.manualGroups()}>
+                  {(group) => <Menu.Item onSelect={() => moveSelectedToGroup(group.id)}>{group.name}</Menu.Item>}
+                </For>
+                <Menu.Item onSelect={() => moveSelectedToGroup("new")}>{language.t("tabs.bulk.move.new")}</Menu.Item>
+                <Menu.Item onSelect={() => moveSelectedToGroup("none")}>
+                  {language.t("tabs.bulk.move.ungrouped")}
+                </Menu.Item>
+              </Menu.Content>
+            </Menu.Portal>
+          </Menu>
+          <Button variant="ghost-muted" size="small" onClick={() => bulkSelection.end()}>
+            {language.t("tabs.bulk.cancel")}
+          </Button>
+        </div>
+      </Show>
       <div class="flex min-h-0 flex-1 flex-col pt-1">
         {props.children({ sections: sections(), tabFooter, tabLabel })}
         <Show when={filterCount() > 0 && !visibleRows().some((row) => !row.active)}>
@@ -712,6 +874,30 @@ export function SidebarCustomized(props: {
         </Show>
       </div>
     </div>
+  )
+}
+
+function BulkDeleteDialog(props: { count: number; onConfirm: () => void }) {
+  const language = useLanguage()
+  const dialog = useDialog()
+
+  return (
+    <Dialog fit>
+      <DialogHeader hideClose>
+        <DialogTitleGroup
+          title={language.t("tabs.bulk.delete")}
+          description={language.t("tabs.bulk.delete.confirm", { count: props.count })}
+        />
+      </DialogHeader>
+      <DialogFooter>
+        <Button variant="ghost" autofocus onClick={() => dialog.close()}>
+          {language.t("common.cancel")}
+        </Button>
+        <Button variant="danger" onClick={props.onConfirm}>
+          {language.t("common.delete")}
+        </Button>
+      </DialogFooter>
+    </Dialog>
   )
 }
 

@@ -5,6 +5,7 @@ import { ActivityRing } from "@coderrupee/ui/activity-ring"
 import { Button } from "@coderrupee/ui/button"
 import { useDialog, useDialogLayer } from "@coderrupee/ui/context/dialog"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@coderrupee/ui/dialog"
+import { Icon } from "@coderrupee/ui/icon"
 import { Loader } from "@coderrupee/ui/loader"
 import { Menu } from "@coderrupee/ui/menu"
 import { TextInput } from "@coderrupee/ui/text-input"
@@ -30,6 +31,7 @@ import {
 import type { Project } from "@/runtime/server/types"
 import { ProjectIcon } from "@/shell/layout/project-icon"
 import { MutedIcon } from "./tab-nav"
+import { bulkSelection, bulkSessionKey } from "./bulk-selection"
 import "./tab-nav.css"
 
 export function ProjectSessionRow(props: {
@@ -66,6 +68,20 @@ export function ProjectSessionRow(props: {
   const rename = createSessionRenamer()
 
   const exportTarget = () => ({ server: props.server, sessionID: props.session.id })
+
+  const selectKey = () => bulkSessionKey(props.server, props.session.id)
+
+  const selected = () => bulkSelection.active && !!bulkSelection.selected[selectKey()]
+
+  const activate = () => {
+    if (bulkSelection.active) {
+      bulkSelection.toggle(selectKey())
+
+      return
+    }
+
+    props.onOpen()
+  }
 
   const status = useSessionTabAvatarState(
     () => props.server,
@@ -134,13 +150,31 @@ export function ProjectSessionRow(props: {
         type="button"
         data-titlebar-tab-action
         data-state={props.active ? "pressed" : undefined}
+        data-bulk-selected={selected() || undefined}
         class="relative flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] ps-8 pe-2 text-start text-[13px] leading-[var(--line-height-compact)] font-medium"
-        classList={{ "text-v2-text-text-base": props.active, "text-v2-text-text-faint": !props.active }}
+        classList={{
+          "text-v2-text-text-base": props.active,
+          "text-v2-text-text-faint": !props.active,
+          "bg-v2-overlay-simple-overlay-hover": selected(),
+        }}
         aria-current={props.active ? "page" : undefined}
+        aria-pressed={bulkSelection.active ? selected() : undefined}
         title={sessionLabel(props.session)}
         style={props.depth ? { "padding-inline-start": `calc(2rem + ${props.depth * 14}px)` } : undefined}
-        onClick={props.onOpen}
+        onClick={activate}
       >
+        <Show when={bulkSelection.active}>
+          <span
+            data-slot="bulk-check"
+            class="flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-v2-border-border-base"
+            classList={{ "bg-v2-background-bg-accent text-v2-text-text-inverse": selected() }}
+            aria-hidden="true"
+          >
+            <Show when={selected()}>
+              <Icon name="check" size="small" />
+            </Show>
+          </span>
+        </Show>
         <Show when={props.project && !props.openTab ? props.project : undefined}>
           {(project) => (
             <span class="absolute start-2 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center">
