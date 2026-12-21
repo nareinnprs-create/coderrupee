@@ -5,6 +5,9 @@ import type {
   HealthConnectInput,
   HealthConnectOutput,
   DebugHeapDumpOutput,
+  DebugLocationListOutput,
+  DebugLocationEvictInput,
+  DebugLocationEvictOutput,
   DebugListOutput,
   LocationGetInput,
   LocationGetOutput,
@@ -79,6 +82,8 @@ import type {
   SessionsHistoryOutput,
   SessionsEventsInput,
   SessionsEventsOutput,
+  SessionsLogInput,
+  SessionsLogOutput,
   SessionsBackgroundInput,
   SessionsBackgroundOutput,
   SessionsInterruptInput,
@@ -113,6 +118,12 @@ import type {
   IntegrationsAttemptCompleteOutput,
   IntegrationsAttemptCancelInput,
   IntegrationsAttemptCancelOutput,
+  IntegrationsConnectCommandInput,
+  IntegrationsConnectCommandOutput,
+  IntegrationsCommandStatusInput,
+  IntegrationsCommandStatusOutput,
+  IntegrationsCommandCancelInput,
+  IntegrationsCommandCancelOutput,
   CredentialsUpdateInput,
   CredentialsUpdateOutput,
   CredentialsRemoveInput,
@@ -135,6 +146,8 @@ import type {
   FilesListOutput,
   FilesFindInput,
   FilesFindOutput,
+  FilesWriteInput,
+  FilesWriteOutput,
   CommandsListInput,
   CommandsListOutput,
   SkillsListInput,
@@ -199,6 +212,124 @@ import type {
   ServerPersistentPtyConnectOutput,
   ServerPersistentPtyShutdownOutput,
   ServerPersistentPtyHandoffOutput,
+  PluginListInput,
+  PluginListOutput,
+  PluginGuiInput,
+  PluginGuiOutput,
+  PluginCheckInput,
+  PluginCheckOutput,
+  PluginUpdateInput,
+  PluginUpdateOutput,
+  WebsearchProvidersInput,
+  WebsearchProvidersOutput,
+  WebsearchQueryInput,
+  WebsearchQueryOutput,
+  AutomationListInput,
+  AutomationListOutput,
+  AutomationCreateInput,
+  AutomationCreateOutput,
+  AutomationGetInput,
+  AutomationGetOutput,
+  AutomationUpdateInput,
+  AutomationUpdateOutput,
+  AutomationRemoveInput,
+  AutomationRemoveOutput,
+  AutomationPauseInput,
+  AutomationPauseOutput,
+  AutomationResumeInput,
+  AutomationResumeOutput,
+  AutomationRunInput,
+  AutomationRunOutput,
+  AutomationExperimentalListInput,
+  AutomationExperimentalListOutput,
+  AutomationExperimentalCreateInput,
+  AutomationExperimentalCreateOutput,
+  AutomationExperimentalGetInput,
+  AutomationExperimentalGetOutput,
+  AutomationExperimentalUpdateInput,
+  AutomationExperimentalUpdateOutput,
+  AutomationExperimentalRemoveInput,
+  AutomationExperimentalRemoveOutput,
+  AutomationExperimentalPauseInput,
+  AutomationExperimentalPauseOutput,
+  AutomationExperimentalResumeInput,
+  AutomationExperimentalResumeOutput,
+  AutomationExperimentalRunInput,
+  AutomationExperimentalRunOutput,
+  SecretListInput,
+  SecretListOutput,
+  SecretGetInput,
+  SecretGetOutput,
+  SecretSetInput,
+  SecretSetOutput,
+  SecretRemoveInput,
+  SecretRemoveOutput,
+  SecretExperimentalListInput,
+  SecretExperimentalListOutput,
+  SecretExperimentalGetInput,
+  SecretExperimentalGetOutput,
+  SecretExperimentalSetInput,
+  SecretExperimentalSetOutput,
+  SecretExperimentalRemoveInput,
+  SecretExperimentalRemoveOutput,
+  PushGetOutput,
+  PushDeviceRegisterInput,
+  PushDeviceRegisterOutput,
+  PushDeviceUpdateInput,
+  PushDeviceUpdateOutput,
+  PushDeviceRemoveInput,
+  PushDeviceRemoveOutput,
+  PushDeviceSessionSetInput,
+  PushDeviceSessionSetOutput,
+  PushDeviceSessionRemoveInput,
+  PushDeviceSessionRemoveOutput,
+  PushSessionSetInput,
+  PushSessionSetOutput,
+  PushSessionRemoveInput,
+  PushSessionRemoveOutput,
+  PushSettingsSetInput,
+  PushSettingsSetOutput,
+  GenerateTranscriptionInput,
+  GenerateTranscriptionOutput,
+  GenerateSpeechInput,
+  GenerateSpeechOutput,
+  GenerateImageInput,
+  GenerateImageOutput,
+  GenerateCreateInput,
+  GenerateCreateOutput,
+  GenerateGetInput,
+  GenerateGetOutput,
+  ExperimentalSessionLogInput,
+  ExperimentalSessionLogOutput,
+  ExperimentalSessionAssetsInput,
+  ExperimentalSessionAssetsOutput,
+  ExperimentalFileWriteInput,
+  ExperimentalFileWriteOutput,
+  ExperimentalWellknownInput,
+  ExperimentalWellknownOutput,
+  ExperimentalMigrationStatusOutput,
+  ExperimentalConfigUpdateInput,
+  ExperimentalConfigUpdateOutput,
+  ExperimentalFlagGetOutput,
+  ExperimentalSessionInstructionsListInput,
+  ExperimentalSessionInstructionsListOutput,
+  ExperimentalSessionInstructionsSetInput,
+  ExperimentalSessionInstructionsSetOutput,
+  ExperimentalSessionInstructionsRemoveInput,
+  ExperimentalSessionInstructionsRemoveOutput,
+  ExperimentalSessionContextUsageInput,
+  ExperimentalSessionContextUsageOutput,
+  ExperimentalSessionContextRawInput,
+  ExperimentalSessionContextRawOutput,
+  ExperimentalBlobListOutput,
+  ExperimentalBlobGetInput,
+  ExperimentalBlobGetOutput,
+  ExperimentalBlobCreateInput,
+  ExperimentalBlobCreateOutput,
+  ExperimentalBlobUpdateInput,
+  ExperimentalBlobUpdateOutput,
+  ExperimentalBlobRemoveInput,
+  ExperimentalBlobRemoveOutput,
 } from "./types"
 import { ClientError } from "./client-error"
 
@@ -370,6 +501,29 @@ export function make(options: ClientOptions) {
             path: `/api/debug/heap-dump`,
             successStatus: 200,
             declaredStatuses: [500, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      locationList: (requestOptions?: RequestOptions) =>
+        request<DebugLocationListOutput>(
+          {
+            method: "GET",
+            path: `/api/debug/location`,
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      locationEvict: (input: DebugLocationEvictInput, requestOptions?: RequestOptions) =>
+        request<DebugLocationEvictOutput>(
+          {
+            method: "POST",
+            path: `/api/debug/location/evict`,
+            body: { directory: input["directory"], workspaceID: input["workspaceID"] },
+            successStatus: 200,
+            declaredStatuses: [401, 400],
             empty: false,
           },
           requestOptions,
@@ -867,6 +1021,18 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+      log: (input: SessionsLogInput, requestOptions?: RequestOptions): AsyncIterable<SessionsLogOutput> =>
+        sse<SessionsLogOutput>(
+          {
+            method: "GET",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/log`,
+            query: { after: input["after"], follow: input["follow"] },
+            successStatus: 200,
+            declaredStatuses: [404, 400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
       background: (input: SessionsBackgroundInput, requestOptions?: RequestOptions) =>
         request<SessionsBackgroundOutput>(
           {
@@ -1079,6 +1245,43 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+      connectCommand: (input: IntegrationsConnectCommandInput, requestOptions?: RequestOptions) =>
+        request<IntegrationsConnectCommandOutput>(
+          {
+            method: "POST",
+            path: `/api/integration/${encodeURIComponent(input.integrationID)}/connect/command`,
+            query: { location: input["location"] },
+            body: { methodID: input["methodID"], label: input["label"] },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      commandStatus: (input: IntegrationsCommandStatusInput, requestOptions?: RequestOptions) =>
+        request<IntegrationsCommandStatusOutput>(
+          {
+            method: "GET",
+            path: `/api/integration/${encodeURIComponent(input.integrationID)}/connect/command/${encodeURIComponent(input.attemptID)}`,
+            query: { location: input["location"] },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      commandCancel: (input: IntegrationsCommandCancelInput, requestOptions?: RequestOptions) =>
+        request<IntegrationsCommandCancelOutput>(
+          {
+            method: "DELETE",
+            path: `/api/integration/${encodeURIComponent(input.integrationID)}/connect/command/${encodeURIComponent(input.attemptID)}`,
+            query: { location: input["location"] },
+            successStatus: 204,
+            declaredStatuses: [400, 503, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
     },
     credentials: {
       update: (input: CredentialsUpdateInput, requestOptions?: RequestOptions) =>
@@ -1219,6 +1422,19 @@ export function make(options: ClientOptions) {
             query: { location: input["location"], query: input["query"], type: input["type"], limit: input["limit"] },
             successStatus: 200,
             declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      write: (input: FilesWriteInput, requestOptions?: RequestOptions) =>
+        request<FilesWriteOutput>(
+          {
+            method: "POST",
+            path: `/api/fs/write`,
+            query: { location: input["location"] },
+            body: { path: input["path"], content: input["content"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
             empty: false,
           },
           requestOptions,
@@ -1666,6 +1882,821 @@ export function make(options: ClientOptions) {
             successStatus: 200,
             declaredStatuses: [503, 401, 400],
             empty: false,
+          },
+          requestOptions,
+        ),
+    },
+    plugin: {
+      list: (input?: PluginListInput, requestOptions?: RequestOptions) =>
+        request<PluginListOutput>(
+          {
+            method: "GET",
+            path: `/api/plugin`,
+            query: { location: input?.["location"], builtin: input?.["builtin"] },
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      gui: (input: PluginGuiInput, requestOptions?: RequestOptions) =>
+        request<PluginGuiOutput>(
+          {
+            method: "GET",
+            path: `/api/plugin/gui`,
+            query: { location: input["location"], id: input["id"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      check: (input?: PluginCheckInput, requestOptions?: RequestOptions) =>
+        request<PluginCheckOutput>(
+          {
+            method: "POST",
+            path: `/api/plugin/check`,
+            query: { location: input?.["location"] },
+            body: { target: input?.["target"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      update: (input: PluginUpdateInput, requestOptions?: RequestOptions) =>
+        request<PluginUpdateOutput>(
+          {
+            method: "POST",
+            path: `/api/plugin/update`,
+            query: { location: input["location"] },
+            body: { targets: input["targets"] },
+            successStatus: 204,
+            declaredStatuses: [400, 503, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+    },
+    websearch: {
+      providers: (input?: WebsearchProvidersInput, requestOptions?: RequestOptions) =>
+        request<WebsearchProvidersOutput>(
+          {
+            method: "GET",
+            path: `/api/websearch/provider`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      query: (input: WebsearchQueryInput, requestOptions?: RequestOptions) =>
+        request<WebsearchQueryOutput>(
+          {
+            method: "POST",
+            path: `/api/websearch`,
+            query: { location: input["location"] },
+            body: { query: input["query"], providerID: input["providerID"] },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+    },
+    automation: {
+      list: (input?: AutomationListInput, requestOptions?: RequestOptions) =>
+        request<AutomationListOutput>(
+          {
+            method: "GET",
+            path: `/api/automation`,
+            query: { sessionID: input?.["sessionID"] },
+            successStatus: 200,
+            declaredStatuses: [503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      create: (input: AutomationCreateInput, requestOptions?: RequestOptions) =>
+        request<AutomationCreateOutput>(
+          {
+            method: "POST",
+            path: `/api/automation`,
+            body: {
+              sessionID: input["sessionID"],
+              name: input["name"],
+              trigger: input["trigger"],
+              action: input["action"],
+              timeout: input["timeout"],
+              expires: input["expires"],
+              ends: input["ends"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      get: (input: AutomationGetInput, requestOptions?: RequestOptions) =>
+        request<AutomationGetOutput>(
+          {
+            method: "GET",
+            path: `/api/automation/${encodeURIComponent(input.automationID)}`,
+            successStatus: 200,
+            declaredStatuses: [404, 503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      update: (input: AutomationUpdateInput, requestOptions?: RequestOptions) =>
+        request<AutomationUpdateOutput>(
+          {
+            method: "PATCH",
+            path: `/api/automation/${encodeURIComponent(input.automationID)}`,
+            body: {
+              name: input["name"],
+              trigger: input["trigger"],
+              action: input["action"],
+              timeout: input["timeout"],
+              expires: input["expires"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 404, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      remove: (input: AutomationRemoveInput, requestOptions?: RequestOptions) =>
+        request<AutomationRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/automation/${encodeURIComponent(input.automationID)}`,
+            successStatus: 204,
+            declaredStatuses: [404, 503, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      pause: (input: AutomationPauseInput, requestOptions?: RequestOptions) =>
+        request<AutomationPauseOutput>(
+          {
+            method: "POST",
+            path: `/api/automation/${encodeURIComponent(input.automationID)}/pause`,
+            successStatus: 200,
+            declaredStatuses: [404, 503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      resume: (input: AutomationResumeInput, requestOptions?: RequestOptions) =>
+        request<AutomationResumeOutput>(
+          {
+            method: "POST",
+            path: `/api/automation/${encodeURIComponent(input.automationID)}/resume`,
+            successStatus: 200,
+            declaredStatuses: [404, 503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      run: (input: AutomationRunInput, requestOptions?: RequestOptions) =>
+        request<AutomationRunOutput>(
+          {
+            method: "POST",
+            path: `/api/automation/${encodeURIComponent(input.automationID)}/run`,
+            successStatus: 200,
+            declaredStatuses: [400, 404, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      experimentalList: (input?: AutomationExperimentalListInput, requestOptions?: RequestOptions) =>
+        request<AutomationExperimentalListOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/automation`,
+            query: { sessionID: input?.["sessionID"] },
+            successStatus: 200,
+            declaredStatuses: [503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      experimentalCreate: (input: AutomationExperimentalCreateInput, requestOptions?: RequestOptions) =>
+        request<AutomationExperimentalCreateOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/automation`,
+            body: {
+              sessionID: input["sessionID"],
+              name: input["name"],
+              trigger: input["trigger"],
+              action: input["action"],
+              timeout: input["timeout"],
+              expires: input["expires"],
+              ends: input["ends"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      experimentalGet: (input: AutomationExperimentalGetInput, requestOptions?: RequestOptions) =>
+        request<AutomationExperimentalGetOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/automation/${encodeURIComponent(input.automationID)}`,
+            successStatus: 200,
+            declaredStatuses: [404, 503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      experimentalUpdate: (input: AutomationExperimentalUpdateInput, requestOptions?: RequestOptions) =>
+        request<AutomationExperimentalUpdateOutput>(
+          {
+            method: "PATCH",
+            path: `/api/experimental/automation/${encodeURIComponent(input.automationID)}`,
+            body: {
+              name: input["name"],
+              trigger: input["trigger"],
+              action: input["action"],
+              timeout: input["timeout"],
+              expires: input["expires"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 404, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      experimentalRemove: (input: AutomationExperimentalRemoveInput, requestOptions?: RequestOptions) =>
+        request<AutomationExperimentalRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/experimental/automation/${encodeURIComponent(input.automationID)}`,
+            successStatus: 204,
+            declaredStatuses: [404, 503, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      experimentalPause: (input: AutomationExperimentalPauseInput, requestOptions?: RequestOptions) =>
+        request<AutomationExperimentalPauseOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/automation/${encodeURIComponent(input.automationID)}/pause`,
+            successStatus: 200,
+            declaredStatuses: [404, 503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      experimentalResume: (input: AutomationExperimentalResumeInput, requestOptions?: RequestOptions) =>
+        request<AutomationExperimentalResumeOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/automation/${encodeURIComponent(input.automationID)}/resume`,
+            successStatus: 200,
+            declaredStatuses: [404, 503, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      experimentalRun: (input: AutomationExperimentalRunInput, requestOptions?: RequestOptions) =>
+        request<AutomationExperimentalRunOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/automation/${encodeURIComponent(input.automationID)}/run`,
+            successStatus: 200,
+            declaredStatuses: [400, 404, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+    },
+    secret: {
+      list: (input?: SecretListInput, requestOptions?: RequestOptions) =>
+        request<SecretListOutput>(
+          {
+            method: "GET",
+            path: `/api/secret`,
+            query: { scope: input?.["scope"], projectID: input?.["projectID"] },
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      get: (input: SecretGetInput, requestOptions?: RequestOptions) =>
+        request<SecretGetOutput>(
+          {
+            method: "GET",
+            path: `/api/secret/${encodeURIComponent(input.secretID)}`,
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      set: (input: SecretSetInput, requestOptions?: RequestOptions) =>
+        request<SecretSetOutput>(
+          {
+            method: "PUT",
+            path: `/api/secret`,
+            body: { name: input["name"], value: input["value"], scope: input["scope"], projectID: input["projectID"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      remove: (input: SecretRemoveInput, requestOptions?: RequestOptions) =>
+        request<SecretRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/secret/${encodeURIComponent(input.secretID)}`,
+            successStatus: 204,
+            declaredStatuses: [404, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      experimentalList: (input?: SecretExperimentalListInput, requestOptions?: RequestOptions) =>
+        request<SecretExperimentalListOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/secret`,
+            query: { scope: input?.["scope"], projectID: input?.["projectID"], directory: input?.["directory"] },
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      experimentalGet: (input: SecretExperimentalGetInput, requestOptions?: RequestOptions) =>
+        request<SecretExperimentalGetOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/secret/${encodeURIComponent(input.secretID)}`,
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      experimentalSet: (input: SecretExperimentalSetInput, requestOptions?: RequestOptions) =>
+        request<SecretExperimentalSetOutput>(
+          {
+            method: "PUT",
+            path: `/api/experimental/secret`,
+            body: { name: input["name"], value: input["value"], scope: input["scope"], projectID: input["projectID"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      experimentalRemove: (input: SecretExperimentalRemoveInput, requestOptions?: RequestOptions) =>
+        request<SecretExperimentalRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/experimental/secret/${encodeURIComponent(input.secretID)}`,
+            successStatus: 204,
+            declaredStatuses: [404, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+    },
+    push: {
+      get: (requestOptions?: RequestOptions) =>
+        request<PushGetOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/push`,
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      deviceRegister: (input: PushDeviceRegisterInput, requestOptions?: RequestOptions) =>
+        request<PushDeviceRegisterOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/push/device`,
+            body: {
+              id: input["id"],
+              platform: input["platform"],
+              token: input["token"],
+              endpoint: input["endpoint"],
+              name: input["name"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      deviceUpdate: (input: PushDeviceUpdateInput, requestOptions?: RequestOptions) =>
+        request<PushDeviceUpdateOutput>(
+          {
+            method: "PATCH",
+            path: `/api/experimental/push/device/${encodeURIComponent(input.deviceID)}`,
+            body: {
+              token: input["token"],
+              endpoint: input["endpoint"],
+              name: input["name"],
+              platform: input["platform"],
+            },
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      deviceRemove: (input: PushDeviceRemoveInput, requestOptions?: RequestOptions) =>
+        request<PushDeviceRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/experimental/push/device/${encodeURIComponent(input.deviceID)}`,
+            successStatus: 204,
+            declaredStatuses: [404, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      deviceSessionSet: (input: PushDeviceSessionSetInput, requestOptions?: RequestOptions) =>
+        request<PushDeviceSessionSetOutput>(
+          {
+            method: "PUT",
+            path: `/api/experimental/push/device/${encodeURIComponent(input.deviceID)}/session/${encodeURIComponent(input.sessionID)}`,
+            body: { level: input["level"], until: input["until"] },
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      deviceSessionRemove: (input: PushDeviceSessionRemoveInput, requestOptions?: RequestOptions) =>
+        request<PushDeviceSessionRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/experimental/push/device/${encodeURIComponent(input.deviceID)}/session/${encodeURIComponent(input.sessionID)}`,
+            successStatus: 204,
+            declaredStatuses: [404, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      sessionSet: (input: PushSessionSetInput, requestOptions?: RequestOptions) =>
+        request<PushSessionSetOutput>(
+          {
+            method: "PUT",
+            path: `/api/experimental/push/session/${encodeURIComponent(input.sessionID)}`,
+            body: { level: input["level"], until: input["until"] },
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      sessionRemove: (input: PushSessionRemoveInput, requestOptions?: RequestOptions) =>
+        request<PushSessionRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/experimental/push/session/${encodeURIComponent(input.sessionID)}`,
+            successStatus: 204,
+            declaredStatuses: [401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      settingsSet: (input: PushSettingsSetInput, requestOptions?: RequestOptions) =>
+        request<PushSettingsSetOutput>(
+          {
+            method: "PUT",
+            path: `/api/experimental/push/settings`,
+            body: { paused: input["paused"], until: input["until"] },
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+    },
+    generate: {
+      transcription: (input: GenerateTranscriptionInput, requestOptions?: RequestOptions) =>
+        request<GenerateTranscriptionOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/generate/transcription`,
+            body: {
+              audio: input["audio"],
+              model: input["model"],
+              language: input["language"],
+              prompt: input["prompt"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      speech: (input: GenerateSpeechInput, requestOptions?: RequestOptions) =>
+        request<GenerateSpeechOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/generate/speech`,
+            body: {
+              text: input["text"],
+              model: input["model"],
+              voice: input["voice"],
+              format: input["format"],
+              speed: input["speed"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      image: (input: GenerateImageInput, requestOptions?: RequestOptions) =>
+        request<GenerateImageOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/generate/image`,
+            body: {
+              model: input["model"],
+              prompt: input["prompt"],
+              images: input["images"],
+              n: input["n"],
+              aspect: input["aspect"],
+              resolution: input["resolution"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      create: (input: GenerateCreateInput, requestOptions?: RequestOptions) =>
+        request<GenerateCreateOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/generate/video`,
+            body: {
+              model: input["model"],
+              prompt: input["prompt"],
+              start: input["start"],
+              end: input["end"],
+              references: input["references"],
+              duration: input["duration"],
+              aspect: input["aspect"],
+              resolution: input["resolution"],
+              sound: input["sound"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      get: (input: GenerateGetInput, requestOptions?: RequestOptions) =>
+        request<GenerateGetOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/generate/video/${encodeURIComponent(input.videoID)}`,
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+    },
+    experimental: {
+      sessionLog: (
+        input: ExperimentalSessionLogInput,
+        requestOptions?: RequestOptions,
+      ): AsyncIterable<ExperimentalSessionLogOutput> =>
+        sse<ExperimentalSessionLogOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/log`,
+            query: { after: input["after"], follow: input["follow"] },
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      sessionAssets: (input: ExperimentalSessionAssetsInput, requestOptions?: RequestOptions) =>
+        request<ExperimentalSessionAssetsOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/asset`,
+            query: { type: input["type"], hash: input["hash"] },
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      fileWrite: (input: ExperimentalFileWriteInput, requestOptions?: RequestOptions) =>
+        request<ExperimentalFileWriteOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/fs/write`,
+            query: { location: input["location"], path: input["path"] },
+            body: { content: input["content"] },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      wellknown: (input: ExperimentalWellknownInput, requestOptions?: RequestOptions) =>
+        request<ExperimentalWellknownOutput>(
+          {
+            method: "POST",
+            path: `/api/experimental/integration/wellknown`,
+            query: { location: input["location"] },
+            body: { url: input["url"] },
+            successStatus: 204,
+            declaredStatuses: [400, 503, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      migrationStatus: (requestOptions?: RequestOptions) =>
+        request<ExperimentalMigrationStatusOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/migration/v1`,
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      configUpdate: (input?: ExperimentalConfigUpdateInput, requestOptions?: RequestOptions) =>
+        request<ExperimentalConfigUpdateOutput>(
+          {
+            method: "PATCH",
+            path: `/api/experimental/config`,
+            body: {
+              automations: input?.["automations"],
+              timezone: input?.["timezone"],
+              username: input?.["username"],
+              shell: input?.["shell"],
+              model: input?.["model"],
+              default_agent: input?.["default_agent"],
+              share: input?.["share"],
+              update: input?.["update"],
+              permissions: input?.["permissions"],
+              policies: input?.["policies"],
+              experimental: input?.["experimental"],
+              mcp: input?.["mcp"],
+              providers: input?.["providers"],
+              instructions: input?.["instructions"],
+              skills: input?.["skills"],
+              plugins: input?.["plugins"],
+              commands: input?.["commands"],
+              agents: input?.["agents"],
+              formatter: input?.["formatter"],
+              lsp: input?.["lsp"],
+              snapshots: input?.["snapshots"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 503, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      flagGet: (requestOptions?: RequestOptions) =>
+        request<ExperimentalFlagGetOutput>(
+          {
+            method: "GET",
+            path: `/api/experimental/flag`,
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      sessionInstructionsList: (input: ExperimentalSessionInstructionsListInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ExperimentalSessionInstructionsListOutput }>(
+          {
+            method: "GET",
+            path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/instructions/entries`,
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      sessionInstructionsSet: (input: ExperimentalSessionInstructionsSetInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ExperimentalSessionInstructionsSetOutput }>(
+          {
+            method: "PUT",
+            path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/instructions/entries/${encodeURIComponent(input.key)}`,
+            body: { value: input["value"] },
+            successStatus: 200,
+            declaredStatuses: [400, 404, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      sessionInstructionsRemove: (input: ExperimentalSessionInstructionsRemoveInput, requestOptions?: RequestOptions) =>
+        request<ExperimentalSessionInstructionsRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/instructions/entries/${encodeURIComponent(input.key)}`,
+            successStatus: 204,
+            declaredStatuses: [404, 401, 400],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      sessionContextUsage: (input: ExperimentalSessionContextUsageInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ExperimentalSessionContextUsageOutput }>(
+          {
+            method: "GET",
+            path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/context/usage`,
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      sessionContextRaw: (input: ExperimentalSessionContextRawInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ExperimentalSessionContextRawOutput }>(
+          {
+            method: "GET",
+            path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/context/raw`,
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      blobList: (requestOptions?: RequestOptions) =>
+        request<{ readonly data: ExperimentalBlobListOutput }>(
+          {
+            method: "GET",
+            path: `/api/experimental/blob`,
+            successStatus: 200,
+            declaredStatuses: [401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      blobGet: (input: ExperimentalBlobGetInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ExperimentalBlobGetOutput }>(
+          {
+            method: "GET",
+            path: `/api/experimental/blob/${encodeURIComponent(input.blobID)}`,
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      blobCreate: (input: ExperimentalBlobCreateInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ExperimentalBlobCreateOutput }>(
+          {
+            method: "POST",
+            path: `/api/experimental/blob`,
+            body: { mime: input["mime"], data: input["data"], name: input["name"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      blobUpdate: (input: ExperimentalBlobUpdateInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ExperimentalBlobUpdateOutput }>(
+          {
+            method: "PATCH",
+            path: `/api/experimental/blob/${encodeURIComponent(input.blobID)}`,
+            body: { mime: input["mime"], name: input["name"] },
+            successStatus: 200,
+            declaredStatuses: [404, 401, 400],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      blobRemove: (input: ExperimentalBlobRemoveInput, requestOptions?: RequestOptions) =>
+        request<ExperimentalBlobRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/experimental/blob/${encodeURIComponent(input.blobID)}`,
+            successStatus: 204,
+            declaredStatuses: [404, 401, 400],
+            empty: true,
           },
           requestOptions,
         ),

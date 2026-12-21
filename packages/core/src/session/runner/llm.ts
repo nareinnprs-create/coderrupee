@@ -15,6 +15,7 @@ import { Database } from "../../database/database"
 import { EventV2 } from "../../event"
 import { Location } from "../../location"
 import { ModelV2 } from "../../model"
+import { Money } from "@coderrupee/schema/money"
 import { PermissionV2 } from "../../permission"
 import { ProviderV2 } from "../../provider"
 import { QuestionV2 } from "../../question"
@@ -332,10 +333,11 @@ const layer = Layer.effect(
                     .files({ from: startSnapshot, to: endSnapshot })
                     .pipe(Effect.catch(() => Effect.succeed(undefined)))
                 : undefined
+            const timestamp = yield* DateTime.now
             yield* withPublication(
               events.publish(SessionEvent.Step.Ended, {
                 sessionID: session.id,
-                timestamp: yield* DateTime.now,
+                timestamp,
                 assistantMessageID: yield* publisher.startAssistant(),
                 finish: stepSettlement.finish,
                 cost: 0,
@@ -344,6 +346,12 @@ const layer = Layer.effect(
                 files,
               }),
             )
+            yield* events.publish(SessionEvent.Usage.Updated, {
+              sessionID: session.id,
+              timestamp,
+              cost: Money.USD.make(0),
+              tokens: stepSettlement.tokens,
+            })
           }
           if (publisher.hasProviderError())
             yield* withPublication(publisher.failUnsettledTools("Tool execution interrupted"))

@@ -53,6 +53,9 @@ import { FileDiff } from "@coderrupee/schema/file-diff"
 import { Permission } from "@coderrupee/schema/permission"
 import { Money } from "@coderrupee/schema/money"
 import { Skill } from "@coderrupee/schema/skill"
+import { Config } from "./config"
+import { SubagentModels } from "./subagent-models"
+import { ProviderV2 } from "./provider"
 
 export const RevertState = Revert.State
 export type RevertState = Revert.State
@@ -743,6 +746,20 @@ const layer = Layer.effect(
           .where(eq(SessionTable.id, session.id))
           .run()
           .pipe(Effect.orDie)
+        const timestamp = yield* DateTime.now
+        yield* events.publish(SessionEvent.Usage.Recorded, {
+          sessionID: session.id,
+          timestamp,
+          source: "generate",
+          cost,
+          tokens,
+        })
+        yield* events.publish(SessionEvent.Usage.Updated, {
+          sessionID: session.id,
+          timestamp,
+          cost,
+          tokens,
+        })
         return { text: response.text, tokens, cost }
       }),
       synthetic: Effect.fn("V2Session.synthetic")(function* (input) {
@@ -944,6 +961,22 @@ const layer = Layer.effect(
             agentsAt(location).pipe(
               Effect.flatMap((agents) => agents.all()),
               Effect.map((all) => all.filter((agent) => agent.mode !== "primary" && !agent.hidden)),
+            ),
+          (input) =>
+            Effect.gen(function* () {
+              const config = yield* Config.Service
+              const resolved = SubagentModels.resolve(
+                { subagent_models: Config.latest(yield* config.entries(), "subagent_models") },
+                { agent: input.agent, background: input.background },
+              )
+              if (!resolved) return undefined
+              return {
+                id: ModelV2.ID.make(resolved.id),
+                providerID: ProviderV2.ID.make(resolved.providerID),
+              } satisfies ModelV2.Ref
+            }).pipe(
+              Effect.provide(locations.get(input.location)),
+              Effect.catchCause(() => Effect.succeed(undefined)),
             ),
         ),
       })

@@ -24,6 +24,13 @@ import { VoiceHandler } from "./handlers/voice"
 import { JobHandler } from "./handlers/job"
 import { PersistentPtyHandler, PersistentPtySessionHandler } from "./handlers/persistent-pty"
 import { FormHandler } from "./handlers/form"
+import { PluginHandler } from "./handlers/plugin"
+import { WebSearchHandler } from "./handlers/websearch"
+import { ExperimentalHandler } from "./handlers/experimental"
+import { SecretHandler } from "./handlers/secret"
+import { PushHandler } from "./handlers/push"
+import { GenerateHandler } from "./handlers/generate"
+import { AutomationFallbackHandler } from "./handlers/automation-fallback"
 
 export const handlers = Layer.mergeAll(
   HealthHandler,
@@ -52,4 +59,11 @@ export const handlers = Layer.mergeAll(
   PersistentPtySessionHandler,
   PersistentPtyHandler,
   FormHandler,
+  PluginHandler,
+  WebSearchHandler,
+  SecretHandler,
+  PushHandler,
+  GenerateHandler,
+  AutomationFallbackHandler,
+  ExperimentalHandler,
 )

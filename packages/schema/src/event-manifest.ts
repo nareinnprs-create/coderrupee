@@ -1,6 +1,15 @@
 export * as EventManifest from "./event-manifest.js"
 
+import { Agent } from "./agent.js"
 import { Catalog } from "./catalog.js"
+import { Command } from "./command.js"
+import { Model } from "./model.js"
+import { Provider } from "./provider.js"
+import { Skill } from "./skill.js"
+import { WebSearch } from "./websearch.js"
+import { EnvSecret } from "./secret.js"
+import { Push } from "./push.js"
+import { SessionExtraEvent } from "./session-extra-event.js"
 import { Durable } from "./durable-event-manifest.js"
 import { Event } from "./event.js"
 import { FileSystem } from "./filesystem.js"
@@ -58,6 +67,15 @@ const featureDefinitions = Event.inventory(
   ...Question.Event.Definitions,
   ...Job.Event.Definitions,
   ...Form.Event.Definitions,
+  ...Model.Event.Definitions,
+  ...Provider.Event.Definitions,
+  ...Agent.Event.Definitions,
+  ...Command.Event.Definitions,
+  ...Skill.Event.Definitions,
+  ...WebSearch.Event.Definitions,
+  ...EnvSecret.Event.Definitions,
+  ...Push.Event.Definitions,
+  ...SessionExtraEvent.Event.Definitions,
 )
 
 export const ServerDefinitions = Event.inventory(
@@ -69,6 +87,8 @@ export const ServerDefinitions = Event.inventory(
   SessionStatusEvent.Status,
   // Session-scoped persistent terminals drive the desktop terminal panel.
   ...PersistentPty.Event.Definitions,
+  ...McpEvent.Definitions,
+  ServerEvent.LocationShutdown,
 )
 
 export const Definitions = Event.inventory(

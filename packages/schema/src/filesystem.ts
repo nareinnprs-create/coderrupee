@@ -3,13 +3,22 @@ export * as FileSystem from "./filesystem.js"
 import { Schema } from "effect"
 import { optional } from "./schema.js"
 import { define, inventory } from "./event.js"
-import { NonNegativeInt, PositiveInt, RelativePath } from "./schema.js"
+import { AbsolutePath, NonNegativeInt, PositiveInt, RelativePath } from "./schema.js"
 
 const Edited = define({
   type: "file.edited",
   schema: { file: Schema.String },
 })
-export const Event = { Edited, Definitions: inventory(Edited) }
+const Changed = define({
+  type: "filesystem.changed",
+  schema: { file: Schema.String, event: Schema.Literals(["add", "change", "unlink"]) },
+})
+export const Event = { Edited, Changed, Definitions: inventory(Edited, Changed) }
+
+export interface Write extends Schema.Schema.Type<typeof Write> {}
+export const Write = Schema.Struct({
+  path: AbsolutePath,
+}).annotate({ identifier: "FileSystem.Write" })
 
 export interface Entry extends Schema.Schema.Type<typeof Entry> {}
 export const Entry = Schema.Struct({

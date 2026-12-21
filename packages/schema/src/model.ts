@@ -6,6 +6,7 @@ import { Provider } from "./provider.js"
 import { statics } from "./schema.js"
 import { Compatibility, MaxTokensField, MediaInput, ReasoningField } from "./model-compatibility.js"
 import { FreeformFormat } from "./tool.js"
+import { define, inventory } from "./event.js"
 
 export { Compatibility, MaxTokensField, MediaInput, ReasoningField }
 
@@ -166,3 +167,6 @@ export const Info = Schema.Struct({
         }),
     })),
   )
+
+const Updated = define({ type: "model.updated", schema: {} })
+export const Event = { Updated, Definitions: inventory(Updated) }

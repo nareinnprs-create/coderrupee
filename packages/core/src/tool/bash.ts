@@ -5,6 +5,8 @@ import { Duration, Effect, Layer, Schema } from "effect"
 import { ChildProcess } from "effect/process"
 import { BackgroundJob } from "../background-job"
 import { Config } from "../config"
+import { EnvSecret } from "../env-secret"
+import { Location } from "../location"
 import { CrossSpawnSpawner } from "../cross-spawn-spawner"
 import { makeLocationNode } from "../effect/app-node"
 import { FSUtil } from "../fs-util"
@@ -122,16 +124,18 @@ const externalDirectories = Effect.fn("BashTool.externalDirectories")(function* 
 })
 
 // PowerShell wrappers need explicit invocation arguments; other shells take the command through the shell option.
-const shellCommand = (shell: string, command: string, cwd: string) =>
+const shellCommand = (shell: string, command: string, cwd: string, env?: Record<string, string>) =>
   Shell.ps(shell)
     ? ChildProcess.make(shell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command], {
         cwd,
+        ...(env === undefined ? {} : { env }),
         stdin: "ignore",
         forceKillAfter: Duration.seconds(3),
       })
     : ChildProcess.make(command, [], {
         cwd,
         shell,
+        ...(env === undefined ? {} : { env }),
         stdin: "ignore",
         detached: process.platform !== "win32",
         forceKillAfter: Duration.seconds(3),
@@ -153,6 +157,8 @@ const layer = Layer.effectDiscard(
     const config = yield* Config.Service
     const permission = yield* PermissionV2.Service
     const jobs = yield* BackgroundJob.Service
+    const secrets = yield* EnvSecret.Service
+    const location = yield* Location.Service
 
     const resolveShell = Effect.fn("BashTool.resolveShell")(function* () {
       const entries = yield* config.entries()
@@ -239,7 +245,11 @@ const layer = Layer.effectDiscard(
               if ((yield* fs.stat(target.canonical)).type !== "Directory")
                 return yield* new ToolFailure({ message: `Working directory is not a directory: ${target.canonical}` })
 
-              const command = shellCommand(shell, input.command, target.canonical)
+              const secretEnv = yield* secrets.resolve({ projectID: location.project.id }).pipe(Effect.catch(() => Effect.succeed({})))
+              const command = shellCommand(shell, input.command, target.canonical, {
+                ...process.env,
+                ...secretEnv,
+              } as Record<string, string>)
 
               if (input.background === true) {
                 const job = yield* jobs.start({
@@ -290,7 +300,8 @@ const layer = Layer.effectDiscard(
                 }
               }
 
-              const output = result.output?.toString("utf8") || "(no output)"
+              const rawOutput = result.output?.toString("utf8") || "(no output)"
+              const output = yield* secrets.scrub(rawOutput).pipe(Effect.catch(() => Effect.succeed(rawOutput)))
               const notice = result.outputTruncated
                 ? "[output capture truncated at the in-memory safety limit]"
                 : undefined
@@ -391,5 +402,7 @@ export const node = makeLocationNode({
     Config.node,
     PermissionV2.node,
     BackgroundJob.node,
+    EnvSecret.node,
+    Location.node,
   ],
 })

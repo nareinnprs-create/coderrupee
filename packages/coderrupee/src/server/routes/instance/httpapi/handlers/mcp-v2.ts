@@ -1,22 +1,73 @@
 import { Mcp } from "@coderrupee/schema/mcp"
+import { McpEvent } from "@coderrupee/schema/mcp-event"
+import { ConfigMCPV1 } from "@coderrupee/core/v1/config/mcp"
+import { EventV2 } from "@coderrupee/core/event"
 import { Location } from "@coderrupee/core/location"
 import { InstanceStore } from "@/project/instance-store"
+import { Config } from "@/config/config"
 import { MCP } from "@/mcp"
+import { InvalidRequestError } from "@coderrupee/protocol/errors"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/http-api"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { response } from "@coderrupee/server/location"
 import { ServerApi as Api } from "../api"
+
+function toConfigV1(config: Mcp.ServerConfig): ConfigMCPV1.Info {
+  if (config.type === "local") {
+    const timeout = config.timeout?.startup ?? config.timeout?.catalog ?? config.timeout?.execution
+    return {
+      type: "local",
+      command: [...config.command],
+      ...(config.cwd === undefined ? {} : { cwd: config.cwd }),
+      ...(config.environment === undefined ? {} : { environment: config.environment }),
+      ...(config.disabled === undefined ? {} : { enabled: !config.disabled }),
+      ...(timeout === undefined ? {} : { timeout }),
+    }
+  }
+  const timeout = config.timeout?.startup ?? config.timeout?.catalog ?? config.timeout?.execution
+  return {
+    type: "remote",
+    url: config.url,
+    ...(config.headers === undefined ? {} : { headers: config.headers }),
+    ...(config.oauth === undefined
+      ? {}
+      : config.oauth === false
+        ? { oauth: false as const }
+        : {
+            oauth: {
+              ...(config.oauth.client_id === undefined ? {} : { clientId: config.oauth.client_id }),
+              ...(config.oauth.client_secret === undefined ? {} : { clientSecret: config.oauth.client_secret }),
+              ...(config.oauth.scope === undefined ? {} : { scope: config.oauth.scope }),
+              ...(config.oauth.callback_port === undefined ? {} : { callbackPort: config.oauth.callback_port }),
+              ...(config.oauth.redirect_uri === undefined ? {} : { redirectUri: config.oauth.redirect_uri }),
+            },
+          }),
+    ...(config.disabled === undefined ? {} : { enabled: !config.disabled }),
+    ...(timeout === undefined ? {} : { timeout }),
+  }
+}
 
 // MCP servers and their resource catalog for the v2 API. The MCP service is
 // instance-scoped (it reads InstanceState), so it is resolved inside the instance for
 // the requested location rather than at layer-build time.
 export const mcpV2Handlers = HttpApiBuilder.group(Api, "server.mcp", (handlers) => {
-  const at = <A, E>(effect: Effect.Effect<A, E, MCP.Service>) =>
+  const at = <A, E>(effect: Effect.Effect<A, E, MCP.Service | Config.Service>) =>
     Effect.gen(function* () {
       const location = yield* Location.Service
       const instances = yield* InstanceStore.Service
-      return yield* instances.provide({ directory: location.directory }, Effect.flatMap(MCP.Service, () => effect))
+      return yield* instances.provide({ directory: location.directory }, effect)
     })
+
+  const publishMcp = (server: string, event: string) =>
+    Effect.gen(function* () {
+      const events = yield* EventV2.Service
+      yield* events.publish(McpEvent.StatusChanged, { server }).pipe(Effect.ignore)
+      yield* events.publish(McpEvent.ResourcesChanged, { server }).pipe(Effect.ignore)
+      yield* events.publish(McpEvent.ExperimentalEvent, { server, event }).pipe(Effect.ignore)
+    })
+
+  const notFound = (error: { name: string }) =>
+    Effect.fail(new InvalidRequestError({ message: `MCP server not found: ${error.name}`, field: "server" }))
 
   return handlers
     .handle("mcp.list", () =>
@@ -62,6 +113,109 @@ export const mcpV2Handlers = HttpApiBuilder.group(Api, "server.mcp", (handlers) 
           ),
         ),
       ),
+    )
+    .handle("mcp.resource.read", (ctx) =>
+      response(
+        at(
+          Effect.flatMap(MCP.Service, (mcp) =>
+            Effect.gen(function* () {
+              const clients = yield* mcp.clients()
+              for (const name of Object.keys(clients)) {
+                const result = yield* mcp.readResource(name, ctx.query.uri).pipe(Effect.catch(() => Effect.succeed(undefined)))
+                if (!result) continue
+                const contents = (result.contents ?? []).flatMap((item) => {
+                  const uri = typeof item.uri === "string" ? item.uri : ctx.query.uri
+                  if ("text" in item && typeof item.text === "string") {
+                    return [
+                      Mcp.ResourceContentPart.make({
+                        type: "text" as const,
+                        uri,
+                        text: item.text,
+                        ...(typeof item.mimeType === "string" ? { mimeType: item.mimeType } : {}),
+                      }),
+                    ]
+                  }
+                  if ("blob" in item && typeof item.blob === "string") {
+                    return [
+                      Mcp.ResourceContentPart.make({
+                        type: "blob" as const,
+                        uri,
+                        blob: item.blob,
+                        ...(typeof item.mimeType === "string" ? { mimeType: item.mimeType } : {}),
+                      }),
+                    ]
+                  }
+                  return []
+                })
+                return Mcp.ResourceContent.make({ server: name, uri: ctx.query.uri, contents })
+              }
+              return yield* new InvalidRequestError({
+                message: `MCP resource not found: ${ctx.query.uri}`,
+                field: "uri",
+              })
+            }),
+          ),
+        ),
+      ),
+    )
+    .handle("mcp.add", (ctx) =>
+      Effect.gen(function* () {
+        const server = ctx.params.server
+        const config = toConfigV1(ctx.payload.config)
+        yield* at(
+          Effect.gen(function* () {
+            const mcp = yield* MCP.Service
+            const configSvc = yield* Config.Service
+            yield* mcp.add(server, config)
+            yield* configSvc.updateGlobal({ mcp: { [server]: config } }).pipe(Effect.ignore)
+          }),
+        )
+        yield* publishMcp(server, "config.updated")
+        return HttpApiSchema.NoContent.make()
+      }),
+    )
+    .handle("mcp.remove", (ctx) =>
+      Effect.gen(function* () {
+        const server = ctx.params.server
+        yield* at(
+          Effect.gen(function* () {
+            const mcp = yield* MCP.Service
+            const configSvc = yield* Config.Service
+            yield* mcp.remove(server).pipe(Effect.catchTag("MCP.NotFoundError", () => Effect.void))
+            const global = yield* configSvc.getGlobal()
+            const next = Object.fromEntries(Object.entries(global.mcp ?? {}).filter(([name]) => name !== server))
+            yield* configSvc
+              .updateGlobal({ mcp: { ...next, [server]: undefined } as unknown as Record<string, ConfigMCPV1.Info> })
+              .pipe(Effect.ignore)
+          }),
+        )
+        yield* publishMcp(server, "config.removed")
+        return HttpApiSchema.NoContent.make()
+      }),
+    )
+    .handle("mcp.connect", (ctx) =>
+      Effect.gen(function* () {
+        const server = ctx.params.server
+        yield* at(
+          Effect.flatMap(MCP.Service, (mcp) =>
+            mcp.connect(server).pipe(Effect.catchTag("MCP.NotFoundError", notFound)),
+          ),
+        )
+        yield* publishMcp(server, "connected")
+        return HttpApiSchema.NoContent.make()
+      }),
+    )
+    .handle("mcp.disconnect", (ctx) =>
+      Effect.gen(function* () {
+        const server = ctx.params.server
+        yield* at(
+          Effect.flatMap(MCP.Service, (mcp) =>
+            mcp.disconnect(server).pipe(Effect.catchTag("MCP.NotFoundError", notFound)),
+          ),
+        )
+        yield* publishMcp(server, "disconnected")
+        return HttpApiSchema.NoContent.make()
+      }),
     )
 })
 

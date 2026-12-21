@@ -24,12 +24,20 @@ export const Parameters = Schema.Struct({
   }),
 })
 
-const WebSearchProviderSchema = Schema.Literals(["exa", "parallel"])
+const WebSearchProviderSchema = Schema.Literals(["exa", "firecrawl", "parallel", "perplexity", "tavily", "tinyfish"])
 export type WebSearchProvider = Schema.Schema.Type<typeof WebSearchProviderSchema>
 
 export function selectWebSearchProvider(sessionID: string, flags = { exa: false, parallel: false }): WebSearchProvider {
   const override = process.env.CODERRUPEE_WEBSEARCH_PROVIDER
-  if (override === "exa" || override === "parallel") return override
+  if (
+    override === "exa" ||
+    override === "firecrawl" ||
+    override === "parallel" ||
+    override === "perplexity" ||
+    override === "tavily" ||
+    override === "tinyfish"
+  )
+    return override
   if (flags.parallel) return "parallel"
   if (flags.exa) return "exa"
 
@@ -39,6 +47,10 @@ export function selectWebSearchProvider(sessionID: string, flags = { exa: false,
 export function webSearchProviderLabel(provider: unknown) {
   if (provider === "parallel") return "Parallel Web Search"
   if (provider === "exa") return "Exa Web Search"
+  if (provider === "firecrawl") return "Firecrawl Search"
+  if (provider === "perplexity") return "Perplexity Search"
+  if (provider === "tavily") return "Tavily Search"
+  if (provider === "tinyfish") return "Tinyfish Search"
   return "Web Search"
 }
 
@@ -78,6 +90,32 @@ function callProvider(
       "25 seconds",
       parallelAuthHeaders(),
     )
+  }
+
+  if (provider !== "exa") {
+    return Effect.gen(function* () {
+      const key =
+        provider === "firecrawl"
+          ? process.env.FIRECRAWL_API_KEY
+          : provider === "perplexity"
+            ? process.env.PERPLEXITY_API_KEY
+            : provider === "tavily"
+              ? process.env.TAVILY_API_KEY
+              : process.env.TINYFISH_API_KEY
+      const { runRestProvider } = yield* Effect.promise(() => import("@coderrupee/core/tool/websearch"))
+      return yield* runRestProvider(
+        http,
+        provider,
+        {
+          query: params.query,
+          numResults: params.numResults,
+          livecrawl: params.livecrawl,
+          type: params.type,
+          contextMaxCharacters: params.contextMaxCharacters,
+        },
+        key,
+      )
+    })
   }
 
   return McpWebSearch.call(

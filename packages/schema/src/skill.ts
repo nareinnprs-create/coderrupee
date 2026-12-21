@@ -3,6 +3,7 @@ export * as Skill from "./skill.js"
 import { Schema } from "effect"
 import { optional } from "./schema.js"
 import { AbsolutePath } from "./schema.js"
+import { define, inventory } from "./event.js"
 
 // Upstream 2.2.7 skill identity schemas — additive so the re-based app compiles against the fork module.
 export const ID = Schema.String.pipe(Schema.brand("Skill.ID")).annotate({ identifier: "Skill.ID" })
@@ -60,3 +61,6 @@ export const Source = Object.assign(
           : `embedded:${source.skill.name}`,
   },
 )
+
+const Updated = define({ type: "skill.updated", schema: {} })
+export const Event = { Updated, Definitions: inventory(Updated) }

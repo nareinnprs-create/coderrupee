@@ -100,5 +100,53 @@ export const IntegrationHandler = HttpApiBuilder.group(Api, "server.integration"
           return HttpApiSchema.NoContent.make()
         }),
       )
+      .handle(
+        "integration.connect.command",
+        Effect.fn(function* (ctx) {
+          const service = yield* Integration.Service
+          const info = yield* service.get(ctx.params.integrationID)
+          const method = info?.methods.find(
+            (item) => item.type === "command" && item.id === ctx.payload.methodID,
+          )
+          if (!method) {
+            return yield* new InvalidRequestError({
+              message: `Command method not found: ${ctx.params.integrationID}/${ctx.payload.methodID}`,
+              field: "methodID",
+            })
+          }
+          return yield* response(
+            authorize(
+              service.connection.command({
+                integrationID: ctx.params.integrationID,
+                methodID: ctx.payload.methodID,
+                label: ctx.payload.label,
+              }),
+            ),
+          )
+        }),
+      )
+      .handle(
+        "integration.command.status",
+        Effect.fn(function* (ctx) {
+          const service = yield* Integration.Service
+          return yield* response(
+            service.command.status({
+              integrationID: ctx.params.integrationID,
+              attemptID: ctx.params.attemptID,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "integration.command.cancel",
+        Effect.fn(function* (ctx) {
+          const service = yield* Integration.Service
+          yield* service.command.cancel({
+            integrationID: ctx.params.integrationID,
+            attemptID: ctx.params.attemptID,
+          })
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
   }),
 )

@@ -1,4 +1,4 @@
-import { Effect, Stream } from "effect"
+import { Effect, Option, Stream } from "effect"
 import os from "os"
 import { createWriteStream } from "node:fs"
 import * as Tool from "./tool"
@@ -13,6 +13,7 @@ import { fileURLToPath } from "url"
 import { Config } from "@/config/config"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 import { Shell } from "@coderrupee/core/shell"
+import { EnvSecret } from "@coderrupee/core/env-secret"
 import { ShellID } from "./shell/id"
 
 import * as Truncate from "./truncate"
@@ -456,8 +457,13 @@ export const ShellTool = Tool.define(
         { cwd, sessionID: ctx.sessionID, callID: ctx.callID },
         { env: {} },
       )
+      const secretSvc = yield* Effect.serviceOption(EnvSecret.Service)
+      const secrets = Option.isSome(secretSvc)
+        ? yield* secretSvc.value.resolve().pipe(Effect.catch(() => Effect.succeed({})))
+        : {}
       return {
         ...process.env,
+        ...secrets,
         ...extra.env,
       }
     })
@@ -631,6 +637,10 @@ export const ShellTool = Tool.define(
 
       if (meta.length > 0) {
         output += "\n\n<shell_metadata>\n" + meta.join("\n") + "\n</shell_metadata>"
+      }
+      const scrubSvc = yield* Effect.serviceOption(EnvSecret.Service)
+      if (Option.isSome(scrubSvc)) {
+        output = yield* scrubSvc.value.scrub(output).pipe(Effect.catch(() => Effect.succeed(output)))
       }
       return {
         title: input.command,

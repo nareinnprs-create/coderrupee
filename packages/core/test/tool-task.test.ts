@@ -9,6 +9,9 @@ import { SessionV2 } from "@coderrupee/core/session"
 import { SessionMessage } from "@coderrupee/core/session/message"
 import { ToolRegistry } from "@coderrupee/core/tool/registry"
 import { TaskTool } from "@coderrupee/core/tool/task"
+import { SubagentModels } from "@coderrupee/core/subagent-models"
+import { ModelV2 } from "@coderrupee/core/model"
+import { ProviderV2 } from "@coderrupee/core/provider"
 import { Tools } from "@coderrupee/core/tool/tools"
 import { ToolOutputStore } from "@coderrupee/core/tool-output-store"
 import { testEffect } from "./lib/effect"
@@ -40,7 +43,11 @@ const reply = (text: string) =>
 
 type Created = Parameters<TaskTool.Sessions["create"]>[0]
 
-const stub = (input: { created: Created[]; output: string }) => {
+const stub = (input: {
+  created: Created[]
+  output: string
+  resolveModel?: Parameters<typeof TaskTool.make>[3]
+}) => {
   const sessions: TaskTool.Sessions = {
     get: () => Effect.succeed({ id: parentID, location }),
     create: (createInput) =>
@@ -59,6 +66,7 @@ const stub = (input: { created: Created[]; output: string }) => {
     sessions,
     (id) => Effect.succeed(agents.find((agent) => agent.id === id)),
     () => Effect.succeed(agents),
+    input.resolveModel,
   )
 }
 
@@ -114,6 +122,63 @@ describe("TaskTool", () => {
         }),
       ).toEqual({ type: "error", value: 'Unknown subagent "build". Available: build, explore' })
       expect(created).toEqual([])
+    }),
+  )
+
+  it.effect("applies configured subagent_models overrides and falls back when unset", () =>
+    Effect.gen(function* () {
+      const roles = { explore: "acme/explore-model", background: "acme/background-model" }
+      const resolveModel: Parameters<typeof TaskTool.make>[3] = (input) => {
+        const resolved = SubagentModels.resolve({ subagent_models: roles }, input)
+        return Effect.succeed(
+          resolved
+            ? {
+                id: ModelV2.ID.make(resolved.id),
+                providerID: ProviderV2.ID.make(resolved.providerID),
+              }
+            : undefined,
+        )
+      }
+      const created: Created[] = []
+      yield* register(stub({ created, output: "found it", resolveModel }))
+      const registry = yield* ToolRegistry.Service
+
+      yield* executeTool(registry, {
+        sessionID: parentID,
+        ...toolIdentity,
+        call: {
+          type: "tool-call",
+          id: "call-task-explore",
+          name: "task",
+          input: { description: "explore", prompt: "look", subagent_type: "explore" },
+        },
+      })
+      expect(created.at(-1)?.model).toEqual({
+        id: ModelV2.ID.make("explore-model"),
+        providerID: ProviderV2.ID.make("acme"),
+      })
+
+      yield* executeTool(registry, {
+        sessionID: parentID,
+        ...toolIdentity,
+        call: {
+          type: "tool-call",
+          id: "call-task-background",
+          name: "task",
+          input: { description: "background", prompt: "look", subagent_type: "explore", background: true },
+        },
+      })
+      expect(created.at(-1)?.model).toEqual({
+        id: ModelV2.ID.make("background-model"),
+        providerID: ProviderV2.ID.make("acme"),
+      })
+
+      expect(
+        SubagentModels.resolve(
+          { subagent_models: { explore: "acme/explore-model" } },
+          { agent: "general", background: false },
+        ),
+      ).toBeUndefined()
     }),
   )
 

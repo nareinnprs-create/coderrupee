@@ -83,6 +83,11 @@ export const make = (
   sessions: Sessions,
   resolveAgent: (id: AgentV2.ID, location: Location.Ref) => Effect.Effect<AgentV2.Info | undefined>,
   listAgents: (location: Location.Ref) => Effect.Effect<readonly AgentV2.Info[]>,
+  resolveModel?: (input: {
+    readonly agent: AgentV2.ID
+    readonly background: boolean
+    readonly location: Location.Ref
+  }) => Effect.Effect<ModelV2.Ref | undefined, unknown>,
 ) =>
   Tool.make({
     permission: "task",
@@ -110,12 +115,19 @@ export const make = (
           })
         }
 
+        const override = resolveModel
+          ? yield* resolveModel({
+              agent: agent.id,
+              background: input.background === true,
+              location: parent.location,
+            })
+          : undefined
         const child = yield* sessions.create({
           parentID: parent.id,
           title: input.description,
           location: parent.location,
           agent: agent.id,
-          model: agent.model ?? parent.model,
+          model: override ?? agent.model ?? parent.model,
         })
 
         // The child's reply is its last completed assistant message, read once its drain ends.

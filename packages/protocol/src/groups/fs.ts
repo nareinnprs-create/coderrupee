@@ -3,6 +3,7 @@ import { Location } from "@coderrupee/schema/location"
 import { PositiveInt, RelativePath } from "@coderrupee/schema/schema"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
+import { InvalidRequestError } from "../errors"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 
 const ListQuery = Schema.Struct({
@@ -15,6 +16,11 @@ const FindQuery = Schema.Struct({
   query: FileSystem.FindInput.fields.query,
   type: FileSystem.FindInput.fields.type,
   limit: Schema.NumberFromString.pipe(Schema.decodeTo(PositiveInt), Schema.optional),
+})
+
+const WritePayload = Schema.Struct({
+  path: RelativePath,
+  content: Schema.String,
 })
 
 export const FileSystemGroup = HttpApiGroup.make("server.fs")
@@ -57,6 +63,22 @@ export const FileSystemGroup = HttpApiGroup.make("server.fs")
           identifier: "v2.fs.find",
           summary: "Find files",
           description: "Find recursively ranked filesystem entries relative to the requested location.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("fs.write", "/api/fs/write", {
+      query: LocationQuery,
+      payload: WritePayload,
+      success: Location.response(FileSystem.Write),
+      error: InvalidRequestError,
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "v2.fs.write",
+          summary: "Write file",
+          description: "Write one file relative to the requested location. Paths escaping the location are rejected.",
         }),
       ),
   )

@@ -34,6 +34,7 @@ import { FileDiff } from "@coderrupee/schema/file-diff"
 import { Form } from "@coderrupee/schema/form"
 import { TokenUsage } from "@coderrupee/schema/token-usage"
 import { Money } from "@coderrupee/schema/money"
+import { SessionLogItem, SessionLogQuery } from "./experimental"
 
 const SessionsQueryFields = {
   workspace: Workspace.ID.pipe(Schema.optional),
@@ -701,6 +702,23 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S>(sessionLo
             identifier: "v2.session.events",
             summary: "Subscribe to session events",
             description: "Replay durable events after an aggregate sequence, then continue with new durable events.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("session.log", "/api/session/:sessionID/log", {
+        params: { sessionID: Session.ID },
+        query: SessionLogQuery,
+        success: HttpApiSchema.StreamSse({ data: SessionLogItem }),
+        error: SessionNotFoundError,
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "v2.session.log",
+            summary: "Stream session durable log",
+            description:
+              "Replay durable Session events after an aggregate sequence, emit a log.synced watermark, then follow new events.",
           }),
         ),
     )

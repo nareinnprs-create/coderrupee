@@ -16,6 +16,37 @@ export const DebugGroup = HttpApiGroup.make("server.debug").add(
   ),
 )
   .add(
+    HttpApiEndpoint.get("debug.locationList", "/api/debug/location", {
+      success: Schema.Array(
+        Schema.Struct({
+          directory: Schema.String,
+          workspaceID: Schema.optional(Schema.String),
+        }),
+      ),
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "v2.debug.location.list",
+        summary: "List loaded locations",
+        description: "List location service maps currently loaded by this server process.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("debug.locationEvict", "/api/debug/location/evict", {
+      payload: Schema.Struct({
+        directory: Schema.String,
+        workspaceID: Schema.optional(Schema.String),
+      }),
+      success: Schema.Struct({ evicted: Schema.Boolean }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "v2.debug.location.evict",
+        summary: "Evict loaded location",
+        description: "Invalidate a loaded location's service map so its services rebuild on next use.",
+      }),
+    ),
+  )
+  .add(
     HttpApiEndpoint.get("crashes.list", "/api/crashes", {
       success: Schema.Array(
         Schema.Struct({

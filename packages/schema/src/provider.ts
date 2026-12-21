@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { optional } from "./schema.js"
 import { Integration } from "./integration.js"
 import { statics } from "./schema.js"
+import { define, inventory } from "./event.js"
 
 export const ID = Schema.String.pipe(
   Schema.brand("ProviderV2.ID"),
@@ -139,3 +140,6 @@ export const Info = Schema.Struct({
         }),
     })),
   )
+
+const Updated = define({ type: "provider.updated", schema: {} })
+export const Event = { Updated, Definitions: inventory(Updated) }

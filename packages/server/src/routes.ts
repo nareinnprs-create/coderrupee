@@ -7,7 +7,11 @@ import { BackgroundJob } from "@coderrupee/core/background-job"
 import { Credential } from "@coderrupee/core/credential"
 import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { PtyTicket } from "@coderrupee/core/pty/ticket"
+import { PluginRegistry } from "@coderrupee/core/plugin/registry"
 import { PersistentPty } from "@coderrupee/core/persistent-pty"
+import { BlobService } from "@coderrupee/core/blob"
+import { EnvSecret } from "@coderrupee/core/env-secret"
+import { PushService } from "@coderrupee/core/push"
 import { SessionV2 } from "@coderrupee/core/session"
 import { SessionTransfer } from "@coderrupee/core/session/transfer"
 import { SessionStats } from "@coderrupee/core/session/stats"
@@ -40,8 +44,12 @@ const applicationServices = LayerNode.group([
   SessionStats.node,
   PermissionSaved.node,
   PtyTicket.node,
+  PluginRegistry.node,
   PersistentPty.node,
   Credential.node,
+  BlobService.node,
+  EnvSecret.node,
+  PushService.node,
   PtyEnvironment.node,
   LocationServiceMap.node,
   ServerPairing.node,

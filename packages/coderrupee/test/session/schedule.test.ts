@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { Cron, DateTime } from "effect"
-import { durationMillis, finished, following, nextCron } from "@/session/schedule"
+import { durationMillis, eventArgsMatch, finished, following, nextCron } from "@/session/schedule"
+import { Schedule as ScheduleSchema } from "@coderrupee/schema/schedule"
+import { SessionID } from "@coderrupee/schema/session-id"
 
 // Time-trigger slot math ported from upstream schedule.ts: "every" keeps its
 // phase and skips missed slots in one jump, one-shots never re-fire, and cron
@@ -47,6 +49,32 @@ describe("nextCron", () => {
     const now = DateTime.toEpochMillis(DateTime.makeUnsafe("2026-11-16T10:00:00Z"))
     const next = nextCron(cron, now)
     expect(next).toBe(DateTime.toEpochMillis(DateTime.makeUnsafe("2026-11-17T09:00:00Z")))
+  })
+})
+
+describe("legacy schedule action conversion", () => {
+  test("preserves prompt agent and session overrides", () => {
+    const sessionID = SessionID.make("ses_legacy")
+    const input = ScheduleSchema.toCreateInput(sessionID, {
+      prompt: "triage",
+      agent: "general",
+      session: "ses_override",
+    })
+    expect(input.action).toEqual({
+      type: "prompt",
+      prompt: "triage",
+      agent: "general",
+      session: "ses_override",
+    })
+  })
+})
+
+describe("eventArgsMatch", () => {
+  test("matches every expected arg and ignores extra delivered args", () => {
+    expect(eventArgsMatch(undefined, undefined)).toBe(true)
+    expect(eventArgsMatch({ channel: "ops" }, { channel: "ops", other: 1 })).toBe(true)
+    expect(eventArgsMatch({ channel: "ops" }, { channel: "dev" })).toBe(false)
+    expect(eventArgsMatch({ channel: "ops" }, undefined)).toBe(false)
   })
 })
 

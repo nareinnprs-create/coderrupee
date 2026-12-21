@@ -408,6 +408,12 @@ export function update(adapter: Adapter, event: SessionEvent.Event) {
       "session.next.revert.staged": () => Effect.void,
       "session.next.revert.cleared": () => Effect.void,
       "session.next.revert.committed": () => Effect.void,
+      "session.execution.started": () => Effect.void,
+      "session.execution.succeeded": () => Effect.void,
+      "session.execution.failed": () => Effect.void,
+      "session.execution.interrupted": () => Effect.void,
+      "session.usage.updated": () => Effect.void,
+      "session.usage.recorded": () => Effect.void,
     })
   })
 }

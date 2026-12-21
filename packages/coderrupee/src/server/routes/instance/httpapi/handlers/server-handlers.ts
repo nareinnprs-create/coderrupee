@@ -20,6 +20,11 @@ import { ProjectCopyHandler } from "@coderrupee/server/handlers/project-copy"
 import { UsageHandler } from "@coderrupee/server/handlers/usage"
 import { VoiceHandler } from "@coderrupee/server/handlers/voice"
 import { PersistentPtyHandler, PersistentPtySessionHandler } from "@coderrupee/server/handlers/persistent-pty"
+import { WebSearchHandler } from "@coderrupee/server/handlers/websearch"
+import { ExperimentalHandler } from "@coderrupee/server/handlers/experimental"
+import { SecretHandler } from "@coderrupee/server/handlers/secret"
+import { PushHandler } from "@coderrupee/server/handlers/push"
+import { GenerateHandler } from "@coderrupee/server/handlers/generate"
 import { agentV2Handlers } from "./agent-v2"
 import { providerV2Handlers } from "./provider-v2"
 import { modelV2Handlers } from "./model-v2"
@@ -51,6 +56,11 @@ export const handlers = Layer.mergeAll(
   VoiceHandler,
   PersistentPtySessionHandler,
   PersistentPtyHandler,
+  WebSearchHandler,
+  SecretHandler,
+  PushHandler,
+  GenerateHandler,
+  ExperimentalHandler,
   agentV2Handlers,
   providerV2Handlers,
   modelV2Handlers,

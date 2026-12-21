@@ -1,4 +1,5 @@
 export * as SessionMedia from "./media"
+export { SessionAsset } from "@coderrupee/schema/session-asset"
 
 import { createHash } from "node:crypto"
 import { eq, inArray } from "drizzle-orm"

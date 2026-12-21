@@ -9,6 +9,7 @@ import { PersistentPty as PersistentPtySchema } from "@coderrupee/schema/persist
 import { SessionSchema } from "./session/schema"
 import { EventV2 } from "./event"
 import { makeGlobalNode } from "./effect/app-node"
+import { DetachedPty } from "./pty/detached"
 
 export const Info = PersistentPtySchema.Info
 export type Info = PersistentPtySchema.Info
@@ -37,6 +38,7 @@ type Meta = {
   userTitle: string | null
   controller: string | null
   attachments: Map<string, AttachmentListener>
+  detached?: DetachedPty.ServiceRecord
 }
 
 export type AttachEvent =
@@ -90,6 +92,7 @@ export interface Interface {
     input: AttachInput,
   ) => Effect.Effect<Attachment, NotFoundError | Pty.ExitedError>
   readonly handoff: () => Effect.Effect<PersistentPtySchema.Handoff | null>
+  readonly shutdown: () => Effect.Effect<void>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/v2/PersistentPty") {}
@@ -172,6 +175,23 @@ const layer = Layer.effect(
         title: input.title,
         env: input.env,
       })
+      let detached: DetachedPty.ServiceRecord | undefined
+      if (process.env.CODERRUPEE_DETACHED_PTY_RUNTIME === "1") {
+        const command = input.command || created.command
+        detached = yield* Effect.promise(() =>
+          DetachedPty.spawnDetachedPty({
+            id: created.id,
+            command,
+            args: input.args ? [...input.args] : created.args,
+            cwd: input.cwd ?? created.cwd,
+            env: input.env,
+            size: input.size ?? { cols: 80, rows: 24 },
+            title: input.title ?? created.title,
+            sessionID: input.sessionID,
+            directory: input.location.directory,
+          }),
+        ).pipe(Effect.catch(() => Effect.succeed(undefined)))
+      }
       meta.set(created.id, {
         sessionID: input.sessionID,
         location: input.location,
@@ -179,6 +199,7 @@ const layer = Layer.effect(
         userTitle: null,
         controller: null,
         attachments: new Map(),
+        ...(detached === undefined ? {} : { detached }),
       })
       const terminal = yield* info(created.id).pipe(Effect.orDie)
       yield* events.publish(Event.Added, { sessionID: input.sessionID, terminal })
@@ -200,11 +221,29 @@ const layer = Layer.effect(
       return terminal
     })
 
+    const detachedRecord = Effect.fnUntraced(function* (ptyID: PtyID) {
+      const entry = meta.get(ptyID)
+      if (entry?.detached) return entry.detached
+      return yield* Effect.promise(() => DetachedPty.readServiceRecord(ptyID)).pipe(Effect.orElseSucceed(() => undefined))
+    })
+
+    const detachedOutput = Effect.fnUntraced(function* (ptyID: PtyID) {
+      const record = yield* detachedRecord(ptyID)
+      if (!record) return undefined
+      const result = yield* Effect.promise(() => DetachedPty.request(record, "output")).pipe(
+        Effect.catch(() => Effect.succeed(undefined)),
+      )
+      if (!result?.ok || typeof result.text !== "string") return undefined
+      return result.text
+    })
+
     const remove = Effect.fn("PersistentPty.remove")(function* (ptyID: PtyID) {
       const entry = meta.get(ptyID)
       if (!entry) return yield* new NotFoundError({ ptyID })
       const pty = yield* ptyAt(entry.location)
       yield* pty.remove(ptyID).pipe(Effect.orDie)
+      const detached = yield* detachedRecord(ptyID)
+      if (detached) yield* Effect.promise(() => DetachedPty.stopDetachedPty(detached)).pipe(Effect.ignore)
       meta.delete(ptyID)
       yield* events.publish(Event.Removed, { sessionID: entry.sessionID, ptyID })
     })
@@ -217,7 +256,8 @@ const layer = Layer.effect(
       const entry = meta.get(ptyID)
       if (!entry) return yield* new NotFoundError({ ptyID })
       const pty = yield* ptyAt(entry.location)
-      const output = yield* pty.output(ptyID).pipe(Effect.orDie)
+      const detachedText = yield* detachedOutput(ptyID)
+      const output = detachedText === undefined ? yield* pty.output(ptyID).pipe(Effect.orDie) : { text: detachedText }
       const base = yield* info(ptyID).pipe(Effect.orDie)
       return {
         info: base,
@@ -236,7 +276,8 @@ const layer = Layer.effect(
       const terminal = terminals.at(-1)
       if (!terminal) return null
       const pty = yield* ptyAt(input.location)
-      const output = yield* pty.output(terminal.id).pipe(Effect.orDie)
+      const detachedText = yield* detachedOutput(terminal.id)
+      const output = detachedText === undefined ? yield* pty.output(terminal.id).pipe(Effect.orDie) : { text: detachedText }
       const text = plain(output.text).split("\n")
       const limit = input.lines ?? terminal.size.rows
       return {
@@ -320,10 +361,28 @@ const layer = Layer.effect(
     })
 
     const handoff = Effect.fn("PersistentPty.handoff")(function* () {
-      return null
+      const records = yield* Effect.promise(() => DetachedPty.listServiceRecords()).pipe(
+        Effect.orElseSucceed(() => [] as DetachedPty.ServiceRecord[]),
+      )
+      const active = records.find((record) => meta.has(PtyID.ascending(record.id)))
+      if (!active) return null
+      const entry = meta.get(PtyID.ascending(active.id))
+      return {
+        directory: entry?.location.directory ?? process.cwd(),
+        instanceID: active.id,
+        ticket: active.token,
+        expiresAt: Date.now() + 60_000,
+      }
     })
 
-    return Service.of({ list, create, get, update, remove, snapshot, read, attach, handoff })
+    const shutdown = Effect.fn("PersistentPty.shutdown")(function* () {
+      for (const entry of meta.values()) {
+        if (entry.detached) yield* Effect.promise(() => DetachedPty.stopDetachedPty(entry.detached!)).pipe(Effect.ignore)
+      }
+      yield* Effect.promise(() => DetachedPty.stopAllDetachedPtys()).pipe(Effect.ignore)
+    })
+
+    return Service.of({ list, create, get, update, remove, snapshot, read, attach, handoff, shutdown })
   }),
 )
 

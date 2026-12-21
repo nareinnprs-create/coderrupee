@@ -38,6 +38,9 @@ const CreateParameters = Schema.Struct({
   ends: Schema.optional(EndsInput).annotate({
     description: "Stops a repeating schedule at the first limit reached.",
   }),
+  agent: Schema.optional(Schema.String).annotate({
+    description: "Optional agent override for the prompt.",
+  }),
 })
 
 const IDParameters = Schema.Struct({
@@ -88,7 +91,11 @@ export const ScheduleCreateTool = Tool.define(
               name: params.name,
               when: toWhen(params.when),
               ends: params.ends,
-              action: { type: "prompt", prompt: params.prompt },
+              action: {
+                type: "prompt",
+                prompt: params.prompt,
+                ...(params.agent === undefined ? {} : { agent: params.agent }),
+              },
             })
             .pipe(
               Effect.map((info) => ({

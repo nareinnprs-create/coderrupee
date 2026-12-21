@@ -77,10 +77,12 @@ const mockIntegration = (
       resolve,
       key: unused,
       oauth: unused,
+      command: unused,
       update: unused,
       remove: unused,
     },
     attempt: { status: unused, complete: unused, cancel: unused },
+    command: { status: unused, cancel: unused },
   })
 
 // Starts a session with each integration's connections, recording the requests it sends upstream.

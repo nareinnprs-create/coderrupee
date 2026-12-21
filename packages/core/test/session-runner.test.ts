@@ -632,6 +632,25 @@ describe("SessionRunnerLLM", () => {
     }),
   )
 
+  it.effect("publishes session.usage.updated after step settlement", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* SessionV2.Service
+      const events = yield* EventV2.Service
+      const live = yield* events
+        .subscribe(SessionEvent.Usage.Updated)
+        .pipe(Stream.take(1), Stream.runCollect, Effect.forkScoped)
+      yield* Effect.yieldNow
+      response = fragmentFixture("text", "usage-text", ["answer"]).completeEvents
+
+      yield* session.prompt({ sessionID, prompt: Prompt.make({ text: "usage" }) })
+
+      const [event] = yield* Fiber.join(live)
+      expect(event?.data.sessionID).toBe(sessionID)
+      expect(event?.data.tokens).toEqual({ input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } })
+    }),
+  )
+
   it.effect("streams one request with registry definitions from chronological V2 user history", () =>
     Effect.gen(function* () {
       yield* setup

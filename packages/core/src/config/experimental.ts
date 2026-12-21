@@ -26,6 +26,15 @@ export class Experimental extends Schema.Class<Experimental>("ConfigV2.Experimen
   flags: Schema.Record(Schema.String, Schema.Boolean).pipe(Schema.optional).annotate({
     description: "Local overrides for remotely configured feature flags",
   }),
+  schedules: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Enable scheduled prompts",
+  }),
+  automation_shell: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Allow shell actions in automations/schedules. Default off; shell actions are audited.",
+  }),
+  automation_code: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Allow Code Mode actions in automations/schedules. Default off; code actions are audited.",
+  }),
   crash_reports: Schema.Boolean.pipe(Schema.optional).annotate({
     description: "Upload crash and session error reports to the control plane (default: off)",
   }),

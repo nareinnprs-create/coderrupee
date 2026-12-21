@@ -6,6 +6,7 @@ import { Model } from "./model.js"
 import { Permission } from "./permission.js"
 import { Provider } from "./provider.js"
 import { PositiveInt, statics } from "./schema.js"
+import { define, inventory } from "./event.js"
 
 export const ID = Schema.String.pipe(Schema.brand("AgentV2.ID"))
 export type ID = typeof ID.Type
@@ -36,3 +37,6 @@ export const Info = Schema.Struct({
         schema.make({ id, request: { headers: {}, body: {} }, mode: "all", hidden: false, permissions: [] }),
     })),
   )
+
+const Updated = define({ type: "agent.updated", schema: {} })
+export const Event = { Updated, Definitions: inventory(Updated) }

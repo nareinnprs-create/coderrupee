@@ -28,6 +28,13 @@ import { UsageGroup } from "./groups/usage"
 import { VoiceGroup } from "./groups/voice"
 import { PersistentPtyGroup, PersistentPtySessionGroup } from "./groups/persistent-pty"
 import { JobGroup } from "./groups/job"
+import { PluginGroup } from "./groups/plugin"
+import { WebSearchGroup } from "./groups/websearch"
+import { makeExperimentalGroup } from "./groups/experimental"
+import { SecretGroup } from "./groups/secret"
+import { AutomationGroup } from "./groups/automation"
+import { PushGroup } from "./groups/push"
+import { GenerateGroup } from "./groups/generate"
 
 // Protocol owns middleware placement, while Server injects concrete keys so Core service identities stay downstream.
 const makeApiFromGroup = <
@@ -68,6 +75,13 @@ const makeApiFromGroup = <
     .add(JobGroup)
     .add(PersistentPtySessionGroup.middleware(sessionLocationMiddleware))
     .add(PersistentPtyGroup.middleware(locationMiddleware))
+    .add(PluginGroup.middleware(locationMiddleware))
+    .add(WebSearchGroup.middleware(locationMiddleware))
+    .add(AutomationGroup.middleware(locationMiddleware))
+    .add(SecretGroup)
+    .add(PushGroup)
+    .add(GenerateGroup)
+    .add(makeExperimentalGroup(locationMiddleware).middleware(locationMiddleware))
     .annotateMerge(
       OpenApi.annotations({
         title: "coderrupee HttpApi",

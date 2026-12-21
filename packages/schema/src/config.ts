@@ -36,6 +36,13 @@ export class Info extends Schema.Class<Info>("Config.Info")({
   default_agent: Schema.String.pipe(optional).annotate({
     description: "Default primary agent to use when no session agent is selected",
   }),
+  subagent_models: Schema.Struct({
+    explore: optional(Schema.String),
+    general: optional(Schema.String),
+    background: optional(Schema.String),
+  })
+    .pipe(optional)
+    .annotate({ description: "Model mapping for subagent roles in provider/model form" }),
   update: Schema.Literals(["disable", "notify", "auto"]).pipe(optional).annotate({
     description: "Disable updates, notify when one is available, or install updates automatically",
   }),

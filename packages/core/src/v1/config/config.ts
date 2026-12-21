@@ -114,8 +114,21 @@ export const Info = Schema.Struct({
   subagent_depth: Schema.optional(NonNegativeInt).annotate({
     description: "Maximum subagent nesting depth. Defaults to 1, which prevents subagents from launching subagents.",
   }),
+  subagent_models: Schema.optional(
+    Schema.Struct({
+      explore: Schema.optional(Schema.String).annotate({ description: "Model for Explore subagents" }),
+      general: Schema.optional(Schema.String).annotate({ description: "Model for General subagents" }),
+      background: Schema.optional(Schema.String).annotate({ description: "Model for Background subagents" }),
+    }),
+  ).annotate({
+    description: "Model mapping for subagent roles in provider/model form",
+  }),
   username: Schema.optional(Schema.String).annotate({
     description: "Custom username to display in conversations instead of system username",
+  }),
+  automations: Schema.optional(Schema.Boolean).annotate({
+    description:
+      "Run prompts, shell commands or Code Mode actions on a timer, on a cron schedule, or on push events. Defaults to true; set false to disable.",
   }),
   timezone: Schema.optional(Schema.String).annotate({
     description: "IANA time zone for scheduled prompts. Defaults to the server's local zone",
@@ -348,6 +361,12 @@ export const Info = Schema.Struct({
       }),
       schedules: Schema.optional(Schema.Boolean).annotate({
         description: "Enable scheduled prompts (the schedule tool and /schedule command)",
+      }),
+      automation_shell: Schema.optional(Schema.Boolean).annotate({
+        description: "Allow shell actions in automations/schedules. Default off; shell actions are audited.",
+      }),
+      automation_code: Schema.optional(Schema.Boolean).annotate({
+        description: "Allow Code Mode actions in automations/schedules. Default off; code actions are audited.",
       }),
       repo_map: Schema.optional(Schema.Boolean).annotate({
         description: "Inject a compact repository structure map into the system prompt (default: off)",

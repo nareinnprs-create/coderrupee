@@ -7,6 +7,7 @@ import type ParcelWatcher from "@parcel/watcher"
 import { makeLocationNode } from "../effect/app-node"
 import { Cause, Context, Effect, Layer } from "effect"
 import { FileSystemWatcher } from "@coderrupee/schema/filesystem-watcher"
+import { FileSystem } from "@coderrupee/schema/filesystem"
 import path from "path"
 import { Config } from "../config"
 import { EventV2 } from "../event"
@@ -86,9 +87,9 @@ const layer = Layer.effect(
 
     const callback: ParcelWatcher.SubscribeCallback = (_error, updates) => {
       for (const update of updates) {
-        if (update.type === "create") runFork(events.publish(Event.Updated, { file: update.path, event: "add" }))
-        if (update.type === "update") runFork(events.publish(Event.Updated, { file: update.path, event: "change" }))
-        if (update.type === "delete") runFork(events.publish(Event.Updated, { file: update.path, event: "unlink" }))
+        const kind = update.type === "create" ? "add" : update.type === "update" ? "change" : "unlink"
+        runFork(events.publish(Event.Updated, { file: update.path, event: kind }))
+        runFork(events.publish(FileSystem.Event.Changed, { file: update.path, event: kind }))
       }
     }
 

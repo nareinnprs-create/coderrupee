@@ -9,8 +9,8 @@ import { WorkspaceEvent } from "../src/workspace-event"
 
 describe("public event manifest", () => {
   test("owns the complete public event surface", () => {
-    expect(EventManifest.ServerDefinitions.length).toBe(78)
-    expect(EventManifest.Definitions.length).toBe(104)
+    expect(EventManifest.ServerDefinitions.length).toBe(108)
+    expect(EventManifest.Definitions.length).toBe(132)
     expect(SessionV1.Event.Definitions).toEqual([
       SessionV1.Event.Created,
       SessionV1.Event.Updated,
@@ -23,8 +23,8 @@ describe("public event manifest", () => {
       SessionV1.Event.Diff,
       SessionV1.Event.Error,
     ])
-    expect(EventManifest.Latest.size).toBe(104)
-    expect(EventManifest.Durable.size).toBe(46)
+    expect(EventManifest.Latest.size).toBe(132)
+    expect(EventManifest.Durable.size).toBe(51)
     expect(EventManifest.Latest.get("session.next.step.streamed")).toBe(SessionEvent.Step.Streamed)
     expect(EventManifest.Durable.get("session.next.step.streamed.1")).toBe(SessionEvent.Step.Streamed)
   })
@@ -35,16 +35,33 @@ describe("public event manifest", () => {
     expect(Workspace.Event).toBe(WorkspaceEvent)
     expect(Workspace.Event.Definitions).toBe(WorkspaceEvent.Definitions)
     expect(EventManifest.Latest.get("session.next.step.ended")).toBe(SessionEvent.Step.Ended)
+    expect(EventManifest.Latest.get("session.usage.updated")).toBe(SessionEvent.Usage.Updated)
+    expect(EventManifest.Latest.get("session.usage.recorded")).toBe(SessionEvent.Usage.Recorded)
+    expect(EventManifest.Latest.get("session.execution.started")).toBe(SessionEvent.Execution.Started)
+    expect(EventManifest.Latest.get("session.execution.succeeded")).toBe(SessionEvent.Execution.Succeeded)
+    expect(EventManifest.Latest.get("session.execution.failed")).toBe(SessionEvent.Execution.Failed)
+    expect(EventManifest.Latest.get("session.execution.interrupted")).toBe(SessionEvent.Execution.Interrupted)
+    expect(EventManifest.Latest.has("filesystem.changed")).toBe(true)
+    expect(EventManifest.Latest.has("plugin.updated")).toBe(true)
+    expect(EventManifest.Latest.has("mcp.status.changed")).toBe(true)
+    expect(EventManifest.Latest.has("mcp.resources.changed")).toBe(true)
+    expect(EventManifest.Latest.has("experimental.mcp.event")).toBe(true)
+    expect(EventManifest.Latest.has("location.shutdown")).toBe(true)
+    expect(EventManifest.Latest.has("model.updated")).toBe(true)
+    expect(EventManifest.Latest.has("provider.updated")).toBe(true)
+    expect(EventManifest.Latest.has("agent.updated")).toBe(true)
+    expect(EventManifest.Latest.has("command.updated")).toBe(true)
+    expect(EventManifest.Latest.has("skill.updated")).toBe(true)
     expect(EventManifest.Latest.get("todo.updated")).toBe(SessionTodo.Event.Updated)
     expect(EventManifest.Latest.get("project.updated")).toBe(Project.Event.Updated)
     expect(Project.Event.Definitions).toEqual([Project.Event.Updated])
-    expect(FileSystem.Event.Definitions).toEqual([FileSystem.Event.Edited])
+    expect(FileSystem.Event.Definitions).toEqual([FileSystem.Event.Edited, FileSystem.Event.Changed])
     expect(Integration.Event.Definitions).toEqual([Integration.Event.Updated, Integration.Event.ConnectionUpdated])
     expect(Permission.Event.Definitions).toEqual([Permission.Event.Asked, Permission.Event.Replied])
     expect(Reference.Event.Definitions).toEqual([Reference.Event.Updated])
     expect(EventManifest.Latest.has("ide.installed")).toBe(false)
     expect(IdeEvent.Definitions).toEqual([IdeEvent.Installed])
-    expect(EventManifest.Definitions.slice(54, 57)).toEqual([
+    expect(EventManifest.Definitions.slice(60, 63)).toEqual([
       SessionV1.Event.PartDelta,
       SessionV1.Event.Diff,
       SessionV1.Event.Error,

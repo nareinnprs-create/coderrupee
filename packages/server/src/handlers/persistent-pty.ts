@@ -268,7 +268,12 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.persistent
           return HttpServerResponse.empty()
         }),
       )
-      .handle("persistentPty.shutdown", () => Effect.succeed(HttpApiSchema.NoContent.make()))
+      .handle("persistentPty.shutdown", () =>
+        Effect.gen(function* () {
+          yield* pty.shutdown()
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
       .handle(
         "persistentPty.handoff",
         Effect.fn(function* () {

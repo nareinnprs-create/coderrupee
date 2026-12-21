@@ -1,9 +1,14 @@
 import { Location } from "@coderrupee/schema/location"
 import { Mcp } from "@coderrupee/schema/mcp"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
+import { InvalidRequestError, ServiceUnavailableError } from "../errors"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 import { Authorization } from "../middleware/authorization"
+
+const AddPayload = Schema.Struct({
+  config: Mcp.ServerConfig,
+})
 
 export const McpGroup = HttpApiGroup.make("server.mcp")
   .add(
@@ -31,6 +36,86 @@ export const McpGroup = HttpApiGroup.make("server.mcp")
           identifier: "v2.mcp.resource.catalog",
           summary: "List MCP resources",
           description: "Resources and resource templates offered by the connected MCP servers.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.get("mcp.resource.read", "/api/mcp/resource/read", {
+      query: Schema.Struct({ ...LocationQuery.fields, uri: Schema.String }),
+      success: Location.response(Mcp.ResourceContent),
+      error: [InvalidRequestError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "v2.mcp.resource.read",
+          summary: "Read MCP resource",
+          description: "Read one resource from a connected MCP server, including ui:// app resources.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.put("mcp.add", "/api/experimental/mcp/:server", {
+      params: { server: Schema.String },
+      query: LocationQuery,
+      payload: AddPayload,
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "v2.experimental.mcp.add",
+          summary: "Add or update MCP server",
+          description: "Add or replace one MCP server configuration and connect it.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.delete("mcp.remove", "/api/experimental/mcp/:server", {
+      params: { server: Schema.String },
+      query: LocationQuery,
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "v2.experimental.mcp.remove",
+          summary: "Remove MCP server",
+          description: "Disconnect and remove one MCP server configuration.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("mcp.connect", "/api/experimental/mcp/:server/connect", {
+      params: { server: Schema.String },
+      query: LocationQuery,
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "v2.experimental.mcp.connect",
+          summary: "Connect MCP server",
+          description: "Connect one configured MCP server.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("mcp.disconnect", "/api/experimental/mcp/:server/disconnect", {
+      params: { server: Schema.String },
+      query: LocationQuery,
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "v2.experimental.mcp.disconnect",
+          summary: "Disconnect MCP server",
+          description: "Disconnect one configured MCP server without removing its configuration.",
         }),
       ),
   )

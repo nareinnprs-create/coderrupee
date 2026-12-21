@@ -37,7 +37,12 @@ export const scheduleHandlers = HttpApiBuilder.group(InstanceHttpApi, "schedule"
             name: ctx.payload.name,
             when,
             ends: ctx.payload.ends,
-            action: { type: "prompt", prompt: ctx.payload.prompt },
+            action: {
+              type: "prompt",
+              prompt: ctx.payload.prompt,
+              ...(ctx.payload.agent === undefined ? {} : { agent: ctx.payload.agent }),
+              ...(ctx.payload.session === undefined ? {} : { session: ctx.payload.session }),
+            },
           })
           .pipe(
             Effect.catchTag("Schedule.InvalidError", invalid),

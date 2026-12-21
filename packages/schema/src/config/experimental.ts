@@ -57,6 +57,12 @@ export class Info extends Schema.Class<Info>("ConfigExperimental.Info")({
       description:
         "Settings for the generate_image tool, which is offered while a connected provider has an image model.",
     }),
+  automation_shell: Schema.Boolean.pipe(optional).annotate({
+    description: "Allow shell actions in automations/schedules. Default off; shell actions are audited.",
+  }),
+  automation_code: Schema.Boolean.pipe(optional).annotate({
+    description: "Allow Code Mode actions in automations/schedules. Default off; code actions are audited.",
+  }),
   subagent_depth: NonNegativeInt.pipe(optional).annotate({
     description: "Maximum subagent nesting depth. Defaults to 1.",
   }),

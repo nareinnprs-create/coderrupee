@@ -5,6 +5,7 @@ import type { Disp, Proc } from "#pty"
 import { Context, Effect, Layer, Schema, Types } from "effect"
 import { Pty } from "@coderrupee/schema/pty"
 import { Config } from "./config"
+import { EnvSecret } from "./env-secret"
 import { EventV2 } from "./event"
 import { Location } from "./location"
 import { PtyID } from "./pty/schema"
@@ -97,6 +98,7 @@ const layer = Layer.effect(
     const events = yield* EventV2.Service
     const location = yield* Location.Service
     const config = yield* Config.Service
+    const envSecrets = yield* EnvSecret.Service
     const context = yield* Effect.context()
     const runFork = Effect.runForkWith(context)
     const sessions = new Map<PtyID, Active>()
@@ -169,8 +171,10 @@ const layer = Layer.effect(
       const command = input.command || Shell.preferred(Config.latest(yield* config.entries(), "shell"))
       const args = Shell.login(command) ? [...(input.args ?? []), "-l"] : [...(input.args ?? [])]
       const cwd = input.cwd || location.directory
+      const secretEnv = yield* envSecrets.resolve({ projectID: location.project.id }).pipe(Effect.catch(() => Effect.succeed({})))
       const env = {
         ...process.env,
+        ...secretEnv,
         ...input.env,
         TERM: "xterm-256color",
         CODERRUPEE_TERMINAL: "1",
@@ -322,4 +326,8 @@ const layer = Layer.effect(
 
 export const locationLayer = layer.pipe(Layer.provide(Config.locationLayer))
 
-export const node = makeLocationNode({ service: Service, layer, deps: [EventV2.node, Location.node, Config.node] })
+export const node = makeLocationNode({
+  service: Service,
+  layer,
+  deps: [EventV2.node, Location.node, Config.node, EnvSecret.node],
+})

@@ -32,6 +32,7 @@ import { AgentV2 } from "@coderrupee/core/agent"
 import { SessionRunner } from "@coderrupee/core/session/runner"
 import { Location } from "@coderrupee/core/location"
 import { Shell } from "@coderrupee/core/shell"
+import { sessionLog } from "./session-log"
 
 const DefaultSessionsLimit = 50
 const DefaultSessionHistoryLimit = 50
@@ -716,6 +717,16 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
           Effect.succeed(
             session.events({ sessionID: ctx.params.sessionID, after: ctx.query.after }).pipe(Stream.orDie),
           ),
+        ),
+      )
+      .handle(
+        "session.log",
+        Effect.fn((ctx) =>
+          sessionLog({
+            sessionID: ctx.params.sessionID,
+            after: ctx.query.after,
+            follow: ctx.query.follow,
+          }),
         ),
       )
       .handle(

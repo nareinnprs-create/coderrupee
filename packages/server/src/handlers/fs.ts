@@ -1,5 +1,6 @@
 import { FileSystem } from "@coderrupee/core/filesystem"
 import { RelativePath } from "@coderrupee/core/schema"
+import { InvalidRequestError } from "@coderrupee/protocol/errors"
 import { Effect } from "effect"
 import { HttpServerResponse } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
@@ -32,6 +33,18 @@ export const FileSystemHandler = HttpApiBuilder.group(Api, "server.fs", (handler
           Effect.gen(function* () {
             const fs = yield* FileSystem.Service
             return yield* fs.find(ctx.query)
+          }),
+        ),
+      )
+      .handle("fs.write", (ctx) =>
+        response(
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.Service
+            return yield* fs.write({ path: ctx.payload.path, content: ctx.payload.content }).pipe(
+              Effect.catchTag("FileSystem.WriteError", (error) =>
+                Effect.fail(new InvalidRequestError({ message: error.message, field: "path" })),
+              ),
+            )
           }),
         ),
       )

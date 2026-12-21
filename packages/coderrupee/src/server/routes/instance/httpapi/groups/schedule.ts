@@ -42,6 +42,12 @@ export const ScheduleCreatePayload = Schema.Struct({
   prompt: Schema.String.check(Schema.isMinLength(1)).annotate({
     description: "The message the session receives when the schedule wakes.",
   }),
+  agent: Schema.optional(Schema.String).annotate({
+    description: "Optional agent override for the prompt.",
+  }),
+  session: Schema.optional(Schema.String).annotate({
+    description: "Optional session override stored on the prompt action.",
+  }),
 })
 
 const IDParams = { scheduleID: Schedule.ID }

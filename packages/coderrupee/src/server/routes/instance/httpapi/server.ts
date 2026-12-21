@@ -55,6 +55,10 @@ import { Worktree } from "@/worktree"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 import { MoveSession } from "@coderrupee/core/control-plane/move-session"
 import { Database } from "@coderrupee/core/database/database"
+import { BlobService } from "@coderrupee/core/blob"
+import { EnvSecret } from "@coderrupee/core/env-secret"
+import { PushService } from "@coderrupee/core/push"
+import { Credential } from "@coderrupee/core/credential"
 import { AppNodeBuilderV1 } from "@/effect/app-node-builder-v1"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import { httpClient } from "@coderrupee/core/effect/app-node-platform"
@@ -116,10 +120,12 @@ import { ptyConnectHandlers, ptyHandlers } from "./handlers/pty"
 import { questionHandlers } from "./handlers/question"
 import { sessionHandlers } from "./handlers/session"
 import { scheduleHandlers } from "./handlers/schedule"
+import { automationHandlers } from "./handlers/automation"
 import { syncHandlers } from "./handlers/sync"
 import { teamHandlers } from "./handlers/team"
 import { tuiHandlers } from "./handlers/tui"
 import { handlers } from "./handlers/server-handlers"
+import { pluginV2Handlers } from "./handlers/plugin-v2"
 import { buildLocationServiceMap, LocationServiceMap } from "@coderrupee/core/location-services"
 import { AbsolutePath } from "@coderrupee/core/schema"
 import { layer as locationLayer } from "@coderrupee/server/location"
@@ -219,6 +225,10 @@ const app = LayerNode.group([
   Npm.node,
   FSUtil.node,
   Database.node,
+  Credential.node,
+  BlobService.node,
+  EnvSecret.node,
+  PushService.node,
   Auth.node,
   Account.node,
   Config.node,
@@ -306,7 +316,7 @@ export function createRoutes(
 
   // The v2 API gets the same per-user gate as the v1 routes; its own layer only knows the shared password.
   const serverRoutes = HttpApiBuilder.layer(Api).pipe(
-    Layer.provide([handlers, projectV2Handlers, vcsV2Handlers, mcpV2Handlers, configV2Handlers, worktreeV2Handlers, shellV2Handlers]),
+    Layer.provide([handlers, pluginV2Handlers, projectV2Handlers, vcsV2Handlers, mcpV2Handlers, configV2Handlers, worktreeV2Handlers, shellV2Handlers, automationHandlers]),
     Layer.provideMerge(ShellService.layer),
     Layer.provide(PluginPtyEnvironment.layer),
     Layer.provide(ServerInfo.layer(() => ServerInfo.connectionURLs(options?.serverUrl?.(), options?.hostname))),

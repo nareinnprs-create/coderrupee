@@ -17,6 +17,9 @@ import { Permission } from "./permission.js"
 import { SessionMetadata } from "./session-metadata.js"
 import { SessionFork } from "./session-fork.js"
 import { Project } from "./project.js"
+import { Money } from "./money.js"
+import { TokenUsage } from "./token-usage.js"
+import { SessionError } from "./session-error.js"
 
 export { FileAttachment }
 
@@ -545,6 +548,56 @@ export namespace RevertEvent {
   })
 }
 
+export namespace Execution {
+  export const Started = Event.define({
+    type: "session.execution.started",
+    ...options,
+    schema: Base,
+  })
+  export type Started = typeof Started.Type
+
+  export const Succeeded = Event.define({
+    type: "session.execution.succeeded",
+    ...options,
+    schema: Base,
+  })
+  export type Succeeded = typeof Succeeded.Type
+
+  export const Failed = Event.define({
+    type: "session.execution.failed",
+    ...options,
+    schema: { ...Base, error: SessionError.Error },
+  })
+  export type Failed = typeof Failed.Type
+
+  export const Interrupted = Event.define({
+    type: "session.execution.interrupted",
+    ...options,
+    schema: { ...Base, reason: Schema.Literals(["user", "shutdown", "superseded", "inactivity"]) },
+  })
+  export type Interrupted = typeof Interrupted.Type
+}
+
+export namespace Usage {
+  export const Updated = Event.define({
+    type: "session.usage.updated",
+    schema: { ...Base, cost: Money.USD, tokens: TokenUsage.Info },
+  })
+  export type Updated = typeof Updated.Type
+
+  export const Recorded = Event.define({
+    type: "session.usage.recorded",
+    ...options,
+    schema: {
+      ...Base,
+      source: Schema.Literals(["title", "compaction", "generate"]),
+      cost: Money.USD,
+      tokens: TokenUsage.Info,
+    },
+  })
+  export type Recorded = typeof Recorded.Type
+}
+
 export const DurableDefinitions = Event.inventory(
   AgentSwitched,
   ModelSwitched,
@@ -585,6 +638,11 @@ export const DurableDefinitions = Event.inventory(
   RevertEvent.Staged,
   RevertEvent.Cleared,
   RevertEvent.Committed,
+  Execution.Started,
+  Execution.Succeeded,
+  Execution.Failed,
+  Execution.Interrupted,
+  Usage.Recorded,
 )
 
 export const Definitions = Event.inventory(
@@ -631,6 +689,12 @@ export const Definitions = Event.inventory(
   RevertEvent.Staged,
   RevertEvent.Cleared,
   RevertEvent.Committed,
+  Execution.Started,
+  Execution.Succeeded,
+  Execution.Failed,
+  Execution.Interrupted,
+  Usage.Updated,
+  Usage.Recorded,
 )
 
 export const Durable = Schema.Union(DurableDefinitions, { mode: "oneOf" })
@@ -638,6 +702,11 @@ export const Durable = Schema.Union(DurableDefinitions, { mode: "oneOf" })
   .annotate({ identifier: "SessionDurableEvent" })
 export type DurableEvent = typeof Durable.Type
 
-export const All = Schema.Union(Definitions, { mode: "oneOf" }).pipe(Schema.toTaggedUnion("type"))
+const Live = Schema.Union(
+  [Text.Delta, Reasoning.Delta, Tool.Input.Delta, Compaction.Delta, Usage.Updated],
+  { mode: "oneOf" },
+).pipe(Schema.toTaggedUnion("type"))
+
+export const All = Schema.Union([Durable, Live]).pipe(Schema.toTaggedUnion("type"))
 export type Event = typeof All.Type
 export type Type = Event["type"]

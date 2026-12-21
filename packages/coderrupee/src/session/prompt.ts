@@ -41,6 +41,7 @@ import { SessionCheckpoint } from "./checkpoint"
 import { LLM } from "./llm"
 import { Goal } from "./goal"
 import { Shell } from "@coderrupee/core/shell"
+import { EnvSecret } from "@coderrupee/core/env-secret"
 import { ShellID } from "@/tool/shell/id"
 import { FSUtil } from "@coderrupee/core/fs-util"
 import { Truncate } from "@/tool/truncate"
@@ -591,10 +592,14 @@ const layer = Layer.effect(
                 { cwd, sessionID: input.sessionID, callID: part.callID },
                 { env: {} },
               )
+              const secretSvc = yield* Effect.serviceOption(EnvSecret.Service)
+              const secrets = Option.isSome(secretSvc)
+                ? yield* secretSvc.value.resolve().pipe(Effect.catch(() => Effect.succeed({})))
+                : {}
               const cmd = ChildProcess.make(sh, args, {
                 cwd,
                 extendEnv: true,
-                env: { ...shellEnv.env, TERM: "dumb" },
+                env: { ...secrets, ...shellEnv.env, TERM: "dumb" },
                 stdin: "ignore",
                 forceKillAfter: "3 seconds",
               })

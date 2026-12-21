@@ -189,3 +189,13 @@ export class SkillLoadError extends Schema.TaggedError<SkillLoadError>()(
   },
   { httpApiStatus: 502 },
 ) {}
+
+export class ResourceNotFoundError extends Schema.TaggedError<ResourceNotFoundError>()(
+  "ResourceNotFoundError",
+  {
+    resource: Schema.String,
+    id: Schema.String,
+    message: Schema.String,
+  },
+  { httpApiStatus: 404 },
+) {}

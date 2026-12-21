@@ -5,6 +5,7 @@ import {
   Cause,
   Clock,
   Context,
+  Deferred,
   Duration,
   Effect,
   Exit,
@@ -15,6 +16,7 @@ import {
   SynchronizedRef,
   Types,
 } from "effect"
+import { spawn as spawnProcess } from "node:child_process"
 import { Integration } from "@coderrupee/schema/integration"
 import { Credential } from "./credential"
 import { State } from "./state"
@@ -82,6 +84,11 @@ export interface OAuthImplementation {
   readonly label?: (credential: Credential.OAuth) => string | undefined
 }
 
+export interface CommandImplementation {
+  readonly integrationID: ID
+  readonly method: Integration.CommandMethod
+}
+
 export interface KeyImplementation {
   readonly integrationID: ID
   readonly method: KeyMethod
@@ -92,13 +99,19 @@ export interface EnvImplementation {
   readonly method: EnvMethod
 }
 
-export type Implementation = OAuthImplementation | KeyImplementation | EnvImplementation
+export type Implementation = OAuthImplementation | CommandImplementation | KeyImplementation | EnvImplementation
 
 export const Attempt = Integration.Attempt
 export type Attempt = Integration.Attempt
 
 export const AttemptStatus = Integration.AttemptStatus
 export type AttemptStatus = typeof AttemptStatus.Type
+
+export const CommandAttempt = Integration.CommandAttempt
+export type CommandAttempt = Integration.CommandAttempt
+
+export const CommandAttemptStatus = Integration.CommandAttemptStatus
+export type CommandAttemptStatus = typeof CommandAttemptStatus.Type
 
 export class CodeRequiredError extends Schema.TaggedError<CodeRequiredError>()("Integration.CodeRequired", {
   attemptID: AttemptID,
@@ -119,6 +132,7 @@ type Entry = {
   ref: Types.DeepMutable<Ref>
   methods: Types.DeepMutable<Method>[]
   implementations: Map<MethodID, Types.DeepMutable<OAuthImplementation>>
+  commands: Map<MethodID, Types.DeepMutable<CommandImplementation>>
 }
 
 type Data = {
@@ -170,6 +184,12 @@ export interface Interface extends State.Transformable<Draft> {
       /** User-facing label for the credential created on completion. */
       readonly label?: string
     }) => Effect.Effect<Attempt, AuthorizationError>
+    /** Starts a command authentication attempt. */
+    readonly command: (input: {
+      readonly integrationID: ID
+      readonly methodID: MethodID
+      readonly label?: string
+    }) => Effect.Effect<CommandAttempt, AuthorizationError>
     /** Updates a stored credential exposed as a connection. */
     readonly update: (
       credentialID: Credential.ID,
@@ -190,6 +210,10 @@ export interface Interface extends State.Transformable<Draft> {
     }) => Effect.Effect<void, CodeRequiredError | AuthorizationError>
     /** Cancels an attempt and releases its resources. */
     readonly cancel: (attemptID: AttemptID) => Effect.Effect<void>
+  }
+  readonly command: {
+    readonly status: (input: { integrationID: ID; attemptID: AttemptID }) => Effect.Effect<CommandAttemptStatus>
+    readonly cancel: (input: { integrationID: ID; attemptID: AttemptID }) => Effect.Effect<void>
   }
 }
 
@@ -218,6 +242,24 @@ type TerminalAttempt = {
 }
 type AttemptEntry = PendingAttempt | TerminalAttempt
 
+type PendingCommandAttempt = {
+  status: "pending"
+  integrationID: ID
+  methodID: MethodID
+  label?: string
+  child: ReturnType<typeof spawnProcess>
+  scope: Scope.Closeable
+  time: AttemptTime
+}
+type TerminalCommandAttempt = {
+  status: "complete" | "failed" | "expired"
+  integrationID: ID
+  message?: string
+  removeAt: number
+  time: AttemptTime
+}
+type CommandAttemptEntry = PendingCommandAttempt | TerminalCommandAttempt
+
 export const locationLayer = Layer.effect(
   Service,
   Effect.gen(function* () {
@@ -225,6 +267,7 @@ export const locationLayer = Layer.effect(
     const events = yield* EventV2.Service
     const scope = yield* Scope.Scope
     const attempts = SynchronizedRef.makeUnsafe(new Map<AttemptID, AttemptEntry>())
+    const commandAttempts = SynchronizedRef.makeUnsafe(new Map<AttemptID, CommandAttemptEntry>())
     const state = State.create<Data, Draft>({
       initial: () => ({ integrations: new Map<ID, Entry>() }),
       draft: (draft) => ({
@@ -235,6 +278,7 @@ export const locationLayer = Layer.effect(
             ref: { id, name: id },
             methods: [],
             implementations: new Map(),
+            commands: new Map(),
           }
           if (!draft.integrations.has(id)) draft.integrations.set(id, current)
           update(current.ref)
@@ -251,13 +295,19 @@ export const locationLayer = Layer.effect(
               },
               methods: [],
               implementations: new Map<MethodID, Types.DeepMutable<OAuthImplementation>>(),
+              commands: new Map<MethodID, Types.DeepMutable<CommandImplementation>>(),
             }
             if (!draft.integrations.has(implementation.integrationID)) {
               draft.integrations.set(implementation.integrationID, current)
             }
             const index = current.methods.findIndex((method) => {
               if (method.type !== implementation.method.type) return false
-              if (method.type !== "oauth" || implementation.method.type !== "oauth") return true
+              if (method.type !== "oauth" || implementation.method.type !== "oauth") {
+                if (method.type === "command" && implementation.method.type === "command") {
+                  return method.id === implementation.method.id
+                }
+                return true
+              }
               return method.id === implementation.method.id
             })
             if (index === -1) current.methods.push(implementation.method as Types.DeepMutable<Method>)
@@ -268,17 +318,27 @@ export const locationLayer = Layer.effect(
                 implementation as Types.DeepMutable<OAuthImplementation>,
               )
             }
+            if (implementation.method.type === "command") {
+              current.commands.set(
+                implementation.method.id,
+                implementation as Types.DeepMutable<CommandImplementation>,
+              )
+            }
           },
           remove: (integrationID, method) => {
             const current = draft.integrations.get(integrationID)
             if (!current) return
             const index = current.methods.findIndex((candidate) => {
               if (candidate.type !== method.type) return false
-              if (candidate.type !== "oauth" || method.type !== "oauth") return true
+              if (candidate.type !== "oauth" || method.type !== "oauth") {
+                if (candidate.type === "command" && method.type === "command") return candidate.id === method.id
+                return true
+              }
               return candidate.id === method.id
             })
             if (index !== -1) current.methods.splice(index, 1)
             if (method.type === "oauth") current.implementations.delete(method.id)
+            if (method.type === "command") current.commands.delete(method.id)
           },
         },
       }),
@@ -344,6 +404,44 @@ export const locationLayer = Layer.effect(
       yield* close(result.scope)
     })
 
+    const settleCommand = Effect.fnUntraced(function* (
+      attemptID: AttemptID,
+      result: { code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string; error?: globalThis.Error },
+    ) {
+      const now = yield* Clock.currentTimeMillis
+      const settled = yield* SynchronizedRef.modify(commandAttempts, (current) => {
+        const attempt = current.get(attemptID)
+        if (!attempt || attempt.status !== "pending") return [undefined, current]
+        const ok = result.error === undefined && result.code === 0
+        const terminal: TerminalCommandAttempt = ok
+          ? { status: "complete", integrationID: attempt.integrationID, time: attempt.time, removeAt: now + terminalRetention }
+          : {
+              status: "failed",
+              integrationID: attempt.integrationID,
+              message:
+                result.error?.message ||
+                (result.stderr.trim() || result.stdout.trim() || `Command exited with code ${result.code ?? "unknown"}`),
+              time: attempt.time,
+              removeAt: now + terminalRetention,
+            }
+        return [attempt, new Map(current).set(attemptID, terminal)]
+      })
+      if (!settled) return
+      if (result.error === undefined && result.code === 0) {
+        const output = result.stdout.trim()
+        if (output) {
+          yield* credentials.create({
+            integrationID: settled.integrationID,
+            label: settled.label,
+            value: Credential.Key.make({ type: "key", key: output }),
+          })
+          yield* events.publish(Event.ConnectionUpdated, { integrationID: settled.integrationID })
+          yield* events.publish(Event.Updated, {})
+        }
+      }
+      yield* close(settled.scope)
+    })
+
     const scrub = Effect.fnUntraced(function* () {
       const now = yield* Clock.currentTimeMillis
       const expired = yield* SynchronizedRef.modify(attempts, (current) => {
@@ -360,6 +458,28 @@ export const locationLayer = Layer.effect(
         return [scopes, next]
       })
       yield* Effect.forEach(expired, close, { discard: true })
+      const expiredCommands = yield* SynchronizedRef.modify(commandAttempts, (current) => {
+        const next = new Map(current)
+        const scopes: Scope.Closeable[] = []
+        for (const [id, attempt] of current) {
+          if (attempt.status === "pending" && attempt.time.expires <= now) {
+            try {
+              attempt.child.kill()
+            } catch {}
+            scopes.push(attempt.scope)
+            next.set(id, {
+              status: "expired",
+              integrationID: attempt.integrationID,
+              time: attempt.time,
+              removeAt: now + terminalRetention,
+            })
+            continue
+          }
+          if (attempt.status !== "pending" && attempt.removeAt <= now) next.delete(id)
+        }
+        return [scopes, next]
+      })
+      yield* Effect.forEach(expiredCommands, close, { discard: true })
     })
 
     yield* scrub().pipe(Effect.repeat(Schedule.spaced(scrubInterval)), Effect.forkIn(scope))
@@ -456,6 +576,63 @@ export const locationLayer = Layer.effect(
             time,
           })
         }),
+        command: Effect.fn("Integration.connection.command")(function* (input) {
+          const method = state.get().integrations.get(input.integrationID)?.commands.get(input.methodID)
+          if (!method) {
+            return yield* Effect.die(`Command method not found: ${input.integrationID}/${input.methodID}`)
+          }
+          const [file, ...args] = method.method.command
+          if (!file) return yield* authorize(Effect.fail(new Error("Command method has no command")))
+          const attemptScope = yield* Scope.fork(scope)
+          const id = AttemptID.create()
+          const created = yield* Clock.currentTimeMillis
+          const time = { created, expires: created + attemptLifetime }
+          const done = yield* Deferred.make<{
+            code: number | null
+            signal: NodeJS.Signals | null
+            stdout: string
+            stderr: string
+            error?: globalThis.Error
+          }>()
+          let stdout = ""
+          let stderr = ""
+          const child = yield* Effect.sync(() => {
+            const childProcess = spawnProcess(file, args, {
+              stdio: ["ignore", "pipe", "pipe"],
+              windowsHide: true,
+              env: process.env,
+            })
+            childProcess.stdout?.on("data", (chunk) => {
+              stdout += chunk.toString()
+            })
+            childProcess.stderr?.on("data", (chunk) => {
+              stderr += chunk.toString()
+            })
+            childProcess.on("error", (error) => {
+              Deferred.doneUnsafe(done, Effect.succeed({ code: null, signal: null, stdout, stderr, error }))
+            })
+            childProcess.on("close", (code, signal) => {
+              Deferred.doneUnsafe(done, Effect.succeed({ code, signal, stdout, stderr }))
+            })
+            return childProcess
+          })
+          yield* SynchronizedRef.update(commandAttempts, (current) =>
+            new Map(current).set(id, {
+              status: "pending",
+              integrationID: input.integrationID,
+              methodID: input.methodID,
+              label: input.label,
+              child,
+              scope: attemptScope,
+              time,
+            }),
+          )
+          yield* Deferred.await(done).pipe(
+            Effect.flatMap((result) => settleCommand(id, result)),
+            Effect.forkIn(attemptScope, { startImmediately: true }),
+          )
+          return { attemptID: id, time }
+        }),
         update: Effect.fn("Integration.connection.update")(function* (credentialID, updates) {
           const credential = yield* credentials.get(credentialID)
           yield* credentials.update(credentialID, updates)
@@ -512,6 +689,35 @@ export const locationLayer = Layer.effect(
             return [match, next]
           })
           if (attempt) yield* Scope.close(attempt.scope, Exit.void)
+        }),
+      },
+      command: {
+        status: Effect.fn("Integration.command.status")(function* (input) {
+          const attempt = (yield* SynchronizedRef.get(commandAttempts)).get(input.attemptID)
+          if (!attempt || attempt.integrationID !== input.integrationID) {
+            return { status: "expired" as const, time: { created: 0, expires: 0 } }
+          }
+          if (attempt.status === "failed") {
+            return { status: attempt.status, message: attempt.message ?? "Authorization failed", time: attempt.time }
+          }
+          return { status: attempt.status, time: attempt.time }
+        }),
+        cancel: Effect.fn("Integration.command.cancel")(function* (input) {
+          const attempt = yield* SynchronizedRef.modify(commandAttempts, (current) => {
+            const match = current.get(input.attemptID)
+            if (!match || match.status !== "pending" || match.integrationID !== input.integrationID) {
+              return [undefined, current]
+            }
+            const next = new Map(current)
+            next.delete(input.attemptID)
+            return [match, next]
+          })
+          if (attempt) {
+            try {
+              attempt.child.kill()
+            } catch {}
+            yield* Scope.close(attempt.scope, Exit.void)
+          }
         }),
       },
     })

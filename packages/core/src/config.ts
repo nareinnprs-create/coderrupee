@@ -40,6 +40,13 @@ export class Info extends Schema.Class<Info>("Config.Info")({
   default_agent: Schema.String.pipe(Schema.optional).annotate({
     description: "Default primary agent to use when no session agent is selected",
   }),
+  subagent_models: Schema.Struct({
+    explore: Schema.optional(Schema.String),
+    general: Schema.optional(Schema.String),
+    background: Schema.optional(Schema.String),
+  })
+    .pipe(Schema.optional)
+    .annotate({ description: "Model mapping for subagent roles in provider/model form" }),
   autoupdate: Schema.Union([Schema.Boolean, Schema.Literal("notify")])
     .pipe(Schema.optional)
     .annotate({
@@ -57,6 +64,10 @@ export class Info extends Schema.Class<Info>("Config.Info")({
     }),
   username: Schema.String.pipe(Schema.optional).annotate({
     description: "Username displayed in conversations and used for telemetry identity",
+  }),
+  automations: Schema.Boolean.pipe(Schema.optional).annotate({
+    description:
+      "Run prompts, shell commands or Code Mode actions on a timer, on a cron schedule, or on push events. Defaults to true; set false to disable.",
   }),
   permissions: Permission.Ruleset.pipe(Schema.optional).annotate({
     description: "Ordered tool permission rules applied to agent tool use",

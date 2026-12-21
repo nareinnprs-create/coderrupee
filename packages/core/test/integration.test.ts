@@ -348,4 +348,60 @@ describe("Integration", () => {
         }),
     )
   })
+
+  it.live("runs command methods and stores their stdout as a key credential", () =>
+    Effect.gen(function* () {
+      const integrations = yield* Integration.Service
+      const credentials = yield* Credential.Service
+      const integrationID = Integration.ID.make("acme")
+      const methodID = Integration.MethodID.make("cli")
+      yield* integrations.transform((editor) =>
+        editor.method.update({
+          integrationID,
+          method: {
+            id: methodID,
+            type: "command",
+            label: "CLI",
+            command: [process.execPath, "-e", "console.log('cmd-secret')"],
+          },
+        }),
+      )
+      const attempt = yield* integrations.connection.command({ integrationID, methodID, label: "CLI login" })
+      let status = yield* integrations.command.status({ integrationID, attemptID: attempt.attemptID })
+      for (let index = 0; index < 100 && status.status === "pending"; index++) {
+        yield* Effect.sleep(50)
+        status = yield* integrations.command.status({ integrationID, attemptID: attempt.attemptID })
+      }
+      expect(status.status).toBe("complete")
+      expect((yield* credentials.list(integrationID))[0]).toMatchObject({
+        integrationID,
+        label: "CLI login",
+        value: Credential.Key.make({ type: "key", key: "cmd-secret" }),
+      })
+    }),
+  )
+
+  it.live("cancels pending command attempts", () =>
+    Effect.gen(function* () {
+      const integrations = yield* Integration.Service
+      const integrationID = Integration.ID.make("acme")
+      const methodID = Integration.MethodID.make("cli")
+      yield* integrations.transform((editor) =>
+        editor.method.update({
+          integrationID,
+          method: {
+            id: methodID,
+            type: "command",
+            label: "CLI",
+            command: [process.execPath, "-e", "setInterval(() => {}, 1000)"],
+          },
+        }),
+      )
+      const attempt = yield* integrations.connection.command({ integrationID, methodID })
+      yield* integrations.command.cancel({ integrationID, attemptID: attempt.attemptID })
+      expect(yield* integrations.command.status({ integrationID, attemptID: attempt.attemptID })).toMatchObject({
+        status: "expired",
+      })
+    }),
+  )
 })

@@ -117,7 +117,13 @@ export const make = Effect.fn("PluginHost.make")(function* (plugin: PluginV2.Int
             update: (id, update) => draft.update(Integration.ID.make(id), update),
             remove: (id) => draft.remove(Integration.ID.make(id)),
             method: {
-              list: (id) => mutable(draft.method.list(Integration.ID.make(id))),
+              list: (id) =>
+                mutable(
+                  draft
+                    .method
+                    .list(Integration.ID.make(id))
+                    .flatMap((method) => (method.type === "command" ? [] : [method])),
+                ),
               update: (input) => {
                 if ("authorize" in input) {
                   const methodID = Integration.MethodID.make(input.method.id)

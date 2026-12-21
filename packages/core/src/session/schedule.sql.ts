@@ -30,6 +30,11 @@ export const ScheduleTable = sqliteTable(
     last_fired_at: integer(),
     last_message_id: text().$type<SessionMessage.ID>(),
     last_outcome: text().$type<Schedule.Outcome>(),
+    last_output: text(),
+    running: integer().notNull().default(0),
+    timeout: integer(),
+    expires_at: integer(),
+    audit: text({ mode: "json" }).$type<Array<{ at: number; outcome: string; action: string; detail?: string }>>(),
     /** The loop leaves a due row alone until then, e.g. while its location has schedules turned off. */
     retry_at: integer(),
     /** Condition state persisted across checks (e.g. previous stdout for shell `changes`). */

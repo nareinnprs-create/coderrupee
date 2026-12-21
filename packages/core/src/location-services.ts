@@ -35,6 +35,7 @@ import { Snapshot } from "./snapshot"
 import { SystemContextBuiltIns } from "./system-context/builtins"
 import { SystemContextRegistry } from "./system-context/registry"
 import { BuiltInTools } from "./tool/builtins"
+import { WebSearchTool } from "./tool/websearch"
 import { ReadToolFileSystem } from "./tool/read-filesystem"
 import { ToolRegistry } from "./tool/registry"
 import { ToolOutputStore } from "./tool-output-store"
@@ -78,6 +79,7 @@ export const locationServiceNodes = [
   Form.node,
   ReadToolFileSystem.node,
   BuiltInTools.node,
+  WebSearchTool.configNode,
   SessionRunnerModel.node,
   Snapshot.node,
   SessionRunnerLLM.node,

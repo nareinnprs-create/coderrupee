@@ -15,6 +15,9 @@ import type {
   AuthRemoveResponses,
   AuthSetErrors,
   AuthSetResponses,
+  AutomationCreateInput,
+  AutomationUpdateInput,
+  BlobId,
   CommandListErrors,
   CommandListResponses,
   Config as Config4,
@@ -24,14 +27,31 @@ import type {
   ConfigProvidersResponses,
   ConfigUpdateErrors,
   ConfigUpdateResponses,
+  EnvSecretId,
+  EnvSecretScope,
+  EnvSecretSetInput,
   EventId,
   EventSubscribeResponses,
   EventTuiCommandExecute2,
   EventTuiPromptAppend2,
   EventTuiSessionSelect2,
   EventTuiToastShow2,
+  ExperimentalBlobContentErrors,
+  ExperimentalBlobContentResponses,
+  ExperimentalBlobCreateErrors,
+  ExperimentalBlobCreateResponses,
+  ExperimentalBlobGetErrors,
+  ExperimentalBlobGetResponses,
+  ExperimentalBlobListErrors,
+  ExperimentalBlobListResponses,
+  ExperimentalBlobRemoveErrors,
+  ExperimentalBlobRemoveResponses,
+  ExperimentalBlobUpdateErrors,
+  ExperimentalBlobUpdateResponses,
   ExperimentalCapabilitiesGetErrors,
   ExperimentalCapabilitiesGetResponses,
+  ExperimentalConfigUpdateErrors,
+  ExperimentalConfigUpdateResponses,
   ExperimentalConsoleGetErrors,
   ExperimentalConsoleGetResponses,
   ExperimentalConsoleListOrgsErrors,
@@ -39,6 +59,18 @@ import type {
   ExperimentalConsoleSwitchOrgResponses,
   ExperimentalControlPlaneMoveSessionErrors,
   ExperimentalControlPlaneMoveSessionResponses,
+  ExperimentalFlagGetErrors,
+  ExperimentalFlagGetResponses,
+  ExperimentalGenerateImageErrors,
+  ExperimentalGenerateImageResponses,
+  ExperimentalGenerateSpeechErrors,
+  ExperimentalGenerateSpeechResponses,
+  ExperimentalGenerateTranscriptionErrors,
+  ExperimentalGenerateTranscriptionResponses,
+  ExperimentalGenerateVideoCreateErrors,
+  ExperimentalGenerateVideoCreateResponses,
+  ExperimentalGenerateVideoGetErrors,
+  ExperimentalGenerateVideoGetResponses,
   ExperimentalJobCancelErrors,
   ExperimentalJobCancelResponses,
   ExperimentalJobListErrors,
@@ -49,10 +81,24 @@ import type {
   ExperimentalPersistentPtyConnectResponses,
   ExperimentalProjectCopyGenerateNameErrors,
   ExperimentalProjectCopyGenerateNameResponses,
+  ExperimentalPushDeviceRegisterErrors,
+  ExperimentalPushDeviceRegisterResponses,
+  ExperimentalPushGetErrors,
+  ExperimentalPushGetResponses,
   ExperimentalResourceListErrors,
   ExperimentalResourceListResponses,
   ExperimentalSessionBackgroundErrors,
   ExperimentalSessionBackgroundResponses,
+  ExperimentalSessionContextRawErrors,
+  ExperimentalSessionContextRawResponses,
+  ExperimentalSessionContextUsageErrors,
+  ExperimentalSessionContextUsageResponses,
+  ExperimentalSessionInstructionsListErrors,
+  ExperimentalSessionInstructionsListResponses,
+  ExperimentalSessionInstructionsRemoveErrors,
+  ExperimentalSessionInstructionsRemoveResponses,
+  ExperimentalSessionInstructionsSetErrors,
+  ExperimentalSessionInstructionsSetResponses,
   ExperimentalSessionListErrors,
   ExperimentalSessionListResponses,
   ExperimentalSessionWaitErrors,
@@ -99,6 +145,10 @@ import type {
   FormListResponses,
   FormMetadata,
   FormReply,
+  GenerateFile,
+  GenerateImageRequest,
+  GenerateVideoId,
+  GenerateVideoRequest,
   GlobalConfigGetErrors,
   GlobalConfigGetResponses,
   GlobalConfigUpdateErrors,
@@ -117,6 +167,7 @@ import type {
   GlobalUpgradeResponses,
   InstanceDisposeErrors,
   InstanceDisposeResponses,
+  InstructionEntryKey,
   JobKind,
   JobStatus,
   LocationRef,
@@ -137,7 +188,9 @@ import type {
   McpDisconnectErrors,
   McpDisconnectResponses,
   McpLocalConfig,
+  McpLocalConfigEncoded,
   McpRemoteConfig,
+  McpRemoteConfigEncoded,
   McpStatusErrors,
   McpStatusResponses,
   MediaHash,
@@ -172,6 +225,7 @@ import type {
   PermissionV2Ruleset,
   PermissionV2Source,
   PersistentPtyUpdateInput,
+  PluginId,
   ProjectCommands,
   ProjectCurrentErrors,
   ProjectCurrentResponses,
@@ -213,6 +267,11 @@ import type {
   PtyShellsResponses,
   PtyUpdateErrors,
   PtyUpdateResponses,
+  PushBellLevel,
+  PushDeviceId,
+  PushRegisterInput,
+  PushSettingsInput,
+  PushUpdateInput,
   QuestionAnswer,
   QuestionListErrors,
   QuestionListResponses,
@@ -234,6 +293,34 @@ import type {
   ScheduleResumeErrors,
   ScheduleResumeResponses,
   ScheduleWhenInput,
+  ServerAutomationAutomationExperimentalCreateErrors,
+  ServerAutomationAutomationExperimentalCreateResponses,
+  ServerAutomationAutomationExperimentalGetErrors,
+  ServerAutomationAutomationExperimentalGetResponses,
+  ServerAutomationAutomationExperimentalListErrors,
+  ServerAutomationAutomationExperimentalListResponses,
+  ServerAutomationAutomationExperimentalPauseErrors,
+  ServerAutomationAutomationExperimentalPauseResponses,
+  ServerAutomationAutomationExperimentalRemoveErrors,
+  ServerAutomationAutomationExperimentalRemoveResponses,
+  ServerAutomationAutomationExperimentalResumeErrors,
+  ServerAutomationAutomationExperimentalResumeResponses,
+  ServerAutomationAutomationExperimentalRunErrors,
+  ServerAutomationAutomationExperimentalRunResponses,
+  ServerAutomationAutomationExperimentalUpdateErrors,
+  ServerAutomationAutomationExperimentalUpdateResponses,
+  ServerAutomationAutomationGetErrors,
+  ServerAutomationAutomationGetResponses,
+  ServerAutomationAutomationPauseErrors,
+  ServerAutomationAutomationPauseResponses,
+  ServerAutomationAutomationRemoveErrors,
+  ServerAutomationAutomationRemoveResponses,
+  ServerAutomationAutomationResumeErrors,
+  ServerAutomationAutomationResumeResponses,
+  ServerAutomationAutomationRunErrors,
+  ServerAutomationAutomationRunResponses,
+  ServerAutomationAutomationUpdateErrors,
+  ServerAutomationAutomationUpdateResponses,
   ServerConnectErrors,
   ServerConnectResponses,
   ServerPairErrors,
@@ -252,6 +339,28 @@ import type {
   ServerPersistentPtyPersistentPtySnapshotResponses,
   ServerPersistentPtyPersistentPtyUpdateErrors,
   ServerPersistentPtyPersistentPtyUpdateResponses,
+  ServerPushPushDeviceRemoveErrors,
+  ServerPushPushDeviceRemoveResponses,
+  ServerPushPushDeviceSessionRemoveErrors,
+  ServerPushPushDeviceSessionRemoveResponses,
+  ServerPushPushDeviceSessionSetErrors,
+  ServerPushPushDeviceSessionSetResponses,
+  ServerPushPushDeviceUpdateErrors,
+  ServerPushPushDeviceUpdateResponses,
+  ServerPushPushSessionRemoveErrors,
+  ServerPushPushSessionRemoveResponses,
+  ServerPushPushSessionSetErrors,
+  ServerPushPushSessionSetResponses,
+  ServerPushPushSettingsSetErrors,
+  ServerPushPushSettingsSetResponses,
+  ServerSecretSecretExperimentalGetErrors,
+  ServerSecretSecretExperimentalGetResponses,
+  ServerSecretSecretExperimentalListErrors,
+  ServerSecretSecretExperimentalListResponses,
+  ServerSecretSecretExperimentalRemoveErrors,
+  ServerSecretSecretExperimentalRemoveResponses,
+  ServerSecretSecretExperimentalSetErrors,
+  ServerSecretSecretExperimentalSetResponses,
   ServerWorktreeCreateErrors,
   ServerWorktreeCreateResponses,
   ServerWorktreeListErrors,
@@ -374,6 +483,10 @@ import type {
   TuiSubmitPromptResponses,
   V2AgentListErrors,
   V2AgentListResponses,
+  V2AutomationCreateErrors,
+  V2AutomationCreateResponses,
+  V2AutomationListErrors,
+  V2AutomationListResponses,
   V2CommandListErrors,
   V2CommandListResponses,
   V2ConfigGetErrors,
@@ -388,14 +501,38 @@ import type {
   V2DebugCrashesResponses,
   V2DebugHeapDumpErrors,
   V2DebugHeapDumpResponses,
+  V2DebugLocationEvictErrors,
+  V2DebugLocationEvictResponses,
+  V2DebugLocationListErrors,
+  V2DebugLocationListResponses,
   V2EventSubscribeErrors,
   V2EventSubscribeResponses,
+  V2ExperimentalFileWriteErrors,
+  V2ExperimentalFileWriteResponses,
+  V2ExperimentalIntegrationWellknownErrors,
+  V2ExperimentalIntegrationWellknownResponses,
+  V2ExperimentalMcpAddErrors,
+  V2ExperimentalMcpAddResponses,
+  V2ExperimentalMcpConnectErrors,
+  V2ExperimentalMcpConnectResponses,
+  V2ExperimentalMcpDisconnectErrors,
+  V2ExperimentalMcpDisconnectResponses,
+  V2ExperimentalMcpRemoveErrors,
+  V2ExperimentalMcpRemoveResponses,
+  V2ExperimentalMigrationV1StatusErrors,
+  V2ExperimentalMigrationV1StatusResponses,
+  V2ExperimentalSessionAssetListErrors,
+  V2ExperimentalSessionAssetListResponses,
+  V2ExperimentalSessionLogErrors,
+  V2ExperimentalSessionLogResponses,
   V2FsFindErrors,
   V2FsFindResponses,
   V2FsListErrors,
   V2FsListResponses,
   V2FsReadErrors,
   V2FsReadResponses,
+  V2FsWriteErrors,
+  V2FsWriteResponses,
   V2HealthGetErrors,
   V2HealthGetResponses,
   V2InfoGetErrors,
@@ -406,6 +543,12 @@ import type {
   V2IntegrationAttemptCompleteResponses,
   V2IntegrationAttemptStatusErrors,
   V2IntegrationAttemptStatusResponses,
+  V2IntegrationCommandCancelErrors,
+  V2IntegrationCommandCancelResponses,
+  V2IntegrationCommandStatusErrors,
+  V2IntegrationCommandStatusResponses,
+  V2IntegrationConnectCommandErrors,
+  V2IntegrationConnectCommandResponses,
   V2IntegrationConnectKeyErrors,
   V2IntegrationConnectKeyResponses,
   V2IntegrationConnectOauthErrors,
@@ -422,6 +565,8 @@ import type {
   V2McpListResponses,
   V2McpResourceCatalogErrors,
   V2McpResourceCatalogResponses,
+  V2McpResourceReadErrors,
+  V2McpResourceReadResponses,
   V2ModelListErrors,
   V2ModelListResponses,
   V2PermissionRequestListErrors,
@@ -436,6 +581,14 @@ import type {
   V2PersistentPtyListResponses,
   V2PersistentPtyReadErrors,
   V2PersistentPtyReadResponses,
+  V2PluginCheckErrors,
+  V2PluginCheckResponses,
+  V2PluginGuiErrors,
+  V2PluginGuiResponses,
+  V2PluginListErrors,
+  V2PluginListResponses,
+  V2PluginUpdateErrors,
+  V2PluginUpdateResponses,
   V2ProjectCopyCreateErrors,
   V2ProjectCopyCreateResponses,
   V2ProjectCopyRefreshErrors,
@@ -468,6 +621,14 @@ import type {
   V2QuestionRequestListResponses,
   V2ReferenceListErrors,
   V2ReferenceListResponses,
+  V2SecretGetErrors,
+  V2SecretGetResponses,
+  V2SecretListErrors,
+  V2SecretListResponses,
+  V2SecretRemoveErrors,
+  V2SecretRemoveResponses,
+  V2SecretSetErrors,
+  V2SecretSetResponses,
   V2SessionActiveErrors,
   V2SessionActiveResponses,
   V2SessionCheckpointListErrors,
@@ -518,6 +679,8 @@ import type {
   V2SessionInterruptResponses,
   V2SessionListErrors,
   V2SessionListResponses,
+  V2SessionLogErrors,
+  V2SessionLogResponses,
   V2SessionMessageErrors,
   V2SessionMessageResponses,
   V2SessionMessagesErrors,
@@ -568,10 +731,20 @@ import type {
   V2SkillListResponses,
   V2UsageLimitsErrors,
   V2UsageLimitsResponses,
+  V2VcsBaseErrors,
+  V2VcsBaseResponses,
+  V2VcsBranchListErrors,
+  V2VcsBranchListResponses,
+  V2VcsDiffErrors,
+  V2VcsDiffResponses,
   V2VcsGetErrors,
   V2VcsGetResponses,
   V2VcsStatusErrors,
   V2VcsStatusResponses,
+  V2WebsearchProvidersErrors,
+  V2WebsearchProvidersResponses,
+  V2WebsearchQueryErrors,
+  V2WebsearchQueryResponses,
   VcsApplyErrors,
   VcsApplyResponses,
   VcsDiffErrors,
@@ -580,9 +753,12 @@ import type {
   VcsDiffResponses,
   VcsGetErrors,
   VcsGetResponses,
+  VcsMode,
   VcsStatusErrors,
   VcsStatusResponses,
+  VcsUntracked,
   VoiceTransportInput,
+  WebSearchInput,
   WorktreeCreateErrors,
   WorktreeCreateInput,
   WorktreeCreateInput2,
@@ -1694,7 +1870,603 @@ export class Media extends HeyApiClient {
   }
 }
 
+export class Device extends HeyApiClient {
+  /**
+   * Register push device
+   *
+   * Register a local android, ios, web or desktop push device record.
+   */
+  public register<ThrowOnError extends boolean = false>(
+    parameters: {
+      pushRegisterInput: PushRegisterInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ key: "pushRegisterInput", map: "body" }] }])
+    return (options?.client ?? this.client).post<
+      ExperimentalPushDeviceRegisterResponses,
+      ExperimentalPushDeviceRegisterErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/push/device",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
+export class Push extends HeyApiClient {
+  /**
+   * Get push registry
+   *
+   * Get locally registered push devices, per-session bell levels and notification settings.
+   */
+  public get<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).get<ExperimentalPushGetResponses, ExperimentalPushGetErrors, ThrowOnError>({
+      url: "/api/experimental/push",
+      ...options,
+    })
+  }
+
+  private _device?: Device
+  get device(): Device {
+    return (this._device ??= new Device({ client: this.client }))
+  }
+}
+
+export class Video extends HeyApiClient {
+  /**
+   * Create video generation job
+   *
+   * Start a video generation job and return its current status.
+   */
+  public create<ThrowOnError extends boolean = false>(
+    parameters: {
+      generateVideoRequest: GenerateVideoRequest
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ key: "generateVideoRequest", map: "body" }] }])
+    return (options?.client ?? this.client).post<
+      ExperimentalGenerateVideoCreateResponses,
+      ExperimentalGenerateVideoCreateErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/generate/video",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Get video generation job
+   *
+   * Read the status of a generated video job and its blob references when complete.
+   */
+  public get<ThrowOnError extends boolean = false>(
+    parameters: {
+      videoID: GenerateVideoId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "videoID" }] }])
+    return (options?.client ?? this.client).get<
+      ExperimentalGenerateVideoGetResponses,
+      ExperimentalGenerateVideoGetErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/generate/video/{videoID}",
+      ...options,
+      ...params,
+    })
+  }
+}
+
+export class Generate extends HeyApiClient {
+  /**
+   * Transcribe audio
+   *
+   * Transcribe audio using a configured transcription provider or OpenAI-compatible endpoint.
+   */
+  public transcription<ThrowOnError extends boolean = false>(
+    parameters?: {
+      audio?: GenerateFile
+      model?: string
+      language?: string
+      prompt?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "body", key: "audio" },
+            { in: "body", key: "model" },
+            { in: "body", key: "language" },
+            { in: "body", key: "prompt" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      ExperimentalGenerateTranscriptionResponses,
+      ExperimentalGenerateTranscriptionErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/generate/transcription",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Generate speech
+   *
+   * Synthesize speech using a configured TTS provider or OpenAI-compatible endpoint.
+   */
+  public speech<ThrowOnError extends boolean = false>(
+    parameters?: {
+      text?: string
+      model?: string
+      voice?: string
+      format?: string
+      speed?: number | "Infinity" | "-Infinity" | "NaN"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "body", key: "text" },
+            { in: "body", key: "model" },
+            { in: "body", key: "voice" },
+            { in: "body", key: "format" },
+            { in: "body", key: "speed" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      ExperimentalGenerateSpeechResponses,
+      ExperimentalGenerateSpeechErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/generate/speech",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Generate image
+   *
+   * Generate an image using a configured image provider or OpenAI-compatible endpoint.
+   */
+  public image<ThrowOnError extends boolean = false>(
+    parameters: {
+      generateImageRequest: GenerateImageRequest
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ key: "generateImageRequest", map: "body" }] }])
+    return (options?.client ?? this.client).post<
+      ExperimentalGenerateImageResponses,
+      ExperimentalGenerateImageErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/generate/image",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  private _video?: Video
+  get video(): Video {
+    return (this._video ??= new Video({ client: this.client }))
+  }
+}
+
 export class Experimental extends HeyApiClient {
+  /**
+   * Patch experimental config
+   *
+   * Merge a partial configuration document into the global CoderRupee config file.
+   */
+  public configUpdate<ThrowOnError extends boolean = false>(
+    parameters?: {
+      automations?: boolean
+      timezone?: string
+      username?: string
+      shell?: string
+      model?: string
+      default_agent?: string
+      share?: string
+      update?: unknown
+      permissions?: unknown
+      policies?: unknown
+      experimental?: unknown
+      mcp?: unknown
+      providers?: unknown
+      instructions?: unknown
+      skills?: unknown
+      plugins?: unknown
+      commands?: unknown
+      agents?: unknown
+      formatter?: unknown
+      lsp?: unknown
+      snapshots?: boolean
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "body", key: "automations" },
+            { in: "body", key: "timezone" },
+            { in: "body", key: "username" },
+            { in: "body", key: "shell" },
+            { in: "body", key: "model" },
+            { in: "body", key: "default_agent" },
+            { in: "body", key: "share" },
+            { in: "body", key: "update" },
+            { in: "body", key: "permissions" },
+            { in: "body", key: "policies" },
+            { in: "body", key: "experimental" },
+            { in: "body", key: "mcp" },
+            { in: "body", key: "providers" },
+            { in: "body", key: "instructions" },
+            { in: "body", key: "skills" },
+            { in: "body", key: "plugins" },
+            { in: "body", key: "commands" },
+            { in: "body", key: "agents" },
+            { in: "body", key: "formatter" },
+            { in: "body", key: "lsp" },
+            { in: "body", key: "snapshots" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      ExperimentalConfigUpdateResponses,
+      ExperimentalConfigUpdateErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/config",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Get feature flags
+   *
+   * Return the local feature flag values resolved from config and environment.
+   */
+  public flagGet<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).get<ExperimentalFlagGetResponses, ExperimentalFlagGetErrors, ThrowOnError>({
+      url: "/api/experimental/flag",
+      ...options,
+    })
+  }
+
+  /**
+   * List session instruction entries
+   */
+  public sessionInstructionsList<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    return (options?.client ?? this.client).get<
+      ExperimentalSessionInstructionsListResponses,
+      ExperimentalSessionInstructionsListErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/instructions/entries",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Remove session instruction entry
+   */
+  public sessionInstructionsRemove<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      key: InstructionEntryKey
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "path", key: "key" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      ExperimentalSessionInstructionsRemoveResponses,
+      ExperimentalSessionInstructionsRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/instructions/entries/{key}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Set session instruction entry
+   */
+  public sessionInstructionsSet<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      key: InstructionEntryKey
+      value?: unknown
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "path", key: "key" },
+            { in: "body", key: "value" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).put<
+      ExperimentalSessionInstructionsSetResponses,
+      ExperimentalSessionInstructionsSetErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/instructions/entries/{key}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Get session context usage
+   */
+  public sessionContextUsage<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    return (options?.client ?? this.client).get<
+      ExperimentalSessionContextUsageResponses,
+      ExperimentalSessionContextUsageErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/context/usage",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get raw session context
+   */
+  public sessionContextRaw<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    return (options?.client ?? this.client).get<
+      ExperimentalSessionContextRawResponses,
+      ExperimentalSessionContextRawErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/context/raw",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * List blobs
+   */
+  public blobList<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).get<
+      ExperimentalBlobListResponses,
+      ExperimentalBlobListErrors,
+      ThrowOnError
+    >({ url: "/api/experimental/blob", ...options })
+  }
+
+  /**
+   * Create blob
+   */
+  public blobCreate<ThrowOnError extends boolean = false>(
+    parameters?: {
+      mime?: string
+      data?: string
+      name?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "body", key: "mime" },
+            { in: "body", key: "data" },
+            { in: "body", key: "name" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      ExperimentalBlobCreateResponses,
+      ExperimentalBlobCreateErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/blob",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Delete blob
+   */
+  public blobRemove<ThrowOnError extends boolean = false>(
+    parameters: {
+      blobID: BlobId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "blobID" }] }])
+    return (options?.client ?? this.client).delete<
+      ExperimentalBlobRemoveResponses,
+      ExperimentalBlobRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/blob/{blobID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get blob metadata
+   */
+  public blobGet<ThrowOnError extends boolean = false>(
+    parameters: {
+      blobID: BlobId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "blobID" }] }])
+    return (options?.client ?? this.client).get<ExperimentalBlobGetResponses, ExperimentalBlobGetErrors, ThrowOnError>({
+      url: "/api/experimental/blob/{blobID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Update blob metadata
+   */
+  public blobUpdate<ThrowOnError extends boolean = false>(
+    parameters: {
+      blobID: BlobId
+      mime?: string
+      name?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "blobID" },
+            { in: "body", key: "mime" },
+            { in: "body", key: "name" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      ExperimentalBlobUpdateResponses,
+      ExperimentalBlobUpdateErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/blob/{blobID}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Read blob content
+   */
+  public blobContent<ThrowOnError extends boolean = false>(
+    parameters: {
+      blobID: BlobId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "blobID" }] }])
+    return (options?.client ?? this.client).get<
+      ExperimentalBlobContentResponses,
+      ExperimentalBlobContentErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/blob/{blobID}/content",
+      ...options,
+      ...params,
+    })
+  }
+
   private _controlPlane?: ControlPlane
   get controlPlane(): ControlPlane {
     return (this._controlPlane ??= new ControlPlane({ client: this.client }))
@@ -1753,6 +2525,16 @@ export class Experimental extends HeyApiClient {
   private _media?: Media
   get media(): Media {
     return (this._media ??= new Media({ client: this.client }))
+  }
+
+  private _push?: Push
+  get push(): Push {
+    return (this._push ??= new Push({ client: this.client }))
+  }
+
+  private _generate?: Generate
+  get generate(): Generate {
+    return (this._generate ??= new Generate({ client: this.client }))
   }
 }
 
@@ -5223,6 +6005,8 @@ export class Schedule extends HeyApiClient {
       when?: ScheduleWhenInput
       ends?: ScheduleEndsInput
       prompt?: string
+      agent?: string
+      session?: string
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -5238,6 +6022,8 @@ export class Schedule extends HeyApiClient {
             { in: "body", key: "when" },
             { in: "body", key: "ends" },
             { in: "body", key: "prompt" },
+            { in: "body", key: "agent" },
+            { in: "body", key: "session" },
           ],
         },
       ],
@@ -5991,6 +6777,59 @@ export class Info extends HeyApiClient {
   }
 }
 
+export class Location extends HeyApiClient {
+  /**
+   * List loaded locations
+   *
+   * List location service maps currently loaded by this server process.
+   */
+  public list<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).get<V2DebugLocationListResponses, V2DebugLocationListErrors, ThrowOnError>({
+      url: "/api/debug/location",
+      ...options,
+    })
+  }
+
+  /**
+   * Evict loaded location
+   *
+   * Invalidate a loaded location's service map so its services rebuild on next use.
+   */
+  public evict<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspaceID?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "body", key: "directory" },
+            { in: "body", key: "workspaceID" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      V2DebugLocationEvictResponses,
+      V2DebugLocationEvictErrors,
+      ThrowOnError
+    >({
+      url: "/api/debug/location/evict",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
 export class Debug extends HeyApiClient {
   /**
    * Write a heap snapshot
@@ -6015,9 +6854,14 @@ export class Debug extends HeyApiClient {
       ...options,
     })
   }
+
+  private _location?: Location
+  get location(): Location {
+    return (this._location ??= new Location({ client: this.client }))
+  }
 }
 
-export class Location extends HeyApiClient {
+export class Location2 extends HeyApiClient {
   /**
    * Get location
    *
@@ -7501,6 +8345,38 @@ export class Session3 extends HeyApiClient {
   }
 
   /**
+   * Stream session durable log
+   *
+   * Replay durable Session events after an aggregate sequence, emit a log.synced watermark, then follow new events.
+   */
+  public log<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      after?: string
+      follow?: "true" | "false"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "after" },
+            { in: "query", key: "follow" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).sse.get<V2SessionLogResponses, V2SessionLogErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/log",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
    * Interrupt session execution
    *
    * Interrupt active execution owned by this CoderRupee process. Idle interruption is a no-op.
@@ -7900,6 +8776,52 @@ export class Connect extends HeyApiClient {
       },
     })
   }
+
+  /**
+   * Connect with command
+   *
+   * Run a command authentication method and track its attempt.
+   */
+  public command<ThrowOnError extends boolean = false>(
+    parameters: {
+      integrationID: string
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      methodID?: string
+      label?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "integrationID" },
+            { in: "query", key: "location" },
+            { in: "body", key: "methodID" },
+            { in: "body", key: "label" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      V2IntegrationConnectCommandResponses,
+      V2IntegrationConnectCommandErrors,
+      ThrowOnError
+    >({
+      url: "/api/integration/{integrationID}/connect/command",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
 }
 
 export class Attempt extends HeyApiClient {
@@ -8022,6 +8944,86 @@ export class Attempt extends HeyApiClient {
   }
 }
 
+export class Command2 extends HeyApiClient {
+  /**
+   * Cancel command connection
+   *
+   * Cancel a command authentication attempt and stop its process.
+   */
+  public cancel<ThrowOnError extends boolean = false>(
+    parameters: {
+      integrationID: string
+      attemptID: string
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "integrationID" },
+            { in: "path", key: "attemptID" },
+            { in: "query", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      V2IntegrationCommandCancelResponses,
+      V2IntegrationCommandCancelErrors,
+      ThrowOnError
+    >({
+      url: "/api/integration/{integrationID}/connect/command/{attemptID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get command connection status
+   *
+   * Poll the current status of a command authentication attempt.
+   */
+  public status<ThrowOnError extends boolean = false>(
+    parameters: {
+      integrationID: string
+      attemptID: string
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "integrationID" },
+            { in: "path", key: "attemptID" },
+            { in: "query", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      V2IntegrationCommandStatusResponses,
+      V2IntegrationCommandStatusErrors,
+      ThrowOnError
+    >({
+      url: "/api/integration/{integrationID}/connect/command/{attemptID}",
+      ...options,
+      ...params,
+    })
+  }
+}
+
 export class Integration extends HeyApiClient {
   /**
    * List integrations
@@ -8086,6 +9088,11 @@ export class Integration extends HeyApiClient {
   private _attempt?: Attempt
   get attempt(): Attempt {
     return (this._attempt ??= new Attempt({ client: this.client }))
+  }
+
+  private _command?: Command2
+  get command(): Command2 {
+    return (this._command ??= new Command2({ client: this.client }))
   }
 }
 
@@ -8346,9 +9353,49 @@ export class Fs extends HeyApiClient {
       ...params,
     })
   }
+
+  /**
+   * Write file
+   *
+   * Write one file relative to the requested location. Paths escaping the location are rejected.
+   */
+  public write<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      path?: string
+      content?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "body", key: "path" },
+            { in: "body", key: "content" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2FsWriteResponses, V2FsWriteErrors, ThrowOnError>({
+      url: "/api/fs/write",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
 }
 
-export class Command2 extends HeyApiClient {
+export class Command3 extends HeyApiClient {
   /**
    * List commands
    *
@@ -8966,6 +10013,732 @@ export class PersistentPty2 extends HeyApiClient {
   }
 }
 
+export class Plugin extends HeyApiClient {
+  /**
+   * List plugins
+   *
+   * List builtin, local and package plugins for the requested location with their load state.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      builtin?: "true" | "false"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "query", key: "builtin" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2PluginListResponses, V2PluginListErrors, ThrowOnError>({
+      url: "/api/plugin",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Read plugin GUI bundle
+   *
+   * Read the prebuilt GUI bundle exported by a package or local plugin.
+   */
+  public gui<ThrowOnError extends boolean = false>(
+    parameters: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      id: PluginId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "query", key: "id" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2PluginGuiResponses, V2PluginGuiErrors, ThrowOnError>({
+      url: "/api/plugin/gui",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Check plugin updates
+   *
+   * Check package plugins for newer published versions and report their status.
+   */
+  public check<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      target?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "body", key: "target" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2PluginCheckResponses, V2PluginCheckErrors, ThrowOnError>({
+      url: "/api/plugin/check",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Update plugin packages
+   *
+   * Install the latest version of the requested package plugins.
+   */
+  public update<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      targets?: Array<string>
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "body", key: "targets" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2PluginUpdateResponses, V2PluginUpdateErrors, ThrowOnError>({
+      url: "/api/plugin/update",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
+export class Websearch extends HeyApiClient {
+  /**
+   * List web search providers
+   *
+   * List the web search providers available to the local websearch tool.
+   */
+  public providers<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
+    return (options?.client ?? this.client).get<
+      V2WebsearchProvidersResponses,
+      V2WebsearchProvidersErrors,
+      ThrowOnError
+    >({
+      url: "/api/websearch/provider",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Search the web
+   *
+   * Run a web search through the local websearch tool's provider.
+   */
+  public query<ThrowOnError extends boolean = false>(
+    parameters: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      webSearchInput: WebSearchInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { key: "webSearchInput", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<V2WebsearchQueryResponses, V2WebsearchQueryErrors, ThrowOnError>({
+      url: "/api/websearch",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
+export class Automation extends HeyApiClient {
+  /**
+   * List automations
+   *
+   * List scheduled and event-triggered automations.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters?: {
+      sessionID?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "sessionID" }] }])
+    return (options?.client ?? this.client).get<V2AutomationListResponses, V2AutomationListErrors, ThrowOnError>({
+      url: "/api/automation",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Create automation
+   *
+   * Create a prompt, shell or Code Mode automation triggered by cron, interval, time or event.
+   */
+  public create<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationCreateInput: AutomationCreateInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ key: "automationCreateInput", map: "body" }] }])
+    return (options?.client ?? this.client).post<V2AutomationCreateResponses, V2AutomationCreateErrors, ThrowOnError>({
+      url: "/api/automation",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
+export class Secret extends HeyApiClient {
+  /**
+   * List environment secrets
+   *
+   * List secret metadata summaries. Secret values are write-only and never returned.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters?: {
+      scope?: EnvSecretScope
+      projectID?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "scope" },
+            { in: "query", key: "projectID" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2SecretListResponses, V2SecretListErrors, ThrowOnError>({
+      url: "/api/secret",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Set environment secret
+   *
+   * Create or replace an encrypted environment secret in global or project scope.
+   */
+  public set<ThrowOnError extends boolean = false>(
+    parameters: {
+      envSecretSetInput: EnvSecretSetInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ key: "envSecretSetInput", map: "body" }] }])
+    return (options?.client ?? this.client).put<V2SecretSetResponses, V2SecretSetErrors, ThrowOnError>({
+      url: "/api/secret",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Remove environment secret
+   *
+   * Delete an environment secret.
+   */
+  public remove<ThrowOnError extends boolean = false>(
+    parameters: {
+      secretID: EnvSecretId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "secretID" }] }])
+    return (options?.client ?? this.client).delete<V2SecretRemoveResponses, V2SecretRemoveErrors, ThrowOnError>({
+      url: "/api/secret/{secretID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get environment secret metadata
+   *
+   * Get metadata for one environment secret without its value.
+   */
+  public get<ThrowOnError extends boolean = false>(
+    parameters: {
+      secretID: EnvSecretId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "secretID" }] }])
+    return (options?.client ?? this.client).get<V2SecretGetResponses, V2SecretGetErrors, ThrowOnError>({
+      url: "/api/secret/{secretID}",
+      ...options,
+      ...params,
+    })
+  }
+}
+
+export class Asset extends HeyApiClient {
+  /**
+   * List session assets
+   *
+   * List media assets attached to a session's messages, with their content-addressed media: blob references.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      type?: string
+      hash?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "type" },
+            { in: "query", key: "hash" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      V2ExperimentalSessionAssetListResponses,
+      V2ExperimentalSessionAssetListErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/asset",
+      ...options,
+      ...params,
+    })
+  }
+}
+
+export class Session4 extends HeyApiClient {
+  /**
+   * Stream session durable log
+   *
+   * Replay durable Session events after an aggregate sequence, emit a log.synced watermark, then follow new events.
+   */
+  public log<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      after?: string
+      follow?: "true" | "false"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "after" },
+            { in: "query", key: "follow" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).sse.get<
+      V2ExperimentalSessionLogResponses,
+      V2ExperimentalSessionLogErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/log",
+      ...options,
+      ...params,
+    })
+  }
+
+  private _asset?: Asset
+  get asset(): Asset {
+    return (this._asset ??= new Asset({ client: this.client }))
+  }
+}
+
+export class File2 extends HeyApiClient {
+  /**
+   * Write file
+   *
+   * Write a file inside the requested location or the server temporary directory.
+   */
+  public write<ThrowOnError extends boolean = false>(
+    parameters: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      path: string
+      content?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "query", key: "path" },
+            { in: "body", key: "content" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      V2ExperimentalFileWriteResponses,
+      V2ExperimentalFileWriteErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/fs/write",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
+export class Integration2 extends HeyApiClient {
+  /**
+   * Add well-known integration
+   *
+   * Run the well-known authentication command for a service URL and store its credential.
+   */
+  public wellknown<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      url?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "body", key: "url" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      V2ExperimentalIntegrationWellknownResponses,
+      V2ExperimentalIntegrationWellknownErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/integration/wellknown",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
+export class V1 extends HeyApiClient {
+  /**
+   * Get v1 migration status
+   *
+   * Report whether legacy v1 data migration is required, running, completed or failed.
+   */
+  public status<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).get<
+      V2ExperimentalMigrationV1StatusResponses,
+      V2ExperimentalMigrationV1StatusErrors,
+      ThrowOnError
+    >({ url: "/api/experimental/migration/v1", ...options })
+  }
+}
+
+export class Migration extends HeyApiClient {
+  private _v1?: V1
+  get v1(): V1 {
+    return (this._v1 ??= new V1({ client: this.client }))
+  }
+}
+
+export class Mcp2 extends HeyApiClient {
+  /**
+   * Remove MCP server
+   *
+   * Disconnect and remove one MCP server configuration.
+   */
+  public remove<ThrowOnError extends boolean = false>(
+    parameters: {
+      server: string
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "server" },
+            { in: "query", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      V2ExperimentalMcpRemoveResponses,
+      V2ExperimentalMcpRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/mcp/{server}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Add or update MCP server
+   *
+   * Add or replace one MCP server configuration and connect it.
+   */
+  public add<ThrowOnError extends boolean = false>(
+    parameters: {
+      server: string
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      config?: McpLocalConfigEncoded | McpRemoteConfigEncoded
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "server" },
+            { in: "query", key: "location" },
+            { in: "body", key: "config" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).put<
+      V2ExperimentalMcpAddResponses,
+      V2ExperimentalMcpAddErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/mcp/{server}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Connect MCP server
+   *
+   * Connect one configured MCP server.
+   */
+  public connect<ThrowOnError extends boolean = false>(
+    parameters: {
+      server: string
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "server" },
+            { in: "query", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      V2ExperimentalMcpConnectResponses,
+      V2ExperimentalMcpConnectErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/mcp/{server}/connect",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Disconnect MCP server
+   *
+   * Disconnect one configured MCP server without removing its configuration.
+   */
+  public disconnect<ThrowOnError extends boolean = false>(
+    parameters: {
+      server: string
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "server" },
+            { in: "query", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      V2ExperimentalMcpDisconnectResponses,
+      V2ExperimentalMcpDisconnectErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/mcp/{server}/disconnect",
+      ...options,
+      ...params,
+    })
+  }
+}
+
+export class Experimental2 extends HeyApiClient {
+  private _session?: Session4
+  get session(): Session4 {
+    return (this._session ??= new Session4({ client: this.client }))
+  }
+
+  private _file?: File2
+  get file(): File2 {
+    return (this._file ??= new File2({ client: this.client }))
+  }
+
+  private _integration?: Integration2
+  get integration(): Integration2 {
+    return (this._integration ??= new Integration2({ client: this.client }))
+  }
+
+  private _migration?: Migration
+  get migration(): Migration {
+    return (this._migration ??= new Migration({ client: this.client }))
+  }
+
+  private _mcp?: Mcp2
+  get mcp(): Mcp2 {
+    return (this._mcp ??= new Mcp2({ client: this.client }))
+  }
+}
+
 export class Project2 extends HeyApiClient {
   /**
    * List projects
@@ -9022,6 +10795,43 @@ export class Project2 extends HeyApiClient {
   }
 }
 
+export class Branch extends HeyApiClient {
+  /**
+   * List branches
+   *
+   * List local git branches, optionally filtered by search text.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      search?: string
+      limit?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "query", key: "search" },
+            { in: "query", key: "limit" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2VcsBranchListResponses, V2VcsBranchListErrors, ThrowOnError>({
+      url: "/api/vcs/branch",
+      ...options,
+      ...params,
+    })
+  }
+}
+
 export class Vcs2 extends HeyApiClient {
   /**
    * Get VCS info
@@ -9040,6 +10850,28 @@ export class Vcs2 extends HeyApiClient {
     const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
     return (options?.client ?? this.client).get<V2VcsGetResponses, V2VcsGetErrors, ThrowOnError>({
       url: "/api/vcs",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get VCS base
+   *
+   * Resolve the comparison base branch for the requested location, when one exists.
+   */
+  public base<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
+    return (options?.client ?? this.client).get<V2VcsBaseResponses, V2VcsBaseErrors, ThrowOnError>({
+      url: "/api/vcs/base",
       ...options,
       ...params,
     })
@@ -9065,6 +10897,50 @@ export class Vcs2 extends HeyApiClient {
       ...options,
       ...params,
     })
+  }
+
+  /**
+   * Get VCS diff
+   *
+   * Structured per-file diff for the working tree or branch against a base ref.
+   */
+  public diff<ThrowOnError extends boolean = false>(
+    parameters: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      mode: VcsMode
+      base?: string
+      context?: string
+      untracked?: VcsUntracked
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "query", key: "mode" },
+            { in: "query", key: "base" },
+            { in: "query", key: "context" },
+            { in: "query", key: "untracked" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2VcsDiffResponses, V2VcsDiffErrors, ThrowOnError>({
+      url: "/api/vcs/diff",
+      ...options,
+      ...params,
+    })
+  }
+
+  private _branch?: Branch
+  get branch(): Branch {
+    return (this._branch ??= new Branch({ client: this.client }))
   }
 }
 
@@ -9094,9 +10970,42 @@ export class Resource2 extends HeyApiClient {
       ...params,
     })
   }
+
+  /**
+   * Read MCP resource
+   *
+   * Read one resource from a connected MCP server, including ui:// app resources.
+   */
+  public read<ThrowOnError extends boolean = false>(
+    parameters: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      uri: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "query", key: "uri" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<V2McpResourceReadResponses, V2McpResourceReadErrors, ThrowOnError>({
+      url: "/api/mcp/resource/read",
+      ...options,
+      ...params,
+    })
+  }
 }
 
-export class Mcp2 extends HeyApiClient {
+export class Mcp3 extends HeyApiClient {
   /**
    * List MCP servers
    *
@@ -9177,9 +11086,9 @@ export class V2 extends HeyApiClient {
     return (this._debug ??= new Debug({ client: this.client }))
   }
 
-  private _location?: Location
-  get location(): Location {
-    return (this._location ??= new Location({ client: this.client }))
+  private _location?: Location2
+  get location(): Location2 {
+    return (this._location ??= new Location2({ client: this.client }))
   }
 
   private _agent?: Agent
@@ -9222,9 +11131,9 @@ export class V2 extends HeyApiClient {
     return (this._fs ??= new Fs({ client: this.client }))
   }
 
-  private _command?: Command2
-  get command(): Command2 {
-    return (this._command ??= new Command2({ client: this.client }))
+  private _command?: Command3
+  get command(): Command3 {
+    return (this._command ??= new Command3({ client: this.client }))
   }
 
   private _skill?: Skill2
@@ -9267,6 +11176,31 @@ export class V2 extends HeyApiClient {
     return (this._persistentPty ??= new PersistentPty2({ client: this.client }))
   }
 
+  private _plugin?: Plugin
+  get plugin(): Plugin {
+    return (this._plugin ??= new Plugin({ client: this.client }))
+  }
+
+  private _websearch?: Websearch
+  get websearch(): Websearch {
+    return (this._websearch ??= new Websearch({ client: this.client }))
+  }
+
+  private _automation?: Automation
+  get automation(): Automation {
+    return (this._automation ??= new Automation({ client: this.client }))
+  }
+
+  private _secret?: Secret
+  get secret(): Secret {
+    return (this._secret ??= new Secret({ client: this.client }))
+  }
+
+  private _experimental?: Experimental2
+  get experimental(): Experimental2 {
+    return (this._experimental ??= new Experimental2({ client: this.client }))
+  }
+
   private _project?: Project2
   get project(): Project2 {
     return (this._project ??= new Project2({ client: this.client }))
@@ -9277,9 +11211,9 @@ export class V2 extends HeyApiClient {
     return (this._vcs ??= new Vcs2({ client: this.client }))
   }
 
-  private _mcp?: Mcp2
-  get mcp(): Mcp2 {
-    return (this._mcp ??= new Mcp2({ client: this.client }))
+  private _mcp?: Mcp3
+  get mcp(): Mcp3 {
+    return (this._mcp ??= new Mcp3({ client: this.client }))
   }
 
   private _config?: Config3
@@ -9430,6 +11364,608 @@ export class PersistentPty4 extends HeyApiClient {
   }
 }
 
+export class Automation2 extends HeyApiClient {
+  public remove<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "automationID" }] }])
+    return (options?.client ?? this.client).delete<
+      ServerAutomationAutomationRemoveResponses,
+      ServerAutomationAutomationRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/api/automation/{automationID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  public get<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "automationID" }] }])
+    return (options?.client ?? this.client).get<
+      ServerAutomationAutomationGetResponses,
+      ServerAutomationAutomationGetErrors,
+      ThrowOnError
+    >({
+      url: "/api/automation/{automationID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  public update<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+      automationUpdateInput: AutomationUpdateInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "automationID" },
+            { key: "automationUpdateInput", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      ServerAutomationAutomationUpdateResponses,
+      ServerAutomationAutomationUpdateErrors,
+      ThrowOnError
+    >({
+      url: "/api/automation/{automationID}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  public pause<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "automationID" }] }])
+    return (options?.client ?? this.client).post<
+      ServerAutomationAutomationPauseResponses,
+      ServerAutomationAutomationPauseErrors,
+      ThrowOnError
+    >({
+      url: "/api/automation/{automationID}/pause",
+      ...options,
+      ...params,
+    })
+  }
+
+  public resume<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "automationID" }] }])
+    return (options?.client ?? this.client).post<
+      ServerAutomationAutomationResumeResponses,
+      ServerAutomationAutomationResumeErrors,
+      ThrowOnError
+    >({
+      url: "/api/automation/{automationID}/resume",
+      ...options,
+      ...params,
+    })
+  }
+
+  public run<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "automationID" }] }])
+    return (options?.client ?? this.client).post<
+      ServerAutomationAutomationRunResponses,
+      ServerAutomationAutomationRunErrors,
+      ThrowOnError
+    >({
+      url: "/api/automation/{automationID}/run",
+      ...options,
+      ...params,
+    })
+  }
+
+  public experimentalList<ThrowOnError extends boolean = false>(
+    parameters?: {
+      sessionID?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "sessionID" }] }])
+    return (options?.client ?? this.client).get<
+      ServerAutomationAutomationExperimentalListResponses,
+      ServerAutomationAutomationExperimentalListErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/automation",
+      ...options,
+      ...params,
+    })
+  }
+
+  public experimentalCreate<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationCreateInput: AutomationCreateInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ key: "automationCreateInput", map: "body" }] }])
+    return (options?.client ?? this.client).post<
+      ServerAutomationAutomationExperimentalCreateResponses,
+      ServerAutomationAutomationExperimentalCreateErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/automation",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  public experimentalRemove<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "automationID" }] }])
+    return (options?.client ?? this.client).delete<
+      ServerAutomationAutomationExperimentalRemoveResponses,
+      ServerAutomationAutomationExperimentalRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/automation/{automationID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  public experimentalGet<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "automationID" }] }])
+    return (options?.client ?? this.client).get<
+      ServerAutomationAutomationExperimentalGetResponses,
+      ServerAutomationAutomationExperimentalGetErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/automation/{automationID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  public experimentalUpdate<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+      automationUpdateInput: AutomationUpdateInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "automationID" },
+            { key: "automationUpdateInput", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      ServerAutomationAutomationExperimentalUpdateResponses,
+      ServerAutomationAutomationExperimentalUpdateErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/automation/{automationID}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  public experimentalPause<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "automationID" }] }])
+    return (options?.client ?? this.client).post<
+      ServerAutomationAutomationExperimentalPauseResponses,
+      ServerAutomationAutomationExperimentalPauseErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/automation/{automationID}/pause",
+      ...options,
+      ...params,
+    })
+  }
+
+  public experimentalResume<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "automationID" }] }])
+    return (options?.client ?? this.client).post<
+      ServerAutomationAutomationExperimentalResumeResponses,
+      ServerAutomationAutomationExperimentalResumeErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/automation/{automationID}/resume",
+      ...options,
+      ...params,
+    })
+  }
+
+  public experimentalRun<ThrowOnError extends boolean = false>(
+    parameters: {
+      automationID: ScheduleId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "automationID" }] }])
+    return (options?.client ?? this.client).post<
+      ServerAutomationAutomationExperimentalRunResponses,
+      ServerAutomationAutomationExperimentalRunErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/automation/{automationID}/run",
+      ...options,
+      ...params,
+    })
+  }
+}
+
+export class Automation3 extends HeyApiClient {
+  private _automation?: Automation2
+  get automation(): Automation2 {
+    return (this._automation ??= new Automation2({ client: this.client }))
+  }
+}
+
+export class Secret2 extends HeyApiClient {
+  public experimentalList<ThrowOnError extends boolean = false>(
+    parameters?: {
+      scope?: EnvSecretScope
+      projectID?: string
+      directory?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "scope" },
+            { in: "query", key: "projectID" },
+            { in: "query", key: "directory" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      ServerSecretSecretExperimentalListResponses,
+      ServerSecretSecretExperimentalListErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/secret",
+      ...options,
+      ...params,
+    })
+  }
+
+  public experimentalSet<ThrowOnError extends boolean = false>(
+    parameters: {
+      envSecretSetInput: EnvSecretSetInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ key: "envSecretSetInput", map: "body" }] }])
+    return (options?.client ?? this.client).put<
+      ServerSecretSecretExperimentalSetResponses,
+      ServerSecretSecretExperimentalSetErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/secret",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  public experimentalRemove<ThrowOnError extends boolean = false>(
+    parameters: {
+      secretID: EnvSecretId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "secretID" }] }])
+    return (options?.client ?? this.client).delete<
+      ServerSecretSecretExperimentalRemoveResponses,
+      ServerSecretSecretExperimentalRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/secret/{secretID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  public experimentalGet<ThrowOnError extends boolean = false>(
+    parameters: {
+      secretID: EnvSecretId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "secretID" }] }])
+    return (options?.client ?? this.client).get<
+      ServerSecretSecretExperimentalGetResponses,
+      ServerSecretSecretExperimentalGetErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/secret/{secretID}",
+      ...options,
+      ...params,
+    })
+  }
+}
+
+export class Secret3 extends HeyApiClient {
+  private _secret?: Secret2
+  get secret(): Secret2 {
+    return (this._secret ??= new Secret2({ client: this.client }))
+  }
+}
+
+export class Push2 extends HeyApiClient {
+  public deviceRemove<ThrowOnError extends boolean = false>(
+    parameters: {
+      deviceID: PushDeviceId
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "deviceID" }] }])
+    return (options?.client ?? this.client).delete<
+      ServerPushPushDeviceRemoveResponses,
+      ServerPushPushDeviceRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/push/device/{deviceID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  public deviceUpdate<ThrowOnError extends boolean = false>(
+    parameters: {
+      deviceID: PushDeviceId
+      pushUpdateInput: PushUpdateInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "deviceID" },
+            { key: "pushUpdateInput", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      ServerPushPushDeviceUpdateResponses,
+      ServerPushPushDeviceUpdateErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/push/device/{deviceID}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  public deviceSessionRemove<ThrowOnError extends boolean = false>(
+    parameters: {
+      deviceID: PushDeviceId
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "deviceID" },
+            { in: "path", key: "sessionID" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      ServerPushPushDeviceSessionRemoveResponses,
+      ServerPushPushDeviceSessionRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/push/device/{deviceID}/session/{sessionID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  public deviceSessionSet<ThrowOnError extends boolean = false>(
+    parameters: {
+      deviceID: PushDeviceId
+      sessionID: string
+      level?: PushBellLevel
+      until?: number | "Infinity" | "-Infinity" | "NaN"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "deviceID" },
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "level" },
+            { in: "body", key: "until" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).put<
+      ServerPushPushDeviceSessionSetResponses,
+      ServerPushPushDeviceSessionSetErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/push/device/{deviceID}/session/{sessionID}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  public sessionRemove<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    return (options?.client ?? this.client).delete<
+      ServerPushPushSessionRemoveResponses,
+      ServerPushPushSessionRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/push/session/{sessionID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  public sessionSet<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      level?: PushBellLevel
+      until?: number | "Infinity" | "-Infinity" | "NaN"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "level" },
+            { in: "body", key: "until" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).put<
+      ServerPushPushSessionSetResponses,
+      ServerPushPushSessionSetErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/push/session/{sessionID}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  public settingsSet<ThrowOnError extends boolean = false>(
+    parameters: {
+      pushSettingsInput: PushSettingsInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ key: "pushSettingsInput", map: "body" }] }])
+    return (options?.client ?? this.client).put<
+      ServerPushPushSettingsSetResponses,
+      ServerPushPushSettingsSetErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/push/settings",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
+export class Push3 extends HeyApiClient {
+  private _push?: Push2
+  get push(): Push2 {
+    return (this._push ??= new Push2({ client: this.client }))
+  }
+}
+
 export class Worktree2 extends HeyApiClient {
   /**
    * Remove worktree
@@ -9570,6 +12106,21 @@ export class Server extends HeyApiClient {
   private _persistentPty?: PersistentPty4
   get persistentPty(): PersistentPty4 {
     return (this._persistentPty ??= new PersistentPty4({ client: this.client }))
+  }
+
+  private _automation?: Automation3
+  get automation(): Automation3 {
+    return (this._automation ??= new Automation3({ client: this.client }))
+  }
+
+  private _secret?: Secret3
+  get secret(): Secret3 {
+    return (this._secret ??= new Secret3({ client: this.client }))
+  }
+
+  private _push?: Push3
+  get push(): Push3 {
+    return (this._push ??= new Push3({ client: this.client }))
   }
 
   private _worktree?: Worktree2

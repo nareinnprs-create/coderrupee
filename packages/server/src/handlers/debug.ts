@@ -1,8 +1,9 @@
 import { Crash } from "@coderrupee/core/crash"
 import { Global } from "@coderrupee/core/global"
+import { LocationServiceMap } from "@coderrupee/core/location-service-map"
 import { HeapSnapshot } from "@coderrupee/core/util/heap-snapshot"
 import { UnknownError } from "@coderrupee/protocol/errors"
-import { Effect } from "effect"
+import { Effect, RcMap } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 
@@ -12,21 +13,47 @@ export const DebugHandler = HttpApiBuilder.group(Api, "server.debug", (handlers)
       return Crash.list()
     }))
     .handle(
-    "debug.heapDump",
-    Effect.fn("server.debug.heapDump")(function* () {
-      return yield* HeapSnapshot.write(Global.Path.log).pipe(
-        Effect.catch((cause) => {
-          const ref = `err_${crypto.randomUUID().slice(0, 8)}`
-          return Effect.logError("failed to write heap snapshot", { cause }).pipe(
-            Effect.annotateLogs({ ref }),
-            Effect.andThen(
-              Effect.fail(
-                new UnknownError({ message: "Failed to write heap snapshot. Check server logs for details.", ref }),
+      "debug.locationList",
+      Effect.fn("server.debug.location.list")(function* () {
+        const locations = yield* LocationServiceMap.Service
+        const keys = Array.from(yield* RcMap.keys(locations.rcMap).pipe(Effect.orDie))
+        return keys.map((ref) => ({
+          directory: ref.directory,
+          ...(ref.workspaceID === undefined ? {} : { workspaceID: ref.workspaceID }),
+        }))
+      }),
+    )
+    .handle(
+      "debug.locationEvict",
+      Effect.fn("server.debug.location.evict")(function* (ctx) {
+        const locations = yield* LocationServiceMap.Service
+        const keys = Array.from(yield* RcMap.keys(locations.rcMap).pipe(Effect.orDie))
+        const target = keys.find(
+          (ref) =>
+            ref.directory === ctx.payload.directory &&
+            (ctx.payload.workspaceID === undefined || ref.workspaceID === ctx.payload.workspaceID),
+        )
+        if (!target) return { evicted: false }
+        yield* locations.invalidate(target).pipe(Effect.orDie)
+        return { evicted: true }
+      }),
+    )
+    .handle(
+      "debug.heapDump",
+      Effect.fn("server.debug.heapDump")(function* () {
+        return yield* HeapSnapshot.write(Global.Path.log).pipe(
+          Effect.catch((cause) => {
+            const ref = `err_${crypto.randomUUID().slice(0, 8)}`
+            return Effect.logError("failed to write heap snapshot", { cause }).pipe(
+              Effect.annotateLogs({ ref }),
+              Effect.andThen(
+                Effect.fail(
+                  new UnknownError({ message: "Failed to write heap snapshot. Check server logs for details.", ref }),
+                ),
               ),
-            ),
-          )
-        }),
-      )
-    }),
-  ),
+            )
+          }),
+        )
+      }),
+    ),
 )

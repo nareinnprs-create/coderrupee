@@ -14,6 +14,9 @@ import { Effect, Exit, Schema, Scope } from "effect"
 import { EffectBridge } from "@/effect/bridge"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 import { Database } from "@coderrupee/core/database/database"
+import { SubagentModels } from "@coderrupee/core/subagent-models"
+import { ModelV2 } from "@coderrupee/core/model"
+import { ProviderV2 } from "@coderrupee/core/provider"
 
 export interface TaskPromptOps {
   cancel(sessionID: SessionID): Effect.Effect<void>
@@ -178,10 +181,16 @@ export const TaskTool = Tool.define(
       if (msg.info.role !== "assistant") return yield* Effect.fail(new Error("Not an assistant message"))
       const variant = msg.info.variant
 
-      const model = next.model ?? {
-        modelID: msg.info.modelID,
-        providerID: msg.info.providerID,
-      }
+      const override = SubagentModels.resolve(cfg, { agent: next.name, background: runInBackground })
+      const model = override
+        ? {
+            modelID: ModelV2.ID.make(override.id),
+            providerID: ProviderV2.ID.make(override.providerID),
+          }
+        : (next.model ?? {
+            modelID: msg.info.modelID,
+            providerID: msg.info.providerID,
+          })
       const metadata = {
         parentSessionId: ctx.sessionID,
         sessionId: nextSession.id,
@@ -206,7 +215,7 @@ export const TaskTool = Tool.define(
             modelID: model.modelID,
             providerID: model.providerID,
           },
-          variant: next.model ? undefined : variant,
+          variant: next.model || override ? undefined : variant,
           agent: next.name,
           parts,
         })

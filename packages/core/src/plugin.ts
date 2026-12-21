@@ -24,6 +24,12 @@ export interface Interface {
   readonly add: (id: ID, effect: PluginRuntime["effect"]) => Effect.Effect<void>
   readonly remove: (id: ID) => Effect.Effect<void>
   readonly wait: (id: ID) => Effect.Effect<void>
+  readonly list: () => Effect.Effect<
+    ReadonlyArray<{
+      readonly id: ID
+      readonly state: { readonly status: "active" } | { readonly status: "failed"; readonly error: string }
+    }>
+  >
 }
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/v2/Plugin") {}
@@ -132,10 +138,21 @@ const layer = Layer.effect(
       }),
     )
 
+    const list = Effect.fn("Plugin.list")(function* () {
+      const ids = new Set<ID>([...active.keys(), ...failures.keys()])
+      return Array.from(ids, (id) => {
+        const failure = failures.get(id)
+        if (!failure || Exit.isSuccess(failure)) return { id, state: { status: "active" as const } }
+        const error = String(failure.cause)
+        return { id, state: { status: "failed" as const, error: error || "Plugin failed" } }
+      })
+    })
+
     const service = Service.of({
       add,
       remove,
       wait,
+      list,
     })
     host = yield* PluginHost.make(service)
     return service

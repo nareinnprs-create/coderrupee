@@ -5,7 +5,7 @@ import path from "path"
 import { Context, Effect, Layer, Schema } from "effect"
 import { FSUtil } from "./fs-util"
 import { Location } from "./location"
-import { PositiveInt, RelativePath } from "./schema"
+import { AbsolutePath, PositiveInt, RelativePath } from "./schema"
 import { FileSystemSearch } from "./filesystem/search"
 import { Entry, FileSystem, FindInput, Match } from "@coderrupee/schema/filesystem"
 export { Entry, Match, Submatch } from "@coderrupee/schema/filesystem"
@@ -44,10 +44,22 @@ export class GrepInput extends Schema.Class<GrepInput>("FileSystem.GrepInput")({
   limit: PositiveInt.pipe(Schema.optional),
 }) {}
 
+export class WriteError extends Schema.TaggedError<WriteError>()("FileSystem.WriteError", {
+  path: Schema.String,
+  message: Schema.String,
+}) {}
+
+export const WriteInput = Schema.Struct({
+  path: RelativePath,
+  content: Schema.String,
+})
+export type WriteInput = typeof WriteInput.Type
+
 export const Event = FileSystem.Event
 
 export interface Interface {
   readonly read: (input: ReadInput) => Effect.Effect<{ readonly content: Uint8Array; readonly mime: string }>
+  readonly write: (input: WriteInput) => Effect.Effect<{ readonly path: AbsolutePath }, WriteError>
   readonly list: (input?: ListInput) => Effect.Effect<Entry[]>
   readonly find: (input: FindInput) => Effect.Effect<Entry[]>
   readonly glob: (input: GlobInput) => Effect.Effect<readonly Entry[]>
@@ -83,6 +95,24 @@ const baseLayer = Layer.effect(
           content: yield* fs.readFile(target.real).pipe(Effect.orDie),
           mime: FSUtil.mimeType(target.real),
         }
+      }),
+      write: Effect.fn("FileSystem.write")(function* (input: WriteInput) {
+        const absolute = path.resolve(location.directory, input.path)
+        if (!FSUtil.contains(location.directory, absolute))
+          return yield* new WriteError({ path: input.path, message: "Path escapes the location" })
+        const parent = path.dirname(absolute)
+        yield* fs.makeDirectory(parent, { recursive: true }).pipe(Effect.orDie)
+        const realParent = yield* fs.realPath(parent).pipe(Effect.orDie)
+        if (!FSUtil.contains(root, realParent))
+          return yield* new WriteError({ path: input.path, message: "Path escapes the location" })
+        const existing = yield* fs.exists(absolute).pipe(Effect.orElseSucceed(() => false))
+        if (existing) {
+          const real = yield* fs.realPath(absolute).pipe(Effect.orDie)
+          if (!FSUtil.contains(root, real))
+            return yield* new WriteError({ path: input.path, message: "Path escapes the location" })
+        }
+        yield* fs.writeFileString(absolute, input.content).pipe(Effect.orDie)
+        return { path: AbsolutePath.make(absolute) }
       }),
       list: Effect.fn("FileSystem.list")(function* (input = {}) {
         const target = yield* resolve(input.path)

@@ -282,6 +282,8 @@ export interface Interface {
   readonly init: () => Effect.Effect<void>
   readonly branch: () => Effect.Effect<string | undefined>
   readonly defaultBranch: () => Effect.Effect<string | undefined>
+  readonly base: () => Effect.Effect<{ name: string; ref: string; source: "reflog" | "default" } | undefined>
+  readonly branches: (options?: { search?: string; limit?: number }) => Effect.Effect<string[]>
   readonly status: () => Effect.Effect<FileStatus[]>
   readonly diff: (mode: Mode, options?: DiffOptions) => Effect.Effect<FileDiff[]>
   readonly diffRaw: () => Effect.Effect<string>
@@ -344,6 +346,25 @@ const layer: Layer.Layer<Service, never, Git.Service | EventV2Bridge.Service> = 
       }),
       defaultBranch: Effect.fn("Vcs.defaultBranch")(function* () {
         return yield* InstanceState.use(state, (x) => x.root?.name)
+      }),
+      base: Effect.fn("Vcs.base")(function* () {
+        const root = yield* InstanceState.use(state, (x) => x.root)
+        if (!root) return undefined
+        return { name: root.name, ref: root.ref, source: "default" as const }
+      }),
+      branches: Effect.fn("Vcs.branches")(function* (options?: { search?: string; limit?: number }) {
+        const ctx = yield* InstanceState.context
+        if (ctx.project.vcs !== "git") return []
+        const result = yield* git.run(["branch", "--format=%(refname:short)"], { cwd: ctx.directory })
+        if (result.exitCode !== 0) return []
+        const search = options?.search?.toLowerCase()
+        const list = result.stdout
+          .toString("utf8")
+          .split(/\r?\n/)
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .filter((item) => (search ? item.toLowerCase().includes(search) : true))
+        return options?.limit ? list.slice(0, options.limit) : list
       }),
       status: Effect.fn("Vcs.status")(function* () {
         const ctx = yield* InstanceState.context

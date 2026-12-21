@@ -1,6 +1,10 @@
 import { EffectBridge } from "@/effect/bridge"
 import type { InstanceContext } from "@/project/instance-context"
 import { InstanceStore } from "@/project/instance-store"
+import { EventV2 } from "@coderrupee/core/event"
+import { Location } from "@coderrupee/core/location"
+import { AbsolutePath } from "@coderrupee/core/schema"
+import { ServerEvent } from "@coderrupee/schema/server-event"
 import { Effect } from "effect"
 import { HttpEffect, HttpMiddleware, HttpServerRequest } from "effect/http"
 
@@ -50,5 +54,13 @@ export const disposeMiddleware: HttpMiddleware.HttpMiddleware = (effect) =>
     yield* Effect.uninterruptible(marked.bridge.run(marked.store.dispose(marked.ctx))).pipe(
       Effect.catchCause((cause) => Effect.logWarning("instance disposal failed", { cause })),
     )
+    const events = yield* Effect.serviceOption(EventV2.Service)
+    if (events._tag === "Some") {
+      yield* events.value
+        .publish(ServerEvent.LocationShutdown, {}, {
+          location: Location.Ref.make({ directory: AbsolutePath.make(marked.ctx.directory) }),
+        })
+        .pipe(Effect.ignore)
+    }
     return response
   })

@@ -45,7 +45,16 @@ export const Cron = Schema.Struct({ type: Schema.tag("cron"), cron: Schema.Strin
   identifier: "Schedule.When.Cron",
 })
 
-export const When = Schema.Union([In, At, Every, Cron]).pipe(
+export const EventTrigger = Schema.Struct({
+  type: Schema.tag("event"),
+  server: Schema.String,
+  event: Schema.String,
+  args: Schema.Record(Schema.String, Schema.Unknown).pipe(optional),
+}).annotate({
+  identifier: "Schedule.When.Event",
+})
+
+export const When = Schema.Union([In, At, Every, Cron, EventTrigger]).pipe(
   Schema.toTaggedUnion("type"),
   Schema.annotate({ identifier: "Schedule.When" }),
 )
@@ -59,11 +68,32 @@ export const Ends = Schema.Struct({
 }).annotate({ identifier: "Schedule.Ends" })
 export type Ends = typeof Ends.Type
 
-export const PromptAction = Schema.Struct({ type: Schema.tag("prompt"), prompt: Schema.String }).annotate({
+export const PromptAction = Schema.Struct({
+  type: Schema.tag("prompt"),
+  prompt: Schema.String,
+  agent: Schema.String.pipe(optional).annotate({
+    description: "Agent to use when delivering the prompt. With no session, the automation creates a new session with this agent.",
+  }),
+  session: Schema.String.pipe(optional).annotate({
+    description: "Session to deliver the prompt to; overridden by top-level sessionID when present.",
+  }),
+}).annotate({
   identifier: "Schedule.Action.Prompt",
 })
 
-export const Action = Schema.Union([PromptAction]).pipe(
+export const CodeAction = Schema.Struct({
+  type: Schema.tag("code"),
+  code: Schema.String,
+  timeout: PositiveInt.pipe(optional),
+}).annotate({ identifier: "Schedule.Action.Code" })
+
+export const ShellAction = Schema.Struct({
+  type: Schema.tag("shell"),
+  command: Schema.String,
+  timeout: PositiveInt.pipe(optional),
+}).annotate({ identifier: "Schedule.Action.Shell" })
+
+export const Action = Schema.Union([PromptAction, CodeAction, ShellAction]).pipe(
   Schema.toTaggedUnion("type"),
   Schema.annotate({ identifier: "Schedule.Action" }),
 )
@@ -139,22 +169,35 @@ export const Info = Schema.Struct({
   status: Status,
   nextDueAt: DateTimeUtcFromMillis.pipe(optional),
   endsAt: DateTimeUtcFromMillis.pipe(optional),
+  expires: DateTimeUtcFromMillis.pipe(optional),
+  timeout: PositiveInt.pipe(optional),
+  running: Schema.Boolean.pipe(optional),
   remainingRuns: NonNegativeInt.pipe(optional),
   runCount: NonNegativeInt,
   lastFiredAt: DateTimeUtcFromMillis.pipe(optional),
   lastOutcome: Outcome.pipe(optional),
   lastOutput: Schema.String.pipe(optional),
+  audit: Schema.Array(
+    Schema.Struct({
+      at: DateTimeUtcFromMillis,
+      outcome: Schema.String,
+      action: Schema.String,
+      detail: Schema.String.pipe(optional),
+    }),
+  ).pipe(optional),
   time: Schema.Struct({ created: DateTimeUtcFromMillis, updated: DateTimeUtcFromMillis }),
 }).annotate({ identifier: "Schedule.Info" })
 export type Info = typeof Info.Type
 
 export const CreateInput = Schema.Struct({
-  sessionID: SessionID,
+  sessionID: SessionID.pipe(optional),
   name: Schema.String.pipe(optional),
   when: When.pipe(optional),
   if: Condition.pipe(optional),
   until: Condition.pipe(optional),
   ends: Ends.pipe(optional),
+  expires: DateTimeUtcFromMillis.pipe(optional),
+  timeout: PositiveInt.pipe(optional),
   action: Action,
 }).annotate({ identifier: "Schedule.CreateInput" })
 export type CreateInput = typeof CreateInput.Type
@@ -164,10 +207,19 @@ const absent = Schema.optionalKey(Schema.Never)
 
 /** The `when` callers write: exactly one of `in`, `at`, `every` or `cron`, with an optional `tz`. */
 export const WhenInput = Schema.Union([
-  Schema.Struct({ in: In.fields.in, at: absent, every: absent, cron: absent, ...zone }),
-  Schema.Struct({ at: At.fields.at, in: absent, every: absent, cron: absent, ...zone }),
-  Schema.Struct({ every: Every.fields.every, in: absent, at: absent, cron: absent, ...zone }),
-  Schema.Struct({ cron: Cron.fields.cron, in: absent, at: absent, every: absent, ...zone }),
+  Schema.Struct({ in: In.fields.in, at: absent, every: absent, cron: absent, event: absent, ...zone }),
+  Schema.Struct({ at: At.fields.at, in: absent, every: absent, cron: absent, event: absent, ...zone }),
+  Schema.Struct({ every: Every.fields.every, in: absent, at: absent, cron: absent, event: absent, ...zone }),
+  Schema.Struct({ cron: Cron.fields.cron, in: absent, at: absent, every: absent, event: absent, ...zone }),
+  Schema.Struct({
+    event: EventTrigger.fields.event,
+    server: EventTrigger.fields.server,
+    args: EventTrigger.fields.args,
+    in: absent,
+    at: absent,
+    every: absent,
+    cron: absent,
+  }),
 ]).annotate({ identifier: "Schedule.WhenInput" })
 export type WhenInput = typeof WhenInput.Type
 
@@ -231,6 +283,12 @@ export const Request = Schema.Struct({
   prompt: Schema.String.check(Schema.isMinLength(1)).annotate({
     description: "The message the Session receives when the schedule wakes.",
   }),
+  agent: Schema.String.pipe(optional).annotate({
+    description: "Agent override for the prompt, or the agent used for a newly created automation session.",
+  }),
+  session: Schema.String.pipe(optional).annotate({
+    description: "Optional session override stored on the prompt action.",
+  }),
 }).annotate({ identifier: "Schedule.Request" })
 export type Request = typeof Request.Type
 
@@ -241,7 +299,12 @@ export const toCreateInput = (sessionID: SessionID, request: Request): CreateInp
   if: request.if === undefined ? undefined : toCondition(request.if),
   until: request.until === undefined ? undefined : toCondition(request.until),
   ends: request.ends,
-  action: { type: "prompt", prompt: request.prompt },
+  action: {
+    type: "prompt",
+    prompt: request.prompt,
+    ...(request.agent === undefined ? {} : { agent: request.agent }),
+    ...(request.session === undefined ? {} : { session: request.session }),
+  },
 })
 
 const toCondition = (condition: ConditionInput): Condition => {
@@ -259,6 +322,7 @@ const toWhen = (when: WhenInput): When => {
   if (when.in !== undefined) return { type: "in", in: when.in, tz: when.tz }
   if (when.at !== undefined) return { type: "at", at: when.at, tz: when.tz }
   if (when.every !== undefined) return { type: "every", every: when.every, tz: when.tz }
+  if (when.event !== undefined) return { type: "event", server: when.server!, event: when.event, args: when.args }
   return { type: "cron", cron: when.cron, tz: when.tz }
 }
 

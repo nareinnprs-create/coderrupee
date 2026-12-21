@@ -29,6 +29,19 @@ export const vcsV2Handlers = HttpApiBuilder.group(Api, "server.vcs", (handlers) 
           return yield* response(Effect.succeed({ branch: { current: branches[0], default: branches[1] } }))
         }),
       )
+      .handle("vcs.base", () => response(at(vcs.base()).pipe(Effect.map((base) => base ?? null))))
       .handle("vcs.status", () => response(at(vcs.status())))
+      .handle("vcs.branch.list", (ctx) =>
+        response(at(vcs.branches({ search: ctx.query.search, limit: ctx.query.limit }))),
+      )
+      .handle("vcs.diff", (ctx) =>
+        response(
+          at(
+            vcs.diff(ctx.query.mode === "branch" ? "branch" : "git", {
+              context: ctx.query.context,
+            }),
+          ),
+        ),
+      )
   }),
 )

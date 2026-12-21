@@ -59,16 +59,24 @@ export type Event =
   | EventSessionNextRevertStaged
   | EventSessionNextRevertCleared
   | EventSessionNextRevertCommitted
+  | EventSessionExecutionStarted
+  | EventSessionExecutionSucceeded
+  | EventSessionExecutionFailed
+  | EventSessionExecutionInterrupted
+  | EventSessionUsageUpdated
+  | EventSessionUsageRecorded
   | EventMessagePartDelta
   | EventSessionDiff
   | EventSessionError
   | EventInstallationUpdated
   | EventInstallationUpdateAvailable
   | EventFileEdited
+  | EventFilesystemChanged
   | EventReferenceUpdated
   | EventPermissionV2Asked
   | EventPermissionV2Replied
   | EventPluginAdded
+  | EventPluginUpdated
   | EventProjectDirectoriesUpdated
   | EventFileWatcherUpdated
   | EventPtyCreated
@@ -82,6 +90,22 @@ export type Event =
   | EventFormCreated
   | EventFormReplied
   | EventFormCancelled
+  | EventModelUpdated
+  | EventProviderUpdated
+  | EventAgentUpdated
+  | EventCommandUpdated
+  | EventSkillUpdated
+  | EventWebsearchUpdated
+  | EventEnvSecretUpdated
+  | EventExperimentalPushUpdated
+  | EventSessionMessageContentUpdated
+  | EventSessionToolDurable
+  | EventSessionAssetAdded
+  | EventSessionAssetRemoved
+  | EventSessionAssetUpdated
+  | EventSessionInstructionsUpdated
+  | EventSessionSkillActivated
+  | EventSessionRetryScheduled
   | EventTodoUpdated
   | EventGoalUpdated
   | EventLspUpdated
@@ -93,6 +117,9 @@ export type Event =
   | EventTuiSessionSelect
   | EventMcpToolsChanged
   | EventMcpBrowserOpenFailed
+  | EventMcpStatusChanged
+  | EventMcpResourcesChanged
+  | EventExperimentalMcpEvent
   | EventCommandExecuted
   | EventProjectUpdated
   | EventSessionStatus
@@ -109,6 +136,7 @@ export type Event =
   | EventWorktreeFailed
   | EventServerConnected
   | EventGlobalDisposed
+  | EventLocationShutdown
   | EventServerInstanceDisposed
 
 export type QuestionReplied = {
@@ -777,6 +805,51 @@ export type ConfigEntry =
       info: unknown
     }
 
+export type McpRemoteConfigEncoded = {
+  type: "remote"
+  url: string
+  headers?: {
+    [key: string]: string
+  }
+  oauth?: McpOAuthConfigEncoded | false
+  disabled?: boolean
+  codemode?: boolean
+  timeout?: {
+    startup?: number
+    catalog?: number
+    execution?: number
+  }
+  protocol?: McpProtocol
+  pool?: boolean
+}
+
+export type McpOAuthConfigEncoded = {
+  client_id?: string
+  client_secret?: string
+  scope?: string
+  callback_port?: number
+  redirect_uri?: string
+  auth_server_metadata_url?: string
+}
+
+export type McpLocalConfigEncoded = {
+  type: "local"
+  command: Array<string>
+  cwd?: string
+  environment?: {
+    [key: string]: string
+  }
+  disabled?: boolean
+  codemode?: boolean
+  timeout?: {
+    startup?: number
+    catalog?: number
+    execution?: number
+  }
+  protocol?: McpProtocol
+  pool?: boolean
+}
+
 export type McpResource = {
   server: string
   name: string
@@ -814,6 +887,23 @@ export type ProjectUpdateInput = {
   icon?: ProjectIcon
   commands?: ProjectCommands
 }
+
+export type ExperimentalMigrationV1Status =
+  | {
+      status: "required" | "completed"
+    }
+  | {
+      status: "running"
+      progress: {
+        label: string
+        numerator?: number
+        denominator?: number
+      }
+    }
+  | {
+      status: "error"
+      error: string
+    }
 
 export type MediaHash = string
 
@@ -941,6 +1031,10 @@ export type SessionMessagesResponse = {
   }
 }
 
+export type SessionLogItemStreamEncoded = string
+
+export type SessionLogItemStream = SessionDurableEvent | EventLogSynced
+
 export type SessionDurableEventStreamEncoded = string
 
 export type SessionDurableEventStream =
@@ -983,6 +1077,11 @@ export type SessionDurableEventStream =
   | SessionNextRevertStaged
   | SessionNextRevertCleared
   | SessionNextRevertCommitted
+  | SessionExecutionStarted
+  | SessionExecutionSucceeded
+  | SessionExecutionFailed
+  | SessionExecutionInterrupted
+  | SessionUsageRecorded
 
 export type SessionHistory = {
   data: Array<SessionDurableEvent>
@@ -1029,6 +1128,11 @@ export type SessionDurableEvent =
   | SessionNextRevertStaged
   | SessionNextRevertCleared
   | SessionNextRevertCommitted
+  | SessionExecutionStarted
+  | SessionExecutionSucceeded
+  | SessionExecutionFailed
+  | SessionExecutionInterrupted
+  | SessionUsageRecorded
 
 export type CheckpointMarker = {
   id: string
@@ -1901,7 +2005,13 @@ export type Config = {
   small_model?: string
   default_agent?: string
   subagent_depth?: number
+  subagent_models?: {
+    explore?: string
+    general?: string
+    background?: string
+  }
   username?: string
+  automations?: boolean
   timezone?: string
   mode?: {
     build?: AgentConfig
@@ -2052,6 +2162,8 @@ export type Config = {
     continue_loop_on_deny?: boolean
     mcp_timeout?: number
     schedules?: boolean
+    automation_shell?: boolean
+    automation_code?: boolean
     repo_map?: boolean
     policies?: Array<ConfigV2ExperimentalPolicy>
     flags?: {
@@ -2632,6 +2744,61 @@ export type GlobalEvent = {
       }
     | {
         id: EventId
+        type: "session.execution.started"
+        properties: {
+          timestamp: number
+          sessionID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.execution.succeeded"
+        properties: {
+          timestamp: number
+          sessionID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.execution.failed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          error: SessionStructuredError
+        }
+      }
+    | {
+        id: EventId
+        type: "session.execution.interrupted"
+        properties: {
+          timestamp: number
+          sessionID: string
+          reason: "user" | "shutdown" | "superseded" | "inactivity"
+        }
+      }
+    | {
+        id: EventId
+        type: "session.usage.updated"
+        properties: {
+          timestamp: number
+          sessionID: string
+          cost: MoneyUsd
+          tokens: TokenUsageInfo
+        }
+      }
+    | {
+        id: EventId
+        type: "session.usage.recorded"
+        properties: {
+          timestamp: number
+          sessionID: string
+          source: "title" | "compaction" | "generate"
+          cost: MoneyUsd
+          tokens: TokenUsageInfo
+        }
+      }
+    | {
+        id: EventId
         type: "message.part.delta"
         properties: {
           sessionID: string
@@ -2688,6 +2855,14 @@ export type GlobalEvent = {
       }
     | {
         id: EventId
+        type: "filesystem.changed"
+        properties: {
+          file: string
+          event: "add" | "change" | "unlink"
+        }
+      }
+    | {
+        id: EventId
         type: "reference.updated"
         properties: unknown
       }
@@ -2721,6 +2896,11 @@ export type GlobalEvent = {
         properties: {
           id: PluginId
         }
+      }
+    | {
+        id: EventId
+        type: "plugin.updated"
+        properties: unknown
       }
     | {
         id: EventId
@@ -2825,6 +3005,133 @@ export type GlobalEvent = {
         properties: {
           id: FormId
           sessionID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "model.updated"
+        properties: unknown
+      }
+    | {
+        id: EventId
+        type: "provider.updated"
+        properties: unknown
+      }
+    | {
+        id: EventId
+        type: "agent.updated"
+        properties: unknown
+      }
+    | {
+        id: EventId
+        type: "command.updated"
+        properties: unknown
+      }
+    | {
+        id: EventId
+        type: "skill.updated"
+        properties: unknown
+      }
+    | {
+        id: EventId
+        type: "websearch.updated"
+        properties: unknown
+      }
+    | {
+        id: EventId
+        type: "env_secret.updated"
+        properties: {
+          id: EnvSecretId
+          name: EnvSecretName
+          scope: EnvSecretScope
+          projectID?: string
+          removed: boolean
+        }
+      }
+    | {
+        id: EventId
+        type: "experimental.push.updated"
+        properties: unknown
+      }
+    | {
+        id: EventId
+        type: "session.message.content.updated"
+        properties: {
+          timestamp: number
+          sessionID: string
+          messageID?: string
+          content: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.tool.durable"
+        properties: {
+          timestamp: number
+          sessionID: string
+          callID?: string
+          name?: string
+          state: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.asset.added"
+        properties: {
+          timestamp: number
+          sessionID: string
+          hash: string
+          mime: string
+          bytes: number | "Infinity" | "-Infinity" | "NaN"
+        }
+      }
+    | {
+        id: EventId
+        type: "session.asset.removed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          hash: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.asset.updated"
+        properties: {
+          timestamp: number
+          sessionID: string
+          hash: string
+          mime: string
+          bytes: number | "Infinity" | "-Infinity" | "NaN"
+        }
+      }
+    | {
+        id: EventId
+        type: "session.instructions.updated"
+        properties: {
+          timestamp: number
+          sessionID: string
+          key?: string
+          removed: boolean
+        }
+      }
+    | {
+        id: EventId
+        type: "session.skill.activated"
+        properties: {
+          timestamp: number
+          sessionID: string
+          skill: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.retry.scheduled"
+        properties: {
+          timestamp: number
+          sessionID: string
+          attempt: number | "Infinity" | "-Infinity" | "NaN"
+          delay: number | "Infinity" | "-Infinity" | "NaN"
         }
       }
     | {
@@ -2939,6 +3246,29 @@ export type GlobalEvent = {
         properties: {
           mcpName: string
           url: string
+        }
+      }
+    | {
+        id: EventId
+        type: "mcp.status.changed"
+        properties: {
+          server: string
+        }
+      }
+    | {
+        id: EventId
+        type: "mcp.resources.changed"
+        properties: {
+          server: string
+        }
+      }
+    | {
+        id: EventId
+        type: "experimental.mcp.event"
+        properties: {
+          server: string
+          event: string
+          data?: unknown
         }
       }
     | {
@@ -3071,6 +3401,11 @@ export type GlobalEvent = {
         type: "global.disposed"
         properties: unknown
       }
+    | {
+        id: EventId
+        type: "location.shutdown"
+        properties: unknown
+      }
     | EventServerInstanceDisposed
     | SyncEventSessionCreated
     | SyncEventSessionUpdated
@@ -3118,6 +3453,11 @@ export type GlobalEvent = {
     | SyncEventSessionNextRevertStaged
     | SyncEventSessionNextRevertCleared
     | SyncEventSessionNextRevertCommitted
+    | SyncEventSessionExecutionStarted
+    | SyncEventSessionExecutionSucceeded
+    | SyncEventSessionExecutionFailed
+    | SyncEventSessionExecutionInterrupted
+    | SyncEventSessionUsageRecorded
 }
 
 export type Auth = OAuth | ApiAuth | WellKnownAuth
@@ -3177,16 +3517,24 @@ export type V2Event =
   | SessionNextRevertStaged
   | SessionNextRevertCleared
   | SessionNextRevertCommitted
+  | SessionExecutionStarted
+  | SessionExecutionSucceeded
+  | SessionExecutionFailed
+  | SessionExecutionInterrupted
+  | SessionUsageUpdated
+  | SessionUsageRecorded
   | MessagePartDelta
   | SessionDiff
   | SessionError
   | InstallationUpdated
   | InstallationUpdateAvailable
   | FileEdited
+  | FilesystemChanged
   | ReferenceUpdated
   | PermissionV2Asked
   | PermissionV2Replied
   | PluginAdded
+  | PluginUpdated
   | ProjectDirectoriesUpdated
   | FileWatcherUpdated
   | PtyCreated
@@ -3200,6 +3548,22 @@ export type V2Event =
   | FormCreated
   | FormReplied
   | FormCancelled
+  | ModelUpdated
+  | ProviderUpdated
+  | AgentUpdated
+  | CommandUpdated
+  | SkillUpdated
+  | WebsearchUpdated
+  | EnvSecretUpdated
+  | ExperimentalPushUpdated
+  | SessionMessageContentUpdated
+  | SessionToolDurable
+  | SessionAssetAdded
+  | SessionAssetRemoved
+  | SessionAssetUpdated
+  | SessionInstructionsUpdated
+  | SessionSkillActivated
+  | SessionRetryScheduled
   | TodoUpdated
   | GoalUpdated
   | LspUpdated
@@ -3211,6 +3575,9 @@ export type V2Event =
   | TuiSessionSelect
   | McpToolsChanged
   | McpBrowserOpenFailed
+  | McpStatusChanged
+  | McpResourcesChanged
+  | ExperimentalMcpEvent
   | CommandExecuted
   | ProjectUpdated
   | SessionStatus2
@@ -3227,6 +3594,7 @@ export type V2Event =
   | WorktreeFailed
   | ServerConnected
   | GlobalDisposed
+  | LocationShutdown
 
 export type CredentialValue = CredentialOAuth | CredentialKey
 
@@ -3234,7 +3602,11 @@ export type IntegrationInputs = {
   [key: string]: string
 }
 
-export type IntegrationMethod = IntegrationOAuthMethod | IntegrationKeyMethod | IntegrationEnvMethod
+export type IntegrationMethod =
+  | IntegrationOAuthMethod
+  | IntegrationCommandMethod
+  | IntegrationKeyMethod
+  | IntegrationEnvMethod
 
 export type IntegrationRef = {
   id: string
@@ -3274,6 +3646,13 @@ export type IntegrationEnvMethod = {
 export type IntegrationKeyMethod = {
   type: "key"
   label?: string
+}
+
+export type IntegrationCommandMethod = {
+  id: string
+  type: "command"
+  label: string
+  command: Array<string>
 }
 
 export type IntegrationOAuthMethod = {
@@ -3336,13 +3715,19 @@ export type EventServerInstanceDisposed = {
   }
 }
 
+export type EventLocationShutdown = {
+  id: EventId
+  type: "location.shutdown"
+  properties: unknown
+}
+
+export type EventId = string
+
 export type EventGlobalDisposed = {
   id: EventId
   type: "global.disposed"
   properties: unknown
 }
-
-export type EventId = string
 
 export type EventServerConnected = {
   id: EventId
@@ -3505,6 +3890,32 @@ export type EventCommandExecuted = {
   }
 }
 
+export type EventExperimentalMcpEvent = {
+  id: EventId
+  type: "experimental.mcp.event"
+  properties: {
+    server: string
+    event: string
+    data?: unknown
+  }
+}
+
+export type EventMcpResourcesChanged = {
+  id: EventId
+  type: "mcp.resources.changed"
+  properties: {
+    server: string
+  }
+}
+
+export type EventMcpStatusChanged = {
+  id: EventId
+  type: "mcp.status.changed"
+  properties: {
+    server: string
+  }
+}
+
 export type EventMcpBrowserOpenFailed = {
   id: EventId
   type: "mcp.browser.open.failed"
@@ -3585,6 +3996,155 @@ export type EventTodoUpdated = {
     sessionID: string
     todos: Array<Todo>
   }
+}
+
+export type EventSessionRetryScheduled = {
+  id: EventId
+  type: "session.retry.scheduled"
+  properties: {
+    timestamp: number
+    sessionID: string
+    attempt: number | "Infinity" | "-Infinity" | "NaN"
+    delay: number | "Infinity" | "-Infinity" | "NaN"
+  }
+}
+
+export type EventSessionSkillActivated = {
+  id: EventId
+  type: "session.skill.activated"
+  properties: {
+    timestamp: number
+    sessionID: string
+    skill: string
+  }
+}
+
+export type EventSessionInstructionsUpdated = {
+  id: EventId
+  type: "session.instructions.updated"
+  properties: {
+    timestamp: number
+    sessionID: string
+    key?: string
+    removed: boolean
+  }
+}
+
+export type EventSessionAssetUpdated = {
+  id: EventId
+  type: "session.asset.updated"
+  properties: {
+    timestamp: number
+    sessionID: string
+    hash: string
+    mime: string
+    bytes: number | "Infinity" | "-Infinity" | "NaN"
+  }
+}
+
+export type EventSessionAssetRemoved = {
+  id: EventId
+  type: "session.asset.removed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    hash: string
+  }
+}
+
+export type EventSessionAssetAdded = {
+  id: EventId
+  type: "session.asset.added"
+  properties: {
+    timestamp: number
+    sessionID: string
+    hash: string
+    mime: string
+    bytes: number | "Infinity" | "-Infinity" | "NaN"
+  }
+}
+
+export type EventSessionToolDurable = {
+  id: EventId
+  type: "session.tool.durable"
+  properties: {
+    timestamp: number
+    sessionID: string
+    callID?: string
+    name?: string
+    state: string
+  }
+}
+
+export type EventSessionMessageContentUpdated = {
+  id: EventId
+  type: "session.message.content.updated"
+  properties: {
+    timestamp: number
+    sessionID: string
+    messageID?: string
+    content: string
+  }
+}
+
+export type EventExperimentalPushUpdated = {
+  id: EventId
+  type: "experimental.push.updated"
+  properties: unknown
+}
+
+export type EventEnvSecretUpdated = {
+  id: EventId
+  type: "env_secret.updated"
+  properties: {
+    id: EnvSecretId
+    name: EnvSecretName
+    scope: EnvSecretScope
+    projectID?: string
+    removed: boolean
+  }
+}
+
+export type EnvSecretScope = "global" | "project"
+
+export type EnvSecretName = string
+
+export type EnvSecretId = string
+
+export type EventWebsearchUpdated = {
+  id: EventId
+  type: "websearch.updated"
+  properties: unknown
+}
+
+export type EventSkillUpdated = {
+  id: EventId
+  type: "skill.updated"
+  properties: unknown
+}
+
+export type EventCommandUpdated = {
+  id: EventId
+  type: "command.updated"
+  properties: unknown
+}
+
+export type EventAgentUpdated = {
+  id: EventId
+  type: "agent.updated"
+  properties: unknown
+}
+
+export type EventProviderUpdated = {
+  id: EventId
+  type: "provider.updated"
+  properties: unknown
+}
+
+export type EventModelUpdated = {
+  id: EventId
+  type: "model.updated"
+  properties: unknown
 }
 
 export type EventFormCancelled = {
@@ -3925,6 +4485,12 @@ export type EventProjectDirectoriesUpdated = {
   }
 }
 
+export type EventPluginUpdated = {
+  id: EventId
+  type: "plugin.updated"
+  properties: unknown
+}
+
 export type EventPluginAdded = {
   id: EventId
   type: "plugin.added"
@@ -3973,6 +4539,15 @@ export type EventReferenceUpdated = {
   id: EventId
   type: "reference.updated"
   properties: unknown
+}
+
+export type EventFilesystemChanged = {
+  id: EventId
+  type: "filesystem.changed"
+  properties: {
+    file: string
+    event: "add" | "change" | "unlink"
+  }
 }
 
 export type EventFileEdited = {
@@ -4034,6 +4609,89 @@ export type EventMessagePartDelta = {
     partID: string
     field: string
     delta: string
+  }
+}
+
+export type EventSessionUsageRecorded = {
+  id: EventId
+  type: "session.usage.recorded"
+  properties: {
+    timestamp: number
+    sessionID: string
+    source: "title" | "compaction" | "generate"
+    cost: MoneyUsd
+    tokens: TokenUsageInfo
+  }
+}
+
+export type TokenUsageInfo = {
+  input: number
+  output: number
+  reasoning: number
+  cache: {
+    read: number
+    write: number
+  }
+}
+
+export type MoneyUsd = number
+
+export type EventSessionUsageUpdated = {
+  id: EventId
+  type: "session.usage.updated"
+  properties: {
+    timestamp: number
+    sessionID: string
+    cost: MoneyUsd
+    tokens: TokenUsageInfo
+  }
+}
+
+export type EventSessionExecutionInterrupted = {
+  id: EventId
+  type: "session.execution.interrupted"
+  properties: {
+    timestamp: number
+    sessionID: string
+    reason: "user" | "shutdown" | "superseded" | "inactivity"
+  }
+}
+
+export type EventSessionExecutionFailed = {
+  id: EventId
+  type: "session.execution.failed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    error: SessionStructuredError
+  }
+}
+
+export type SessionStructuredError = {
+  type: string
+  message: string
+  status?: number
+  response?: {
+    body: string
+  }
+  retryAfterMs?: number
+}
+
+export type EventSessionExecutionSucceeded = {
+  id: EventId
+  type: "session.execution.succeeded"
+  properties: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type EventSessionExecutionStarted = {
+  id: EventId
+  type: "session.execution.started"
+  properties: {
+    timestamp: number
+    sessionID: string
   }
 }
 
@@ -4914,6 +5572,41 @@ export type WorktreeDirectory = {
   strategy?: string
 }
 
+export type ServiceUnavailableError = {
+  _tag: "ServiceUnavailableError"
+  message: string
+  service?: string
+}
+
+export type InvalidRequestError = {
+  _tag: "InvalidRequestError"
+  message: string
+  kind?: string
+  field?: string
+}
+
+export type McpProtocol = "legacy" | "auto" | "2026-07-28"
+
+export type McpResourceContent = {
+  server: string
+  uri: string
+  contents: Array<McpResourceContentPart>
+}
+
+export type McpResourceContentPart =
+  | {
+      type: "text"
+      uri: string
+      text: string
+      mimeType?: string
+    }
+  | {
+      type: "blob"
+      uri: string
+      blob: string
+      mimeType?: string
+    }
+
 export type McpResourceCatalog = {
   resources: Array<McpResource>
   templates: Array<McpResourceTemplate>
@@ -4956,22 +5649,661 @@ export type McpStatusConnected2 = {
   status: "connected"
 }
 
+export type VcsUntracked = "files" | "folders"
+
+export type VcsMode = "working" | "branch" | "committed"
+
+export type VcsBranchList = Array<string>
+
+export type VcsBase = {
+  name: string
+  ref: string
+  source: "reflog" | "default"
+}
+
 export type VcsBranch = {
   current?: string
   default?: string
 }
 
-export type InvalidRequestError = {
-  _tag: "InvalidRequestError"
+export type ResourceNotFoundError = {
+  _tag: "ResourceNotFoundError"
+  resource: string
+  id: string
   message: string
-  kind?: string
-  field?: string
 }
 
-export type ServiceUnavailableError = {
-  _tag: "ServiceUnavailableError"
+export type BlobId = string
+
+export type BlobInfo = {
+  id: BlobId
+  mime: string
+  bytes: number
+}
+
+export type FileNotFoundError = {
+  _tag: "FileNotFoundError"
+  path: string
   message: string
-  service?: string
+}
+
+export type SessionNotFoundError = {
+  _tag: "SessionNotFoundError"
+  sessionID: string
+  message: string
+}
+
+export type SessionMessage =
+  | SessionMessageAgentSwitched
+  | SessionMessageModelSwitched
+  | SessionMessageUser
+  | SessionMessageSynthetic
+  | SessionMessageSystem
+  | SessionMessageShell
+  | SessionMessageAssistant
+  | SessionMessageCompaction
+
+export type SessionMessageCompaction = {
+  type: "compaction"
+  reason: "auto" | "manual"
+  summary: string
+  recent: string
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  time: {
+    created: number
+  }
+}
+
+export type SessionMessageAssistant = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  time: {
+    created: number
+    streamed?: number
+    completed?: number
+  }
+  type: "assistant"
+  agent: string
+  model: ModelRef
+  content: Array<SessionMessageAssistantText | SessionMessageAssistantReasoning | SessionMessageAssistantTool>
+  snapshot?: {
+    start?: string
+    end?: string
+    files?: Array<string>
+  }
+  finish?: string
+  cost?: number
+  tokens?: {
+    input: number
+    output: number
+    reasoning: number
+    cache: {
+      read: number
+      write: number
+    }
+  }
+  error?: SessionErrorUnknown
+}
+
+export type SessionMessageAssistantTool = {
+  type: "tool"
+  id: string
+  name: string
+  provider?: {
+    executed: boolean
+    metadata?: LlmProviderMetadata
+    resultMetadata?: LlmProviderMetadata
+  }
+  state:
+    | SessionMessageToolStatePending
+    | SessionMessageToolStateRunning
+    | SessionMessageToolStateCompleted
+    | SessionMessageToolStateError
+  time: {
+    created: number
+    ran?: number
+    completed?: number
+    pruned?: number
+  }
+}
+
+export type SessionMessageToolStateError = {
+  status: "error"
+  input: {
+    [key: string]: unknown
+  }
+  content: Array<LlmToolContent>
+  structured: {
+    [key: string]: unknown
+  }
+  error: SessionErrorUnknown
+  result?: unknown
+}
+
+export type SessionMessageToolStateCompleted = {
+  status: "completed"
+  input: {
+    [key: string]: unknown
+  }
+  attachments?: Array<PromptFileAttachment>
+  content: Array<LlmToolContent>
+  outputPaths?: Array<string>
+  structured: {
+    [key: string]: unknown
+  }
+  result?: unknown
+}
+
+export type SessionMessageToolStateRunning = {
+  status: "running"
+  input: {
+    [key: string]: unknown
+  }
+  structured: {
+    [key: string]: unknown
+  }
+  content: Array<LlmToolContent>
+}
+
+export type SessionMessageToolStatePending = {
+  status: "pending"
+  input: string
+}
+
+export type SessionMessageAssistantReasoning = {
+  type: "reasoning"
+  id: string
+  text: string
+  providerMetadata?: LlmProviderMetadata
+  time?: {
+    created: number
+    completed?: number
+  }
+}
+
+export type SessionMessageAssistantText = {
+  type: "text"
+  id: string
+  text: string
+}
+
+export type SessionMessageShell = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  time: {
+    created: number
+    completed?: number
+  }
+  type: "shell"
+  callID: string
+  command: string
+  output: string
+}
+
+export type SessionMessageSystem = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  time: {
+    created: number
+  }
+  type: "system"
+  text: string
+  description?: string
+}
+
+export type SessionMessageSynthetic = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  time: {
+    created: number
+  }
+  sessionID: string
+  text: string
+  description?: string
+  type: "synthetic"
+}
+
+export type SessionMessageUser = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  time: {
+    created: number
+  }
+  text: string
+  files?: Array<PromptFileAttachment>
+  agents?: Array<PromptAgentAttachment>
+  skills?: Array<PromptSkillAttachment>
+  type: "user"
+}
+
+export type SessionMessageModelSwitched = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  time: {
+    created: number
+  }
+  type: "model-switched"
+  model: ModelRef
+}
+
+export type SessionMessageAgentSwitched = {
+  id: string
+  metadata?: {
+    [key: string]: unknown
+  }
+  time: {
+    created: number
+  }
+  type: "agent-switched"
+  agent: string
+}
+
+export type InstructionEntryKey = string
+
+export type InstructionEntryInfo = {
+  key: InstructionEntryKey
+  /**
+   * JSON value attached to the session's instructions
+   */
+  value: unknown
+}
+
+export type FileSystemWrite = {
+  path: string
+}
+
+export type SessionAssetInfo = {
+  sessionID: string
+  messageID?: string
+  hash: SessionAssetHash
+  uri: string
+  mime: string
+  bytes: number
+  name?: string
+}
+
+export type SessionAssetHash = string
+
+export type EventLogSynced = {
+  type: "log.synced"
+  aggregateID: string
+  seq?: EventSeq
+}
+
+export type EventSeq = number
+
+export type GenerateVideoJob = GenerateVideoRunning | GenerateVideoCompleted | GenerateVideoError
+
+export type GenerateVideoError = {
+  id: GenerateVideoId
+  status: "error"
+  error: string
+  reason: GenerateVideoErrorReason
+}
+
+export type GenerateVideoErrorReason = "failed" | "cancelled" | "expired" | "unknown"
+
+export type GenerateVideoId = string
+
+export type GenerateVideoCompleted = {
+  id: GenerateVideoId
+  status: "completed"
+  /**
+   * The finished videos, usually one. Read each with GET /api/experimental/blob/:id
+   */
+  blobs: Array<BlobInfo>
+}
+
+export type GenerateVideoRunning = {
+  id: GenerateVideoId
+  status: "running"
+}
+
+export type GenerateVideoRequest = {
+  model: ModelRef
+  prompt: string
+  start?: GenerateImageFile
+  end?: GenerateImageFile
+  references?: Array<GenerateFile>
+  duration?: number
+  aspect?: GenerateVideoAspect
+  resolution?: GenerateVideoResolution
+  sound?: boolean
+}
+
+export type GenerateVideoResolution = "480p" | "720p" | "1080p" | "4k" | string
+
+export type GenerateVideoAspect = GenerateImageAspect | "auto"
+
+export type GenerateImageAspect = string
+
+export type GenerateFile = {
+  data: PromptBase64
+  mime: string
+  name?: string
+}
+
+export type PromptBase64 = string
+
+export type GenerateImageFile = {
+  data: PromptBase64
+  mime: string
+  name?: string
+}
+
+export type GenerateImageResult = {
+  images: Array<GenerateImageOutput>
+  cost?: MoneyUsd
+  tokens?: GenerateUsage
+  native?: GenerateNative
+}
+
+export type GenerateNative = {
+  [key: string]: unknown
+}
+
+export type GenerateUsage = {
+  input?: number
+  output?: number
+}
+
+export type GenerateImageOutput = {
+  type: "image"
+  data: PromptBase64
+  mime: string
+  name?: string
+}
+
+export type GenerateImageRequest = {
+  model: ModelRef
+  prompt: string
+  images?: Array<GenerateFile>
+  n?: number
+  aspect?: GenerateImageAspect
+  resolution?: GenerateImageResolution
+}
+
+export type GenerateImageResolution = "1K" | "2K" | "4K" | string
+
+export type PushSettings = {
+  paused: boolean
+  until?: number
+}
+
+export type PushSettingsInput = {
+  paused: boolean
+  until?: number
+}
+
+export type PushSessionBell = {
+  sessionID: string
+  level: PushBellLevel
+  until?: number
+}
+
+export type PushBellLevel = "all" | "attention" | "none"
+
+export type PushDeviceId = string
+
+export type PushDevice = {
+  id: PushDeviceId
+  platform: PushPlatform
+  token?: string
+  endpoint?: string
+  name?: string
+  time: {
+    created: number
+    updated: number
+  }
+}
+
+export type PushPlatform = "android" | "ios" | "web" | "desktop"
+
+export type PushUpdateInput = {
+  token?: string
+  endpoint?: string
+  name?: string
+  platform?: PushPlatform
+}
+
+export type PushRegisterInput = {
+  id?: PushDeviceId
+  platform: PushPlatform
+  token?: string
+  endpoint?: string
+  name?: string
+}
+
+export type PushState = {
+  devices: Array<PushDevice>
+  sessions: Array<PushSessionBell>
+  settings: PushSettings
+}
+
+export type EnvSecretMetadata = {
+  id: EnvSecretId
+  name: EnvSecretName
+  scope: EnvSecretScope
+  projectID?: string
+  masked: string
+  bytes: number
+  time: {
+    created: number
+    updated: number
+  }
+}
+
+export type EnvSecretSetInput = {
+  name: EnvSecretName
+  value: string
+  scope?: EnvSecretScope
+  projectID?: string
+}
+
+export type EnvSecretSummary = {
+  id: EnvSecretId
+  name: EnvSecretName
+  scope: EnvSecretScope
+  projectID?: string
+  masked: string
+  bytes: number
+  time: {
+    created: number
+    updated: number
+  }
+}
+
+export type AutomationInfo = {
+  id: ScheduleId
+  sessionID?: string
+  name?: string
+  trigger: AutomationTrigger
+  tz: string
+  action: AutomationAction
+  status: AutomationStatus
+  nextDueAt?: number
+  expires?: number
+  timeout?: number
+  runCount: number
+  running: boolean
+  lastOutcome?: AutomationOutcome
+  lastFiredAt?: number
+  lastOutput?: string
+  audit?: Array<AutomationAuditEntry>
+  time: {
+    created: number
+    updated: number
+  }
+}
+
+export type AutomationAuditEntry = {
+  at: number
+  outcome: string
+  action: string
+  detail?: string
+}
+
+export type AutomationOutcome = "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
+
+export type AutomationStatus = "active" | "paused" | "done"
+
+export type AutomationAction =
+  | {
+      type: "prompt"
+      prompt: string
+      agent?: string
+      session?: string
+    }
+  | {
+      type: "code"
+      code: string
+      timeout?: number
+    }
+  | {
+      type: "shell"
+      command: string
+      timeout?: number
+    }
+
+export type AutomationTrigger =
+  | {
+      type: "cron"
+      cron: string
+      tz?: string
+    }
+  | {
+      type: "every"
+      every: string
+      tz?: string
+    }
+  | {
+      type: "at"
+      at: string
+      tz?: string
+    }
+  | {
+      type: "event"
+      server: string
+      event: string
+      args?: {
+        [key: string]: unknown
+      }
+    }
+
+export type ScheduleId = string
+
+export type AutomationUpdateInput = {
+  name?: string
+  trigger?: AutomationTrigger
+  action?: AutomationAction
+  timeout?: number
+  expires?: number
+}
+
+export type AutomationCreateInput = {
+  sessionID?: string
+  name?: string
+  trigger: AutomationTrigger
+  action: AutomationAction
+  timeout?: number
+  expires?: number
+  ends?: {
+    after?: string
+    at?: string
+    times?: number
+  }
+}
+
+export type WebSearchResponse = {
+  providerID: WebSearchId
+  results: Array<WebSearchResult>
+}
+
+export type WebSearchResult = {
+  url: string
+  title?: string
+  content?: string
+  time: {
+    published?: number
+  }
+}
+
+export type WebSearchId = string
+
+export type WebSearchInput = {
+  query: string
+  providerID?: WebSearchId
+}
+
+export type WebSearchProvider = {
+  id: WebSearchId
+  name: string
+}
+
+export type PluginInfo = {
+  id?: PluginId
+  source: PluginSource
+  features: PluginFeatures
+  state: PluginState
+}
+
+export type PluginState =
+  | {
+      status: "active"
+    }
+  | {
+      status: "failed"
+      error: string
+      ref?: string
+    }
+
+export type PluginFeatures = {
+  server?: true
+  tui?: true
+  rpc?: true
+  gui?: true
+}
+
+export type PluginSource =
+  | {
+      type: "builtin"
+    }
+  | {
+      type: "package"
+      target: string
+      version?: string
+      outdated?: true
+      updating?: true
+    }
+  | {
+      type: "local"
+      path: string
+    }
+  | {
+      type: "sdk"
+    }
+
+export type PluginGuiBundle = {
+  code: string
+  revision: string
+  options: {
+    [key: string]: unknown
+  }
 }
 
 export type PersistentPtyHandoff = {
@@ -4979,12 +6311,6 @@ export type PersistentPtyHandoff = {
   instanceID: string
   ticket: string
   expiresAt: number | "Infinity" | "-Infinity" | "NaN"
-}
-
-export type FileNotFoundError = {
-  _tag: "FileNotFoundError"
-  path: string
-  message: string
 }
 
 export type PtyNotFoundError = {
@@ -5037,12 +6363,6 @@ export type PersistentPtyUpdateInput = {
     rows: number
   }
   title?: string
-}
-
-export type SessionNotFoundError = {
-  _tag: "SessionNotFoundError"
-  sessionID: string
-  message: string
 }
 
 export type PersistentPtyReadResult = {
@@ -5110,8 +6430,6 @@ export type UsageLimitsBudgetModel = {
   spent?: MoneyUsd
 }
 
-export type MoneyUsd = number
-
 export type UsageLimitsGo = {
   rolling: UsageLimitsMeter
   weekly: UsageLimitsMeter
@@ -5151,16 +6469,6 @@ export type SessionStatsModelUsage = {
   steps: number
   tokens: TokenUsageInfo
   cost: number
-}
-
-export type TokenUsageInfo = {
-  input: number
-  output: number
-  reasoning: number
-  cache: {
-    read: number
-    write: number
-  }
 }
 
 export type SessionStatsActivity = {
@@ -5267,6 +6575,22 @@ export type QuestionV2Request = {
    */
   questions: Array<QuestionV2Info>
   tool?: QuestionV2Tool
+}
+
+export type LocationShutdown = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "location.shutdown"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: unknown
 }
 
 export type GlobalDisposed = {
@@ -5517,6 +6841,62 @@ export type CommandExecuted = {
   }
 }
 
+export type ExperimentalMcpEvent = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "experimental.mcp.event"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    server: string
+    event: string
+    data?: unknown
+  }
+}
+
+export type McpResourcesChanged = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "mcp.resources.changed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    server: string
+  }
+}
+
+export type McpStatusChanged = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "mcp.status.changed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    server: string
+  }
+}
+
 export type McpBrowserOpenFailed = {
   id: EventId
   created: number
@@ -5762,6 +7142,309 @@ export type TodoUpdated = {
     sessionID: string
     todos: Array<Todo>
   }
+}
+
+export type SessionRetryScheduled = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.retry.scheduled"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    attempt: number | "NaN" | "Infinity" | "-Infinity"
+    delay: number | "NaN" | "Infinity" | "-Infinity"
+  }
+}
+
+export type SessionSkillActivated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.skill.activated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    skill: string
+  }
+}
+
+export type SessionInstructionsUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.instructions.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    key?: string
+    removed: boolean
+  }
+}
+
+export type SessionAssetUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.asset.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    hash: string
+    mime: string
+    bytes: number | "NaN" | "Infinity" | "-Infinity"
+  }
+}
+
+export type SessionAssetRemoved = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.asset.removed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    hash: string
+  }
+}
+
+export type SessionAssetAdded = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.asset.added"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    hash: string
+    mime: string
+    bytes: number | "NaN" | "Infinity" | "-Infinity"
+  }
+}
+
+export type SessionToolDurable = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.tool.durable"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    callID?: string
+    name?: string
+    state: string
+  }
+}
+
+export type SessionMessageContentUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.message.content.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    messageID?: string
+    content: string
+  }
+}
+
+export type ExperimentalPushUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "experimental.push.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: unknown
+}
+
+export type EnvSecretUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "env_secret.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    id: EnvSecretId
+    name: EnvSecretName
+    scope: EnvSecretScope
+    projectID?: string
+    removed: boolean
+  }
+}
+
+export type WebsearchUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "websearch.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: unknown
+}
+
+export type SkillUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "skill.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: unknown
+}
+
+export type CommandUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "command.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: unknown
+}
+
+export type AgentUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "agent.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: unknown
+}
+
+export type ProviderUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "provider.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: unknown
+}
+
+export type ModelUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "model.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: unknown
 }
 
 export type FormCancelled = {
@@ -6046,6 +7729,22 @@ export type ProjectDirectoriesUpdated = {
   }
 }
 
+export type PluginUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "plugin.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: unknown
+}
+
 export type PluginAdded = {
   id: EventId
   created: number
@@ -6124,6 +7823,25 @@ export type ReferenceUpdated = {
   }
   location?: LocationRef
   data: unknown
+}
+
+export type FilesystemChanged = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "filesystem.changed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    file: string
+    event: "add" | "change" | "unlink"
+  }
 }
 
 export type FileEdited = {
@@ -6245,6 +7963,27 @@ export type MessagePartDelta = {
     partID: string
     field: string
     delta: string
+  }
+}
+
+export type SessionUsageUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.usage.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    cost: MoneyUsd
+    tokens: TokenUsageInfo
   }
 }
 
@@ -6587,6 +8326,46 @@ export type PermissionSavedInfo = {
   resource: string
 }
 
+export type IntegrationCommandAttemptStatus =
+  | {
+      status: "pending"
+      message?: string
+      time: {
+        created: number | "Infinity" | "-Infinity" | "NaN"
+        expires: number | "Infinity" | "-Infinity" | "NaN"
+      }
+    }
+  | {
+      status: "complete"
+      time: {
+        created: number | "Infinity" | "-Infinity" | "NaN"
+        expires: number | "Infinity" | "-Infinity" | "NaN"
+      }
+    }
+  | {
+      status: "failed"
+      message: string
+      time: {
+        created: number | "Infinity" | "-Infinity" | "NaN"
+        expires: number | "Infinity" | "-Infinity" | "NaN"
+      }
+    }
+  | {
+      status: "expired"
+      time: {
+        created: number | "Infinity" | "-Infinity" | "NaN"
+        expires: number | "Infinity" | "-Infinity" | "NaN"
+      }
+    }
+
+export type IntegrationCommandAttempt = {
+  attemptID: string
+  time: {
+    created: number | "Infinity" | "-Infinity" | "NaN"
+    expires: number | "Infinity" | "-Infinity" | "NaN"
+  }
+}
+
 export type IntegrationAttemptStatus =
   | {
       status: "pending"
@@ -6787,226 +8566,6 @@ export type InvalidCursorError = {
   message: string
 }
 
-export type SessionMessage =
-  | SessionMessageAgentSwitched
-  | SessionMessageModelSwitched
-  | SessionMessageUser
-  | SessionMessageSynthetic
-  | SessionMessageSystem
-  | SessionMessageShell
-  | SessionMessageAssistant
-  | SessionMessageCompaction
-
-export type SessionMessageCompaction = {
-  type: "compaction"
-  reason: "auto" | "manual"
-  summary: string
-  recent: string
-  id: string
-  metadata?: {
-    [key: string]: unknown
-  }
-  time: {
-    created: number
-  }
-}
-
-export type SessionMessageAssistant = {
-  id: string
-  metadata?: {
-    [key: string]: unknown
-  }
-  time: {
-    created: number
-    streamed?: number
-    completed?: number
-  }
-  type: "assistant"
-  agent: string
-  model: ModelRef
-  content: Array<SessionMessageAssistantText | SessionMessageAssistantReasoning | SessionMessageAssistantTool>
-  snapshot?: {
-    start?: string
-    end?: string
-    files?: Array<string>
-  }
-  finish?: string
-  cost?: number
-  tokens?: {
-    input: number
-    output: number
-    reasoning: number
-    cache: {
-      read: number
-      write: number
-    }
-  }
-  error?: SessionErrorUnknown
-}
-
-export type SessionMessageAssistantTool = {
-  type: "tool"
-  id: string
-  name: string
-  provider?: {
-    executed: boolean
-    metadata?: LlmProviderMetadata
-    resultMetadata?: LlmProviderMetadata
-  }
-  state:
-    | SessionMessageToolStatePending
-    | SessionMessageToolStateRunning
-    | SessionMessageToolStateCompleted
-    | SessionMessageToolStateError
-  time: {
-    created: number
-    ran?: number
-    completed?: number
-    pruned?: number
-  }
-}
-
-export type SessionMessageToolStateError = {
-  status: "error"
-  input: {
-    [key: string]: unknown
-  }
-  content: Array<LlmToolContent>
-  structured: {
-    [key: string]: unknown
-  }
-  error: SessionErrorUnknown
-  result?: unknown
-}
-
-export type SessionMessageToolStateCompleted = {
-  status: "completed"
-  input: {
-    [key: string]: unknown
-  }
-  attachments?: Array<PromptFileAttachment>
-  content: Array<LlmToolContent>
-  outputPaths?: Array<string>
-  structured: {
-    [key: string]: unknown
-  }
-  result?: unknown
-}
-
-export type SessionMessageToolStateRunning = {
-  status: "running"
-  input: {
-    [key: string]: unknown
-  }
-  structured: {
-    [key: string]: unknown
-  }
-  content: Array<LlmToolContent>
-}
-
-export type SessionMessageToolStatePending = {
-  status: "pending"
-  input: string
-}
-
-export type SessionMessageAssistantReasoning = {
-  type: "reasoning"
-  id: string
-  text: string
-  providerMetadata?: LlmProviderMetadata
-  time?: {
-    created: number
-    completed?: number
-  }
-}
-
-export type SessionMessageAssistantText = {
-  type: "text"
-  id: string
-  text: string
-}
-
-export type SessionMessageShell = {
-  id: string
-  metadata?: {
-    [key: string]: unknown
-  }
-  time: {
-    created: number
-    completed?: number
-  }
-  type: "shell"
-  callID: string
-  command: string
-  output: string
-}
-
-export type SessionMessageSystem = {
-  id: string
-  metadata?: {
-    [key: string]: unknown
-  }
-  time: {
-    created: number
-  }
-  type: "system"
-  text: string
-  description?: string
-}
-
-export type SessionMessageSynthetic = {
-  id: string
-  metadata?: {
-    [key: string]: unknown
-  }
-  time: {
-    created: number
-  }
-  sessionID: string
-  text: string
-  description?: string
-  type: "synthetic"
-}
-
-export type SessionMessageUser = {
-  id: string
-  metadata?: {
-    [key: string]: unknown
-  }
-  time: {
-    created: number
-  }
-  text: string
-  files?: Array<PromptFileAttachment>
-  agents?: Array<PromptAgentAttachment>
-  skills?: Array<PromptSkillAttachment>
-  type: "user"
-}
-
-export type SessionMessageModelSwitched = {
-  id: string
-  metadata?: {
-    [key: string]: unknown
-  }
-  time: {
-    created: number
-  }
-  type: "model-switched"
-  model: ModelRef
-}
-
-export type SessionMessageAgentSwitched = {
-  id: string
-  metadata?: {
-    [key: string]: unknown
-  }
-  time: {
-    created: number
-  }
-  type: "agent-switched"
-  agent: string
-}
-
 export type SessionTransferData = {
   info: SessionV2Info
   messages: Array<SessionMessage>
@@ -7053,6 +8612,106 @@ export type MessageNotFoundError = {
   sessionID: string
   messageID: string
   message: string
+}
+
+export type SessionUsageRecorded = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.usage.recorded"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    source: "title" | "compaction" | "generate"
+    cost: MoneyUsd
+    tokens: TokenUsageInfo
+  }
+}
+
+export type SessionExecutionInterrupted = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.execution.interrupted"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    reason: "user" | "shutdown" | "superseded" | "inactivity"
+  }
+}
+
+export type SessionExecutionFailed = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.execution.failed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    error: SessionStructuredError
+  }
+}
+
+export type SessionExecutionSucceeded = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.execution.succeeded"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type SessionExecutionStarted = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.execution.started"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+  }
 }
 
 export type SessionNextRevertCommitted = {
@@ -8099,17 +9758,29 @@ export type ScheduleNotFoundError = {
   message: string
 }
 
-export type ScheduleId = string
-
 export type ScheduleOutcome = "fired" | "late" | "checked" | "expired" | "skipped" | "disabled" | "failed"
 
 export type ScheduleStatus = "active" | "paused" | "done"
 
-export type ScheduleAction = ScheduleActionPrompt
+export type ScheduleAction = ScheduleActionPrompt | ScheduleActionCode | ScheduleActionShell
+
+export type ScheduleActionShell = {
+  type: "shell"
+  command: string
+  timeout?: number
+}
+
+export type ScheduleActionCode = {
+  type: "code"
+  code: string
+  timeout?: number
+}
 
 export type ScheduleActionPrompt = {
   type: "prompt"
   prompt: string
+  agent?: string
+  session?: string
 }
 
 export type ScheduleCondition = ScheduleConditionShell | ScheduleConditionCode
@@ -8127,7 +9798,16 @@ export type ScheduleConditionShell = {
   changes?: boolean
 }
 
-export type ScheduleWhen = ScheduleWhenIn | ScheduleWhenAt | ScheduleWhenEvery | ScheduleWhenCron
+export type ScheduleWhen = ScheduleWhenIn | ScheduleWhenAt | ScheduleWhenEvery | ScheduleWhenCron | ScheduleWhenEvent
+
+export type ScheduleWhenEvent = {
+  type: "event"
+  server: string
+  event: string
+  args?: {
+    [key: string]: unknown
+  }
+}
 
 export type ScheduleWhenCron = {
   type: "cron"
@@ -8163,15 +9843,24 @@ export type ScheduleInfo = {
   tz: string
   if?: ScheduleCondition
   until?: ScheduleCondition
-  action: ScheduleActionPrompt
+  action: ScheduleAction
   status: ScheduleStatus
   nextDueAt?: number
   endsAt?: number
+  expires?: number
+  timeout?: number
+  running?: boolean
   remainingRuns?: number
   runCount: number
   lastFiredAt?: number
   lastOutcome?: ScheduleOutcome
   lastOutput?: string
+  audit?: Array<{
+    at: number
+    outcome: string
+    action: string
+    detail?: string
+  }>
   time: {
     created: number
     updated: number
@@ -8342,6 +10031,91 @@ export type ConfigV2ReferenceGit = {
   branch?: string
   description?: string
   hidden?: boolean
+}
+
+export type SyncEventSessionUsageRecorded = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.usage.recorded.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      source: "title" | "compaction" | "generate"
+      cost: MoneyUsd
+      tokens: TokenUsageInfo
+    }
+  }
+}
+
+export type SyncEventSessionExecutionInterrupted = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.execution.interrupted.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      reason: "user" | "shutdown" | "superseded" | "inactivity"
+    }
+  }
+}
+
+export type SyncEventSessionExecutionFailed = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.execution.failed.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+      error: SessionStructuredError
+    }
+  }
+}
+
+export type SyncEventSessionExecutionSucceeded = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.execution.succeeded.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+    }
+  }
+}
+
+export type SyncEventSessionExecutionStarted = {
+  type: "sync"
+  id: EventId
+  syncEvent: {
+    type: "session.execution.started.1"
+    id: EventId
+    created: number
+    seq: number
+    aggregateID: string
+    data: {
+      timestamp: number
+      sessionID: string
+    }
+  }
 }
 
 export type SyncEventSessionNextRevertCommitted = {
@@ -13028,6 +14802,8 @@ export type ScheduleCreateData = {
      * The message the session receives when the schedule wakes.
      */
     prompt: string
+    agent?: string
+    session?: string
   }
   path?: never
   query?: {
@@ -14061,6 +15837,72 @@ export type V2DebugHeapDumpResponses = {
 }
 
 export type V2DebugHeapDumpResponse = V2DebugHeapDumpResponses[keyof V2DebugHeapDumpResponses]
+
+export type V2DebugLocationListData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/api/debug/location"
+}
+
+export type V2DebugLocationListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2DebugLocationListError = V2DebugLocationListErrors[keyof V2DebugLocationListErrors]
+
+export type V2DebugLocationListResponses = {
+  /**
+   * Success
+   */
+  200: Array<{
+    directory: string
+    workspaceID?: string
+  }>
+}
+
+export type V2DebugLocationListResponse = V2DebugLocationListResponses[keyof V2DebugLocationListResponses]
+
+export type V2DebugLocationEvictData = {
+  body: {
+    directory: string
+    workspaceID?: string
+  }
+  path?: never
+  query?: never
+  url: "/api/debug/location/evict"
+}
+
+export type V2DebugLocationEvictErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2DebugLocationEvictError = V2DebugLocationEvictErrors[keyof V2DebugLocationEvictErrors]
+
+export type V2DebugLocationEvictResponses = {
+  /**
+   * Success
+   */
+  200: {
+    evicted: boolean
+  }
+}
+
+export type V2DebugLocationEvictResponse = V2DebugLocationEvictResponses[keyof V2DebugLocationEvictResponses]
 
 export type V2DebugCrashesData = {
   body?: never
@@ -15625,6 +17467,48 @@ export type V2SessionEventsResponses = {
 
 export type V2SessionEventsResponse = V2SessionEventsResponses[keyof V2SessionEventsResponses]
 
+export type V2SessionLogData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: {
+    after?: string
+    follow?: "true" | "false"
+  }
+  url: "/api/session/{sessionID}/log"
+}
+
+export type V2SessionLogErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type V2SessionLogError = V2SessionLogErrors[keyof V2SessionLogErrors]
+
+export type V2SessionLogResponses = {
+  /**
+   * Success
+   */
+  200: {
+    id?: string
+    event: string
+    data: SessionLogItemStream
+  }
+}
+
+export type V2SessionLogResponse = V2SessionLogResponses[keyof V2SessionLogResponses]
+
 export type SessionBackgroundData = {
   body?: never
   path: {
@@ -16274,6 +18158,141 @@ export type V2IntegrationAttemptCompleteResponses = {
 export type V2IntegrationAttemptCompleteResponse =
   V2IntegrationAttemptCompleteResponses[keyof V2IntegrationAttemptCompleteResponses]
 
+export type V2IntegrationConnectCommandData = {
+  body: {
+    methodID: string
+    label?: string
+  }
+  path: {
+    integrationID: string
+  }
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/integration/{integrationID}/connect/command"
+}
+
+export type V2IntegrationConnectCommandErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2IntegrationConnectCommandError =
+  V2IntegrationConnectCommandErrors[keyof V2IntegrationConnectCommandErrors]
+
+export type V2IntegrationConnectCommandResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: IntegrationCommandAttempt
+  }
+}
+
+export type V2IntegrationConnectCommandResponse =
+  V2IntegrationConnectCommandResponses[keyof V2IntegrationConnectCommandResponses]
+
+export type V2IntegrationCommandCancelData = {
+  body?: never
+  path: {
+    integrationID: string
+    attemptID: string
+  }
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/integration/{integrationID}/connect/command/{attemptID}"
+}
+
+export type V2IntegrationCommandCancelErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2IntegrationCommandCancelError = V2IntegrationCommandCancelErrors[keyof V2IntegrationCommandCancelErrors]
+
+export type V2IntegrationCommandCancelResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2IntegrationCommandCancelResponse =
+  V2IntegrationCommandCancelResponses[keyof V2IntegrationCommandCancelResponses]
+
+export type V2IntegrationCommandStatusData = {
+  body?: never
+  path: {
+    integrationID: string
+    attemptID: string
+  }
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/integration/{integrationID}/connect/command/{attemptID}"
+}
+
+export type V2IntegrationCommandStatusErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2IntegrationCommandStatusError = V2IntegrationCommandStatusErrors[keyof V2IntegrationCommandStatusErrors]
+
+export type V2IntegrationCommandStatusResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: IntegrationCommandAttemptStatus
+  }
+}
+
+export type V2IntegrationCommandStatusResponse =
+  V2IntegrationCommandStatusResponses[keyof V2IntegrationCommandStatusResponses]
+
 export type V2CredentialRemoveData = {
   body?: never
   path: {
@@ -16726,6 +18745,46 @@ export type V2FsFindResponses = {
 }
 
 export type V2FsFindResponse = V2FsFindResponses[keyof V2FsFindResponses]
+
+export type V2FsWriteData = {
+  body: {
+    path: string
+    content: string
+  }
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/fs/write"
+}
+
+export type V2FsWriteErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2FsWriteError = V2FsWriteErrors[keyof V2FsWriteErrors]
+
+export type V2FsWriteResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: FileSystemWrite
+  }
+}
+
+export type V2FsWriteResponse = V2FsWriteResponses[keyof V2FsWriteResponses]
 
 export type V2CommandListData = {
   body?: never
@@ -18196,6 +20255,2369 @@ export type ServerPersistentPtyPersistentPtyHandoffResponses = {
 export type ServerPersistentPtyPersistentPtyHandoffResponse =
   ServerPersistentPtyPersistentPtyHandoffResponses[keyof ServerPersistentPtyPersistentPtyHandoffResponses]
 
+export type V2PluginListData = {
+  body?: never
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+    builtin?: "true" | "false"
+  }
+  url: "/api/plugin"
+}
+
+export type V2PluginListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2PluginListError = V2PluginListErrors[keyof V2PluginListErrors]
+
+export type V2PluginListResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: Array<PluginInfo>
+  }
+}
+
+export type V2PluginListResponse = V2PluginListResponses[keyof V2PluginListResponses]
+
+export type V2PluginGuiData = {
+  body?: never
+  path?: never
+  query: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+    id: PluginId
+  }
+  url: "/api/plugin/gui"
+}
+
+export type V2PluginGuiErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2PluginGuiError = V2PluginGuiErrors[keyof V2PluginGuiErrors]
+
+export type V2PluginGuiResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: PluginGuiBundle
+  }
+}
+
+export type V2PluginGuiResponse = V2PluginGuiResponses[keyof V2PluginGuiResponses]
+
+export type V2PluginCheckData = {
+  body: {
+    target?: string
+  }
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/plugin/check"
+}
+
+export type V2PluginCheckErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2PluginCheckError = V2PluginCheckErrors[keyof V2PluginCheckErrors]
+
+export type V2PluginCheckResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: Array<PluginInfo>
+  }
+}
+
+export type V2PluginCheckResponse = V2PluginCheckResponses[keyof V2PluginCheckResponses]
+
+export type V2PluginUpdateData = {
+  body: {
+    targets: Array<string>
+  }
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/plugin/update"
+}
+
+export type V2PluginUpdateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2PluginUpdateError = V2PluginUpdateErrors[keyof V2PluginUpdateErrors]
+
+export type V2PluginUpdateResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2PluginUpdateResponse = V2PluginUpdateResponses[keyof V2PluginUpdateResponses]
+
+export type V2WebsearchProvidersData = {
+  body?: never
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/websearch/provider"
+}
+
+export type V2WebsearchProvidersErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2WebsearchProvidersError = V2WebsearchProvidersErrors[keyof V2WebsearchProvidersErrors]
+
+export type V2WebsearchProvidersResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: Array<WebSearchProvider>
+  }
+}
+
+export type V2WebsearchProvidersResponse = V2WebsearchProvidersResponses[keyof V2WebsearchProvidersResponses]
+
+export type V2WebsearchQueryData = {
+  body: WebSearchInput
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/websearch"
+}
+
+export type V2WebsearchQueryErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2WebsearchQueryError = V2WebsearchQueryErrors[keyof V2WebsearchQueryErrors]
+
+export type V2WebsearchQueryResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: WebSearchResponse
+  }
+}
+
+export type V2WebsearchQueryResponse = V2WebsearchQueryResponses[keyof V2WebsearchQueryResponses]
+
+export type V2AutomationListData = {
+  body?: never
+  path?: never
+  query?: {
+    sessionID?: string
+  }
+  url: "/api/automation"
+}
+
+export type V2AutomationListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2AutomationListError = V2AutomationListErrors[keyof V2AutomationListErrors]
+
+export type V2AutomationListResponses = {
+  /**
+   * Success
+   */
+  200: Array<AutomationInfo>
+}
+
+export type V2AutomationListResponse = V2AutomationListResponses[keyof V2AutomationListResponses]
+
+export type V2AutomationCreateData = {
+  body: AutomationCreateInput
+  path?: never
+  query?: never
+  url: "/api/automation"
+}
+
+export type V2AutomationCreateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2AutomationCreateError = V2AutomationCreateErrors[keyof V2AutomationCreateErrors]
+
+export type V2AutomationCreateResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type V2AutomationCreateResponse = V2AutomationCreateResponses[keyof V2AutomationCreateResponses]
+
+export type ServerAutomationAutomationRemoveData = {
+  body?: never
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/automation/{automationID}"
+}
+
+export type ServerAutomationAutomationRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationRemoveError =
+  ServerAutomationAutomationRemoveErrors[keyof ServerAutomationAutomationRemoveErrors]
+
+export type ServerAutomationAutomationRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type ServerAutomationAutomationRemoveResponse =
+  ServerAutomationAutomationRemoveResponses[keyof ServerAutomationAutomationRemoveResponses]
+
+export type ServerAutomationAutomationGetData = {
+  body?: never
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/automation/{automationID}"
+}
+
+export type ServerAutomationAutomationGetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationGetError =
+  ServerAutomationAutomationGetErrors[keyof ServerAutomationAutomationGetErrors]
+
+export type ServerAutomationAutomationGetResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationGetResponse =
+  ServerAutomationAutomationGetResponses[keyof ServerAutomationAutomationGetResponses]
+
+export type ServerAutomationAutomationUpdateData = {
+  body: AutomationUpdateInput
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/automation/{automationID}"
+}
+
+export type ServerAutomationAutomationUpdateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationUpdateError =
+  ServerAutomationAutomationUpdateErrors[keyof ServerAutomationAutomationUpdateErrors]
+
+export type ServerAutomationAutomationUpdateResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationUpdateResponse =
+  ServerAutomationAutomationUpdateResponses[keyof ServerAutomationAutomationUpdateResponses]
+
+export type ServerAutomationAutomationPauseData = {
+  body?: never
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/automation/{automationID}/pause"
+}
+
+export type ServerAutomationAutomationPauseErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationPauseError =
+  ServerAutomationAutomationPauseErrors[keyof ServerAutomationAutomationPauseErrors]
+
+export type ServerAutomationAutomationPauseResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationPauseResponse =
+  ServerAutomationAutomationPauseResponses[keyof ServerAutomationAutomationPauseResponses]
+
+export type ServerAutomationAutomationResumeData = {
+  body?: never
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/automation/{automationID}/resume"
+}
+
+export type ServerAutomationAutomationResumeErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationResumeError =
+  ServerAutomationAutomationResumeErrors[keyof ServerAutomationAutomationResumeErrors]
+
+export type ServerAutomationAutomationResumeResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationResumeResponse =
+  ServerAutomationAutomationResumeResponses[keyof ServerAutomationAutomationResumeResponses]
+
+export type ServerAutomationAutomationRunData = {
+  body?: never
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/automation/{automationID}/run"
+}
+
+export type ServerAutomationAutomationRunErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationRunError =
+  ServerAutomationAutomationRunErrors[keyof ServerAutomationAutomationRunErrors]
+
+export type ServerAutomationAutomationRunResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationRunResponse =
+  ServerAutomationAutomationRunResponses[keyof ServerAutomationAutomationRunResponses]
+
+export type ServerAutomationAutomationExperimentalListData = {
+  body?: never
+  path?: never
+  query?: {
+    sessionID?: string
+  }
+  url: "/api/experimental/automation"
+}
+
+export type ServerAutomationAutomationExperimentalListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationExperimentalListError =
+  ServerAutomationAutomationExperimentalListErrors[keyof ServerAutomationAutomationExperimentalListErrors]
+
+export type ServerAutomationAutomationExperimentalListResponses = {
+  /**
+   * Success
+   */
+  200: Array<AutomationInfo>
+}
+
+export type ServerAutomationAutomationExperimentalListResponse =
+  ServerAutomationAutomationExperimentalListResponses[keyof ServerAutomationAutomationExperimentalListResponses]
+
+export type ServerAutomationAutomationExperimentalCreateData = {
+  body: AutomationCreateInput
+  path?: never
+  query?: never
+  url: "/api/experimental/automation"
+}
+
+export type ServerAutomationAutomationExperimentalCreateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationExperimentalCreateError =
+  ServerAutomationAutomationExperimentalCreateErrors[keyof ServerAutomationAutomationExperimentalCreateErrors]
+
+export type ServerAutomationAutomationExperimentalCreateResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationExperimentalCreateResponse =
+  ServerAutomationAutomationExperimentalCreateResponses[keyof ServerAutomationAutomationExperimentalCreateResponses]
+
+export type ServerAutomationAutomationExperimentalRemoveData = {
+  body?: never
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/experimental/automation/{automationID}"
+}
+
+export type ServerAutomationAutomationExperimentalRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationExperimentalRemoveError =
+  ServerAutomationAutomationExperimentalRemoveErrors[keyof ServerAutomationAutomationExperimentalRemoveErrors]
+
+export type ServerAutomationAutomationExperimentalRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type ServerAutomationAutomationExperimentalRemoveResponse =
+  ServerAutomationAutomationExperimentalRemoveResponses[keyof ServerAutomationAutomationExperimentalRemoveResponses]
+
+export type ServerAutomationAutomationExperimentalGetData = {
+  body?: never
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/experimental/automation/{automationID}"
+}
+
+export type ServerAutomationAutomationExperimentalGetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationExperimentalGetError =
+  ServerAutomationAutomationExperimentalGetErrors[keyof ServerAutomationAutomationExperimentalGetErrors]
+
+export type ServerAutomationAutomationExperimentalGetResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationExperimentalGetResponse =
+  ServerAutomationAutomationExperimentalGetResponses[keyof ServerAutomationAutomationExperimentalGetResponses]
+
+export type ServerAutomationAutomationExperimentalUpdateData = {
+  body: AutomationUpdateInput
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/experimental/automation/{automationID}"
+}
+
+export type ServerAutomationAutomationExperimentalUpdateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationExperimentalUpdateError =
+  ServerAutomationAutomationExperimentalUpdateErrors[keyof ServerAutomationAutomationExperimentalUpdateErrors]
+
+export type ServerAutomationAutomationExperimentalUpdateResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationExperimentalUpdateResponse =
+  ServerAutomationAutomationExperimentalUpdateResponses[keyof ServerAutomationAutomationExperimentalUpdateResponses]
+
+export type ServerAutomationAutomationExperimentalPauseData = {
+  body?: never
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/experimental/automation/{automationID}/pause"
+}
+
+export type ServerAutomationAutomationExperimentalPauseErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationExperimentalPauseError =
+  ServerAutomationAutomationExperimentalPauseErrors[keyof ServerAutomationAutomationExperimentalPauseErrors]
+
+export type ServerAutomationAutomationExperimentalPauseResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationExperimentalPauseResponse =
+  ServerAutomationAutomationExperimentalPauseResponses[keyof ServerAutomationAutomationExperimentalPauseResponses]
+
+export type ServerAutomationAutomationExperimentalResumeData = {
+  body?: never
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/experimental/automation/{automationID}/resume"
+}
+
+export type ServerAutomationAutomationExperimentalResumeErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationExperimentalResumeError =
+  ServerAutomationAutomationExperimentalResumeErrors[keyof ServerAutomationAutomationExperimentalResumeErrors]
+
+export type ServerAutomationAutomationExperimentalResumeResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationExperimentalResumeResponse =
+  ServerAutomationAutomationExperimentalResumeResponses[keyof ServerAutomationAutomationExperimentalResumeResponses]
+
+export type ServerAutomationAutomationExperimentalRunData = {
+  body?: never
+  path: {
+    automationID: ScheduleId
+  }
+  query?: never
+  url: "/api/experimental/automation/{automationID}/run"
+}
+
+export type ServerAutomationAutomationExperimentalRunErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ServerAutomationAutomationExperimentalRunError =
+  ServerAutomationAutomationExperimentalRunErrors[keyof ServerAutomationAutomationExperimentalRunErrors]
+
+export type ServerAutomationAutomationExperimentalRunResponses = {
+  /**
+   * Automation.Info
+   */
+  200: AutomationInfo
+}
+
+export type ServerAutomationAutomationExperimentalRunResponse =
+  ServerAutomationAutomationExperimentalRunResponses[keyof ServerAutomationAutomationExperimentalRunResponses]
+
+export type V2SecretListData = {
+  body?: never
+  path?: never
+  query?: {
+    scope?: EnvSecretScope
+    projectID?: string
+  }
+  url: "/api/secret"
+}
+
+export type V2SecretListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2SecretListError = V2SecretListErrors[keyof V2SecretListErrors]
+
+export type V2SecretListResponses = {
+  /**
+   * Success
+   */
+  200: Array<EnvSecretSummary>
+}
+
+export type V2SecretListResponse = V2SecretListResponses[keyof V2SecretListResponses]
+
+export type V2SecretSetData = {
+  body: EnvSecretSetInput
+  path?: never
+  query?: never
+  url: "/api/secret"
+}
+
+export type V2SecretSetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2SecretSetError = V2SecretSetErrors[keyof V2SecretSetErrors]
+
+export type V2SecretSetResponses = {
+  /**
+   * EnvSecret.Metadata
+   */
+  200: EnvSecretMetadata
+}
+
+export type V2SecretSetResponse = V2SecretSetResponses[keyof V2SecretSetResponses]
+
+export type V2SecretRemoveData = {
+  body?: never
+  path: {
+    secretID: EnvSecretId
+  }
+  query?: never
+  url: "/api/secret/{secretID}"
+}
+
+export type V2SecretRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type V2SecretRemoveError = V2SecretRemoveErrors[keyof V2SecretRemoveErrors]
+
+export type V2SecretRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2SecretRemoveResponse = V2SecretRemoveResponses[keyof V2SecretRemoveResponses]
+
+export type V2SecretGetData = {
+  body?: never
+  path: {
+    secretID: EnvSecretId
+  }
+  query?: never
+  url: "/api/secret/{secretID}"
+}
+
+export type V2SecretGetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type V2SecretGetError = V2SecretGetErrors[keyof V2SecretGetErrors]
+
+export type V2SecretGetResponses = {
+  /**
+   * EnvSecret.Metadata
+   */
+  200: EnvSecretMetadata
+}
+
+export type V2SecretGetResponse = V2SecretGetResponses[keyof V2SecretGetResponses]
+
+export type ServerSecretSecretExperimentalListData = {
+  body?: never
+  path?: never
+  query?: {
+    scope?: EnvSecretScope
+    projectID?: string
+    directory?: string
+  }
+  url: "/api/experimental/secret"
+}
+
+export type ServerSecretSecretExperimentalListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ServerSecretSecretExperimentalListError =
+  ServerSecretSecretExperimentalListErrors[keyof ServerSecretSecretExperimentalListErrors]
+
+export type ServerSecretSecretExperimentalListResponses = {
+  /**
+   * Success
+   */
+  200: Array<EnvSecretSummary>
+}
+
+export type ServerSecretSecretExperimentalListResponse =
+  ServerSecretSecretExperimentalListResponses[keyof ServerSecretSecretExperimentalListResponses]
+
+export type ServerSecretSecretExperimentalSetData = {
+  body: EnvSecretSetInput
+  path?: never
+  query?: never
+  url: "/api/experimental/secret"
+}
+
+export type ServerSecretSecretExperimentalSetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ServerSecretSecretExperimentalSetError =
+  ServerSecretSecretExperimentalSetErrors[keyof ServerSecretSecretExperimentalSetErrors]
+
+export type ServerSecretSecretExperimentalSetResponses = {
+  /**
+   * EnvSecret.Metadata
+   */
+  200: EnvSecretMetadata
+}
+
+export type ServerSecretSecretExperimentalSetResponse =
+  ServerSecretSecretExperimentalSetResponses[keyof ServerSecretSecretExperimentalSetResponses]
+
+export type ServerSecretSecretExperimentalRemoveData = {
+  body?: never
+  path: {
+    secretID: EnvSecretId
+  }
+  query?: never
+  url: "/api/experimental/secret/{secretID}"
+}
+
+export type ServerSecretSecretExperimentalRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type ServerSecretSecretExperimentalRemoveError =
+  ServerSecretSecretExperimentalRemoveErrors[keyof ServerSecretSecretExperimentalRemoveErrors]
+
+export type ServerSecretSecretExperimentalRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type ServerSecretSecretExperimentalRemoveResponse =
+  ServerSecretSecretExperimentalRemoveResponses[keyof ServerSecretSecretExperimentalRemoveResponses]
+
+export type ServerSecretSecretExperimentalGetData = {
+  body?: never
+  path: {
+    secretID: EnvSecretId
+  }
+  query?: never
+  url: "/api/experimental/secret/{secretID}"
+}
+
+export type ServerSecretSecretExperimentalGetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type ServerSecretSecretExperimentalGetError =
+  ServerSecretSecretExperimentalGetErrors[keyof ServerSecretSecretExperimentalGetErrors]
+
+export type ServerSecretSecretExperimentalGetResponses = {
+  /**
+   * EnvSecret.Metadata
+   */
+  200: EnvSecretMetadata
+}
+
+export type ServerSecretSecretExperimentalGetResponse =
+  ServerSecretSecretExperimentalGetResponses[keyof ServerSecretSecretExperimentalGetResponses]
+
+export type ExperimentalPushGetData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/api/experimental/push"
+}
+
+export type ExperimentalPushGetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ExperimentalPushGetError = ExperimentalPushGetErrors[keyof ExperimentalPushGetErrors]
+
+export type ExperimentalPushGetResponses = {
+  /**
+   * Push.State
+   */
+  200: PushState
+}
+
+export type ExperimentalPushGetResponse = ExperimentalPushGetResponses[keyof ExperimentalPushGetResponses]
+
+export type ExperimentalPushDeviceRegisterData = {
+  body: PushRegisterInput
+  path?: never
+  query?: never
+  url: "/api/experimental/push/device"
+}
+
+export type ExperimentalPushDeviceRegisterErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ExperimentalPushDeviceRegisterError =
+  ExperimentalPushDeviceRegisterErrors[keyof ExperimentalPushDeviceRegisterErrors]
+
+export type ExperimentalPushDeviceRegisterResponses = {
+  /**
+   * Push.Device
+   */
+  200: PushDevice
+}
+
+export type ExperimentalPushDeviceRegisterResponse =
+  ExperimentalPushDeviceRegisterResponses[keyof ExperimentalPushDeviceRegisterResponses]
+
+export type ServerPushPushDeviceRemoveData = {
+  body?: never
+  path: {
+    deviceID: PushDeviceId
+  }
+  query?: never
+  url: "/api/experimental/push/device/{deviceID}"
+}
+
+export type ServerPushPushDeviceRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type ServerPushPushDeviceRemoveError = ServerPushPushDeviceRemoveErrors[keyof ServerPushPushDeviceRemoveErrors]
+
+export type ServerPushPushDeviceRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type ServerPushPushDeviceRemoveResponse =
+  ServerPushPushDeviceRemoveResponses[keyof ServerPushPushDeviceRemoveResponses]
+
+export type ServerPushPushDeviceUpdateData = {
+  body: PushUpdateInput
+  path: {
+    deviceID: PushDeviceId
+  }
+  query?: never
+  url: "/api/experimental/push/device/{deviceID}"
+}
+
+export type ServerPushPushDeviceUpdateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type ServerPushPushDeviceUpdateError = ServerPushPushDeviceUpdateErrors[keyof ServerPushPushDeviceUpdateErrors]
+
+export type ServerPushPushDeviceUpdateResponses = {
+  /**
+   * Push.Device
+   */
+  200: PushDevice
+}
+
+export type ServerPushPushDeviceUpdateResponse =
+  ServerPushPushDeviceUpdateResponses[keyof ServerPushPushDeviceUpdateResponses]
+
+export type ServerPushPushDeviceSessionRemoveData = {
+  body?: never
+  path: {
+    deviceID: PushDeviceId
+    sessionID: string
+  }
+  query?: never
+  url: "/api/experimental/push/device/{deviceID}/session/{sessionID}"
+}
+
+export type ServerPushPushDeviceSessionRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type ServerPushPushDeviceSessionRemoveError =
+  ServerPushPushDeviceSessionRemoveErrors[keyof ServerPushPushDeviceSessionRemoveErrors]
+
+export type ServerPushPushDeviceSessionRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type ServerPushPushDeviceSessionRemoveResponse =
+  ServerPushPushDeviceSessionRemoveResponses[keyof ServerPushPushDeviceSessionRemoveResponses]
+
+export type ServerPushPushDeviceSessionSetData = {
+  body: {
+    level: PushBellLevel
+    until?: number | "Infinity" | "-Infinity" | "NaN"
+  }
+  path: {
+    deviceID: PushDeviceId
+    sessionID: string
+  }
+  query?: never
+  url: "/api/experimental/push/device/{deviceID}/session/{sessionID}"
+}
+
+export type ServerPushPushDeviceSessionSetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type ServerPushPushDeviceSessionSetError =
+  ServerPushPushDeviceSessionSetErrors[keyof ServerPushPushDeviceSessionSetErrors]
+
+export type ServerPushPushDeviceSessionSetResponses = {
+  /**
+   * Push.SessionBell
+   */
+  200: PushSessionBell
+}
+
+export type ServerPushPushDeviceSessionSetResponse =
+  ServerPushPushDeviceSessionSetResponses[keyof ServerPushPushDeviceSessionSetResponses]
+
+export type ServerPushPushSessionRemoveData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/experimental/push/session/{sessionID}"
+}
+
+export type ServerPushPushSessionRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ServerPushPushSessionRemoveError =
+  ServerPushPushSessionRemoveErrors[keyof ServerPushPushSessionRemoveErrors]
+
+export type ServerPushPushSessionRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type ServerPushPushSessionRemoveResponse =
+  ServerPushPushSessionRemoveResponses[keyof ServerPushPushSessionRemoveResponses]
+
+export type ServerPushPushSessionSetData = {
+  body: {
+    level: PushBellLevel
+    until?: number | "Infinity" | "-Infinity" | "NaN"
+  }
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/experimental/push/session/{sessionID}"
+}
+
+export type ServerPushPushSessionSetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ServerPushPushSessionSetError = ServerPushPushSessionSetErrors[keyof ServerPushPushSessionSetErrors]
+
+export type ServerPushPushSessionSetResponses = {
+  /**
+   * Push.SessionBell
+   */
+  200: PushSessionBell
+}
+
+export type ServerPushPushSessionSetResponse =
+  ServerPushPushSessionSetResponses[keyof ServerPushPushSessionSetResponses]
+
+export type ServerPushPushSettingsSetData = {
+  body: PushSettingsInput
+  path?: never
+  query?: never
+  url: "/api/experimental/push/settings"
+}
+
+export type ServerPushPushSettingsSetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ServerPushPushSettingsSetError = ServerPushPushSettingsSetErrors[keyof ServerPushPushSettingsSetErrors]
+
+export type ServerPushPushSettingsSetResponses = {
+  /**
+   * Push.Settings
+   */
+  200: PushSettings
+}
+
+export type ServerPushPushSettingsSetResponse =
+  ServerPushPushSettingsSetResponses[keyof ServerPushPushSettingsSetResponses]
+
+export type ExperimentalGenerateTranscriptionData = {
+  body: {
+    audio: GenerateFile
+    model?: string
+    language?: string
+    prompt?: string
+  }
+  path?: never
+  query?: never
+  url: "/api/experimental/generate/transcription"
+}
+
+export type ExperimentalGenerateTranscriptionErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ExperimentalGenerateTranscriptionError =
+  ExperimentalGenerateTranscriptionErrors[keyof ExperimentalGenerateTranscriptionErrors]
+
+export type ExperimentalGenerateTranscriptionResponses = {
+  /**
+   * Success
+   */
+  200: {
+    text: string
+    language?: string
+  }
+}
+
+export type ExperimentalGenerateTranscriptionResponse =
+  ExperimentalGenerateTranscriptionResponses[keyof ExperimentalGenerateTranscriptionResponses]
+
+export type ExperimentalGenerateSpeechData = {
+  body: {
+    text: string
+    model?: string
+    voice?: string
+    format?: string
+    speed?: number | "Infinity" | "-Infinity" | "NaN"
+  }
+  path?: never
+  query?: never
+  url: "/api/experimental/generate/speech"
+}
+
+export type ExperimentalGenerateSpeechErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ExperimentalGenerateSpeechError = ExperimentalGenerateSpeechErrors[keyof ExperimentalGenerateSpeechErrors]
+
+export type ExperimentalGenerateSpeechResponses = {
+  /**
+   * Success
+   */
+  200: {
+    audio: GenerateFile
+  }
+}
+
+export type ExperimentalGenerateSpeechResponse =
+  ExperimentalGenerateSpeechResponses[keyof ExperimentalGenerateSpeechResponses]
+
+export type ExperimentalGenerateImageData = {
+  body: GenerateImageRequest
+  path?: never
+  query?: never
+  url: "/api/experimental/generate/image"
+}
+
+export type ExperimentalGenerateImageErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ExperimentalGenerateImageError = ExperimentalGenerateImageErrors[keyof ExperimentalGenerateImageErrors]
+
+export type ExperimentalGenerateImageResponses = {
+  /**
+   * Generate.ImageResult
+   */
+  200: GenerateImageResult
+}
+
+export type ExperimentalGenerateImageResponse =
+  ExperimentalGenerateImageResponses[keyof ExperimentalGenerateImageResponses]
+
+export type ExperimentalGenerateVideoCreateData = {
+  body: GenerateVideoRequest
+  path?: never
+  query?: never
+  url: "/api/experimental/generate/video"
+}
+
+export type ExperimentalGenerateVideoCreateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ExperimentalGenerateVideoCreateError =
+  ExperimentalGenerateVideoCreateErrors[keyof ExperimentalGenerateVideoCreateErrors]
+
+export type ExperimentalGenerateVideoCreateResponses = {
+  /**
+   * Generate.VideoJob
+   */
+  200: GenerateVideoJob
+}
+
+export type ExperimentalGenerateVideoCreateResponse =
+  ExperimentalGenerateVideoCreateResponses[keyof ExperimentalGenerateVideoCreateResponses]
+
+export type ExperimentalGenerateVideoGetData = {
+  body?: never
+  path: {
+    videoID: GenerateVideoId
+  }
+  query?: never
+  url: "/api/experimental/generate/video/{videoID}"
+}
+
+export type ExperimentalGenerateVideoGetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type ExperimentalGenerateVideoGetError =
+  ExperimentalGenerateVideoGetErrors[keyof ExperimentalGenerateVideoGetErrors]
+
+export type ExperimentalGenerateVideoGetResponses = {
+  /**
+   * Generate.VideoJob
+   */
+  200: GenerateVideoJob
+}
+
+export type ExperimentalGenerateVideoGetResponse =
+  ExperimentalGenerateVideoGetResponses[keyof ExperimentalGenerateVideoGetResponses]
+
+export type V2ExperimentalSessionLogData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: {
+    after?: string
+    follow?: "true" | "false"
+  }
+  url: "/api/experimental/session/{sessionID}/log"
+}
+
+export type V2ExperimentalSessionLogErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type V2ExperimentalSessionLogError = V2ExperimentalSessionLogErrors[keyof V2ExperimentalSessionLogErrors]
+
+export type V2ExperimentalSessionLogResponses = {
+  /**
+   * Success
+   */
+  200: {
+    id?: string
+    event: string
+    data: SessionLogItemStream
+  }
+}
+
+export type V2ExperimentalSessionLogResponse =
+  V2ExperimentalSessionLogResponses[keyof V2ExperimentalSessionLogResponses]
+
+export type V2ExperimentalSessionAssetListData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: {
+    type?: string
+    hash?: string
+  }
+  url: "/api/experimental/session/{sessionID}/asset"
+}
+
+export type V2ExperimentalSessionAssetListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type V2ExperimentalSessionAssetListError =
+  V2ExperimentalSessionAssetListErrors[keyof V2ExperimentalSessionAssetListErrors]
+
+export type V2ExperimentalSessionAssetListResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: Array<SessionAssetInfo>
+  }
+}
+
+export type V2ExperimentalSessionAssetListResponse =
+  V2ExperimentalSessionAssetListResponses[keyof V2ExperimentalSessionAssetListResponses]
+
+export type V2ExperimentalFileWriteData = {
+  body: {
+    content: string
+  }
+  path?: never
+  query: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+    path: string
+  }
+  url: "/api/experimental/fs/write"
+}
+
+export type V2ExperimentalFileWriteErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2ExperimentalFileWriteError = V2ExperimentalFileWriteErrors[keyof V2ExperimentalFileWriteErrors]
+
+export type V2ExperimentalFileWriteResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: FileSystemWrite
+  }
+}
+
+export type V2ExperimentalFileWriteResponse = V2ExperimentalFileWriteResponses[keyof V2ExperimentalFileWriteResponses]
+
+export type V2ExperimentalIntegrationWellknownData = {
+  body: {
+    url: string
+  }
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/experimental/integration/wellknown"
+}
+
+export type V2ExperimentalIntegrationWellknownErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2ExperimentalIntegrationWellknownError =
+  V2ExperimentalIntegrationWellknownErrors[keyof V2ExperimentalIntegrationWellknownErrors]
+
+export type V2ExperimentalIntegrationWellknownResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2ExperimentalIntegrationWellknownResponse =
+  V2ExperimentalIntegrationWellknownResponses[keyof V2ExperimentalIntegrationWellknownResponses]
+
+export type V2ExperimentalMigrationV1StatusData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/api/experimental/migration/v1"
+}
+
+export type V2ExperimentalMigrationV1StatusErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2ExperimentalMigrationV1StatusError =
+  V2ExperimentalMigrationV1StatusErrors[keyof V2ExperimentalMigrationV1StatusErrors]
+
+export type V2ExperimentalMigrationV1StatusResponses = {
+  /**
+   * ExperimentalMigrationV1Status
+   */
+  200: ExperimentalMigrationV1Status
+}
+
+export type V2ExperimentalMigrationV1StatusResponse =
+  V2ExperimentalMigrationV1StatusResponses[keyof V2ExperimentalMigrationV1StatusResponses]
+
+export type ExperimentalConfigUpdateData = {
+  body: {
+    automations?: boolean
+    timezone?: string
+    username?: string
+    shell?: string
+    model?: string
+    default_agent?: string
+    share?: string
+    update?: unknown
+    permissions?: unknown
+    policies?: unknown
+    experimental?: unknown
+    mcp?: unknown
+    providers?: unknown
+    instructions?: unknown
+    skills?: unknown
+    plugins?: unknown
+    commands?: unknown
+    agents?: unknown
+    formatter?: unknown
+    lsp?: unknown
+    snapshots?: boolean
+  }
+  path?: never
+  query?: never
+  url: "/api/experimental/config"
+}
+
+export type ExperimentalConfigUpdateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type ExperimentalConfigUpdateError = ExperimentalConfigUpdateErrors[keyof ExperimentalConfigUpdateErrors]
+
+export type ExperimentalConfigUpdateResponses = {
+  /**
+   * Success
+   */
+  200: {
+    updated: boolean
+    config: {
+      [key: string]: unknown
+    }
+  }
+}
+
+export type ExperimentalConfigUpdateResponse =
+  ExperimentalConfigUpdateResponses[keyof ExperimentalConfigUpdateResponses]
+
+export type ExperimentalFlagGetData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/api/experimental/flag"
+}
+
+export type ExperimentalFlagGetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ExperimentalFlagGetError = ExperimentalFlagGetErrors[keyof ExperimentalFlagGetErrors]
+
+export type ExperimentalFlagGetResponses = {
+  /**
+   * Success
+   */
+  200: {
+    flags: {
+      [key: string]: boolean
+    }
+  }
+}
+
+export type ExperimentalFlagGetResponse = ExperimentalFlagGetResponses[keyof ExperimentalFlagGetResponses]
+
+export type ExperimentalSessionInstructionsListData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/experimental/session/{sessionID}/instructions/entries"
+}
+
+export type ExperimentalSessionInstructionsListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type ExperimentalSessionInstructionsListError =
+  ExperimentalSessionInstructionsListErrors[keyof ExperimentalSessionInstructionsListErrors]
+
+export type ExperimentalSessionInstructionsListResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: Array<InstructionEntryInfo>
+  }
+}
+
+export type ExperimentalSessionInstructionsListResponse =
+  ExperimentalSessionInstructionsListResponses[keyof ExperimentalSessionInstructionsListResponses]
+
+export type ExperimentalSessionInstructionsRemoveData = {
+  body?: never
+  path: {
+    sessionID: string
+    key: InstructionEntryKey
+  }
+  query?: never
+  url: "/api/experimental/session/{sessionID}/instructions/entries/{key}"
+}
+
+export type ExperimentalSessionInstructionsRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type ExperimentalSessionInstructionsRemoveError =
+  ExperimentalSessionInstructionsRemoveErrors[keyof ExperimentalSessionInstructionsRemoveErrors]
+
+export type ExperimentalSessionInstructionsRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type ExperimentalSessionInstructionsRemoveResponse =
+  ExperimentalSessionInstructionsRemoveResponses[keyof ExperimentalSessionInstructionsRemoveResponses]
+
+export type ExperimentalSessionInstructionsSetData = {
+  body: {
+    value: unknown
+  }
+  path: {
+    sessionID: string
+    key: InstructionEntryKey
+  }
+  query?: never
+  url: "/api/experimental/session/{sessionID}/instructions/entries/{key}"
+}
+
+export type ExperimentalSessionInstructionsSetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type ExperimentalSessionInstructionsSetError =
+  ExperimentalSessionInstructionsSetErrors[keyof ExperimentalSessionInstructionsSetErrors]
+
+export type ExperimentalSessionInstructionsSetResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: InstructionEntryInfo
+  }
+}
+
+export type ExperimentalSessionInstructionsSetResponse =
+  ExperimentalSessionInstructionsSetResponses[keyof ExperimentalSessionInstructionsSetResponses]
+
+export type ExperimentalSessionContextUsageData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/experimental/session/{sessionID}/context/usage"
+}
+
+export type ExperimentalSessionContextUsageErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type ExperimentalSessionContextUsageError =
+  ExperimentalSessionContextUsageErrors[keyof ExperimentalSessionContextUsageErrors]
+
+export type ExperimentalSessionContextUsageResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: {
+      messages: number
+      tokens: {
+        input: number
+        output: number
+        reasoning: number
+        cache: {
+          read: number
+          write: number
+        }
+      }
+      contextTokens: number
+      cost: number
+    }
+  }
+}
+
+export type ExperimentalSessionContextUsageResponse =
+  ExperimentalSessionContextUsageResponses[keyof ExperimentalSessionContextUsageResponses]
+
+export type ExperimentalSessionContextRawData = {
+  body?: never
+  path: {
+    sessionID: string
+  }
+  query?: never
+  url: "/api/experimental/session/{sessionID}/context/raw"
+}
+
+export type ExperimentalSessionContextRawErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * SessionNotFoundError
+   */
+  404: SessionNotFoundError
+}
+
+export type ExperimentalSessionContextRawError =
+  ExperimentalSessionContextRawErrors[keyof ExperimentalSessionContextRawErrors]
+
+export type ExperimentalSessionContextRawResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: Array<SessionMessage>
+  }
+}
+
+export type ExperimentalSessionContextRawResponse =
+  ExperimentalSessionContextRawResponses[keyof ExperimentalSessionContextRawResponses]
+
+export type ExperimentalBlobListData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/api/experimental/blob"
+}
+
+export type ExperimentalBlobListErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ExperimentalBlobListError = ExperimentalBlobListErrors[keyof ExperimentalBlobListErrors]
+
+export type ExperimentalBlobListResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: Array<BlobInfo>
+  }
+}
+
+export type ExperimentalBlobListResponse = ExperimentalBlobListResponses[keyof ExperimentalBlobListResponses]
+
+export type ExperimentalBlobCreateData = {
+  body: {
+    mime: string
+    /**
+     * Base64 encoded blob content
+     */
+    data: string
+    name?: string
+  }
+  path?: never
+  query?: never
+  url: "/api/experimental/blob"
+}
+
+export type ExperimentalBlobCreateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type ExperimentalBlobCreateError = ExperimentalBlobCreateErrors[keyof ExperimentalBlobCreateErrors]
+
+export type ExperimentalBlobCreateResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: BlobInfo
+  }
+}
+
+export type ExperimentalBlobCreateResponse = ExperimentalBlobCreateResponses[keyof ExperimentalBlobCreateResponses]
+
+export type ExperimentalBlobRemoveData = {
+  body?: never
+  path: {
+    blobID: BlobId
+  }
+  query?: never
+  url: "/api/experimental/blob/{blobID}"
+}
+
+export type ExperimentalBlobRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type ExperimentalBlobRemoveError = ExperimentalBlobRemoveErrors[keyof ExperimentalBlobRemoveErrors]
+
+export type ExperimentalBlobRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type ExperimentalBlobRemoveResponse = ExperimentalBlobRemoveResponses[keyof ExperimentalBlobRemoveResponses]
+
+export type ExperimentalBlobGetData = {
+  body?: never
+  path: {
+    blobID: BlobId
+  }
+  query?: never
+  url: "/api/experimental/blob/{blobID}"
+}
+
+export type ExperimentalBlobGetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type ExperimentalBlobGetError = ExperimentalBlobGetErrors[keyof ExperimentalBlobGetErrors]
+
+export type ExperimentalBlobGetResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: BlobInfo
+  }
+}
+
+export type ExperimentalBlobGetResponse = ExperimentalBlobGetResponses[keyof ExperimentalBlobGetResponses]
+
+export type ExperimentalBlobUpdateData = {
+  body: {
+    mime?: string
+    name?: string
+  }
+  path: {
+    blobID: BlobId
+  }
+  query?: never
+  url: "/api/experimental/blob/{blobID}"
+}
+
+export type ExperimentalBlobUpdateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
+}
+
+export type ExperimentalBlobUpdateError = ExperimentalBlobUpdateErrors[keyof ExperimentalBlobUpdateErrors]
+
+export type ExperimentalBlobUpdateResponses = {
+  /**
+   * Success
+   */
+  200: {
+    data: BlobInfo
+  }
+}
+
+export type ExperimentalBlobUpdateResponse = ExperimentalBlobUpdateResponses[keyof ExperimentalBlobUpdateResponses]
+
+export type ExperimentalBlobContentData = {
+  body?: never
+  path: {
+    blobID: BlobId
+  }
+  query?: never
+  url: "/api/experimental/blob/{blobID}/content"
+}
+
+export type ExperimentalBlobContentErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * FileNotFoundError
+   */
+  404: FileNotFoundError
+}
+
+export type ExperimentalBlobContentError = ExperimentalBlobContentErrors[keyof ExperimentalBlobContentErrors]
+
+export type ExperimentalBlobContentResponses = {
+  /**
+   * Success
+   */
+  200: Blob | File
+}
+
+export type ExperimentalBlobContentResponse = ExperimentalBlobContentResponses[keyof ExperimentalBlobContentResponses]
+
 export type V2ProjectListData = {
   body?: never
   path?: never
@@ -18287,6 +22709,43 @@ export type V2VcsGetResponses = {
 
 export type V2VcsGetResponse = V2VcsGetResponses[keyof V2VcsGetResponses]
 
+export type V2VcsBaseData = {
+  body?: never
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/vcs/base"
+}
+
+export type V2VcsBaseErrors = {
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2VcsBaseError = V2VcsBaseErrors[keyof V2VcsBaseErrors]
+
+export type V2VcsBaseResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: VcsBase
+  }
+}
+
+export type V2VcsBaseResponse = V2VcsBaseResponses[keyof V2VcsBaseResponses]
+
 export type V2VcsStatusData = {
   body?: never
   path?: never
@@ -18319,6 +22778,82 @@ export type V2VcsStatusResponses = {
 }
 
 export type V2VcsStatusResponse = V2VcsStatusResponses[keyof V2VcsStatusResponses]
+
+export type V2VcsBranchListData = {
+  body?: never
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+    search?: string
+    limit?: string
+  }
+  url: "/api/vcs/branch"
+}
+
+export type V2VcsBranchListErrors = {
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2VcsBranchListError = V2VcsBranchListErrors[keyof V2VcsBranchListErrors]
+
+export type V2VcsBranchListResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: VcsBranchList
+  }
+}
+
+export type V2VcsBranchListResponse = V2VcsBranchListResponses[keyof V2VcsBranchListResponses]
+
+export type V2VcsDiffData = {
+  body?: never
+  path?: never
+  query: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+    mode: VcsMode
+    base?: string
+    context?: string
+    untracked?: VcsUntracked
+  }
+  url: "/api/vcs/diff"
+}
+
+export type V2VcsDiffErrors = {
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2VcsDiffError = V2VcsDiffErrors[keyof V2VcsDiffErrors]
+
+export type V2VcsDiffResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: Array<SnapshotFileDiff>
+  }
+}
+
+export type V2VcsDiffResponse = V2VcsDiffResponses[keyof V2VcsDiffResponses]
 
 export type V2McpListData = {
   body?: never
@@ -18385,6 +22920,213 @@ export type V2McpResourceCatalogResponses = {
 }
 
 export type V2McpResourceCatalogResponse = V2McpResourceCatalogResponses[keyof V2McpResourceCatalogResponses]
+
+export type V2McpResourceReadData = {
+  body?: never
+  path?: never
+  query: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+    uri: string
+  }
+  url: "/api/mcp/resource/read"
+}
+
+export type V2McpResourceReadErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2McpResourceReadError = V2McpResourceReadErrors[keyof V2McpResourceReadErrors]
+
+export type V2McpResourceReadResponses = {
+  /**
+   * Success
+   */
+  200: {
+    location: LocationInfo
+    data: McpResourceContent
+  }
+}
+
+export type V2McpResourceReadResponse = V2McpResourceReadResponses[keyof V2McpResourceReadResponses]
+
+export type V2ExperimentalMcpRemoveData = {
+  body?: never
+  path: {
+    server: string
+  }
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/experimental/mcp/{server}"
+}
+
+export type V2ExperimentalMcpRemoveErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2ExperimentalMcpRemoveError = V2ExperimentalMcpRemoveErrors[keyof V2ExperimentalMcpRemoveErrors]
+
+export type V2ExperimentalMcpRemoveResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2ExperimentalMcpRemoveResponse = V2ExperimentalMcpRemoveResponses[keyof V2ExperimentalMcpRemoveResponses]
+
+export type V2ExperimentalMcpAddData = {
+  body: {
+    config: McpLocalConfigEncoded | McpRemoteConfigEncoded
+  }
+  path: {
+    server: string
+  }
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/experimental/mcp/{server}"
+}
+
+export type V2ExperimentalMcpAddErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2ExperimentalMcpAddError = V2ExperimentalMcpAddErrors[keyof V2ExperimentalMcpAddErrors]
+
+export type V2ExperimentalMcpAddResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2ExperimentalMcpAddResponse = V2ExperimentalMcpAddResponses[keyof V2ExperimentalMcpAddResponses]
+
+export type V2ExperimentalMcpConnectData = {
+  body?: never
+  path: {
+    server: string
+  }
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/experimental/mcp/{server}/connect"
+}
+
+export type V2ExperimentalMcpConnectErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2ExperimentalMcpConnectError = V2ExperimentalMcpConnectErrors[keyof V2ExperimentalMcpConnectErrors]
+
+export type V2ExperimentalMcpConnectResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2ExperimentalMcpConnectResponse =
+  V2ExperimentalMcpConnectResponses[keyof V2ExperimentalMcpConnectResponses]
+
+export type V2ExperimentalMcpDisconnectData = {
+  body?: never
+  path: {
+    server: string
+  }
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/experimental/mcp/{server}/disconnect"
+}
+
+export type V2ExperimentalMcpDisconnectErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2ExperimentalMcpDisconnectError =
+  V2ExperimentalMcpDisconnectErrors[keyof V2ExperimentalMcpDisconnectErrors]
+
+export type V2ExperimentalMcpDisconnectResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2ExperimentalMcpDisconnectResponse =
+  V2ExperimentalMcpDisconnectResponses[keyof V2ExperimentalMcpDisconnectResponses]
 
 export type V2ConfigGetData = {
   body?: never

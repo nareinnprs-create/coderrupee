@@ -31,6 +31,13 @@ test("exposes every standard HTTP API group", () => {
     "jobs",
     "server.persistentPty.session",
     "server.persistentPty",
+    "plugin",
+    "websearch",
+    "automation",
+    "secret",
+    "push",
+    "generate",
+    "experimental",
   ])
   expect(Object.keys(client.messages)).toEqual(["list"])
   expect(Object.keys(client.integrations)).toEqual([
@@ -41,8 +48,11 @@ test("exposes every standard HTTP API group", () => {
     "attemptStatus",
     "attemptComplete",
     "attemptCancel",
+    "connectCommand",
+    "commandStatus",
+    "commandCancel",
   ])
-  expect(Object.keys(client.files)).toEqual(["list", "find"])
+  expect(Object.keys(client.files)).toEqual(["list", "find", "write"])
   expect(Object.keys(client.ptys)).toEqual(["list", "create", "get", "update", "remove"])
 })
 
