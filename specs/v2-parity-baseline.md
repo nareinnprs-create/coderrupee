@@ -300,3 +300,9 @@ machine before comparing.
 ## Final re-measurement after remaining-gap pass (2026-12-20)
 
 Fresh CLI (`0.0.0-v2-completion-202612201422`) and desktop package (`coderrupee-desktop-win-x64.exe`, 235,829,208 bytes) rebuilt; packaged smoke GREEN (2 root nodes). `scripts/timing.ts` samples: 7833/7956/8552 ms, median **7956 ms**. Against upstream Rune interactive median 7164 ms this is **1.11x** (passes the 1.25x yardstick); against the earlier quiet-machine CoderRupee baseline 6378 ms it is 1.25x.
+
+---
+
+## OpenCode 2.6.6 parity pass timing (2026-12-21/22)
+
+Final packaged build after chunk path fix + startup overlap: CLI `0.0.0-v2-completion-202612210951` (381,496,320 bytes), installer 236,087,417 bytes. `scripts/timing.ts` samples 8105/8138/8398/8430/8609 ms, median **8398 ms** vs upstream Rune median 7164 ms = **1.17x** (passes 1.25x yardstick); packaged smoke GREEN (2 root nodes).
