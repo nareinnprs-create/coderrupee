@@ -59,6 +59,8 @@ import {
 } from "./markdown-phase-machine"
 import { renderMermaidSvg } from "./markdown-mermaid"
 import { createMarkdownRenderer } from "./markdown-solid"
+import { GenerativeUi } from "./generative-ui"
+import { parseGenerativeUi } from "./generative-ui-outline"
 import {
   useMarkdown,
   type MarkdownCodeBlock,
@@ -75,6 +77,7 @@ import { setupFragmentLinks } from "./markdown-fragment-links"
 import { markSessionLinks, sessionReferenceClipboardText, setupSessionLinks } from "./markdown-session-links"
 import { markdownClipboardHtml } from "./markdown-clipboard"
 import { createCopyFeedback } from "./copy"
+import { renderShellMarking, shellMarkingForLanguage, shellMarkingSetting } from "../tools/shell-marking"
 
 type RenderedBlock =
   | (MarkdownCacheEntry & { key: string; mode: Exclude<Block["mode"], "code"> })
@@ -82,6 +85,7 @@ type RenderedBlock =
       key: string
       mode: "code"
       raw: string
+      src: string
       hash: string
       language: string
       complete: boolean
@@ -99,6 +103,9 @@ type RenderResult = {
 }
 
 const renderedCodeTokens = new WeakMap<HTMLDivElement, RenderedCodeState>()
+
+// Solid roots mounted for fenced ```ui blocks, keyed by the code wrapper that owns them.
+const generativeUiRenderers = new WeakMap<HTMLElement, () => void>()
 
 const renderedMarkdown = new WeakMap<
   HTMLDivElement,
@@ -349,6 +356,7 @@ function disposeCodeHosts(root: Element) {
 
   hosts.forEach((host) => {
     disposeCodeButton(host)
+    disposeGenerativeUi(host)
     overflowObserver?.unobserve(host)
     codeDrivers.get(host)?.dispatch({ type: "disposed" })
     codeDrivers.delete(host)
@@ -358,6 +366,11 @@ function disposeCodeHosts(root: Element) {
 function disposeCodeButton(host: HTMLElement) {
   codeButtonState.get(host)?.dispose()
   codeButtonState.delete(host)
+}
+
+function disposeGenerativeUi(host: HTMLElement) {
+  generativeUiRenderers.get(host)?.()
+  generativeUiRenderers.delete(host)
 }
 
 // Opens the diagram in a maximized view, where it zooms and pans. The click is handled by the Markdown root.
@@ -405,7 +418,21 @@ function disposeRenderedMarkdown(root: Element) {
   })
 }
 
-const shellLanguages = new Set(["bash", "sh", "shell", "zsh", "fish", "console", "terminal"])
+const shellLanguages = new Set([
+  "bash",
+  "sh",
+  "shell",
+  "zsh",
+  "fish",
+  "console",
+  "terminal",
+  "cmd",
+  "bat",
+  "batch",
+  "powershell",
+  "pwsh",
+  "ps1",
+])
 
 function codeKind(language: string | undefined) {
   const value = language?.toLowerCase()
@@ -423,6 +450,19 @@ function applyCodeMetadata(wrapper: HTMLElement, language: string | undefined) {
 
   if (kind) wrapper.dataset.codeKind = kind
   else delete wrapper.dataset.codeKind
+
+  if (kind === "shell") wrapper.dataset.shellMarking = shellMarkingForLanguage(language, shellMarkingSetting())
+  else delete wrapper.dataset.shellMarking
+}
+
+function renderShellCode(wrapper: HTMLElement, code: HTMLElement, source: string, language: string | undefined) {
+  const marking = shellMarkingForLanguage(language, shellMarkingSetting())
+
+  renderShellMarking(code, source, marking)
+  wrapper.dataset.shellMarking = marking
+  wrapper.dataset.shellMarked = source
+
+  return marking
 }
 
 type CodePlugins = { blocks: MarkdownCodeBlocks; match: MarkdownCodeBlockMatch }
@@ -1063,6 +1103,7 @@ export function Markdown(
             key: blockKey,
             mode: block.mode,
             raw: block.raw,
+            src: block.src,
             hash: String(block.raw.length),
             complete: !!block.complete,
             ...result,
@@ -1257,6 +1298,15 @@ export function Markdown(
           decorateCode(wrapper, code, wrapper.parentElement?.dataset.markdownComplete !== "false", plugins, labels)
       })
 
+    // Kept shell blocks follow the terminal marking setting when it changes.
+    container.querySelectorAll<HTMLElement>('[data-component="markdown-code"][data-code-kind="shell"]').forEach((wrapper) => {
+      const code = wrapper.querySelector<HTMLElement>(":scope > pre > code")
+      if (!code) return
+      const marking = shellMarkingForLanguage(wrapper.dataset.language, shellMarkingSetting())
+      if (wrapper.dataset.shellMarking !== marking || code.dataset.shellMarking !== marking)
+        renderShellCode(wrapper, code, code.textContent ?? "", wrapper.dataset.language)
+    })
+
     if (sessionLinks) markSessionLinks(container, sessionLinks)
 
     while (container.children.length > content.length) {
@@ -1388,6 +1438,7 @@ function pendingBlocks(
       key,
       mode: block.mode,
       raw: block.raw,
+      src: block.src,
       hash: String(block.raw.length),
       language: block.language ?? "text",
       complete: !!block.complete,
@@ -1477,16 +1528,31 @@ function updateBlock(
   if (block.mode !== "live") {
     next.querySelectorAll<HTMLElement>("pre > code").forEach((code) => {
       const pre = code.parentElement!
+      const language = Array.from(code.classList)
+        .find((name) => name.startsWith("language-"))
+        ?.slice(9)
+      if (language?.toLowerCase() === "ui") {
+        const parsed = parseGenerativeUi(code.textContent ?? "", { streaming: false })
+        if (parsed.ok) {
+          const wrapper = document.createElement("div")
+          wrapper.dataset.component = "markdown-code"
+          wrapper.dataset.generativeUi = "true"
+          applyCodeMetadata(wrapper, "ui")
+          const host = document.createElement("div")
+          host.setAttribute("data-slot", "markdown-generative-ui")
+          wrapper.appendChild(host)
+          pre.replaceWith(wrapper)
+          const dispose = render(() => <GenerativeUi outline={parsed.outline} />, host)
+          generativeUiRenderers.set(wrapper, dispose)
+          return
+        }
+      }
       const wrapper = document.createElement("div")
       wrapper.dataset.component = "markdown-code"
-      applyCodeMetadata(
-        wrapper,
-        Array.from(code.classList)
-          .find((name) => name.startsWith("language-"))
-          ?.slice(9),
-      )
+      applyCodeMetadata(wrapper, language)
       pre.replaceWith(wrapper)
       wrapper.appendChild(pre)
+      if (codeKind(language) === "shell") renderShellCode(wrapper, code, code.textContent ?? "", language)
       appendCodeButtons(wrapper, labels, wrapDefault)
       decorateCode(wrapper, code, true, plugins, labels)
     })
@@ -1515,6 +1581,7 @@ function updateCodeBlock(
   wrapDefault: () => boolean,
   plugins: CodePlugins | undefined,
 ) {
+  if (codeLanguage(block.language) === "ui" && updateGenerativeUiBlock(container, current, block)) return
   const existing =
     current instanceof HTMLDivElement && current.dataset.markdownKey === block.key && renderedCodeTokens.has(current)
       ? current
@@ -1534,6 +1601,25 @@ function updateCodeBlock(
 
     if (wrapper instanceof HTMLElement) applyCodeMetadata(wrapper, block.language)
     code.className = `language-${block.language}`
+    if (codeKind(block.language) === "shell" && wrapper instanceof HTMLElement) {
+      const marking = shellMarkingForLanguage(block.language, shellMarkingSetting())
+
+      if (wrapper.dataset.shellMarked !== block.src || code.dataset.shellMarking !== marking) {
+        renderShellMarking(code, block.src, marking)
+        wrapper.dataset.shellMarking = marking
+        wrapper.dataset.shellMarked = block.src
+      }
+      renderedCodeTokens.set(next, {
+        language: block.language,
+        generation: block.generation,
+        stableCount: block.stable.length,
+        unstable: block.unstable,
+        raw: block.raw,
+      })
+      decorateCode(wrapper, code, block.complete, plugins, labels)
+
+      return
+    }
     const previous = renderedCodeTokens.get(next)
 
     const reset = shouldResetCodeTokens(previous, {
@@ -1574,7 +1660,8 @@ function updateCodeBlock(
   pre.className = "highlights"
   const codeElement = document.createElement("code")
   codeElement.className = `language-${block.language}`
-  ;[...block.stable, ...block.unstable].map(createTokenSpan).forEach((span) => codeElement.appendChild(span))
+  if (codeKind(block.language) === "shell") renderShellCode(wrapper, codeElement, block.src, block.language)
+  else [...block.stable, ...block.unstable].map(createTokenSpan).forEach((span) => codeElement.appendChild(span))
   pre.appendChild(codeElement)
   wrapper.appendChild(pre)
   appendCodeButtons(wrapper, labels, wrapDefault)
@@ -1597,6 +1684,65 @@ function updateCodeBlock(
   }
 
   container.appendChild(next)
+}
+
+// Renders a fenced ```ui block as native frames when its outline parses; a failed parse returns false so the normal
+// code block path keeps showing the source, including while a stream is still half written.
+function updateGenerativeUiBlock(
+  container: HTMLDivElement,
+  current: Element | undefined,
+  block: Extract<RenderedBlock, { mode: "code" }>,
+) {
+  const parsed = parseGenerativeUi(block.src, { streaming: !block.complete })
+  if (!parsed.ok) return false
+  const existing =
+    current instanceof HTMLDivElement && current.dataset.markdownKey === block.key && current.dataset.markdownUi === "true"
+      ? current
+      : undefined
+  const next = existing ?? document.createElement("div")
+  next.dataset.markdownBlock = ""
+  next.dataset.markdownKey = block.key
+  next.dataset.markdownHash = block.hash
+  next.dataset.markdownComplete = block.complete ? "true" : "false"
+  next.dataset.markdownUi = "true"
+  next.style.display = "contents"
+  const existingWrapper = existing?.querySelector<HTMLElement>(
+    ':scope > [data-component="markdown-code"][data-generative-ui]',
+  )
+  const existingHost = existingWrapper?.querySelector<HTMLElement>(':scope > [data-slot="markdown-generative-ui"]')
+  const wrapper = existingWrapper && existingHost ? existingWrapper : document.createElement("div")
+  const host = existingHost ?? document.createElement("div")
+
+  if (!existingWrapper || !existingHost) {
+    wrapper.setAttribute("data-component", "markdown-code")
+    wrapper.dataset.generativeUi = "true"
+    applyCodeMetadata(wrapper, "ui")
+    host.setAttribute("data-slot", "markdown-generative-ui")
+    wrapper.appendChild(host)
+    next.replaceChildren(wrapper)
+  }
+
+  if (wrapper.dataset.outline !== block.raw) {
+    disposeGenerativeUi(wrapper)
+    host.replaceChildren()
+    const dispose = render(() => <GenerativeUi outline={parsed.outline} />, host)
+    generativeUiRenderers.set(wrapper, dispose)
+    wrapper.dataset.outline = block.raw
+  }
+
+  if (existing) return true
+
+  if (!current) {
+    container.appendChild(next)
+
+    return true
+  }
+
+  disposeCodeHosts(current)
+  disposeRenderedMarkdown(current)
+  current.replaceWith(next)
+
+  return true
 }
 
 function sameToken(left: MarkdownToken, right: MarkdownToken | undefined) {

@@ -1,0 +1,131 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`generative UI parser parses a JSON outline 1`] = `
+{
+  "ok": true,
+  "outline": {
+    "frames": [
+      {
+        "children": [
+          {
+            "frame": {
+              "children": [
+                {
+                  "status": {
+                    "detail": "3 checks",
+                    "label": "All green",
+                    "tone": "success",
+                  },
+                  "type": "status",
+                },
+                {
+                  "facts": [
+                    {
+                      "label": "Build",
+                      "value": "passed",
+                    },
+                    {
+                      "label": "Tests",
+                      "value": "128",
+                    },
+                  ],
+                  "type": "facts",
+                },
+                {
+                  "rows": [
+                    {
+                      "icon": "check",
+                      "label": "Build",
+                      "tone": "success",
+                    },
+                    {
+                      "detail": "us-east",
+                      "icon": "terminal",
+                      "label": "Deploy",
+                      "tone": "info",
+                    },
+                  ],
+                  "type": "rows",
+                },
+                {
+                  "messages": [
+                    {
+                      "role": "user",
+                      "text": "Ship it?",
+                    },
+                    {
+                      "role": "assistant",
+                      "text": "Yes.",
+                    },
+                  ],
+                  "type": "chat",
+                },
+              ],
+              "title": "Checks",
+              "tone": "success",
+            },
+            "type": "frame",
+          },
+        ],
+      },
+      {
+        "children": [
+          {
+            "status": {
+              "detail": "3 checks",
+              "label": "All green",
+              "tone": "success",
+            },
+            "type": "status",
+          },
+          {
+            "facts": [
+              {
+                "label": "Build",
+                "value": "passed",
+              },
+              {
+                "label": "Tests",
+                "value": "128",
+              },
+            ],
+            "type": "facts",
+          },
+          {
+            "rows": [
+              {
+                "icon": "check",
+                "label": "Build",
+                "tone": "success",
+              },
+              {
+                "detail": "us-east",
+                "icon": "terminal",
+                "label": "Deploy",
+                "tone": "info",
+              },
+            ],
+            "type": "rows",
+          },
+          {
+            "messages": [
+              {
+                "role": "user",
+                "text": "Ship it?",
+              },
+              {
+                "role": "assistant",
+                "text": "Yes.",
+              },
+            ],
+            "type": "chat",
+          },
+        ],
+        "title": "Checks",
+        "tone": "success",
+      },
+    ],
+    "title": "Deploy summary",
+  },
+}
+`;

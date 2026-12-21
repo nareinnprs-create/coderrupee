@@ -1,0 +1,155 @@
+/* Opt-in timeline polish. Rows carry these attributes only while their experimental toggle is on. */
+
+/* High-readability timeline: larger text, calmer line height, stronger contrast and roomier gaps. */
+[data-timeline="next"][data-timeline-readable] {
+  --timeline-gap-s: 20px;
+  --timeline-gap-m: 24px;
+  --timeline-gap-l: 36px;
+}
+
+[data-timeline-row][data-timeline-readable] [data-component="text-part"] [data-component="markdown"],
+[data-timeline-row][data-timeline-readable] [data-component="reasoning-part"] [data-component="markdown"] {
+  font-size: 15px;
+  line-height: 1.65;
+  letter-spacing: 0;
+  color: var(--v2-text-text-base);
+}
+
+[data-timeline-row][data-timeline-readable] [data-slot="user-message-text"] {
+  font-size: 15px;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+[data-timeline-row][data-timeline-readable]
+  :is(
+    [data-slot="context-tool-group-verb"],
+    [data-slot="context-tool-group-detail"],
+    [data-slot="context-tool-group-separator"],
+    [data-slot="context-tool-group-elapsed"],
+    [data-slot="timeline-event-item"],
+    [data-slot="timeline-status-label"]
+  ) {
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: 0;
+}
+
+[data-timeline="next"][data-timeline-readable] [data-slot="timeline-status-label"] {
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: 0;
+  color: var(--v2-text-text-base);
+}
+
+[data-timeline-row][data-timeline-readable]
+  :is(
+    [data-slot="basic-tool-tool-title"],
+    [data-slot="basic-tool-tool-subtitle"],
+    [data-slot="basic-tool-tool-arg"]
+  ) {
+  color: var(--v2-text-text-base);
+}
+
+[data-timeline-row][data-timeline-readable] [data-component="collapsible"].tool-collapsible > [data-slot="collapsible-trigger"] {
+  height: calc(22px + 12px);
+  padding-block: 6px;
+  margin-block: -6px;
+}
+
+/* Timeline icon tiles: a 22 pt outline tile and status pip in the row's leading gutter. */
+[data-timeline-row][data-timeline-icon-tiles] {
+  position: relative;
+  padding-inline-start: 32px;
+}
+
+[data-timeline-row][data-timeline-icon-tiles][data-timeline-spacing="tool"] > [data-slot="timeline-row-tile"] {
+  top: 8px;
+}
+
+[data-timeline-row][data-timeline-icon-tiles][data-timeline-spacing="content"] > [data-slot="timeline-row-tile"] {
+  top: 16px;
+}
+
+[data-timeline-row][data-timeline-icon-tiles][data-timeline-row="Error"] > [data-slot="timeline-row-tile"] {
+  top: 24px;
+}
+
+[data-timeline-row][data-timeline-icon-tiles] > [data-slot="timeline-row-tile"] {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--v2-border-border-base);
+  border-radius: 6px;
+  background: var(--v2-background-bg-base);
+  color: var(--v2-icon-icon-muted);
+  pointer-events: none;
+}
+
+[data-timeline-row][data-timeline-icon-tiles] > [data-slot="timeline-row-tile"] > [data-slot="icon-svg"] {
+  width: 14px;
+  height: 14px;
+}
+
+[data-slot="timeline-row-tile"] > [data-slot="timeline-row-pip"] {
+  position: absolute;
+  inset-inline-end: -3px;
+  bottom: -3px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--v2-background-bg-base);
+  border-radius: 999px;
+  background: var(--v2-text-text-muted);
+}
+
+[data-slot="timeline-row-tile"][data-state="running"] > [data-slot="timeline-row-pip"] {
+  background: var(--v2-state-fg-info);
+}
+
+[data-slot="timeline-row-tile"][data-state="success"] > [data-slot="timeline-row-pip"] {
+  background: var(--v2-state-fg-success);
+}
+
+[data-slot="timeline-row-tile"][data-state="error"] > [data-slot="timeline-row-pip"] {
+  background: var(--v2-state-fg-danger);
+}
+
+[data-slot="timeline-row-tile"][data-state="pending"] > [data-slot="timeline-row-pip"] {
+  background: var(--v2-state-fg-warning);
+}
+
+/* Smooth timeline: pending and queued rows ease into place instead of snapping. */
+[data-timeline-row][data-timeline-smooth][data-timeline-pending] {
+  animation: timeline-polish-smooth-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+[data-timeline-row][data-timeline-smooth] [data-slot="session-turn-message-container"] {
+  transition: padding 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes timeline-polish-smooth-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-timeline-row][data-timeline-smooth][data-timeline-pending] {
+    animation: none;
+  }
+
+  [data-timeline-row][data-timeline-smooth] [data-slot="session-turn-message-container"] {
+    transition: none;
+  }
+}

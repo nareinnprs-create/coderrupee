@@ -1,0 +1,143 @@
+[data-component="session-instructions"] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  color: var(--v2-text-text-base);
+  font-family: var(--font-family-sans);
+  font-size: 13px;
+  line-height: var(--line-height-base);
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-header"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-title"] {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: var(--line-height-large);
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-status"],
+[data-component="session-instructions"] [data-slot="session-instructions-empty"] {
+  margin: 0;
+  color: var(--v2-text-text-muted);
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-error"],
+[data-component="session-instructions"] [data-slot="session-instructions-form-error"] {
+  margin: 0;
+  color: var(--v2-state-fg-danger, var(--syntax-critical));
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-list"] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-entry"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 0.5px solid var(--v2-border-border-base);
+  border-radius: 6px;
+  background: var(--v2-background-bg-layer-01);
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-entry-header"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-key"] {
+  font-family: var(--v2-font-family-code);
+  font-weight: 600;
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-value"] {
+  margin: 0;
+  overflow: auto;
+  font-family: var(--v2-font-family-code);
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+  color: var(--v2-text-text-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-actions"],
+[data-component="session-instructions"] [data-slot="session-instructions-form-actions"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-form"] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-field"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-field"] > span {
+  color: var(--v2-text-text-muted);
+  font-size: 12px;
+}
+
+[data-component="session-instructions"] input,
+[data-component="session-instructions"] textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 0.5px solid var(--v2-border-border-base);
+  border-radius: 6px;
+  background: var(--v2-background-bg-base);
+  color: var(--v2-text-text-base);
+  font-family: var(--v2-font-family-code);
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+}
+
+[data-component="session-instructions"] input:focus-visible,
+[data-component="session-instructions"] textarea:focus-visible,
+[data-component="session-instructions"] button:focus-visible {
+  outline: 2px solid var(--v2-border-border-focus, var(--v2-text-text-accent));
+  outline-offset: 1px;
+}
+
+[data-component="session-instructions"] button {
+  padding: 4px 8px;
+  border: 0.5px solid var(--v2-border-border-base);
+  border-radius: 6px;
+  background: var(--v2-background-bg-layer-02);
+  color: var(--v2-text-text-base);
+  font: inherit;
+  cursor: pointer;
+}
+
+[data-component="session-instructions"] button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+[data-component="session-instructions"] [data-slot="session-instructions-editing"] {
+  margin: 0;
+  color: var(--v2-text-text-muted);
+}

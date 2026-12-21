@@ -381,7 +381,7 @@
     color: var(--markdown-shell-code-color);
   }
 
-  [data-component="markdown-code"][data-code-kind="shell"] code span {
+  [data-component="markdown-code"][data-code-kind="shell"] code span:not([data-shell-segment]) {
     color: var(--markdown-shell-code-token-color) !important;
   }
 

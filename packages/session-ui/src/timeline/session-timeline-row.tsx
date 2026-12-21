@@ -61,6 +61,8 @@ import type { TimelineDetail } from "./detail"
 import { scriptFileFact, type FileFact } from "./facts"
 import { diffOpens, placeContent } from "./place"
 import { userMessageRuns, userRunSpring } from "./user-runs"
+import { rowTileSpec, type RowTileContent, type RowTileSpec, type RowTileState } from "./row-tile"
+import { TimelineRowTile } from "./row-tile-view"
 import { attached } from "../components/message-file"
 import {
   createReactiveTimelineProjection,
@@ -122,6 +124,10 @@ export function createSessionTimelineRowRenderer(input: {
   anchor?: (messageID: string) => string | undefined
   /** Scrolls to and expands the tool call named by its ID or by the shell ID a backgrounded shell call reports. */
   revealPart?: (target: string) => boolean
+  /** Timeline polish toggles. */
+  readable?: Accessor<boolean>
+  smooth?: Accessor<boolean>
+  iconTiles?: Accessor<boolean>
 }) {
   const i18n = useI18n()
   const data = useData()
@@ -794,6 +800,57 @@ export function createSessionTimelineRowRenderer(input: {
     return { label: message.description ?? message.text }
   }
 
+  const pendingUserMessage = (messageID: string) => {
+    const status = input.actions?.pending?.status(messageID)
+    return status === "steering" || status === "stranded" || status === "sending"
+  }
+
+  const rowPending = (row: FramedTimelineRow) =>
+    Predicate.isTagged(row, "CompactionQueued") ||
+    (Predicate.isTagged(row, "UserMessage") && pendingUserMessage(row.userMessageID))
+
+  const rowTile = (row: FramedTimelineRow): RowTileSpec | undefined => {
+    if (!input.iconTiles?.()) return undefined
+    if (Predicate.isTagged(row, "UserMessage"))
+      return rowTileSpec(row, { pending: pendingUserMessage(row.userMessageID) })
+    if (Predicate.isTagged(row, "AssistantPart")) {
+      if (row.group.type === "part") {
+        const content = Timeline.resolveContent(
+          input.projection.messageByID().get(row.group.ref.messageID),
+          row.group.ref.partID,
+        )
+        const tileContent: RowTileContent | undefined =
+          content?.type === "tool"
+            ? { type: "tool", name: content.name, status: content.state.status }
+            : content?.type === "text" || content?.type === "reasoning"
+              ? { type: content.type }
+              : undefined
+        return rowTileSpec(row, { content: tileContent })
+      }
+      const running = row.group.refs.some((ref) => {
+        const content = Timeline.resolveContent(
+          input.projection.messageByID().get(ref.messageID),
+          ref.partID,
+        )
+        return content?.type === "tool" && (content.state.status === "streaming" || content.state.status === "running")
+      })
+      return rowTileSpec(row, { state: running ? "running" : undefined })
+    }
+    if (Predicate.isTagged(row, "Shell")) {
+      const message = input.projection.messageByID().get(row.messageID)
+      const state: RowTileState | undefined =
+        message?.type === "shell"
+          ? message.status === "running"
+            ? "running"
+            : message.status === "exited" && (message.exit ?? 0) === 0
+              ? "success"
+              : "error"
+          : undefined
+      return rowTileSpec(row, { state })
+    }
+    return rowTileSpec(row)
+  }
+
   const Frame = (props: { row: FramedTimelineRow; grow?: boolean; children: JSX.Element }) => (
     <div
       ref={(el) => {
@@ -803,6 +860,10 @@ export function createSessionTimelineRowRenderer(input: {
       data-message-id={props.row.userMessageID}
       data-timeline-row={props.row._tag}
       data-timeline-spacing={Predicate.isTagged(props.row, "AssistantPart") ? props.row.spacing : undefined}
+      data-timeline-readable={input.readable?.() ? "" : undefined}
+      data-timeline-smooth={input.smooth?.() ? "" : undefined}
+      data-timeline-icon-tiles={input.iconTiles?.() ? "" : undefined}
+      data-timeline-pending={rowPending(props.row) ? "" : undefined}
       classList={{
         "min-w-0 w-full max-w-full": true,
         "md:max-w-session md:mx-auto": input.centered?.(),
@@ -811,6 +872,7 @@ export function createSessionTimelineRowRenderer(input: {
         "pt-6": Predicate.isTagged(props.row, "Error"),
       }}
     >
+      <Show when={rowTile(props.row)}>{(tile) => <TimelineRowTile tile={tile()} />}</Show>
       <div data-component="session-turn" class="min-w-0 w-full relative" style={{ height: "auto" }}>
         {props.children}
       </div>

@@ -11,6 +11,9 @@ export function NextSessionTimeline(props: {
   document: SessionDocument
   timelineDetail: TimelineDetail
   turnDiffs?: boolean
+  readable?: boolean
+  smooth?: boolean
+  iconTiles?: boolean
 }) {
   const projection = createNextTimelineProjection({
     sessionMessages: () => props.document.messages,
@@ -31,6 +34,9 @@ export function NextSessionTimeline(props: {
       value: (key) => disclosure[key],
       set: (key, open) => setDisclosure(key, open),
     },
+    readable: () => props.readable ?? false,
+    smooth: () => props.smooth ?? false,
+    iconTiles: () => props.iconTiles ?? false,
   })
 
   const rowKeys = createMemo(() => projection.rows().map(TimelineRow.key))

@@ -75,6 +75,7 @@ import { AssistantReasoningContent } from "../message/message-content"
 import { createCopyFeedback } from "../components/copy"
 import { stripAnsi } from "./ansi"
 import { relativizeProjectPath } from "./project-path"
+import { markShellText, shellMarkingSetting, shellSegmentMarkers } from "./shell-marking"
 import { createShellFollower } from "./shell-output"
 import {
   createShellRunState,
@@ -2045,6 +2046,8 @@ ToolRegistry.register({
 
 export function ConsoleOutput(props: { command?: string; output: string }) {
   const i18n = useI18n()
+  const marking = createMemo(() => shellMarkingSetting())
+  const commandSegments = createMemo(() => markShellText(props.command ?? "", marking()))
 
   return (
     <div data-component="bash-output" data-variant="shell" dir="ltr">
@@ -2057,10 +2060,26 @@ export function ConsoleOutput(props: { command?: string; output: string }) {
       >
         <Show when={props.command}>
           {(command) => (
-            <div data-slot="bash-command">
+            <div data-slot="bash-command" data-shell-marking={marking()}>
               <ConsoleCopy text={command()} label={i18n.t("ui.message.copy")} />
               <pre data-slot="bash-pre">
-                <code>{command()}</code>
+                <code>
+                  <For each={commandSegments().segments}>
+                    {(segment) =>
+                      segment.kind === "whitespace" ? (
+                        segment.text
+                      ) : (
+                        <span
+                          data-shell-segment={segment.kind}
+                          data-shell-command={segment.command}
+                          data-shell-marker={shellSegmentMarkers(segment)}
+                        >
+                          {segment.text}
+                        </span>
+                      )
+                    }
+                  </For>
+                </code>
               </pre>
             </div>
           )}

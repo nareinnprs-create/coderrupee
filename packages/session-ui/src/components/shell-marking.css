@@ -1,0 +1,53 @@
+/* Styled command segments and start/end/folder markers shared by shell tool output and Markdown shell fences. */
+[data-shell-marking] [data-shell-segment="command"] {
+  color: var(--v2-text-text-base);
+  font-weight: 600;
+}
+
+[data-shell-marking] [data-shell-segment="argument"] {
+  color: var(--v2-text-text-base);
+}
+
+[data-shell-marking] [data-shell-segment="flag"] {
+  color: var(--syntax-keyword, var(--v2-text-text-accent));
+}
+
+[data-shell-marking] [data-shell-segment="string"] {
+  color: var(--syntax-string, var(--v2-text-text-accent));
+}
+
+[data-shell-marking] [data-shell-segment="variable"] {
+  color: var(--syntax-property, var(--v2-text-text-accent));
+}
+
+[data-shell-marking] [data-shell-segment="comment"] {
+  color: var(--syntax-comment, var(--v2-text-text-muted));
+  font-style: italic;
+}
+
+[data-shell-marking] [data-shell-segment="operator"] {
+  color: var(--syntax-operator, var(--v2-text-text-muted));
+}
+
+[data-shell-marking] [data-shell-segment="path"] {
+  color: var(--syntax-primitive, var(--v2-text-text-base));
+}
+
+[data-shell-marking] [data-shell-segment="folder"] {
+  color: var(--syntax-info, var(--syntax-primitive, var(--v2-text-text-base)));
+}
+
+[data-shell-marking] [data-shell-segment="prompt"] {
+  color: var(--v2-text-text-muted);
+  user-select: none;
+}
+
+[data-shell-marking] [data-shell-segment="folder"][data-shell-marker~="folder"] {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+[data-shell-marking] [data-shell-marker~="command-start"] {
+  border-inline-start: 1px solid color-mix(in oklch, currentColor 30%, transparent);
+  padding-inline-start: 2px;
+}

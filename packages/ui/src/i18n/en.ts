@@ -422,6 +422,27 @@ const source = {
 
   "ui.promptInput.voiceRecord": "Record voice",
   "ui.promptInput.voiceStop": "Stop recording",
+
+  "ui.sessionInstructions.title": "Session instructions",
+  "ui.sessionInstructions.loading": "Loading session instructions…",
+  "ui.sessionInstructions.unavailable": "Session instructions are not available",
+  "ui.sessionInstructions.empty": "No instruction entries yet",
+  "ui.sessionInstructions.key": "Key",
+  "ui.sessionInstructions.keyPlaceholder": "entry-key",
+  "ui.sessionInstructions.value": "Value (JSON)",
+  "ui.sessionInstructions.valuePlaceholder": "{}",
+  "ui.sessionInstructions.addEntry": "Add entry",
+  "ui.sessionInstructions.save": "Save",
+  "ui.sessionInstructions.cancel": "Cancel",
+  "ui.sessionInstructions.edit": "Edit",
+  "ui.sessionInstructions.editKey": "Edit {{key}}",
+  "ui.sessionInstructions.remove": "Remove",
+  "ui.sessionInstructions.removeKey": "Remove {{key}}",
+  "ui.sessionInstructions.editing": "Editing {{key}}",
+  "ui.sessionInstructions.invalidKey": "Use lowercase letters, numbers, dots, dashes or underscores",
+  "ui.sessionInstructions.invalidValue": "Value must be valid JSON",
+  "ui.sessionInstructions.failed": "Could not update session instructions",
+  "ui.sessionInstructions.retry": "Retry",
 } satisfies Record<string, string>
 
 export type Key = keyof typeof source

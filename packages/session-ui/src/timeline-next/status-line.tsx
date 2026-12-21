@@ -14,6 +14,8 @@ export function StatusLane(props: {
   spacing?: TimelineGap
   /** The lane sits in a row of the timeline, which clips what reaches past it, rather than in its open tail. */
   inRow?: boolean
+  readable?: boolean
+  smooth?: boolean
   class?: string
   children?: JSX.Element
 }) {
@@ -24,6 +26,8 @@ export function StatusLane(props: {
       data-collapsed={props.collapsed ? "" : undefined}
       data-spacing={props.spacing}
       data-in-row={props.inRow ? "" : undefined}
+      data-timeline-readable={props.readable ? "" : undefined}
+      data-timeline-smooth={props.smooth ? "" : undefined}
       class={props.class}
     >
       <Show when={props.label}>
