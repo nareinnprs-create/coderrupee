@@ -27,6 +27,14 @@ import microsoftOffice from "./microsoft-office"
 import microsoftOfficeRenderer from "./microsoft-office/renderer"
 import sources from "./sources"
 import sourcesRenderer from "./sources/renderer"
+import media from "./media"
+import mediaRenderer from "./media/renderer"
+import mcpApps from "./mcp-apps"
+import mcpAppsRenderer from "./mcp-apps/renderer"
+import generate from "./generate"
+import generateRenderer from "./generate/renderer"
+import push from "./push"
+import pushRenderer from "./push/renderer"
 import goal from "./goal"
 import goalRenderer from "./goal/renderer"
 import swarm from "./swarm"
@@ -53,6 +61,10 @@ export const builtins = compose({
   wsl: { ...wsl, windowEntry: eager(wslRenderer) },
   "microsoft-office": { ...microsoftOffice, windowEntry: eager(microsoftOfficeRenderer) },
   sources: { ...sources, windowEntry: eager(sourcesRenderer) },
+  media: { ...media, windowEntry: eager(mediaRenderer) },
+  "mcp-apps": { ...mcpApps, windowEntry: eager(mcpAppsRenderer) },
+  generate: { ...generate, windowEntry: eager(generateRenderer) },
+  push: { ...push, windowEntry: eager(pushRenderer) },
   goal: { ...goal, windowEntry: eager(goalRenderer) },
   swarm: { ...swarm, windowEntry: eager(swarmRenderer) },
 })

@@ -32,6 +32,7 @@ import {
   transitionFocus,
   type FocusRequestEvent,
 } from "./focus-machine"
+import { defaultTerminalSettings, shellStartupEnv, type TerminalSettings } from "./settings"
 
 // The keys terminals were stored under before they lived on the server. Their PTY ids no longer exist anywhere.
 const LEGACY = { key: "terminals", from: "workspace:terminal" }
@@ -66,6 +67,8 @@ export function createTerminalModel(input: {
   t: (key: string) => string
   /** The panel key of a terminal's side panel tab. */
   tab: (ptyID: string) => string
+  /** The app's terminal settings, read when a terminal starts. */
+  settings?: () => TerminalSettings
 }) {
   const owner = getOwner()
   const lifetime = new AbortController()
@@ -331,7 +334,7 @@ export function createTerminalModel(input: {
         // A session that moved keeps its object; the server's record has the directory it runs in now.
         cwd: server.data.session.get(target.id)?.location.directory ?? target.location?.directory,
         title: defaultTitle(number),
-        env: {},
+        env: shellStartupEnv((input.settings?.() ?? defaultTerminalSettings).shellMarking),
       },
       { signal },
     )

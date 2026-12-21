@@ -13,6 +13,10 @@ import ssh from "./ssh"
 import wsl from "./wsl"
 import microsoftOffice from "./microsoft-office"
 import sources from "./sources"
+import media from "./media"
+import mcpApps from "./mcp-apps"
+import generate from "./generate"
+import push from "./push"
 import goal from "./goal"
 import swarm from "./swarm"
 
@@ -32,6 +36,10 @@ export const builtins = compose({
   wsl: { ...wsl, mainEntry: () => import("./wsl/main") },
   "microsoft-office": microsoftOffice,
   sources,
+  media,
+  "mcp-apps": mcpApps,
+  generate,
+  push,
   goal,
   swarm,
 })

@@ -417,7 +417,13 @@ describe("terminal model", () => {
     const id = await terminal.new()
 
     expect(server.calls.create).toEqual([
-      { sessionID: "ses_1", args: [], cwd: "/repo/worktree", title: "Terminal 2", env: {} },
+      {
+        sessionID: "ses_1",
+        args: [],
+        cwd: "/repo/worktree",
+        title: "Terminal 2",
+        env: { CODER_RUPEE_SHELL_MARKING: "bash", CODER_RUPEE_SHELL_INTEGRATION: "bash" },
+      },
     ])
     expect(id).toBe("pty_new1")
     expect(terminal.active()).toBe("pty_new1")
@@ -586,7 +592,15 @@ describe("terminal model", () => {
     create.resolve()
 
     expect(await Promise.all([first, second])).toEqual(["pty_new1", "pty_new1"])
-    expect(server.calls.create).toEqual([{ sessionID: "ses_1", args: [], cwd: "/repo", title: "Terminal 1", env: {} }])
+    expect(server.calls.create).toEqual([
+      {
+        sessionID: "ses_1",
+        args: [],
+        cwd: "/repo",
+        title: "Terminal 1",
+        env: { CODER_RUPEE_SHELL_MARKING: "bash", CODER_RUPEE_SHELL_INTEGRATION: "bash" },
+      },
+    ])
     expect(terminal.creating()).toBe(false)
     expect(terminal.focusRequested("pty_new1")).toBe(true)
   })

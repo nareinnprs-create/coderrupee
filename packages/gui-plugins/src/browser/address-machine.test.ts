@@ -34,7 +34,12 @@ const view = (state: AddressState, epoch: AddressEpoch, visits: readonly Visit[]
   addressView(state, epoch, addressRows(state, visits))
 
 // A row as the tables name it: a page by its address, the typed text by what it does.
-const label = (row: AddressRow) => (row.type === "page" ? row.url.replace("https://", "") : `${row.type}: ${row.text}`)
+const label = (row: AddressRow) =>
+  row.type === "page"
+    ? row.url.replace("https://", "")
+    : row.type === "bookmark"
+      ? row.url.replace("https://", "")
+      : `${row.type}: ${row.text}`
 
 const labels = (state: AddressState, visits: readonly Visit[] = []) => addressRows(state, visits).map(label)
 
@@ -497,7 +502,7 @@ describe("the list and its keys are Chrome's", () => {
       return shown.typed ? shown.field.slice(0, shown.field.length - shown.completion.length) : ""
     }
 
-    const state = steps.reduce<AddressState>(
+    const state = steps.reduce(
       (current, step) => {
         if (step === "{Enter}") return run(current, { type: "submitted", epoch, visits: [], failed: false })
 
@@ -515,7 +520,7 @@ describe("the list and its keys are Chrome's", () => {
 
         if (key) return run(current, { type: "key.pressed", key, epoch, visits: [] })
 
-        return [...step].reduce((typing, character) => run(typing, { type: "input.changed", value: typedPart(typing) + character, completing: true, visits: [] }), current)
+        return Array.from(step).reduce((typing, character) => run(typing, { type: "input.changed", value: typedPart(typing) + character, completing: true, visits: [] }), current)
       },
       run(initialAddressState, { type: "focused", epoch }),
     )

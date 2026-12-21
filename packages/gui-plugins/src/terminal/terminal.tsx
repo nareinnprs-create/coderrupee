@@ -22,7 +22,15 @@ import {
 import type { TerminalProps } from "./props"
 import { disposeIfDisposable, getHoveredLinkText, setOptionIfSupported } from "./runtime-adapters"
 import { terminalLinkLabel } from "./hover-label"
-import { consumeTerminalMetaKey, terminalKeyInput, terminalLinkTarget } from "./terminal-key-event"
+import {
+  consumeTerminalMetaKey,
+  initialTerminalLeaderState,
+  terminalKeyInput,
+  terminalLinkTarget,
+  terminalOptionAsMeta,
+  transitionTerminalLeader,
+} from "./terminal-key-event"
+import { defaultTerminalSettings } from "./settings"
 import { TerminalQuote } from "./quote"
 
 type TerminalColors = {
@@ -85,6 +93,8 @@ const resolveV2Token = (tokens: ResolvedV2Theme, key: string) => {
 
     current = tokens[match[1]]
   }
+
+  return undefined
 }
 
 const useTerminalUiBindings = (input: {
@@ -168,6 +178,8 @@ export const Terminal = (props: TerminalProps) => {
   const handles: PaneHandles = { cleanups: [] }
   const [paneState, setPaneState] = createSignal<PaneState<Term>>(initialPaneState)
   const [written, setWritten] = createSignal(0)
+  const terminalSettings = () => props.settings?.() ?? defaultTerminalSettings
+  let leaderState = initialTerminalLeaderState
 
   const dispatch = createPaneDispatch<Loaded, Term>({
     read: () => untrack(paneState),
@@ -217,6 +229,8 @@ export const Terminal = (props: TerminalProps) => {
     if (current === "failed") return plugin.t("connectionFailed")
 
     if (current === "outdated") return plugin.t("serverOutdated")
+
+    return undefined
   }
 
   const getTerminalColors = (): TerminalColors => {
@@ -465,13 +479,32 @@ export const Terminal = (props: TerminalProps) => {
     handles.cleanups.push(() => t.dispose())
     setOptionIfSupported(t, "colorScheme", theme.mode() === "dark" ? "dark" : "light")
 
+    props.refreshSettings?.()
     t.attachCustomKeyEventHandler((event) => {
       const key = event.key.toLowerCase()
+      const settings = terminalSettings()
+      const leader = transitionTerminalLeader(leaderState, event, settings.leaderKey)
+
+      leaderState = leader.state
+
+      if (leader.consume) {
+        if (leader.action) props.onLeaderAction?.(leader.action)
+
+        return true
+      }
 
       const input = terminalKeyInput(event)
 
       if (input) {
         t.input(input, true)
+
+        return true
+      }
+
+      const optionMeta = terminalOptionAsMeta(event, settings.optionAsMeta)
+
+      if (optionMeta) {
+        t.input(optionMeta, true)
 
         return true
       }
@@ -504,7 +537,10 @@ export const Terminal = (props: TerminalProps) => {
       cleanups: handles.cleanups,
       handlePointerDown: () => handlePointerDown(t),
       handleLinkClick: (event) => handleLinkClick(t, event),
-      handleFocus: () => connection.interact(),
+      handleFocus: () => {
+        props.refreshSettings?.()
+        connection.interact()
+      },
     })
 
     // onAutoFocus consumes the request, which flips autoFocus, so read it once, now that the terminal opened: the

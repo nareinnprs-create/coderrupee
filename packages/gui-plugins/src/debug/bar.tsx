@@ -16,7 +16,7 @@ import {
 } from "./focus-machine"
 
 const fixed = (n?: number, digits = 0) => {
-  if (n === undefined || Number.isNaN(n)) return
+  if (n === undefined || Number.isNaN(n)) return undefined
 
   return n.toFixed(digits)
 }
@@ -160,6 +160,8 @@ export default function DebugBar(props: {
   /** The dev server's layout tools: the direction and focus toggles. */
   devTools?: boolean
   inline?: boolean
+  info?: { open: boolean; toggle: () => void }
+  console?: { open: boolean; toggle: () => void }
   memory?: { on: boolean; env: boolean; toggle: () => void }
   motion?: { open: boolean; toggle: () => void }
   onClose?: () => void
@@ -175,7 +177,7 @@ export default function DebugBar(props: {
     () => {
       const session = sessions.current()
 
-      if (!session?.id) return
+      if (!session?.id) return undefined
 
       return { server: session.server, data: session.server.data, id: session.id }
     },
@@ -187,7 +189,7 @@ export default function DebugBar(props: {
   const turn = createMemo(() => {
     const current = target()
 
-    if (!current) return
+    if (!current) return undefined
 
     const messages = current.data.session.message.list(current.id)
 
@@ -197,7 +199,7 @@ export default function DebugBar(props: {
         Boolean(item.retry || item.error || (item.finish && !["tool-calls", "unknown"].includes(item.finish))),
     )
 
-    if (index === -1) return
+    if (index === -1) return undefined
 
     const options = { index, legacy: SessionTurn.legacy(messages) }
     // The TUI hides a zero duration, which means the step has not completed.
@@ -224,14 +226,17 @@ export default function DebugBar(props: {
     next.effects.forEach((effect) => {
       switch (effect.type) {
         case "set":
-          return void desktop.forceFocus(effect.enabled).then(
+          void desktop.forceFocus(effect.enabled).then(
             () => dispatchFocus({ type: "set.succeeded", attempt: effect.attempt }),
             () => dispatchFocus({ type: "set.failed", attempt: effect.attempt }),
           )
+          break
         case "reset":
-          return void desktop.forceFocus(false).catch(() => undefined)
+          void desktop.forceFocus(false).catch(() => undefined)
+          break
         case "notify-failed":
-          return void showToast({ title: ctx.t("common.requestFailed") })
+          void showToast({ title: ctx.t("common.requestFailed") })
+          break
       }
     })
   }
@@ -313,6 +318,30 @@ export default function DebugBar(props: {
           dim={turn()?.tps === undefined}
           inline={props.inline}
         />
+        <Show when={props.info}>
+          {(info) => (
+            <ToggleCell
+              active={info().open}
+              inline={props.inline}
+              label={ctx.t("info.label")}
+              tip={ctx.t("info.tip")}
+              value={ctx.t(info().open ? "focus.on" : "focus.off")}
+              onClick={() => info().toggle()}
+            />
+          )}
+        </Show>
+        <Show when={props.console}>
+          {(console) => (
+            <ToggleCell
+              active={console().open}
+              inline={props.inline}
+              label={ctx.t("console.label")}
+              tip={ctx.t("console.tip")}
+              value={ctx.t(console().open ? "focus.on" : "focus.off")}
+              onClick={() => console().toggle()}
+            />
+          )}
+        </Show>
         <Show when={props.devTools}>
           <ToggleCell
             active={locale.direction() === "rtl"}
@@ -398,7 +427,7 @@ export default function DebugBar(props: {
 }
 
 function shortSessionID(id: string | undefined) {
-  if (!id) return
+  if (!id) return undefined
 
   return `${id.slice(0, 8)}…${id.slice(-4)}`
 }

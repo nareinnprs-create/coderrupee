@@ -1,8 +1,10 @@
 import { builtinCatalog } from "@coderrupee/plugin/gui/builtin"
 import { Plugin, Store } from "@coderrupee/plugin/gui"
 import { Schema } from "effect"
+import { Bookmarks, emptyBookmarks } from "./bookmarks"
 import { History } from "./history/visits"
 import en from "./i18n/en"
+import bookmark from "./icons/bookmark.svg?raw"
 import { SavedTabs } from "./saved-tabs"
 
 /**
@@ -20,10 +22,13 @@ const Preferences = Schema.Struct({
 })
 
 export default Plugin.define({
+  icons: { bookmark },
   stores: {
     // The last pages the browser showed, for the new tab page and their icons. One list for every session and server,
     // kept on this device. The history the address field searches, with every page, is main's (`history/store.ts`).
     history: Store.global(History, { visits: [] }),
+    // Saved pages and their folders, kept on this device.
+    bookmarks: Store.global(Bookmarks, emptyBookmarks),
     preferences: Store.global(Preferences, { links: true, welcomed: false }),
     // Each session's tabs as the desktop last reported them. A global store is loaded before setup, so the side strip
     // draws its stored tabs with these titles from its first render.

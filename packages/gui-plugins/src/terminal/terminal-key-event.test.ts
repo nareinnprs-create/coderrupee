@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import { consumeTerminalMetaKey, terminalKeyInput, terminalLinkTarget } from "./terminal-key-event"
+import {
+  consumeTerminalMetaKey,
+  initialTerminalLeaderState,
+  parseLeaderKey,
+  terminalKeyInput,
+  terminalLinkTarget,
+  terminalOptionAsMeta,
+  transitionTerminalLeader,
+} from "./terminal-key-event"
 
 function keyEvent(init: KeyboardEventInit) {
   return new KeyboardEvent("keydown", { cancelable: true, ...init })
@@ -40,6 +48,60 @@ describe("terminalKeyEvent", () => {
     expect(consumeTerminalMetaKey(keyEvent({ key: "c", code: "KeyC", ctrlKey: true }))).toBe(false)
     expect(consumeTerminalMetaKey(keyEvent({ key: "a", code: "KeyA", ctrlKey: true }))).toBe(false)
     expect(consumeTerminalMetaKey(keyEvent({ key: "k", code: "KeyK", ctrlKey: true, metaKey: true }))).toBe(false)
+  })
+})
+
+describe("terminalOptionAsMeta", () => {
+  test("sends ESC-prefixed characters only when enabled for plain Option chords", () => {
+    expect(terminalOptionAsMeta(keyEvent({ key: "b", altKey: true }), true)).toBe("\x1bb")
+    expect(terminalOptionAsMeta(keyEvent({ key: "b", altKey: true }), false)).toBeUndefined()
+    expect(terminalOptionAsMeta(keyEvent({ key: "b", altKey: true, ctrlKey: true }), true)).toBeUndefined()
+    expect(terminalOptionAsMeta(keyEvent({ key: "ArrowLeft", altKey: true }), true)).toBeUndefined()
+    expect(terminalOptionAsMeta(keyEvent({ key: "b", altKey: true, isComposing: true }), true)).toBeUndefined()
+  })
+})
+
+describe("terminal leader key", () => {
+  test("parses leader bindings and rejects unknown modifiers", () => {
+    expect(parseLeaderKey("ctrl+b")).toEqual({ key: "b", ctrl: true, alt: false, meta: false, shift: false })
+    expect(parseLeaderKey("cmd+shift+k")).toEqual({ key: "k", ctrl: false, alt: false, meta: true, shift: true })
+    expect(parseLeaderKey("bogus+b")).toBeUndefined()
+  })
+
+  test("arms on the leader, maps the next key and cancels on Escape", () => {
+    const leader = "ctrl+b"
+    const armed = transitionTerminalLeader(initialTerminalLeaderState, keyEvent({ key: "b", ctrlKey: true }), leader)
+
+    expect(armed).toEqual({ state: { armed: true }, consume: true })
+    expect(transitionTerminalLeader(armed.state, keyEvent({ key: "n" }), leader)).toEqual({
+      state: initialTerminalLeaderState,
+      consume: true,
+      action: "new",
+    })
+    expect(transitionTerminalLeader(armed.state, keyEvent({ key: "w" }), leader)).toEqual({
+      state: initialTerminalLeaderState,
+      consume: true,
+      action: "close",
+    })
+    expect(transitionTerminalLeader(armed.state, keyEvent({ key: "Escape" }), leader)).toEqual({
+      state: initialTerminalLeaderState,
+      consume: true,
+    })
+    expect(transitionTerminalLeader(armed.state, keyEvent({ key: "a" }), leader)).toEqual({
+      state: initialTerminalLeaderState,
+      consume: false,
+    })
+  })
+
+  test("never arms for an invalid binding or another chord", () => {
+    expect(transitionTerminalLeader(initialTerminalLeaderState, keyEvent({ key: "b", ctrlKey: true }), "bad+b")).toEqual({
+      state: { armed: false },
+      consume: false,
+    })
+    expect(transitionTerminalLeader(initialTerminalLeaderState, keyEvent({ key: "a", ctrlKey: true }), "ctrl+b")).toEqual({
+      state: initialTerminalLeaderState,
+      consume: false,
+    })
   })
 })
 

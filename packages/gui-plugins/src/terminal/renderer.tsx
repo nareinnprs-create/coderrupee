@@ -12,30 +12,38 @@ import {
   type Plugin,
   type SessionRef,
 } from "@coderrupee/plugin/gui"
-import type Terminal from "./index"
 import { terminalToggleCommand } from "./index"
 import { createTerminalModel, type TerminalSession } from "./model"
+import { createTerminalSettings } from "./settings"
 import { tabHidden, tabTargetable } from "./machine"
 import { terminalTabLabel } from "./title"
 import { TerminalTabLabel } from "./label"
 import quoteStyles from "./quote.css?inline"
 import { onIdle, BuiltinCommand, BuiltinSlot } from "@coderrupee/plugin/gui/builtin"
 
-const setup: Plugin.Setup<typeof Terminal> = (ctx) => {
+const setup: Plugin.Setup = (ctx) => {
   const sessions = ctx.sessions
   const layout = ctx.layout
   const key = (id: string) => `${ctx.id}:${id}`
-  const model = createTerminalModel({ storage: ctx.storage, layout, toast: ctx.toast, t: ctx.t, tab: key })
+  const settings = createTerminalSettings()
+  const model = createTerminalModel({
+    storage: ctx.storage,
+    layout,
+    toast: ctx.toast,
+    t: (key) => ctx.t(key),
+    tab: key,
+    settings: settings.value,
+  })
 
-  onCleanup(model.dispose)
+  onCleanup(() => model.dispose())
   ctx.add(Style, quoteStyles)
   // The host withdraws the listener with the plugin.
-  ctx.workspaces.on("remove", model.remove)
+  ctx.workspaces.on("remove", (value) => model.remove(value))
 
   const current = () => {
     const session = sessions.current()
 
-    if (!session) return
+    if (!session) return undefined
 
     return { session, terminal: model.load(session) }
   }
@@ -97,7 +105,11 @@ const setup: Plugin.Setup<typeof Terminal> = (ctx) => {
 
         const id = target.terminal.active()
 
-        if (!id) return create(target.session, target.terminal)
+        if (!id) {
+          create(target.session, target.terminal)
+
+          return
+        }
 
         // A visible tab hides with its pane; a narrow screen has no strip, so there the command only shows it.
         if (!layout.narrow() && layout.state(key(id), target.session) === "visible") {
@@ -153,7 +165,7 @@ const setup: Plugin.Setup<typeof Terminal> = (ctx) => {
   )
 
   ctx.add(MenuItem, (): MenuItem | undefined => {
-    if (!enabled()) return
+    if (!enabled()) return undefined
 
     return {
       menu: "session.panel",
@@ -197,7 +209,7 @@ const setup: Plugin.Setup<typeof Terminal> = (ctx) => {
   const tab = (session: SessionRef, id: string): PanelTab => {
     const terminal = () => model.load(session)
     const info = () => terminal().get(id)
-    const label = () => terminalTabLabel({ title: info()?.title, t: ctx.t })
+    const label = () => terminalTabLabel({ title: info()?.title, t: (key, vars) => ctx.t(key, vars) })
 
     return {
       id,
@@ -266,7 +278,14 @@ const setup: Plugin.Setup<typeof Terminal> = (ctx) => {
     },
     render: (props) => (
       <Suspense>
-        <TerminalPanel model={model} session={props.session} screen={props.screen} tab={() => props.tab.id} />
+        <TerminalPanel
+          model={model}
+          session={props.session}
+          screen={props.screen}
+          tab={() => props.tab.id}
+          settings={settings.value}
+          refreshSettings={settings.refresh}
+        />
       </Suspense>
     ),
     close: (input) => {

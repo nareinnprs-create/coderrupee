@@ -1,4 +1,4 @@
-import { For, Match, Show, Switch, createMemo, createSignal, onCleanup, untrack } from "solid-js"
+import { For, Match, Show, Switch, createMemo, createSignal, onCleanup, untrack, type Accessor } from "solid-js"
 import { Button } from "@coderrupee/ui/button"
 import { Tabs } from "@coderrupee/ui/tabs"
 import { IconButton } from "@coderrupee/ui/icon-button"
@@ -12,6 +12,8 @@ import { TerminalTab } from "./tab"
 import { Terminal } from "./terminal"
 import { focusTerminalById } from "./focus"
 import type { TerminalQuoteTarget } from "./quote"
+import type { TerminalSettings } from "./settings"
+import type { TerminalLeaderAction } from "./terminal-key-event"
 import {
   initialSurfaceState,
   surfaceAt,
@@ -30,6 +32,8 @@ export default function TerminalPanel(props: {
   session: MountedSession
   screen: SessionScreen
   tab: () => string
+  settings: Accessor<TerminalSettings>
+  refreshSettings: () => void
 }) {
   const plugin = usePlugin()
   const keybinds = plugin.keybinds
@@ -154,6 +158,37 @@ export default function TerminalPanel(props: {
     },
   )
 
+  const leaderAction = (action: TerminalLeaderAction) => {
+    const current = terminal()
+
+    if (action === "new") {
+      void current.new()
+
+      return
+    }
+    if (action === "toggle") {
+      void plugin.commands.run("terminal.toggle")
+
+      return
+    }
+    const id = active()
+
+    if (action === "close") {
+      if (id) current.close(id)
+
+      return
+    }
+
+    const all = current.all()
+
+    if (!id || all.length === 0) return
+    const index = all.findIndex((item) => item.id === id)
+    const next =
+      action === "next" ? all[(index + 1) % all.length] : all[(index - 1 + all.length) % all.length]
+
+    if (next) current.select(next.id)
+  }
+
   const surfaces = () => (
     <div class="flex-1 min-h-0 relative">
       <For each={surfaceMounts(surfaceState())}>
@@ -175,11 +210,14 @@ export default function TerminalPanel(props: {
                   <Terminal
                     ptyID={surface().id}
                     server={session.server()}
-                    ghostty={props.model.ghostty}
+                    ghostty={() => props.model.ghostty()}
                     quote={quote}
                     autoFocus={terminal().focusRequested(surface().id)}
                     onAutoFocus={() => terminal().consumeFocus(surface().id)}
                     onFailure={() => dispatch({ type: "surface.failed", mount })}
+                    settings={props.settings}
+                    refreshSettings={props.refreshSettings}
+                    onLeaderAction={leaderAction}
                     class="!px-[14px]"
                   />
                 </div>

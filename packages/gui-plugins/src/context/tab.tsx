@@ -12,7 +12,14 @@ import { useI18n } from "@coderrupee/ui/context/i18n"
 import { File } from "@coderrupee/session-ui/file"
 import type { SessionMessageInfo } from "@coderrupee/client/promise"
 import { lastAssistantWithUsage } from "@coderrupee/client/solid"
-import { createKeyed, usePlugin, type MountedSession } from "@coderrupee/plugin/gui"
+import { createKeyed, createLatest, usePlugin, type MountedSession } from "@coderrupee/plugin/gui"
+import {
+  contextCacheHitRate,
+  contextGrowthSeries,
+  contextSourceLedger,
+  contextUsageSegments,
+  type UsageSegmentKey,
+} from "./breakdown"
 import { catalogModel, syncCatalog } from "./catalog"
 import { fetchSessionExport, sessionExportFilename } from "./export"
 import { createSessionContextFormatter } from "./format"
@@ -118,7 +125,7 @@ export default function SessionContextTab(props: { session: MountedSession }) {
   const context = createMemo(() => {
     const message = lastAssistantWithUsage(messages(), info()?.revert?.messageID)
 
-    if (!message) return
+    if (!message) return undefined
     const entry = catalogModel(props.session, message.model)
 
     const total =
@@ -140,16 +147,63 @@ export default function SessionContextTab(props: { session: MountedSession }) {
     }
   })
 
+  // The server keeps the active context after the last compaction. A failure keeps the last answer and falls back to
+  // the session's messages, so the ledger always has data.
+  const activeContext = createLatest(
+    () => {
+      const id = props.session.id
+
+      if (!id) return undefined
+      const list = messages()
+
+      return { id, revision: `${list.length}:${list.at(-1)?.id ?? ""}`, api: props.session.server.client }
+    },
+    (input, signal) => input.api.session.context({ sessionID: input.id }, { signal }),
+  )
+
+  const breakdown = createMemo(() => {
+    const current = context()
+    const growth = contextGrowthSeries(messages(), info()?.revert?.messageID)
+    const ledger = contextSourceLedger(activeContext.latest ?? messages())
+
+    return {
+      segments: current ? contextUsageSegments(current.tokens, current.limit) : [],
+      cacheHitRate: current ? contextCacheHitRate(current.tokens) : null,
+      growth,
+      ledger,
+    }
+  })
+
+  const growthPath = createMemo(() => {
+    const points = breakdown().growth.points
+
+    if (points.length < 2) return ""
+    const peak = Math.max(1, breakdown().growth.peak)
+
+    return points
+      .map((point, index) => `${(index / (points.length - 1)) * 100},${28 - (point.total / peak) * 26}`)
+      .join(" ")
+  })
+
+  const segmentColor: Record<UsageSegmentKey, string> = {
+    input: "var(--v2-icon-icon-accent)",
+    cacheRead: "var(--v2-state-fg-success)",
+    cacheWrite: "var(--v2-state-fg-info)",
+    output: "var(--v2-icon-icon-base)",
+    reasoning: "var(--v2-state-fg-warning)",
+    free: "var(--v2-background-bg-layer-04)",
+  }
+
   const formatter = createMemo(() => createSessionContextFormatter(i18n.locale()))
 
   const cost = createMemo(() => {
-    if (!props.session.id) return
+    if (!props.session.id) return undefined
     const spent = data().session.cost(props.session.id)
 
     if (spent === 0) {
       const ref = info()?.model ?? messages().findLast((item) => item.type === "assistant")?.model
 
-      if (ref?.providerID === "opencode-go") return
+      if (ref?.providerID === "opencode-go") return undefined
     }
 
     return usd().format(spent)
@@ -341,7 +395,7 @@ export default function SessionContextTab(props: { session: MountedSession }) {
   const restoreScroll = () => {
     const el = scroller
 
-    if (!el) return
+    if (!el) return undefined
     const stored = layout.scroll.get(props.session, "context") ?? { x: 0, y: 0 }
     const before = { x: el.scrollLeft, y: el.scrollTop }
 
@@ -349,7 +403,7 @@ export default function SessionContextTab(props: { session: MountedSession }) {
 
     if (el.scrollLeft !== stored.x) el.scrollLeft = stored.x
 
-    if (el.scrollTop === before.y && el.scrollLeft === before.x) return
+    if (el.scrollTop === before.y && el.scrollLeft === before.x) return undefined
 
     return { x: el.scrollLeft, y: el.scrollTop }
   }
@@ -399,6 +453,103 @@ export default function SessionContextTab(props: { session: MountedSession }) {
           </For>
         </div>
 
+        <div class="flex flex-col gap-3" data-slot="context-breakdown">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-12-regular text-text-weak">{ctx.t("breakdown.map.title")}</div>
+            <div class="text-12-regular text-text-weak">
+              {ctx.t("breakdown.map.cacheHitRate")}:{" "}
+              <span class="text-text-strong">
+                {breakdown().cacheHitRate === null ? "—" : formatter().percent(breakdown().cacheHitRate)}
+              </span>
+            </div>
+          </div>
+          <Show when={breakdown().segments.length > 0} fallback={<div class="text-12-regular text-text-weak">—</div>}>
+            <div class="flex h-3 w-full overflow-hidden rounded-full bg-background-base" role="img" aria-label={ctx.t("breakdown.map.title")}>
+              <For each={breakdown().segments}>
+                {(segment) => (
+                  <div
+                    data-segment={segment.key}
+                    title={`${ctx.t(`breakdown.segment.${segment.key}`)}: ${formatter().number(segment.tokens)}`}
+                    style={{ width: `${Math.max(0.5, segment.share * 100)}%`, "background-color": segmentColor[segment.key] }}
+                  />
+                )}
+              </For>
+            </div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1">
+              <For each={breakdown().segments}>
+                {(segment) => (
+                  <div class="flex items-center gap-1.5 text-12-regular">
+                    <span class="size-2 shrink-0 rounded-sm" style={{ "background-color": segmentColor[segment.key] }} />
+                    <span class="text-text-weak">{ctx.t(`breakdown.segment.${segment.key}`)}</span>
+                    <span class="text-text-strong tabular-nums">{formatter().number(segment.tokens)}</span>
+                    <span class="text-text-weak tabular-nums">
+                      {formatter().percent(Math.round(segment.share * 100))}
+                    </span>
+                  </div>
+                )}
+              </For>
+            </div>
+          </Show>
+          <Show when={breakdown().growth.points.length > 0}>
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-12-regular text-text-weak">{ctx.t("breakdown.map.growth")}</div>
+              <div class="flex items-center gap-3 text-12-regular text-text-weak">
+                <span>
+                  {ctx.t("breakdown.map.peak")}:{" "}
+                  <span class="text-text-strong tabular-nums">{formatter().number(breakdown().growth.peak)}</span>
+                </span>
+                <span>
+                  {ctx.t("breakdown.map.cumulative")}:{" "}
+                  <span class="text-text-strong tabular-nums">{formatter().number(breakdown().growth.cumulative)}</span>
+                </span>
+              </div>
+            </div>
+            <svg
+              class="h-10 w-full overflow-visible"
+              viewBox="0 0 100 28"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label={ctx.t("breakdown.map.growth")}
+            >
+              <polyline
+                points={growthPath()}
+                fill="none"
+                stroke="var(--v2-icon-icon-accent)"
+                stroke-width="1.5"
+                vector-effect="non-scaling-stroke"
+              />
+            </svg>
+          </Show>
+        </div>
+
+        <div class="flex flex-col gap-2" data-slot="context-source-ledger">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-12-regular text-text-weak">{ctx.t("breakdown.ledger.title")}</div>
+            <div class="text-12-regular text-text-weak">{ctx.t("breakdown.ledger.estimated")}</div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <For each={breakdown().ledger.entries}>
+              {(entry) => (
+                <div class="flex items-center gap-2 text-12-regular" data-source={entry.key}>
+                  <span class="w-36 shrink-0 truncate text-text-weak">{ctx.t(`breakdown.ledger.${entry.key}`)}</span>
+                  <div class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-background-base">
+                    <div
+                      class="h-full rounded-full bg-v2-icon-icon-accent"
+                      style={{ width: `${Math.round(entry.share * 100)}%` }}
+                    />
+                  </div>
+                  <span class="w-20 shrink-0 text-right tabular-nums text-text-strong">
+                    {formatter().number(entry.tokens)}
+                  </span>
+                  <span class="w-20 shrink-0 text-right tabular-nums text-text-weak">
+                    {ctx.plural("breakdown.ledger.items", entry.items)}
+                  </span>
+                </div>
+              )}
+            </For>
+          </div>
+        </div>
+
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
             <div class="text-12-regular text-text-weak">{ctx.t("rawMessages.title")}</div>
@@ -418,7 +569,11 @@ export default function SessionContextTab(props: { session: MountedSession }) {
           <Accordion multiple>
             <For each={messages()}>
               {(message) => (
-                <RawMessage message={message} onRendered={() => dispatchScroll(contentChanged)} time={formatter().time} />
+                <RawMessage
+                  message={message}
+                  onRendered={() => dispatchScroll(contentChanged)}
+                  time={(value) => formatter().time(value)}
+                />
               )}
             </For>
           </Accordion>

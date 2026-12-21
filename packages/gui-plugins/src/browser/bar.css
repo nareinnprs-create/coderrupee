@@ -141,6 +141,26 @@
     }
   }
 
+  /* The bookmark star sits at the end of the field, visible while the page can be saved. */
+  [data-slot="browser-address-bookmark"] {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--v2-icon-icon-muted);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--v2-overlay-simple-overlay-hover);
+      color: var(--v2-icon-icon-base);
+    }
+  }
+
   /* Page actions show on hover and while the field has focus, 4px from the edge like the site button. */
   [data-slot="browser-address-actions"] {
     display: none;

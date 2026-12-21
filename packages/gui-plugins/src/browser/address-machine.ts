@@ -13,6 +13,7 @@
 // text in the field and holds the rows as they are.
 import type { Browser } from "@coderrupee/plugin-browser/rpc"
 import { resolveAddress, searchAddress, searches } from "./address"
+import { suggestBookmarks, type Bookmark } from "./bookmarks"
 import type { HistoryPage } from "./history/ipc"
 import { filled, pageKey } from "./history/page"
 import { suggestPages, type Suggestion } from "./history/suggest"
@@ -29,6 +30,13 @@ export type AddressRow =
   | { readonly type: "address"; readonly text: string; readonly url: string }
   /** A page of the history. */
   | { readonly type: "page"; readonly page: Suggestion; readonly url: string }
+  /** A saved bookmark. */
+  | {
+      readonly type: "bookmark"
+      readonly bookmark: Bookmark
+      readonly url: string
+      readonly completion: string | undefined
+    }
 
 /** The list under the field while the person types. */
 export type AddressList =
@@ -112,27 +120,31 @@ export type AddressEvent =
       readonly value: string
       readonly completing: boolean
       readonly visits: readonly Visit[]
+      readonly bookmarks?: readonly Bookmark[]
     }
   | {
       readonly type: "key.pressed"
       readonly key: "ArrowDown" | "ArrowUp" | "Tab" | "Shift+Tab" | "Escape"
       readonly epoch: AddressEpoch
       readonly visits: readonly Visit[]
+      readonly bookmarks?: readonly Bookmark[]
     }
   /** Shift+Delete: forgets the chosen row's page. */
-  | { readonly type: "forget.pressed"; readonly visits: readonly Visit[] }
+  | { readonly type: "forget.pressed"; readonly visits: readonly Visit[]; readonly bookmarks?: readonly Bookmark[] }
   /** Main answered question `attempt`; a question that failed is answered with no pages. */
   | {
       readonly type: "answered"
       readonly attempt: number
       readonly pages: readonly HistoryPage[]
       readonly visits: readonly Visit[]
+      readonly bookmarks?: readonly Bookmark[]
     }
   /** Enter in the field; `failed` is whether the page failed to load, where an empty address opens a blank page. */
   | {
       readonly type: "submitted"
       readonly epoch: AddressEpoch
       readonly visits: readonly Visit[]
+      readonly bookmarks?: readonly Bookmark[]
       readonly failed: boolean
     }
   /** A click on a row of the list or a recent page. */
@@ -210,7 +222,10 @@ export function transitionAddress(state: AddressState, event: AddressEvent): Add
 
       return {
         state: next,
-        effects: [...(searching ? [{ type: "ask" as const, attempt: asked, query: text }] : []), ...selecting(next, event.visits)],
+        effects: [
+          ...(searching ? [{ type: "ask" as const, attempt: asked, query: text }] : []),
+          ...selecting(next, event.visits, event.bookmarks ?? []),
+        ],
       }
     }
 
@@ -220,19 +235,24 @@ export function transitionAddress(state: AddressState, event: AddressEvent): Add
       const next: Editing = { ...state, answer: event.pages }
 
       // The answer may bring the page whose address the typing completes.
-      return { state: next, effects: selecting(next, event.visits) }
+      return { state: next, effects: selecting(next, event.visits, event.bookmarks ?? []) }
     }
 
     case "forget.pressed": {
       if (state.status !== "editing") return unchanged(state)
-      const rows = addressRows(state, event.visits)
+      const rows = addressRows(state, event.visits, event.bookmarks)
       const line = state.list.type === "held" ? state.list.line : 0
       const picked = listed(state, rows) ? rows[line] : undefined
 
       // Only a page of the history can be forgotten. On any other row the key is the input's own.
       if (picked?.type !== "page") return unchanged(state)
       const key = pageKey(picked.url)
-      const left = listRows(state.text, rows.flatMap((row) => (row.type === "page" && row !== picked ? [row.page] : [])), state.completing)
+      const left = listRows(
+        state.text,
+        rows.flatMap((row) => (row.type === "page" && row !== picked ? [row.page] : [])),
+        state.completing,
+        event.bookmarks,
+      )
 
       // The row that takes its place is the chosen one, and the list is held: the page may still be in an answer.
       return {
@@ -247,7 +267,7 @@ export function transitionAddress(state: AddressState, event: AddressEvent): Add
 
     case "key.pressed": {
       if (state.status !== "editing") return unchanged(state)
-      const rows = addressRows(state, event.visits)
+      const rows = addressRows(state, event.visits, event.bookmarks)
       const open = listed(state, rows)
 
       // Escape undoes one thing at a time: the row's text, the list, the typed text, then the focus.
@@ -255,7 +275,7 @@ export function transitionAddress(state: AddressState, event: AddressEvent): Add
         if (state.list.type === "held") {
           const next: Editing = { ...state, list: FOLLOWING }
 
-          return { state: next, effects: [PREVENT, ...selecting(next, event.visits)] }
+          return { state: next, effects: [PREVENT, ...selecting(next, event.visits, event.bookmarks ?? [])] }
         }
 
         if (open) return { state: { ...state, list: CLOSED }, effects: [PREVENT] }
@@ -276,7 +296,14 @@ export function transitionAddress(state: AddressState, event: AddressEvent): Add
         // An arrow opens the list for the text in the field. A focused address was not typed, so nothing completes it.
         const next: Editing = { ...state, asked, typed: true, list: FOLLOWING, completing: state.typed && state.completing }
 
-        return { state: next, effects: [PREVENT, { type: "ask", attempt: asked, query: state.text }, ...selecting(next, event.visits)] }
+        return {
+          state: next,
+          effects: [
+            PREVENT,
+            { type: "ask", attempt: asked, query: state.text },
+            ...selecting(next, event.visits, event.bookmarks ?? []),
+          ],
+        }
       }
 
       const line = state.list.type === "held" ? state.list.line : 0
@@ -287,7 +314,7 @@ export function transitionAddress(state: AddressState, event: AddressEvent): Add
     }
 
     case "submitted": {
-      const rows = addressRows(state, event.visits)
+      const rows = addressRows(state, event.visits, event.bookmarks)
       const picked = chosen(state, rows)
 
       if (picked) return navigate(state, picked.url, event.epoch)
@@ -300,6 +327,8 @@ export function transitionAddress(state: AddressState, event: AddressEvent): Add
 
     case "navigated":
       return navigate(state, event.url, event.epoch)
+    default:
+      return unchanged(state)
   }
 }
 
@@ -338,12 +367,21 @@ export function nextAddressEpoch(previous: AddressEpoch | undefined, page: Addre
  * The rows of the list: they follow what the user typed, and a focused address is not typed. `visits` is the
  * window's list of the last pages, which main's answer joins.
  */
-export function addressRows(state: AddressState, visits: readonly Visit[]): readonly AddressRow[] {
+export function addressRows(
+  state: AddressState,
+  visits: readonly Visit[],
+  bookmarks: readonly Bookmark[] = [],
+): readonly AddressRow[] {
   if (state.status !== "editing" || !state.typed) return []
 
   if (state.list.type === "held") return state.list.rows
 
-  return listRows(state.text, suggestPages(state.text, visits, state.answer, ADDRESS_SUGGESTIONS), state.completing)
+  return listRows(
+    state.text,
+    suggestPages(state.text, visits, state.answer, ADDRESS_SUGGESTIONS),
+    state.completing,
+    bookmarks,
+  )
 }
 
 /** What the address field draws. */
@@ -381,23 +419,41 @@ export function addressView(state: AddressState, epoch: AddressEpoch, rows: read
 
 /** What a row puts in the field when the person moves to it: what was typed, or the page's address. */
 export function rowText(row: AddressRow) {
-  return row.type === "page" ? filled(row.url) : row.text
+  return row.type === "page" || row.type === "bookmark" ? filled(row.url) : row.text
 }
 
 /**
- * The list for a text, in Chrome's order. The first row is the one Enter opens: the best page when its address is
- * the text, or begins with it while typing completes; else the text itself, as a search or as an address. A search
- * for the text follows when it is not first, then the pages. A page that only matches is never first.
+ * The list for a text, in Chrome's order. The first row is the one Enter opens: the best page or bookmark when its
+ * address is the text, or begins with it while typing completes; else the text itself, as a search or as an address.
+ * A search for the text follows when it is not first, then the pages and bookmarks. A page that only matches is never
+ * first.
  */
-function listRows(text: string, pages: readonly Suggestion[], completing: boolean): readonly AddressRow[] {
+function listRows(
+  text: string,
+  pages: readonly Suggestion[],
+  completing: boolean,
+  bookmarks: readonly Bookmark[] = [],
+): readonly AddressRow[] {
   const typed = text.trim()
 
   if (!typed) return []
   const search: AddressRow = { type: "search", text: typed, url: searchAddress(typed) }
-  const rows = pages.map((page): AddressRow => ({ type: "page", page, url: page.url }))
-  const lead = pages[0]
+  const rows: AddressRow[] = [
+    ...pages.map((page): AddressRow => ({ type: "page", page, url: page.url })),
+    ...suggestBookmarks(typed, { bookmarks, folders: [] }, ADDRESS_SUGGESTIONS).map(
+      (item): AddressRow => ({
+        type: "bookmark",
+        bookmark: item.bookmark,
+        url: item.url,
+        completion: item.completion,
+      }),
+    ),
+  ]
+  const lead = rows[0]
+  const leadCompletion = lead ? (lead.type === "page" ? lead.page.completion : lead.type === "bookmark" ? lead.completion : undefined) : undefined
 
-  if (lead && (lead.completion === "" || (completing && lead.completion !== undefined))) return [...rows.slice(0, 1), search, ...rows.slice(1)]
+  if (lead && leadCompletion !== undefined && (leadCompletion === "" || (completing && leadCompletion !== undefined)))
+    return [...rows.slice(0, 1), search, ...rows.slice(1)]
 
   if (searches(typed)) return [search, ...rows]
 
@@ -448,14 +504,25 @@ function chosen(state: AddressState, rows: readonly AddressRow[]) {
 function completion(state: AddressState, rows: readonly AddressRow[]) {
   const first = rows[0]
 
-  if (state.status !== "editing" || !state.typed || state.list.type !== "following" || !state.completing || first?.type !== "page") return ""
+  if (
+    state.status !== "editing" ||
+    !state.typed ||
+    state.list.type !== "following" ||
+    !state.completing ||
+    (first?.type !== "page" && first?.type !== "bookmark")
+  )
+    return ""
 
-  return first.page.completion ?? ""
+  return (first.type === "page" ? first.page.completion : first.completion) ?? ""
 }
 
 /** Selects the completed address, when the field now shows one. */
-function selecting(state: Editing, visits: readonly Visit[]): readonly AddressEffect[] {
-  return completion(state, addressRows(state, visits)) ? [{ type: "select-completion", start: state.text.length }] : []
+function selecting(
+  state: Editing,
+  visits: readonly Visit[],
+  bookmarks: readonly Bookmark[],
+): readonly AddressEffect[] {
+  return completion(state, addressRows(state, visits, bookmarks)) ? [{ type: "select-completion", start: state.text.length }] : []
 }
 
 /** The hold, while the page has not reported a URL change, a finished load or a rejection since the submit. */

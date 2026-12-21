@@ -38,7 +38,21 @@ import {
   type MountedSession,
   type SessionScreen,
 } from "@coderrupee/plugin/gui"
+import { uuid } from "@coderrupee/util/uuid"
 import { addressParts, connection, externalAction, externalPage, loopback } from "./address"
+import {
+  addBookmark,
+  addFolder,
+  bookmarkable,
+  bookmarksInFolder,
+  findBookmark,
+  removeBookmark,
+  removeFolder,
+  renameBookmark,
+  renameFolder,
+  type Bookmark,
+  type BookmarkFolder,
+} from "./bookmarks"
 import { hostDisplay } from "./host-display"
 import { FileSource } from "../file/contract"
 import { remotePath, workspacePrefix } from "./remote-address"
@@ -215,6 +229,65 @@ export default function SessionBrowserPane(props: {
   const [available, setAvailable] = createSignal({ width: 0, height: 0 })
   const [toolbar, setToolbar] = createSignal(initialViewportToolbar)
   const [overlay, setOverlay] = createSignal(initialOverlayState)
+  const bookmarks = () => plugin.stores.bookmarks.value
+  const currentBookmark = () => {
+    const url = address()
+
+    return url ? findBookmark(bookmarks(), url) : undefined
+  }
+
+  const toggleBookmark = () => {
+    const url = address()
+
+    if (!bookmarkable(url)) return
+    const existing = currentBookmark()
+
+    plugin.stores.bookmarks.set(
+      existing
+        ? removeBookmark(bookmarks(), existing.id)
+        : addBookmark(bookmarks(), { id: uuid(), url, title: state()?.title }),
+    )
+  }
+
+  const renameBookmarkDialog = (bookmark: Bookmark) => {
+    void plugin.dialogs
+      .prompt({
+        title: plugin.t("bookmark.rename"),
+        value: bookmark.title,
+        submit: plugin.t("bookmark.save"),
+      })
+      .then((name) => {
+        if (name) plugin.stores.bookmarks.set(renameBookmark(bookmarks(), bookmark.id, name))
+      })
+  }
+
+  const removeBookmarkAction = (bookmark: Bookmark) => {
+    plugin.stores.bookmarks.set(removeBookmark(bookmarks(), bookmark.id))
+  }
+
+  const addFolderDialog = () => {
+    void plugin.dialogs
+      .prompt({ title: plugin.t("bookmark.folder.add"), submit: plugin.t("bookmark.save") })
+      .then((name) => {
+        if (name) plugin.stores.bookmarks.set(addFolder(bookmarks(), { id: uuid(), name }))
+      })
+  }
+
+  const renameFolderDialog = (folder: BookmarkFolder) => {
+    void plugin.dialogs
+      .prompt({ title: plugin.t("bookmark.folder.rename"), value: folder.name, submit: plugin.t("bookmark.save") })
+      .then((name) => {
+        if (name) plugin.stores.bookmarks.set(renameFolder(bookmarks(), folder.id, name))
+      })
+  }
+
+  const removeFolderAction = (folder: BookmarkFolder) => {
+    void plugin.dialogs
+      .confirm({ title: plugin.t("bookmark.folder.remove"), description: folder.name, danger: true })
+      .then((confirmed) => {
+        if (confirmed) plugin.stores.bookmarks.set(removeFolder(bookmarks(), folder.id))
+      })
+  }
 
   // The page's reports, counted; a submitted address in the field ends at the next one.
   const epoch = createMemo((previous: AddressEpoch | undefined) =>
@@ -228,7 +301,7 @@ export default function SessionBrowserPane(props: {
   )
 
   // The list follows what the user typed; a focused address is not a query.
-  const rows = createMemo(() => addressRows(addressState(), props.model.visits()))
+  const rows = createMemo(() => addressRows(addressState(), props.model.visits(), bookmarks().bookmarks))
   const addressBar = createMemo(() => addressView(addressState(), epoch(), rows()))
   // The typed words, whose matches each page of the list draws.
   const query = createMemo(() => parseQuery(addressBar().query))
@@ -263,7 +336,14 @@ export default function SessionBrowserPane(props: {
         // The field already shows what was typed and what the window knows; main's pages join when they come. A
         // question main cannot answer, as on the web, is answered with none.
         const answer = (pages: readonly HistoryPage[]) => {
-          if (!asking.signal.aborted) dispatchAddress({ type: "answered", attempt: effect.attempt, pages, visits: props.model.visits() })
+          if (!asking.signal.aborted)
+            dispatchAddress({
+              type: "answered",
+              attempt: effect.attempt,
+              pages,
+              visits: props.model.visits(),
+              bookmarks: bookmarks().bookmarks,
+            })
         }
 
         return void props.model.searchHistory(effect.query, asking.signal).then(answer, () => answer([]))
@@ -288,7 +368,7 @@ export default function SessionBrowserPane(props: {
   const rowDetail = (row: AddressRow) => {
     if (row.type === "search") return plugin.t("address.search.web")
 
-    return row.type === "page" ? bare(row.url) : row.text
+    return row.type === "page" || row.type === "bookmark" ? bare(row.url) : row.text
   }
 
   // A caret or a selection that leaves the end of the text ends completing, as in Chrome: the completed address
@@ -306,6 +386,7 @@ export default function SessionBrowserPane(props: {
       value: input.value,
       completing: input.selectionStart === end && input.selectionEnd === end,
       visits: props.model.visits(),
+      bookmarks: bookmarks().bookmarks,
     })
   }
 
@@ -432,7 +513,7 @@ export default function SessionBrowserPane(props: {
     const viewport = fixedViewport()
     const area = available()
 
-    if (!viewport || area.width <= 0 || area.height <= 0) return
+    if (!viewport || area.width <= 0 || area.height <= 0) return undefined
 
     return viewportLayout(viewport, area, windowZoom())
   })
@@ -464,15 +545,21 @@ export default function SessionBrowserPane(props: {
     setToolbar(next.state)
     const effect = next.effect
 
-    if (!effect) return
+    if (!effect) return undefined
 
-    if (effect.type === "notify-failed") return showToast({ title: plugin.t("viewport.error") })
+    if (effect.type === "notify-failed") {
+      showToast({ title: plugin.t("viewport.error") })
+
+      return undefined
+    }
     const { attempt, target, open } = effect
     toggleTimeout(attempt)
     void props.model.toggleViewport({ key: target.sessionKey }, target.tabID, open).then(
       () => dispatchToolbar({ type: "succeeded", attempt }),
       () => dispatchToolbar({ type: "failed", attempt, context: toolbarContext() }),
     )
+
+    return undefined
   }
 
   const toggleToolbar = () => dispatchToolbar({ type: "toggled", context: toolbarContext() })
@@ -562,11 +649,19 @@ export default function SessionBrowserPane(props: {
       open: externalPage(url, session.server.local) && (!tab?.loadError || externalAction(url, session.server.local) === "browser"),
       reveal: externalAction(url, session.server.local) === "reveal",
       openPage() {
-        if (!id || !current()) return failed()
+        if (!id || !current()) {
+          failed()
+
+          return
+        }
         void props.model.openPage(session, id, url).catch(failed)
       },
       revealFile() {
-        if (!id || !current()) return failed()
+        if (!id || !current()) {
+          failed()
+
+          return
+        }
         void props.model.revealFile(session, id)?.catch(failed)
       },
     }
@@ -646,6 +741,8 @@ export default function SessionBrowserPane(props: {
     if (notice() === "zoom") return plugin.t("viewport.zoomExit")
 
     if (zoomed()) return plugin.t("viewport.zoomPrompt")
+
+    return undefined
   }
 
   const zoomPage = (direction: "in" | "out" | "reset") => {
@@ -686,7 +783,7 @@ export default function SessionBrowserPane(props: {
   const capture = createMemo(() => {
     const rect = pickedRect()
 
-    if (!rect) return
+    if (!rect) return undefined
     const surface = untrack(size)
     const zoom = untrack(windowZoom)
 
@@ -696,7 +793,7 @@ export default function SessionBrowserPane(props: {
   const spotlight = () => {
     const original = capture()
 
-    if (!original?.width || !original.height) return
+    if (!original?.width || !original.height) return undefined
     const rect = original.rect
     const x = size().width / original.width
     const y = size().height / original.height
@@ -731,7 +828,7 @@ export default function SessionBrowserPane(props: {
   const placement = () => {
     const rect = spotlight()
 
-    if (!rect) return
+    if (!rect) return undefined
     const pane = available()
     const gap = 8
     const width = Math.max(0, Math.min(320, pane.width - gap * 2))
@@ -1006,7 +1103,13 @@ export default function SessionBrowserPane(props: {
             }}
             onSubmit={(event) => {
               event.preventDefault()
-              dispatchAddress({ type: "submitted", epoch: epoch(), visits: props.model.visits(), failed: failed() })
+              dispatchAddress({
+                type: "submitted",
+                epoch: epoch(),
+                visits: props.model.visits(),
+                bookmarks: bookmarks().bookmarks,
+                failed: failed(),
+              })
             }}
           >
             {/* Editing shows the icon of what Enter would open: the page's own, or the chosen row's. */}
@@ -1072,6 +1175,7 @@ export default function SessionBrowserPane(props: {
                       !event.isComposing &&
                       event.currentTarget.selectionStart === event.currentTarget.value.length,
                     visits: props.model.visits(),
+                    bookmarks: bookmarks().bookmarks,
                   })
                 }
                 onKeyDown={(event) => {
@@ -1082,13 +1186,35 @@ export default function SessionBrowserPane(props: {
 
                   // Shift with an arrow selects text, and a modified Tab is a shortcut of the app's.
                   if (((event.key === "ArrowDown" || event.key === "ArrowUp") && !event.shiftKey && !modified) || event.key === "Escape")
-                    dispatchAddress({ type: "key.pressed", key: event.key, epoch: epoch(), visits: props.model.visits() }, event)
+                    dispatchAddress(
+                      {
+                        type: "key.pressed",
+                        key: event.key,
+                        epoch: epoch(),
+                        visits: props.model.visits(),
+                        bookmarks: bookmarks().bookmarks,
+                      },
+                      event,
+                    )
 
                   if (event.key === "Tab" && !modified)
-                    dispatchAddress({ type: "key.pressed", key: event.shiftKey ? "Shift+Tab" : "Tab", epoch: epoch(), visits: props.model.visits() }, event)
+                    dispatchAddress(
+                      {
+                        type: "key.pressed",
+                        key: event.shiftKey ? "Shift+Tab" : "Tab",
+                        epoch: epoch(),
+                        visits: props.model.visits(),
+                        bookmarks: bookmarks().bookmarks,
+                      },
+                      event,
+                    )
 
                   // Shift+Delete forgets the chosen row's page, as in other browsers; on any other row it is the field's.
-                  if (event.key === "Delete" && event.shiftKey) dispatchAddress({ type: "forget.pressed", visits: props.model.visits() }, event)
+                  if (event.key === "Delete" && event.shiftKey)
+                    dispatchAddress(
+                      { type: "forget.pressed", visits: props.model.visits(), bookmarks: bookmarks().bookmarks },
+                      event,
+                    )
                 }}
                 onKeyUp={caretMoved}
                 onPointerUp={caretMoved}
@@ -1118,6 +1244,25 @@ export default function SessionBrowserPane(props: {
                 </button>
               </Tooltip>
             </Show>
+            <Show when={bookmarkable(address())}>
+              <Tooltip placement="top" value={plugin.t(currentBookmark() ? "bookmark.remove" : "bookmark.add")}>
+                <button
+                  type="button"
+                  data-slot="browser-address-bookmark"
+                  aria-label={plugin.t(currentBookmark() ? "bookmark.remove" : "bookmark.add")}
+                  aria-pressed={!!currentBookmark()}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={toggleBookmark}
+                >
+                  {/* oxlint-disable-next-line typescript-eslint/unbound-method -- SDK UI components are standalone functions on the context. */}
+                  <plugin.ui.Icon
+                    name={plugin.icons.bookmark}
+                    size="small"
+                    class={currentBookmark() ? "text-v2-icon-icon-accent" : undefined}
+                  />
+                </button>
+              </Tooltip>
+            </Show>
           </form>
           <Popover.Portal>
             <Popover.Content
@@ -1134,8 +1279,8 @@ export default function SessionBrowserPane(props: {
                       icon={row.type === "page" ? row.page.icon : undefined}
                       title={rowTitle(row)}
                       detail={rowDetail(row)}
-                      // Only a page draws the typed words: the other rows are the typed text itself.
-                      query={row.type === "page" ? query() : undefined}
+                      // Pages and bookmarks draw the typed words: the other rows are the typed text itself.
+                      query={row.type === "page" || row.type === "bookmark" ? query() : undefined}
                       option={{ id: `browser-suggestion-${index()}`, selected: index() === addressBar().active }}
                       onClick={() => go(row.url)}
                     />
@@ -1334,6 +1479,93 @@ export default function SessionBrowserPane(props: {
           </Show>
         </div>
       </div>
+      <Show when={bookmarks().bookmarks.length > 0 || bookmarks().folders.length > 0}>
+        <div
+          data-component="browser-bookmarks-bar"
+          class="h-8 shrink-0 flex items-center gap-1 px-3 border-b-[0.5px] border-v2-border-border-muted overflow-x-auto"
+        >
+          <For each={bookmarks().folders}>
+            {(folder) => (
+              <Menu gutter={4} modal={false} placement="bottom-start">
+                <Menu.Trigger
+                  as="button"
+                  type="button"
+                  class="flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[12px] text-v2-text-text-muted hover:bg-surface-raised-base hover:text-v2-text-text-base"
+                  aria-label={folder.name}
+                >
+                  <Icon name="folder" size="small" />
+                  <span class="max-w-32 truncate">{folder.name}</span>
+                </Menu.Trigger>
+                <Menu.Portal>
+                  <Menu.Content class="w-[220px]" data-browser-popup>
+                    <For each={bookmarksInFolder(bookmarks(), folder.id)}>
+                      {(bookmark) => (
+                        <Menu.Sub gutter={4} overflowPadding={16} overlap>
+                          <Menu.SubTrigger>
+                            <span class="min-w-0 flex-1 truncate">{bookmark.title}</span>
+                          </Menu.SubTrigger>
+                          <Menu.Portal>
+                            <Menu.SubContent class="w-[200px]" data-browser-popup>
+                              <Menu.Item onSelect={() => go(bookmark.url)}>{plugin.t("bookmark.open")}</Menu.Item>
+                              <Menu.Item onSelect={() => renameBookmarkDialog(bookmark)}>
+                                {plugin.t("bookmark.rename")}
+                              </Menu.Item>
+                              <Menu.Item onSelect={() => removeBookmarkAction(bookmark)}>
+                                {plugin.t("bookmark.remove")}
+                              </Menu.Item>
+                            </Menu.SubContent>
+                          </Menu.Portal>
+                        </Menu.Sub>
+                      )}
+                    </For>
+                    <Show when={bookmarksInFolder(bookmarks(), folder.id).length > 0}>
+                      <Menu.Separator />
+                    </Show>
+                    <Menu.Item onSelect={() => renameFolderDialog(folder)}>{plugin.t("bookmark.folder.rename")}</Menu.Item>
+                    <Menu.Item onSelect={() => removeFolderAction(folder)}>
+                      {plugin.t("bookmark.folder.remove")}
+                    </Menu.Item>
+                  </Menu.Content>
+                </Menu.Portal>
+              </Menu>
+            )}
+          </For>
+          <For each={bookmarksInFolder(bookmarks(), undefined)}>
+            {(bookmark) => (
+              <Menu gutter={4} modal={false} placement="bottom-start">
+                <Menu.Trigger
+                  as="button"
+                  type="button"
+                  class="flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[12px] text-v2-text-text-muted hover:bg-surface-raised-base hover:text-v2-text-text-base"
+                  title={bookmark.url}
+                >
+                  {/* oxlint-disable-next-line typescript-eslint/unbound-method -- SDK UI components are standalone functions on the context. */}
+                  <plugin.ui.Icon name={plugin.icons.bookmark} size="small" />
+                  <span class="max-w-32 truncate">{bookmark.title}</span>
+                </Menu.Trigger>
+                <Menu.Portal>
+                  <Menu.Content class="w-[220px]" data-browser-popup>
+                    <Menu.Item onSelect={() => go(bookmark.url)}>{plugin.t("bookmark.open")}</Menu.Item>
+                    <Menu.Item onSelect={() => renameBookmarkDialog(bookmark)}>{plugin.t("bookmark.rename")}</Menu.Item>
+                    <Menu.Item onSelect={() => removeBookmarkAction(bookmark)}>{plugin.t("bookmark.remove")}</Menu.Item>
+                  </Menu.Content>
+                </Menu.Portal>
+              </Menu>
+            )}
+          </For>
+          <Tooltip placement="top" value={plugin.t("bookmark.folder.add")}>
+            <button
+              type="button"
+              data-slot="browser-bookmark-folder-add"
+              class="flex size-6 shrink-0 items-center justify-center rounded text-v2-text-text-muted hover:bg-surface-raised-base hover:text-v2-text-text-base"
+              aria-label={plugin.t("bookmark.folder.add")}
+              onClick={addFolderDialog}
+            >
+              <Icon name="plus" size="small" />
+            </button>
+          </Tooltip>
+        </div>
+      </Show>
       {/*
         The bars above the page, always in this order: the sign-in offer, the site's permission request, the tab's
         notice, a command that did not work, then find. A page that did not load is never a bar: the page area says so. A dialog that blocks the page sits over the page area alone, never over a bar; find, which
@@ -1427,6 +1659,7 @@ export default function SessionBrowserPane(props: {
         </section>
       </Show>
       <Preview>
+        {/* oxlint-disable-next-line typescript-eslint/unbound-method -- the host embed view is a standalone component. */}
         <embeds.View
           id={embed()}
           // A page blocked in a JavaScript dialog draws no frame, so Chromium cannot capture a still of it: its dialog
@@ -1535,6 +1768,7 @@ export default function SessionBrowserPane(props: {
               </div>
             )}
           </Show>
+          {/* oxlint-disable-next-line typescript-eslint/unbound-method -- the host embed view is a standalone component. */}
         </embeds.View>
         <Show when={comment()}>
           {(current) => (
@@ -1681,6 +1915,7 @@ export default function SessionBrowserPane(props: {
 /** The title of a row of the address field's list: a page's own, or the text a search row searches for. */
 function rowTitle(row: AddressRow) {
   if (row.type === "page") return row.page.title
+  if (row.type === "bookmark") return row.bookmark.title
 
   return row.type === "search" ? row.text : ""
 }

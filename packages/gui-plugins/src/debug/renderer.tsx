@@ -4,6 +4,12 @@ import { createKeyed, Command, Slot, type Plugin } from "@coderrupee/plugin/gui"
 import type Debug from "./index"
 import { HeapSnapshots, MemoryDiagnostics } from "./contract"
 import {
+  appendConsoleEntry,
+  captureConsole,
+  formatConsoleArgs,
+  type ConsoleEntry,
+} from "./console-log"
+import {
   createHeapCommandState,
   isHeapCommandEnabled,
   transitionHeapCommand,
@@ -14,11 +20,27 @@ import { debugBarView } from "./memory-machine"
 
 const setup: Plugin.Setup<typeof Debug> = (ctx) => {
   const DebugBar = lazy(() => import("./bar"))
+  const DebugPanels = lazy(() => import("./panels"))
   // Motion tuning lives only in the debug bar, on the dev server and in Beta. Both are fixed at build time, so other
   // builds, prod included, drop the import and never contain knobs.
   const motionTools = import.meta.env.DEV || import.meta.env.VITE_OPENCODE_CHANNEL === "beta"
   const Motion = motionTools ? lazy(() => import("./motion")) : undefined
   const bar = ctx.stores.bar
+  const [infoOpen, setInfoOpen] = createSignal(false)
+  const [consoleOpen, setConsoleOpen] = createSignal(false)
+  const [logs, setLogs] = createSignal<readonly ConsoleEntry[]>([])
+  let nextLogID = 0
+
+  // Captured only in debug builds, so a production window keeps the platform's console untouched.
+  if (motionTools) {
+    const restore = captureConsole(console, (level, args) => {
+      const entry: ConsoleEntry = { id: ++nextLogID, time: Date.now(), level, text: formatConsoleArgs(args) }
+
+      setLogs((previous) => appendConsoleEntry(previous, entry))
+    })
+
+    onCleanup(restore)
+  }
 
   const toggle = () => {
     bar.update((draft) => {
@@ -47,7 +69,7 @@ const setup: Plugin.Setup<typeof Debug> = (ctx) => {
     const live = memory()
     const state = memoryState()
 
-    if (live.status !== "active" || !state) return
+    if (live.status !== "active" || !state) return undefined
 
     return {
       on: state.on,
@@ -108,7 +130,7 @@ const setup: Plugin.Setup<typeof Debug> = (ctx) => {
             () => dispatch({ type: "failed", attempt: effect.attempt }),
           )
 
-          return
+          return undefined
         }
 
         const loading = toasts.get(effect.attempt)
@@ -120,9 +142,13 @@ const setup: Plugin.Setup<typeof Debug> = (ctx) => {
         // Without an id, dismiss clears every toast.
         if (loading !== undefined) toaster.dismiss(loading)
 
-        if (effect.type === "capture.abort") return
+        if (effect.type === "capture.abort") return undefined
 
-        if (effect.type === "toast.failed") return void showToast({ variant: "error", title: ctx.t("heap.failed") })
+        if (effect.type === "toast.failed") {
+          showToast({ variant: "error", title: ctx.t("heap.failed") })
+
+          return undefined
+        }
         const result = effect.result
 
         showToast({
@@ -132,6 +158,8 @@ const setup: Plugin.Setup<typeof Debug> = (ctx) => {
           persistent: true,
           actions: [{ label: ctx.t("heap.reveal"), onClick: () => void desktop.reveal(result.directory) }],
         })
+
+        return undefined
       }
 
       onCleanup(() => dispatch({ type: "disposed" }))
@@ -162,10 +190,38 @@ const setup: Plugin.Setup<typeof Debug> = (ctx) => {
           <Suspense>
             <DebugBar
               devTools={import.meta.env.DEV}
+              info={{ open: infoOpen(), toggle: () => setInfoOpen((open) => !open) }}
+              console={
+                motionTools
+                  ? { open: consoleOpen(), toggle: () => setConsoleOpen((open) => !open) }
+                  : undefined
+              }
               memory={memoryControl()}
               onClose={barView().closable ? hide : undefined}
               motion={Motion ? { open: barView().motion, toggle: toggleMotion } : undefined}
               inline
+            />
+          </Suspense>
+        </Show>
+        <Show when={infoOpen()}>
+          <Suspense>
+            <DebugPanels
+              view="session"
+              logs={logs()}
+              onClearLogs={() => setLogs([])}
+              memory={memoryControl()}
+              onClose={() => setInfoOpen(false)}
+            />
+          </Suspense>
+        </Show>
+        <Show when={motionTools && consoleOpen()}>
+          <Suspense>
+            <DebugPanels
+              view="console"
+              logs={logs()}
+              onClearLogs={() => setLogs([])}
+              memory={memoryControl()}
+              onClose={() => setConsoleOpen(false)}
             />
           </Suspense>
         </Show>
