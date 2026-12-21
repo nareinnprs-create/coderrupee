@@ -63,7 +63,8 @@ export async function spawnLocalServer(
   password: string,
   options: SpawnLocalServerOptions,
 ) {
-  const sidecar = join(dirname(fileURLToPath(import.meta.url)), "sidecar.js")
+  const moduleDir = dirname(fileURLToPath(import.meta.url))
+  const sidecar = existsSync(join(moduleDir, "sidecar.js")) ? join(moduleDir, "sidecar.js") : join(moduleDir, "../sidecar.js")
   const child = utilityProcess.fork(sidecar, [], {
     cwd: process.cwd(),
     env: createSidecarEnv(),

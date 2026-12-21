@@ -7,7 +7,9 @@ import { promisify } from "node:util"
 import { app } from "electron"
 
 const execFileAsync = promisify(execFile)
-const root = dirname(fileURLToPath(import.meta.url))
+const moduleDir = dirname(fileURLToPath(import.meta.url))
+// Rollup may place this module in out/main/chunks; normalize to out/main so relative asset paths resolve.
+const root = existsSync(join(moduleDir, "../../resources")) ? moduleDir : dirname(moduleDir)
 const stateHome = process.env.XDG_STATE_HOME
 const desktopStateNames = ["ai.coderrupee.desktop.dev", "ai.coderrupee.desktop.beta", "ai.coderrupee.desktop"]
 

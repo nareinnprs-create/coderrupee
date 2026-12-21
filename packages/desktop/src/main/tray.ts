@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu, nativeImage, Notification, Tray } from "electron"
 import type { MenuItemConstructorOptions } from "electron"
+import { existsSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -12,7 +13,9 @@ import { getStore } from "./store"
 import { buildTrayMenu, type TrayMenuItem } from "./tray-menu"
 import { getLastFocusedWindow, restoreMainWindows } from "./windows"
 
-const root = dirname(fileURLToPath(import.meta.url))
+const moduleDir = dirname(fileURLToPath(import.meta.url))
+// Rollup may place this module in out/main/chunks; normalize to out/main so relative asset paths resolve.
+const root = existsSync(join(moduleDir, "../../resources")) ? moduleDir : dirname(moduleDir)
 
 export type TrayActions = {
   newSession: () => void

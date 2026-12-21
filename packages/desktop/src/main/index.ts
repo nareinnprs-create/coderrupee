@@ -616,7 +616,7 @@ const main = Effect.gen(function* () {
     logger.log("loading task finished")
   }).pipe(forwardInitializationFailure(serverReady), Effect.forkChild)
 
-  yield* Fiber.await(loadingTask)
+  // Window creation runs below before awaiting sidecar startup so the renderer boots while the sidecar initializes.
 
   app.on("window-all-closed", () => {
     if (process.platform === "darwin") return
@@ -647,6 +647,7 @@ const main = Effect.gen(function* () {
 
   const windows = restoreMainWindows()
   if (windows.length) createMenu(menuDeps)
+  yield* Fiber.await(loadingTask)
 })
 
 Effect.runFork(main)
