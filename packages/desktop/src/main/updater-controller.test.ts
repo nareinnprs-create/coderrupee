@@ -86,6 +86,35 @@ describe("updater controller", () => {
     expect(app.controller.getState()).toEqual({ status: "ready", version: "2.0.0" })
   })
 
+  test("awaits an async quitAndInstall before publishing ready again", async () => {
+    const order: string[] = []
+    const controller = createUpdaterController({
+      enabled: true,
+      currentVersion: "1.0.0",
+      backend: {
+        checkForUpdates: async () => ({ isUpdateAvailable: true, updateInfo: { version: "2.0.0" } }),
+        downloadUpdate: async () => {},
+        quitAndInstall: async () => {
+          order.push("quit-start")
+          await new Promise((resolve) => setTimeout(resolve, 10))
+          order.push("quit-end")
+        },
+      },
+      persistence: { get: () => undefined, set() {}, clear() {} },
+      stop: async () => {
+        order.push("stop")
+      },
+    })
+    await controller.start()
+    controller.subscribe((state) => {
+      if (state.status === "ready" && order.includes("quit-end")) order.push("ready")
+    })
+
+    await controller.install()
+
+    expect(order).toEqual(["stop", "quit-start", "quit-end", "ready"])
+  })
+
   test("returns to ready when installation cannot start", async () => {
     const app = setup()
     await app.controller.start()

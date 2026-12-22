@@ -1,48 +1,55 @@
 import { BrowserWindow, Menu } from "electron"
 import type { MenuItemConstructorOptions } from "electron"
-import {
-  DESKTOP_MENU,
-  desktopMenuVisible,
-  type DesktopMenuEntry,
-  type DesktopMenuRole,
-} from "@coderrupee/app/desktop-menu"
 
 import { UPDATER_ENABLED } from "./constants"
-import { runDesktopMenuAction } from "./desktop-menu-actions"
+import { runDesktopMenuAction, type DesktopMenuActionHandlers } from "./desktop-menu-actions"
+import { buildMenuTemplate, type MenuEntryTemplate } from "./menu-template"
 import { openExternalURL } from "./windows"
 import { nativeT } from "./native-translations"
 
 type Deps = {
   trigger: (id: string) => void
   checkForUpdates: () => void
+  installCli?: DesktopMenuActionHandlers["installCli"]
   relaunch: () => void
 }
 
 export function createMenu(deps: Deps) {
   if (process.platform !== "darwin") return
 
-  const template = DESKTOP_MENU.filter((menu) => desktopMenuVisible(menu, "macos")).map((menu) => {
-    if (menu.role) return { role: nativeRole(menu.role), label: nativeT(menu.labelKey) }
+  const handlers: DesktopMenuActionHandlers = {
+    checkForUpdates: deps.checkForUpdates,
+    installCli: deps.installCli,
+    relaunch: deps.relaunch,
+  }
+  const template = buildMenuTemplate({
+    platform: "macos",
+    translate: (key) => nativeT(key),
+    updaterEnabled: UPDATER_ENABLED,
+  }).map((menu): MenuItemConstructorOptions => {
+    if (menu.role) return { role: nativeRole(menu.role), label: menu.label }
     return {
-      label: nativeT(menu.labelKey),
-      submenu: menu.items
-        ?.filter((entry) => desktopMenuVisible(entry, "macos"))
-        .map((entry) => nativeItem(entry, deps)),
+      label: menu.label,
+      submenu: menu.submenu?.map((entry) => nativeItem(entry, deps, handlers)),
     }
   })
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
 
-function nativeItem(entry: DesktopMenuEntry, deps: Deps): MenuItemConstructorOptions {
+function nativeItem(
+  entry: MenuEntryTemplate,
+  deps: Deps,
+  handlers: DesktopMenuActionHandlers,
+): MenuItemConstructorOptions {
   if (entry.type === "separator") return { type: "separator" }
-  if (entry.role) return { role: nativeRole(entry.role), label: entry.labelKey ? nativeT(entry.labelKey) : undefined }
 
   const item: MenuItemConstructorOptions = {
-    label: entry.labelKey ? nativeT(entry.labelKey) : undefined,
-    accelerator: entry.accelerator?.macos,
-    enabled: entry.enabled === "updater" ? UPDATER_ENABLED : undefined,
+    label: entry.label,
+    accelerator: entry.accelerator,
+    enabled: entry.enabled,
   }
+  if (entry.role) return { ...item, role: nativeRole(entry.role) }
 
   if (entry.command) {
     const command = entry.command
@@ -50,11 +57,7 @@ function nativeItem(entry: DesktopMenuEntry, deps: Deps): MenuItemConstructorOpt
   }
   if (entry.action) {
     const action = entry.action
-    item.click = () =>
-      runDesktopMenuAction(BrowserWindow.getFocusedWindow(), action, {
-        checkForUpdates: deps.checkForUpdates,
-        relaunch: deps.relaunch,
-      })
+    item.click = () => runDesktopMenuAction(BrowserWindow.getFocusedWindow(), action, handlers)
   }
   if (entry.href) {
     const href = entry.href
@@ -64,6 +67,6 @@ function nativeItem(entry: DesktopMenuEntry, deps: Deps): MenuItemConstructorOpt
   return item
 }
 
-function nativeRole(role: DesktopMenuRole) {
+function nativeRole(role: string) {
   return role as NonNullable<MenuItemConstructorOptions["role"]>
 }

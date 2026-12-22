@@ -53,6 +53,30 @@ describe("jump list", () => {
     ])
   })
 
+  test("includes open project, new window, and settings tasks when labels are provided", () => {
+    const jumpList = buildJumpList({
+      newSessionLabel: "New Session",
+      openProjectLabel: "Open Project...",
+      newWindowLabel: "New Window",
+      settingsLabel: "Settings",
+      quitLabel: "Quit",
+      recentProjectsLabel: "CoderRupee",
+      recentProjects: [],
+      execPath: "C:/CoderRupee.exe",
+    })
+
+    expect(jumpList[0]).toEqual({
+      type: "tasks",
+      items: [
+        { type: "task", title: "New Session", program: "C:/CoderRupee.exe", args: "--new-session" },
+        { type: "task", title: "Open Project...", program: "C:/CoderRupee.exe", args: "--open-project" },
+        { type: "task", title: "New Window", program: "C:/CoderRupee.exe", args: "--new-window" },
+        { type: "task", title: "Settings", program: "C:/CoderRupee.exe", args: "--settings" },
+        { type: "task", title: "Quit", program: "C:/CoderRupee.exe", args: "--quit" },
+      ],
+    })
+  })
+
   test("omits the recent category when there are no projects", () => {
     const jumpList = buildJumpList({
       newSessionLabel: "New Session",

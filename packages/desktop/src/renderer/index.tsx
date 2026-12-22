@@ -26,7 +26,7 @@ import { DesktopFirstLaunchOnboarding } from "./onboarding"
 import { resetZoom, setPinchZoomEnabled, webviewZoom, zoomIn, zoomOut } from "./webview-zoom"
 import { windowFullscreen } from "./window-fullscreen"
 import "./styles.css"
-import { Splash } from "@coderrupee/ui/logo"
+import appIcon from "./assets/app-icon.png"
 import { useTheme } from "@coderrupee/ui/theme/context"
 
 const root = document.getElementById("root")
@@ -340,8 +340,11 @@ listenForDeepLinks()
 
 function LoadingSplash() {
   return (
-    <div class="h-dvh w-screen flex flex-col items-center justify-center bg-background-base">
-      <Splash class="w-16 h-20 opacity-50 animate-pulse" />
+    <div
+      data-testid="loading-splash"
+      class="h-dvh w-screen flex flex-col items-center justify-center bg-background-base"
+    >
+      <img src={appIcon} alt="" class="w-16 h-16 opacity-70 animate-pulse" draggable={false} />
     </div>
   )
 }

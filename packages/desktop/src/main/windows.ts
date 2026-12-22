@@ -88,12 +88,17 @@ export function getBackgroundColor(): string | undefined {
   return backgroundColor
 }
 
-function iconsDir() {
+export function iconsDirectory() {
   return app.isPackaged ? join(process.resourcesPath, "icons") : join(root, "../../resources/icons")
 }
 
 export function appIconPath(ext = process.platform === "win32" ? "ico" : "png") {
-  return join(iconsDir(), `icon.${ext}`)
+  return join(iconsDirectory(), `icon.${ext}`)
+}
+
+export function notificationIconPath() {
+  const icon = join(iconsDirectory(), "notification-icon.png")
+  return existsSync(icon) ? icon : appIconPath("png")
 }
 
 function iconPath() {
@@ -178,7 +183,7 @@ export function restoreMainWindows() {
 
 export function setDockIcon() {
   if (process.platform !== "darwin") return
-  const icon = nativeImage.createFromPath(join(iconsDir(), "dock.png"))
+  const icon = nativeImage.createFromPath(join(iconsDirectory(), "dock.png"))
   if (!icon.isEmpty()) app.dock?.setIcon(icon)
 }
 

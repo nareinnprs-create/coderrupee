@@ -24,6 +24,9 @@ export function parseRecentProjects(value: unknown): RecentProject[] {
 
 export function buildJumpList(input: {
   newSessionLabel: string
+  openProjectLabel?: string
+  newWindowLabel?: string
+  settingsLabel?: string
   quitLabel?: string
   recentProjectsLabel: string
   recentProjects: RecentProject[]
@@ -31,6 +34,15 @@ export function buildJumpList(input: {
 }) {
   const tasks = [
     { type: "task" as const, title: input.newSessionLabel, program: input.execPath, args: "--new-session" },
+    ...(input.openProjectLabel
+      ? [{ type: "task" as const, title: input.openProjectLabel, program: input.execPath, args: "--open-project" }]
+      : []),
+    ...(input.newWindowLabel
+      ? [{ type: "task" as const, title: input.newWindowLabel, program: input.execPath, args: "--new-window" }]
+      : []),
+    ...(input.settingsLabel
+      ? [{ type: "task" as const, title: input.settingsLabel, program: input.execPath, args: "--settings" }]
+      : []),
     ...(input.quitLabel
       ? [{ type: "task" as const, title: input.quitLabel, program: input.execPath, args: "--quit" }]
       : []),
@@ -54,6 +66,9 @@ export async function applyJumpList(projects: RecentProject[]) {
   app.setJumpList(
     buildJumpList({
       newSessionLabel: nativeT("desktop.menu.newSession"),
+      openProjectLabel: nativeT("desktop.menu.openProject"),
+      newWindowLabel: nativeT("desktop.menu.newWindow"),
+      settingsLabel: nativeT("desktop.menu.settings"),
       quitLabel: nativeT("desktop.recovery.action.quit"),
       recentProjectsLabel: nativeT("desktop.menu.app"),
       recentProjects: projects,

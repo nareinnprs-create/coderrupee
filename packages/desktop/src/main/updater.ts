@@ -1,10 +1,6 @@
 import { spawn } from "node:child_process"
-import { createWriteStream } from "node:fs"
 import { chmod } from "node:fs/promises"
-import { join } from "node:path"
-import { Readable } from "node:stream"
-import type { ReadableStream } from "node:stream/web"
-import { pipeline } from "node:stream/promises"
+import { dirname } from "node:path"
 import { app, dialog, Notification, shell } from "electron"
 import pkg from "electron-updater"
 import { UNSIGNED_BUILD, UPDATER_ENABLED } from "./constants"
@@ -14,9 +10,18 @@ import {
   type UpdaterController,
   type UpdaterReadyRecord,
 } from "./updater-controller"
+import {
+  appendApplyLog,
+  beginUpdateApply,
+  clearUpdateMarker,
+  stageDownload,
+  swapStagedFile,
+  updatePaths,
+} from "./updater-transaction"
+import { applyTaskbarProgress } from "./taskbar"
 import { getLogger } from "./logging"
 import { getStore } from "./store"
-import { setAppQuitting } from "./windows"
+import { notificationIconPath, setAppQuitting } from "./windows"
 import { nativeT } from "./native-translations"
 
 const { autoUpdater } = pkg
@@ -26,7 +31,10 @@ const notifiedKey = "lastNotifiedVersion"
 const RELEASE_API = "https://api.github.com/repos/nareinnprs-create/coderrupee/releases/latest"
 const RELEASES_PAGE = "https://github.com/nareinnprs-create/coderrupee/releases/latest"
 
-type LatestRelease = { tag_name?: string; assets?: Array<{ name?: string; browser_download_url?: string }> }
+type LatestRelease = {
+  tag_name?: string
+  assets?: Array<{ name?: string; browser_download_url?: string; digest?: string | null; size?: number }>
+}
 
 async function fetchLatestRelease(logger: ReturnType<typeof getLogger>) {
   const response = await fetch(RELEASE_API, {
@@ -47,7 +55,7 @@ async function fetchLatestVersion(logger: ReturnType<typeof getLogger>) {
 
 function showUpdateNotification(title: string, body: string, onClick?: () => void) {
   if (!Notification.isSupported()) return
-  const notification = new Notification({ title, body })
+  const notification = new Notification({ title, body, icon: notificationIconPath() })
   if (onClick) {
     notification.on("click", () => {
       notification.close()
@@ -57,31 +65,71 @@ function showUpdateNotification(title: string, body: string, onClick?: () => voi
   notification.show()
 }
 
-async function downloadReleaseAsset(logger: ReturnType<typeof getLogger>, assetName: string) {
+// Stage the release asset under userData, verify GitHub's digest and size when
+// the release API provides them, and only then hand the file to the OS.
+async function stageReleaseAsset(
+  logger: ReturnType<typeof getLogger>,
+  assetName: string,
+  onProgress?: (fraction: number) => void,
+) {
   const release = await fetchLatestRelease(logger)
+  const version = release.tag_name?.replace(/^v/, "")
+  if (!version) throw new Error("GitHub releases missing tag_name")
   const asset = release.assets?.find((candidate) => candidate.name === assetName)
   if (!asset?.browser_download_url) throw new Error(`GitHub release missing asset ${assetName}`)
-  const target = join(app.getPath("downloads"), assetName)
-  const response = await fetch(asset.browser_download_url, { signal: AbortSignal.timeout(10 * 60_000) })
-  if (!response.ok || !response.body) throw new Error(`Asset download responded ${response.status}`)
-  await pipeline(Readable.fromWeb(response.body as unknown as ReadableStream), createWriteStream(target))
-  return target
+
+  const userDataPath = app.getPath("userData")
+  const expectedDigest = typeof asset.digest === "string" && asset.digest ? asset.digest : undefined
+  const expectedSize = typeof asset.size === "number" && asset.size > 0 ? asset.size : undefined
+  logger.log("staging update asset", {
+    assetName,
+    version,
+    size: expectedSize,
+    verification: expectedDigest ? "checksum" : expectedSize ? "size" : "none",
+  })
+
+  const path = await stageDownload({
+    url: asset.browser_download_url,
+    assetName,
+    stagingDir: updatePaths(userDataPath).staging,
+    expectedDigest,
+    expectedSize,
+    onProgress,
+  })
+  await appendApplyLog(userDataPath, {
+    event: expectedDigest ? "download.verified" : "download.staged",
+    version,
+    assetName,
+    digest: expectedDigest ?? null,
+  })
+  return { path, version, assetName }
 }
 
 // Unsigned release artifacts carry no code signature, so electron-updater
-// cannot stage them: download the release asset and hand it to the OS instead.
+// cannot stage them: stage, verify, and hand the release asset to the OS.
 async function installUnsignedUpdate(logger: ReturnType<typeof getLogger>) {
   const platform = process.platform === "win32" ? "win" : process.platform === "darwin" ? "mac" : "linux"
   const assetName = `coderrupee-desktop-${platform}-${process.arch}.${platform === "win" ? "exe" : platform === "mac" ? "dmg" : "AppImage"}`
-  const target = await downloadReleaseAsset(logger, assetName)
+  const staged = await stageReleaseAsset(logger, assetName, (fraction) => {
+    void applyTaskbarProgress(fraction)
+  }).finally(() => applyTaskbarProgress(-1).catch(() => undefined))
+  const version = staged.version
+  const userDataPath = app.getPath("userData")
 
   if (process.platform === "win32") {
+    await beginUpdateApply({
+      userDataPath,
+      targetVersion: staged.version,
+      previousVersion: app.getVersion(),
+      strategy: "installer",
+      stagedPath: staged.path,
+    })
     showUpdateNotification(
       nativeT("desktop.updater.notification.installing.title"),
-      nativeT("desktop.updater.notification.installing.message"),
+      nativeT("desktop.updater.notification.installing.message", { version }),
     )
     // Detached silent NSIS: the installer survives the app quitting.
-    const child = spawn(target, ["/S"], { detached: true, stdio: "ignore" })
+    const child = spawn(staged.path, ["/S"], { detached: true, stdio: "ignore" })
     child.unref()
     setAppQuitting()
     app.quit()
@@ -89,7 +137,8 @@ async function installUnsignedUpdate(logger: ReturnType<typeof getLogger>) {
   }
 
   if (process.platform === "darwin") {
-    await shell.openPath(target)
+    await appendApplyLog(userDataPath, { event: "manual.opened", to: staged.version, platform: "darwin" })
+    await shell.openPath(staged.path)
     showUpdateNotification(
       nativeT("desktop.updater.notification.manualMac.title"),
       nativeT("desktop.updater.notification.manualMac.message"),
@@ -97,8 +146,34 @@ async function installUnsignedUpdate(logger: ReturnType<typeof getLogger>) {
     return
   }
 
-  await chmod(target, 0o755)
-  shell.openPath(app.getPath("downloads"))
+  const appImage = process.env.APPIMAGE
+  if (appImage) {
+    const backupPath = `${appImage}.backup-${app.getVersion()}`
+    await beginUpdateApply({
+      userDataPath,
+      targetVersion: staged.version,
+      previousVersion: app.getVersion(),
+      strategy: "swap",
+      stagedPath: staged.path,
+      targetPath: appImage,
+      backupPath,
+    })
+    await swapStagedFile({ stagedPath: staged.path, targetPath: appImage, backupPath })
+    await chmod(appImage, 0o755)
+    await appendApplyLog(userDataPath, { event: "apply.swapped", to: staged.version, targetPath: appImage })
+    showUpdateNotification(
+      nativeT("desktop.updater.notification.installing.title"),
+      nativeT("desktop.updater.notification.installing.message", { version }),
+    )
+    setAppQuitting()
+    app.relaunch()
+    app.quit()
+    return
+  }
+
+  await appendApplyLog(userDataPath, { event: "manual.opened", to: staged.version, platform: "linux" })
+  await chmod(staged.path, 0o755)
+  shell.openPath(dirname(staged.path))
   showUpdateNotification(
     nativeT("desktop.updater.notification.manualLinux.title"),
     nativeT("desktop.updater.notification.manualLinux.message"),
@@ -127,6 +202,7 @@ function attachUpdateNotifications(
       .catch((error) => {
         const message = error instanceof Error ? error.message : String(error)
         logger.log("update install flow failed", { message })
+        void applyTaskbarProgress(-1)
         showUpdateNotification(
           nativeT("desktop.updater.notification.failed.title"),
           nativeT("desktop.updater.notification.failed.message"),
@@ -138,6 +214,7 @@ function attachUpdateNotifications(
   }
 
   controller.subscribe((state) => {
+    if (state.status !== "downloading") void applyTaskbarProgress(-1)
     if (state.status === "downloading") {
       if (
         UNSIGNED_BUILD ||
@@ -173,7 +250,7 @@ export function setAutoUpdaterInstallOnQuit(enabled: boolean) {
 let unsignedQuitInstallStarted = false
 
 // Unsigned artifacts cannot use electron-updater's autoInstallOnAppQuit, so
-// the quit path downloads and hands the release asset to the OS instead.
+// the quit path stages and hands the release asset to the OS instead.
 export async function installUnsignedUpdateOnQuit() {
   if (!UNSIGNED_BUILD || unsignedQuitInstallStarted) return
   unsignedQuitInstallStarted = true
@@ -225,19 +302,40 @@ export function setupAutoUpdater(stop: () => Promise<void>, options?: { installO
     currentVersion: app.getVersion(),
   })
 
+  autoUpdater.on("download-progress", (progress) => {
+    void applyTaskbarProgress(progress.percent / 100)
+  })
+  autoUpdater.on("update-downloaded", () => void applyTaskbarProgress(-1))
+  autoUpdater.on("error", () => void applyTaskbarProgress(-1))
+
   const store = getStore("coderrupee.updater")
   const backend: UpdaterBackend = {
     checkForUpdates: () => autoUpdater.checkForUpdates(),
     downloadUpdate: () => autoUpdater.downloadUpdate(),
-    quitAndInstall: () => {
+    quitAndInstall: async () => {
       // quitAndInstall closes all windows before emitting before-quit, so
       // flag the quit first to keep window ids persisted for restore.
       setAppQuitting()
+      const userDataPath = app.getPath("userData")
+      const ready = store.get(key) as UpdaterReadyRecord | undefined
+      if (ready?.version) {
+        await beginUpdateApply({
+          userDataPath,
+          targetVersion: ready.version,
+          previousVersion: app.getVersion(),
+          strategy: "installer",
+        })
+      }
       try {
-        autoUpdater.quitAndInstall()
+        await autoUpdater.quitAndInstall()
       } catch (error) {
         // The install failed and the app keeps running; clear the flag so
         // deliberate window closes prune ids again.
+        await clearUpdateMarker(userDataPath).catch(() => undefined)
+        await appendApplyLog(userDataPath, {
+          event: "apply.failed",
+          error: error instanceof Error ? error.message : String(error),
+        }).catch(() => undefined)
         setAppQuitting(false)
         throw error
       }

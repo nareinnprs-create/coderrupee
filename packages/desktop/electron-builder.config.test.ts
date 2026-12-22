@@ -151,6 +151,24 @@ test("does not reference the removed native extraResources", async () => {
   ).toBe(false)
 })
 
+test("copies the CoderRupee icons beside the packaged app for tray, badge, and notifications", async () => {
+  const config = await load("dev")
+
+  expect(config.extraResources).toContainEqual({
+    from: "resources/icons",
+    to: "icons",
+    filter: ["**/*"],
+  })
+  expect(config.win?.icon).toBe("resources/icons/icon.ico")
+  expect(config.nsis?.installerIcon).toBe("resources/icons/icon.ico")
+  expect(config.mac?.icon).toBe("resources/icons/icon.icns")
+})
+
+test("verifies downloaded Windows updates only for signed builds", async () => {
+  expect((await load("prod")).win?.verifyUpdateCodeSignature).toBe(true)
+  expect((await load("prod", { CODERRUPEE_UNSIGNED: "1" })).win?.verifyUpdateCodeSignature).toBe(false)
+})
+
 test("wires the Windows installer hook", async () => {
   const config = await load("dev")
 

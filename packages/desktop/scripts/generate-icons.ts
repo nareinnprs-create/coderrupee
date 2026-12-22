@@ -78,6 +78,13 @@ async function maskableBuffer(svg: Buffer, size: number) {
     .toBuffer()
 }
 
+// 16px Windows thumbnail-toolbar glyphs in brand Porcelain and Coral Ember.
+const thumbarGlyphs: Record<string, string> = {
+  "thumbar-new-session.png": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M16 5v22M5 16h22" fill="none" stroke="#F6F7F9" stroke-width="4" stroke-linecap="round"/></svg>`,
+  "thumbar-new-window.png": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="5" y="7" width="22" height="18" rx="2" fill="none" stroke="#F6F7F9" stroke-width="3"/><path d="M5 13h22" stroke="#F6F7F9" stroke-width="3"/></svg>`,
+  "thumbar-settings.png": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M6 9h20M6 16h20M6 23h20" fill="none" stroke="#F6F7F9" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="9" r="3.2" fill="#FF765F"/><circle cx="21" cy="16" r="3.2" fill="#FF765F"/><circle cx="13" cy="23" r="3.2" fill="#FF765F"/></svg>`,
+}
+
 async function iconSet(emblemPath: string, root: string) {
   const svg = Buffer.from(await Bun.file(emblemPath).text())
 
@@ -152,8 +159,14 @@ async function iconSet(emblemPath: string, root: string) {
   await png("Square310x310Logo.png", 310)
   await png("StoreLogo.png", 50)
   await png("dock.png", 512)
+  await png("notification-icon.png", 256)
   await writeIco()
   await writeIcns()
+
+  for (const [file, glyph] of Object.entries(thumbarGlyphs)) {
+    const rendered = await sharp(Buffer.from(glyph), { density: 300 }).resize(16, 16).png().toBuffer()
+    await writePng(file, rendered)
+  }
 
   for (const [dir, size] of androidLauncher) {
     await png(path.join("android", dir, "ic_launcher.png"), size)

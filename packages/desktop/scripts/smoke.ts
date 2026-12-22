@@ -72,14 +72,20 @@ function evaluate(wsUrl: string, expression: string) {
       reject(new Error("CDP evaluate timed out"))
     }, 5000)
     socket.onopen = () =>
-      socket.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, returnByValue: true } }))
+      socket.send(
+        JSON.stringify({
+          id: 1,
+          method: "Runtime.evaluate",
+          params: { expression, returnByValue: true, awaitPromise: true },
+        }),
+      )
     socket.onmessage = (event) => {
       const message = JSON.parse(String(event.data))
       if (message.id !== 1) return
       clearTimeout(timer)
       socket.close()
       if (message.error) return reject(new Error(message.error.message))
-      resolve(message.result?.result?.value ?? "")
+      resolve(String(message.result?.result?.value ?? ""))
     }
     socket.onerror = () => {
       clearTimeout(timer)
@@ -103,6 +109,7 @@ const state = `JSON.stringify({
   scheme: document.documentElement.dataset.colorScheme ?? null,
   nodes: document.getElementById("root")?.childElementCount ?? -1,
   text: (document.body?.innerText ?? "").length,
+  splash: Boolean(document.querySelector('[data-testid="first-launch-splash"]')),
   fatal: /something went wrong/i.test(document.body?.innerText ?? ""),
   detail: (document.body?.innerText ?? "").slice(0, 600),
 })`
@@ -116,12 +123,15 @@ try {
     if (wsUrl) {
       last = await evaluate(wsUrl, state).catch((error: Error) => error.message)
       if (last.startsWith("{")) {
-        const value = JSON.parse(last) as { theme?: string; scheme?: string; nodes: number; text: number; fatal: boolean; detail: string }
+        const value = JSON.parse(last) as { theme?: string; scheme?: string; nodes: number; text: number; splash: boolean; fatal: boolean; detail: string }
         if (value.fatal) throw new Error(`Renderer reported a fatal error state: ${value.detail}`)
-        if (value.theme && value.scheme && value.nodes > 0 && value.text > 20) {
-          console.log(`smoke passed: ${process.platform}-${process.arch} ${exe} (${value.nodes} root nodes)`)
-          process.exitCode = 0
-          break
+        if (value.theme && value.scheme && value.nodes > 0 && value.text > 20 && !value.splash) {
+          const pending = await evaluate(wsUrl, "window.api.isFirstLaunchOnboardingPending()").catch(() => "true")
+          if (pending === "false") {
+            console.log(`smoke passed: ${process.platform}-${process.arch} ${exe} (${value.nodes} root nodes)`)
+            process.exitCode = 0
+            break
+          }
         }
       }
     }

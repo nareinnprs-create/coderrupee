@@ -128,6 +128,13 @@ const getBase = (appId: string): Configuration => ({
     "!**/node_modules/js-yaml/bin{,/**/*}",
   ],
   extraResources: [
+    // Tray, taskbar overlay, notification, and thumbnail-toolbar icons are read
+    // from process.resourcesPath/icons at runtime, outside the asar archive.
+    {
+      from: "resources/icons",
+      to: "icons",
+      filter: ["**/*"],
+    },
     ...(cliInResources
       ? [
           {
@@ -204,7 +211,9 @@ const getBase = (appId: string): Configuration => ({
             ? { signtoolOptions: { signingHashAlgorithms: ["sha256"] } }
             : { signExecutable: false }),
     target: ["nsis"],
-    verifyUpdateCodeSignature: false,
+    // Signed builds verify the downloaded installer signature; unsigned builds
+    // use the staged GitHub asset flow instead of electron-updater.
+    verifyUpdateCodeSignature: !unsigned,
   },
   nsis: {
     include: path.join(packageDir, "resources", "windows", "installer.nsh"),

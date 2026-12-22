@@ -2,6 +2,7 @@ import { execFile } from "node:child_process"
 import { Notification } from "electron"
 import { installTool, readInstalledVersion, type ManifestTool, type ToolPolicy } from "./tool-runtime"
 import { runToolRuntime } from "./tool-runtime-service"
+import { notificationIconPath } from "./windows"
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -79,7 +80,8 @@ export function startToolRuntime(input: { url: string; password: string; log: (m
         }),
       notify: (message) => {
         input.log("tool update available", { message })
-        if (Notification.isSupported()) new Notification({ title: "CoderRupee tools", body: message }).show()
+        if (Notification.isSupported())
+          new Notification({ title: "CoderRupee tools", body: message, icon: notificationIconPath() }).show()
       },
       bundled: ["rtk", "graphify"],
     }).catch((error) => ({ status: "skipped" as const, reason: "unreachable" as const, error }))

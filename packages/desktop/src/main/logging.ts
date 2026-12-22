@@ -62,6 +62,7 @@ export async function exportDebugLogs() {
       ...collect(root, "desktop"),
       ...collect(app.getPath("crashDumps"), "crashpad"),
       ...collect(join(app.getPath("userData"), "crashes"), "crashes"),
+      ...collect(join(app.getPath("userData"), "updates"), "updates"),
       ...serverLogRoots().flatMap((dir, i) => collect(dir, `server-${i + 1}`)),
     ])
     shell.showItemInFolder(output)

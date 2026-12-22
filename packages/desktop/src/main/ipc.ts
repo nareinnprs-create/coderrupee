@@ -21,6 +21,7 @@ import {
   getPinchZoomEnabled,
   getSpellcheckEnabled,
   getWindowID,
+  notificationIconPath,
   openExternalURL,
   openLocalFileURL,
   setPinchZoomEnabled,
@@ -123,6 +124,7 @@ async function showDesktopNotification(
   const notification = new Notification({
     title: request.title,
     body: buildNotificationBody(request.body, request.detail),
+    icon: notificationIconPath(),
     silent: request.silent === true,
     ...(request.urgency ? { urgency: request.urgency } : {}),
   })

@@ -1,8 +1,6 @@
 import { app, BrowserWindow, Menu, nativeImage, Notification, Tray } from "electron"
 import type { MenuItemConstructorOptions } from "electron"
-import { existsSync } from "node:fs"
-import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { join } from "node:path"
 
 import { UPDATER_ENABLED } from "./constants"
 import { createCloseToTraySetting } from "./close-to-tray"
@@ -11,11 +9,7 @@ import { write as writeLog } from "./logging"
 import { nativeT } from "./native-translations"
 import { getStore } from "./store"
 import { buildTrayMenu, type TrayMenuItem } from "./tray-menu"
-import { getLastFocusedWindow, restoreMainWindows } from "./windows"
-
-const moduleDir = dirname(fileURLToPath(import.meta.url))
-// Rollup may place this module in out/main/chunks; normalize to out/main so relative asset paths resolve.
-const root = existsSync(join(moduleDir, "../../resources")) ? moduleDir : dirname(moduleDir)
+import { getLastFocusedWindow, iconsDirectory, notificationIconPath, restoreMainWindows } from "./windows"
 
 export type TrayActions = {
   newSession: () => void
@@ -130,17 +124,14 @@ function notifyCloseToTrayOnce() {
   const notification = new Notification({
     title: nativeT("desktop.menu.app"),
     body: nativeT("desktop.tray.notification.message"),
+    icon: notificationIconPath(),
   })
   notification.on("click", () => showFromTray())
   notification.show()
 }
 
-function iconsDir() {
-  return app.isPackaged ? join(process.resourcesPath, "icons") : join(root, "../../resources/icons")
-}
-
 function trayIcon() {
-  const file = process.platform === "win32" ? join(iconsDir(), "icon.ico") : join(iconsDir(), "icon.png")
+  const file = process.platform === "win32" ? join(iconsDirectory(), "icon.ico") : join(iconsDirectory(), "icon.png")
   const image = nativeImage.createFromPath(file)
   // macOS tray icons should render as monochrome template images so they
   // adapt to menu bar appearance.

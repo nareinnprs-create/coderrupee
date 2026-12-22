@@ -14,8 +14,8 @@ import contextMenu from "electron-context-menu"
 import type { ServerReadyData } from "../preload/types"
 import { checkAppExists, resolveAppPath } from "./apps"
 import { CHANNEL, UNSIGNED_BUILD } from "./constants"
-import { parseDeepLinksFromArgv } from "./deep-links"
-import { parseStartupMenuCommands } from "./startup-commands"
+import { normalizeDeepLink, parseDeepLinksFromArgv } from "./deep-links"
+import { parseStartupActions } from "./startup-commands"
 import { registerIpcHandlers, sendDeepLinks, sendMenuCommand } from "./ipc"
 import { forwardInitializationFailure } from "./initialization"
 import { exportDebugLogs, initCrashReporter, initLogging, startNetLog, write as writeLog } from "./logging"
@@ -49,7 +49,10 @@ import {
 import { createUpdaterSettings, type UpdaterSettings } from "./updater-settings"
 import { restoreJumpList } from "./jump-list"
 import { safeWebContentsURL } from "./window-state"
+import { reconcileUpdateTransaction } from "./updater-transaction"
+import { applyThumbarButtons, syncTaskbarWindow } from "./taskbar"
 import {
+  createMainWindow,
   getLastFocusedWindow,
   registerRendererProtocol,
   setRelaunchHandler,
@@ -221,6 +224,15 @@ const main = Effect.gen(function* () {
     enabled: crashReportsEnabled,
     write: (message, extra) => writeLog("crash", message, { extra }),
   })
+  const transaction = yield* Effect.promise(() =>
+    reconcileUpdateTransaction({ userDataPath: app.getPath("userData"), currentVersion: app.getVersion() }).catch(
+      (error) => {
+        logger.log("update transaction reconcile failed", { error: String(error) })
+        return { status: "none" as const }
+      },
+    ),
+  )
+  if (transaction.status !== "none") logger.log("update transaction reconciled", transaction)
 
   const wslServers = createWslServersController(
     app.getVersion(),
@@ -282,18 +294,25 @@ const main = Effect.gen(function* () {
       logger.log("deep link received via second-instance", { urls })
       emitDeepLinks(urls)
     }
+    const startup = parseStartupActions(argv)
+    if (startup.quit) {
+      app.quit()
+      return
+    }
+    if (startup.newWindow) createMainWindow()
     const win = getLastFocusedWindow()
     if (win) {
       win.show()
       win.focus()
     }
-    for (const id of parseStartupMenuCommands(argv)) emitMenuCommand(id)
+    for (const id of startup.commands) emitMenuCommand(id)
   })
 
   app.on("open-url", (event: Event, url: string) => {
     event.preventDefault()
     logger.log("deep link received via open-url", { url })
-    emitDeepLinks([url])
+    const normalized = normalizeDeepLink(url)
+    if (normalized) emitDeepLinks([normalized])
   })
 
   app.on("before-quit", () => {
@@ -395,6 +414,14 @@ const main = Effect.gen(function* () {
     win.on("session-end", () => {
       sessionEnding = true
     })
+    if (process.platform === "win32") {
+      void applyThumbarButtons(win, {
+        newSession: () => menuDeps.trigger("session.new"),
+        newWindow: () => createMainWindow(),
+        settings: () => menuDeps.trigger("settings.open"),
+      })
+      void syncTaskbarWindow(win)
+    }
     win.on("focus", () => win.flashFrame(false))
     win.on("show", () => rebuildTrayMenu())
     win.on("hide", () => rebuildTrayMenu())
@@ -639,14 +666,19 @@ const main = Effect.gen(function* () {
     }
   }
 
-  const coldStartCommands = parseStartupMenuCommands(process.argv)
-  if (coldStartCommands.length) {
-    logger.log("menu command requested at cold start", { commands: coldStartCommands })
-    coldStartCommands.forEach(emitMenuCommand)
+  const coldStart = parseStartupActions(process.argv)
+  if (coldStart.quit) {
+    app.quit()
+    return
+  }
+  if (coldStart.commands.length) {
+    logger.log("menu command requested at cold start", { commands: coldStart.commands })
+    coldStart.commands.forEach(emitMenuCommand)
   }
 
   const windows = restoreMainWindows()
-  if (windows.length) createMenu(menuDeps)
+  if (coldStart.newWindow) createMainWindow()
+  if (windows.length || coldStart.newWindow) createMenu(menuDeps)
   yield* Fiber.await(loadingTask)
 })
 
