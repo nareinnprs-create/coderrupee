@@ -17,6 +17,11 @@ export const registry = {
   model_speeds:
     "Offer a model's faster and slower service tiers (fast, flex…) as speeds of that model: one entry in the model picker with a speed selector, instead of a separate entry per tier such as gpt-5.5-fast.",
   full_codemode: "Enable the full Code Mode work in progress.",
+  mcp_apps: "Enable interactive MCP Apps (ui:// resources and app tool/resource bridge). Off by default.",
+  env_secrets: "Enable the encrypted environment secret vault.",
+  sidebar_multi_select: "Enable multi-select actions in the session sidebar.",
+  no_project: "Enable sessions and scratch locations without a project.",
+  opencode_event_aliases: "Dual-emit opt-in OpenCode-compatible session.* event aliases.",
   codemode_agents:
     "Let Code Mode scripts start subagents with agent() and make single model calls with llm(), each optionally returning a value checked against a schema, so one script can fan work out, verify it and combine the results.",
   machines: "Let a tool path name a machine, as in gpu:/work/train.py, and act on that machine's files and processes.",

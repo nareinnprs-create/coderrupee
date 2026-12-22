@@ -186,6 +186,7 @@ describe("SessionRunnerLLM recorded", () => {
         "session.next.prompt.admitted.1",
         "session.next.prompted.1",
         "session.next.step.started.1",
+        "session.step.first-token.1",
         "session.next.text.started.1",
         "session.next.text.ended.1",
         "session.next.step.streamed.1",

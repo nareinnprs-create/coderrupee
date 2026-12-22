@@ -153,12 +153,14 @@ export const ResourceContentPart = Schema.Union([
     uri: Schema.String,
     text: Schema.String,
     mimeType: optional(Schema.String),
+    _meta: optional(Schema.Record(Schema.String, Schema.Unknown)),
   }),
   Schema.Struct({
     type: Schema.Literal("blob"),
     uri: Schema.String,
     blob: Schema.String,
     mimeType: optional(Schema.String),
+    _meta: optional(Schema.Record(Schema.String, Schema.Unknown)),
   }),
 ]).pipe(Schema.toTaggedUnion("type"), Schema.annotate({ identifier: "Mcp.ResourceContentPart" }))
 export type ResourceContentPart = typeof ResourceContentPart.Type
@@ -169,3 +171,11 @@ export const ResourceContent = Schema.Struct({
   uri: Schema.String,
   contents: Schema.Array(ResourceContentPart),
 }).annotate({ identifier: "Mcp.ResourceContent" })
+
+export interface AppCallResult extends Schema.Schema.Type<typeof AppCallResult> {}
+export const AppCallResult = Schema.Struct({
+  isError: Schema.Boolean,
+  content: Schema.Array(Schema.Record(Schema.String, Schema.Unknown)),
+  structuredContent: optional(Schema.Unknown),
+  _meta: optional(Schema.Record(Schema.String, Schema.Unknown)),
+}).annotate({ identifier: "Mcp.AppCallResult" })

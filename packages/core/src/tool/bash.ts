@@ -6,6 +6,8 @@ import { ChildProcess } from "effect/process"
 import { BackgroundJob } from "../background-job"
 import { Config } from "../config"
 import { EnvSecret } from "../env-secret"
+import { SessionEnvironment } from "../session/environment"
+import { SessionStore } from "../session/store"
 import { Location } from "../location"
 import { CrossSpawnSpawner } from "../cross-spawn-spawner"
 import { makeLocationNode } from "../effect/app-node"
@@ -158,6 +160,7 @@ const layer = Layer.effectDiscard(
     const permission = yield* PermissionV2.Service
     const jobs = yield* BackgroundJob.Service
     const secrets = yield* EnvSecret.Service
+    const sessions = yield* SessionStore.Service
     const location = yield* Location.Service
 
     const resolveShell = Effect.fn("BashTool.resolveShell")(function* () {
@@ -246,9 +249,12 @@ const layer = Layer.effectDiscard(
                 return yield* new ToolFailure({ message: `Working directory is not a directory: ${target.canonical}` })
 
               const secretEnv = yield* secrets.resolve({ projectID: location.project.id }).pipe(Effect.catch(() => Effect.succeed({})))
+              const session = yield* sessions.get(context.sessionID).pipe(Effect.catch(() => Effect.succeed(undefined)))
+              const sessionEnv = SessionEnvironment.decode(session?.metadata)
               const command = shellCommand(shell, input.command, target.canonical, {
                 ...process.env,
                 ...secretEnv,
+                ...sessionEnv,
               } as Record<string, string>)
 
               if (input.background === true) {
@@ -403,6 +409,7 @@ export const node = makeLocationNode({
     PermissionV2.node,
     BackgroundJob.node,
     EnvSecret.node,
+    SessionStore.node,
     Location.node,
   ],
 })

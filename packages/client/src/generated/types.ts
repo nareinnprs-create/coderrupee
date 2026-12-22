@@ -29,6 +29,15 @@ export type UnknownError = {
 export const isUnknownError = (value: unknown): value is UnknownError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "UnknownError"
 
+export type ResourceNotFoundError = {
+  readonly _tag: "ResourceNotFoundError"
+  readonly resource: string
+  readonly id: string
+  readonly message: string
+}
+export const isResourceNotFoundError = (value: unknown): value is ResourceNotFoundError =>
+  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ResourceNotFoundError"
+
 export type InvalidCursorError = { readonly _tag: "InvalidCursorError"; readonly message: string }
 export const isInvalidCursorError = (value: unknown): value is InvalidCursorError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "InvalidCursorError"
@@ -110,6 +119,10 @@ export type PermissionNotFoundError = {
 export const isPermissionNotFoundError = (value: unknown): value is PermissionNotFoundError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "PermissionNotFoundError"
 
+export type FileNotFoundError = { readonly _tag: "FileNotFoundError"; readonly path: string; readonly message: string }
+export const isFileNotFoundError = (value: unknown): value is FileNotFoundError =>
+  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "FileNotFoundError"
+
 export type PtyNotFoundError = { readonly _tag: "PtyNotFoundError"; readonly ptyID: string; readonly message: string }
 export const isPtyNotFoundError = (value: unknown): value is PtyNotFoundError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "PtyNotFoundError"
@@ -133,15 +146,6 @@ export type ForbiddenError = { readonly _tag: "ForbiddenError"; readonly message
 export const isForbiddenError = (value: unknown): value is ForbiddenError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ForbiddenError"
 
-export type ResourceNotFoundError = {
-  readonly _tag: "ResourceNotFoundError"
-  readonly resource: string
-  readonly id: string
-  readonly message: string
-}
-export const isResourceNotFoundError = (value: unknown): value is ResourceNotFoundError =>
-  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ResourceNotFoundError"
-
 export type HealthGetOutput = { readonly healthy: true }
 
 export type HealthInfoOutput = {
@@ -164,6 +168,14 @@ export type DebugLocationListOutput = ReadonlyArray<{
   readonly directory: string
   readonly workspaceID?: string | undefined
 }>
+
+export type DebugLocationDeleteInput = {
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+}
+
+export type DebugLocationDeleteOutput = void
 
 export type DebugLocationEvictInput = {
   readonly directory: { readonly directory: string; readonly workspaceID?: string | undefined }["directory"]
@@ -232,6 +244,40 @@ export type AgentsListOutput = {
       readonly effect: "allow" | "deny" | "ask"
     }>
   }>
+}
+
+export type AgentsGetInput = {
+  readonly agentID: { readonly agentID: string }["agentID"]
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+}
+
+export type AgentsGetOutput = {
+  readonly location: {
+    readonly directory: string
+    readonly workspaceID?: string
+    readonly project: { readonly id: string; readonly directory: string }
+  }
+  readonly data: {
+    readonly id: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly request: {
+      readonly headers: { readonly [x: string]: string }
+      readonly body: { readonly [x: string]: JsonValue }
+    }
+    readonly system?: string
+    readonly description?: string
+    readonly mode: "subagent" | "primary" | "all"
+    readonly hidden: boolean
+    readonly color?: string | "primary" | "secondary" | "accent" | "success" | "warning" | "error" | "info"
+    readonly steps?: number
+    readonly permissions: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }>
+  }
 }
 
 export type SessionsListInput = {
@@ -2990,6 +3036,13 @@ export type SessionsCompactInput = { readonly sessionID: { readonly sessionID: s
 
 export type SessionsCompactOutput = void
 
+export type SessionsEnvironmentInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly variables: { readonly variables: { readonly [x: string]: string } }["variables"]
+}
+
+export type SessionsEnvironmentOutput = void
+
 export type SessionsWaitInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 
 export type SessionsWaitOutput = void
@@ -3015,6 +3068,10 @@ export type SessionsStageOutput = {
     }>
   }
 }["data"]
+
+export type SessionsDeleteInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+
+export type SessionsDeleteOutput = void
 
 export type SessionsClearInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 
@@ -3421,6 +3478,15 @@ export type SessionsHistoryOutput = {
         readonly id: string
         readonly created: number
         readonly metadata?: { readonly [x: string]: JsonValue }
+        readonly type: "session.inbox.delivered"
+        readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+        readonly location?: { readonly directory: string; readonly workspaceID?: string }
+        readonly data: { readonly timestamp: number; readonly sessionID: string; readonly inboxID: string }
+      }
+    | {
+        readonly id: string
+        readonly created: number
+        readonly metadata?: { readonly [x: string]: JsonValue }
         readonly type: "session.next.prompted"
         readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
         readonly location?: { readonly directory: string; readonly workspaceID?: string }
@@ -3561,6 +3627,15 @@ export type SessionsHistoryOutput = {
           readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
           readonly snapshot?: string
         }
+      }
+    | {
+        readonly id: string
+        readonly created: number
+        readonly metadata?: { readonly [x: string]: JsonValue }
+        readonly type: "session.step.first-token"
+        readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+        readonly location?: { readonly directory: string; readonly workspaceID?: string }
+        readonly data: { readonly timestamp: number; readonly sessionID: string; readonly assistantMessageID: string }
       }
     | {
         readonly id: string
@@ -4167,6 +4242,15 @@ export type SessionsEventsOutput =
       readonly id: string
       readonly created: number
       readonly metadata?: { readonly [x: string]: unknown }
+      readonly type: "session.inbox.delivered"
+      readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+      readonly location?: { readonly directory: string; readonly workspaceID?: string }
+      readonly data: { readonly timestamp: number; readonly sessionID: string; readonly inboxID: string }
+    }
+  | {
+      readonly id: string
+      readonly created: number
+      readonly metadata?: { readonly [x: string]: unknown }
       readonly type: "session.next.prompted"
       readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
       readonly location?: { readonly directory: string; readonly workspaceID?: string }
@@ -4307,6 +4391,15 @@ export type SessionsEventsOutput =
         readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
         readonly snapshot?: string
       }
+    }
+  | {
+      readonly id: string
+      readonly created: number
+      readonly metadata?: { readonly [x: string]: unknown }
+      readonly type: "session.step.first-token"
+      readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+      readonly location?: { readonly directory: string; readonly workspaceID?: string }
+      readonly data: { readonly timestamp: number; readonly sessionID: string; readonly assistantMessageID: string }
     }
   | {
       readonly id: string
@@ -4912,6 +5005,15 @@ export type SessionsLogOutput =
           readonly id: string
           readonly created: number
           readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.inbox.delivered"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: { readonly timestamp: number; readonly sessionID: string; readonly inboxID: string }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
           readonly type: "session.next.prompted"
           readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
           readonly location?: { readonly directory: string; readonly workspaceID?: string }
@@ -5052,6 +5154,15 @@ export type SessionsLogOutput =
             readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
             readonly snapshot?: string
           }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.step.first-token"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: { readonly timestamp: number; readonly sessionID: string; readonly assistantMessageID: string }
         }
       | {
           readonly id: string
@@ -6738,6 +6849,70 @@ export type ModelsListOutput = {
   }>
 }
 
+export type ModelsDefaultInput = {
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+}
+
+export type ModelsDefaultOutput = {
+  readonly location: {
+    readonly directory: string
+    readonly workspaceID?: string
+    readonly project: { readonly id: string; readonly directory: string }
+  }
+  readonly data: {
+    readonly id: string
+    readonly providerID: string
+    readonly family?: string
+    readonly name: string
+    readonly api:
+      | {
+          readonly id: string
+          readonly type: "aisdk"
+          readonly package: string
+          readonly url?: string
+          readonly settings?: { readonly [x: string]: JsonValue }
+        }
+      | {
+          readonly id: string
+          readonly type: "native"
+          readonly url?: string
+          readonly settings: { readonly [x: string]: JsonValue }
+        }
+    readonly capabilities: {
+      readonly tools: boolean
+      readonly freeform?: ReadonlyArray<"text" | "regex" | "lark">
+      readonly input: ReadonlyArray<string>
+      readonly output: ReadonlyArray<string>
+      readonly temperature?: boolean
+    }
+    readonly request: {
+      readonly headers: { readonly [x: string]: string }
+      readonly body: { readonly [x: string]: JsonValue }
+      readonly variant?: string
+    }
+    readonly variants: ReadonlyArray<{
+      readonly id: string
+      readonly headers: { readonly [x: string]: string }
+      readonly body: { readonly [x: string]: JsonValue }
+    }>
+    readonly experimental?: {
+      readonly speed?: { readonly base: string; readonly id: string; readonly faster: boolean }
+    }
+    readonly time: { readonly released: number }
+    readonly cost: ReadonlyArray<{
+      readonly tier?: { readonly type: "context"; readonly size: number }
+      readonly input: number
+      readonly output: number
+      readonly cache: { readonly read: number; readonly write: number }
+    }>
+    readonly status: "alpha" | "beta" | "deprecated" | "active"
+    readonly enabled: boolean
+    readonly limit: { readonly context: number; readonly input?: number; readonly output: number }
+  } | null
+}
+
 export type ProvidersListInput = {
   readonly location?: {
     readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
@@ -7124,6 +7299,131 @@ export type IntegrationsCommandCancelInput = {
 
 export type IntegrationsCommandCancelOutput = void
 
+export type CredentialsListOutput = {
+  readonly data: ReadonlyArray<{
+    readonly id: string
+    readonly integrationID: string
+    readonly label: string
+    readonly active: boolean
+    readonly value:
+      | {
+          readonly type: "oauth"
+          readonly methodID: string
+          readonly refresh: string
+          readonly access: string
+          readonly expires: number
+          readonly metadata?: { readonly [x: string]: JsonValue }
+        }
+      | { readonly type: "key"; readonly key: string; readonly metadata?: { readonly [x: string]: JsonValue } }
+  }>
+}["data"]
+
+export type CredentialsCreateInput = {
+  readonly id?: {
+    readonly id?: string
+    readonly integrationID: string
+    readonly label?: string
+    readonly value:
+      | {
+          readonly type: "oauth"
+          readonly methodID: string
+          readonly refresh: string
+          readonly access: string
+          readonly expires: number
+          readonly metadata?: { readonly [x: string]: JsonValue }
+        }
+      | { readonly type: "key"; readonly key: string; readonly metadata?: { readonly [x: string]: JsonValue } }
+    readonly activate?: boolean
+  }["id"]
+  readonly integrationID: {
+    readonly id?: string
+    readonly integrationID: string
+    readonly label?: string
+    readonly value:
+      | {
+          readonly type: "oauth"
+          readonly methodID: string
+          readonly refresh: string
+          readonly access: string
+          readonly expires: number
+          readonly metadata?: { readonly [x: string]: JsonValue }
+        }
+      | { readonly type: "key"; readonly key: string; readonly metadata?: { readonly [x: string]: JsonValue } }
+    readonly activate?: boolean
+  }["integrationID"]
+  readonly label?: {
+    readonly id?: string
+    readonly integrationID: string
+    readonly label?: string
+    readonly value:
+      | {
+          readonly type: "oauth"
+          readonly methodID: string
+          readonly refresh: string
+          readonly access: string
+          readonly expires: number
+          readonly metadata?: { readonly [x: string]: JsonValue }
+        }
+      | { readonly type: "key"; readonly key: string; readonly metadata?: { readonly [x: string]: JsonValue } }
+    readonly activate?: boolean
+  }["label"]
+  readonly value: {
+    readonly id?: string
+    readonly integrationID: string
+    readonly label?: string
+    readonly value:
+      | {
+          readonly type: "oauth"
+          readonly methodID: string
+          readonly refresh: string
+          readonly access: string
+          readonly expires: number
+          readonly metadata?: { readonly [x: string]: JsonValue }
+        }
+      | { readonly type: "key"; readonly key: string; readonly metadata?: { readonly [x: string]: JsonValue } }
+    readonly activate?: boolean
+  }["value"]
+  readonly activate?: {
+    readonly id?: string
+    readonly integrationID: string
+    readonly label?: string
+    readonly value:
+      | {
+          readonly type: "oauth"
+          readonly methodID: string
+          readonly refresh: string
+          readonly access: string
+          readonly expires: number
+          readonly metadata?: { readonly [x: string]: JsonValue }
+        }
+      | { readonly type: "key"; readonly key: string; readonly metadata?: { readonly [x: string]: JsonValue } }
+    readonly activate?: boolean
+  }["activate"]
+}
+
+export type CredentialsCreateOutput = {
+  readonly data: {
+    readonly id: string
+    readonly integrationID: string
+    readonly label: string
+    readonly active: boolean
+    readonly value:
+      | {
+          readonly type: "oauth"
+          readonly methodID: string
+          readonly refresh: string
+          readonly access: string
+          readonly expires: number
+          readonly metadata?: { readonly [x: string]: JsonValue }
+        }
+      | { readonly type: "key"; readonly key: string; readonly metadata?: { readonly [x: string]: JsonValue } }
+  }
+}["data"]
+
+export type CredentialsActivateInput = { readonly credentialID: { readonly credentialID: string }["credentialID"] }
+
+export type CredentialsActivateOutput = void
+
 export type CredentialsUpdateInput = {
   readonly credentialID: { readonly credentialID: string }["credentialID"]
   readonly location?: {
@@ -7182,6 +7482,22 @@ export type PermissionsListSavedOutput = {
 export type PermissionsRemoveSavedInput = { readonly id: { readonly id: string }["id"] }
 
 export type PermissionsRemoveSavedOutput = void
+
+export type PermissionsUpdateInput = {
+  readonly id: { readonly id: string }["id"]
+  readonly action?: {
+    readonly action?: string | null | undefined
+    readonly resource?: string | null | undefined
+  }["action"]
+  readonly resource?: {
+    readonly action?: string | null | undefined
+    readonly resource?: string | null | undefined
+  }["resource"]
+}
+
+export type PermissionsUpdateOutput = {
+  readonly data: { readonly id: string; readonly projectID: string; readonly action: string; readonly resource: string }
+}["data"]
 
 export type PermissionsCreateInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
@@ -7366,6 +7682,24 @@ export type FilesWriteOutput = {
   }
   readonly data: { readonly path: string }
 }
+
+export type FilesWatchInput = {
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+  readonly path: { readonly path: string }["path"]
+}
+
+export type FilesWatchOutput = void
+
+export type FilesUnwatchInput = {
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+  readonly path: { readonly path: string }["path"]
+}
+
+export type FilesUnwatchOutput = void
 
 export type CommandsListInput = {
   readonly location?: {
@@ -8434,11 +8768,27 @@ export type PluginGuiInput = {
   readonly location?: {
     readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
     readonly id: string
+    readonly include?: "files" | undefined
+    readonly revision?: string | undefined
   }["location"]
   readonly id: {
     readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
     readonly id: string
+    readonly include?: "files" | undefined
+    readonly revision?: string | undefined
   }["id"]
+  readonly include?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+    readonly id: string
+    readonly include?: "files" | undefined
+    readonly revision?: string | undefined
+  }["include"]
+  readonly revision?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+    readonly id: string
+    readonly include?: "files" | undefined
+    readonly revision?: string | undefined
+  }["revision"]
 }
 
 export type PluginGuiOutput = {
@@ -8448,9 +8798,13 @@ export type PluginGuiOutput = {
     readonly project: { readonly id: string; readonly directory: string }
   }
   readonly data: {
-    readonly code: string
+    readonly directory: string
+    readonly manifest: string
     readonly revision: string
     readonly options: { readonly [x: string]: JsonValue }
+    readonly files?: ReadonlyArray<{ readonly path: string; readonly content: string }> | null
+    readonly filesError?: string | null
+    readonly code?: string | null
   }
 }
 
@@ -8540,6 +8894,8 @@ export type AutomationListInput = { readonly sessionID?: { readonly sessionID?: 
 
 export type AutomationListOutput = ReadonlyArray<{
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -8554,7 +8910,13 @@ export type AutomationListOutput = ReadonlyArray<{
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -8565,7 +8927,9 @@ export type AutomationListOutput = ReadonlyArray<{
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -8578,6 +8942,8 @@ export type AutomationListOutput = ReadonlyArray<{
 export type AutomationCreateInput = {
   readonly sessionID?: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -8590,15 +8956,23 @@ export type AutomationCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
     readonly expires?: number
     readonly ends?: { readonly after?: string; readonly at?: string; readonly times?: number }
   }["sessionID"]
-  readonly name?: {
+  readonly directory?: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -8611,7 +8985,71 @@ export type AutomationCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
+      | { readonly type: "code"; readonly code: string; readonly timeout?: number }
+      | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
+    readonly timeout?: number
+    readonly expires?: number
+    readonly ends?: { readonly after?: string; readonly at?: string; readonly times?: number }
+  }["directory"]
+  readonly state?: {
+    readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
+    readonly name?: string
+    readonly trigger:
+      | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
+      | { readonly type: "every"; readonly every: string; readonly tz?: string }
+      | { readonly type: "at"; readonly at: string; readonly tz?: string }
+      | {
+          readonly type: "event"
+          readonly server: string
+          readonly event: string
+          readonly args?: { readonly [x: string]: JsonValue }
+        }
+    readonly action:
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
+      | { readonly type: "code"; readonly code: string; readonly timeout?: number }
+      | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
+    readonly timeout?: number
+    readonly expires?: number
+    readonly ends?: { readonly after?: string; readonly at?: string; readonly times?: number }
+  }["state"]
+  readonly name?: {
+    readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
+    readonly name?: string
+    readonly trigger:
+      | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
+      | { readonly type: "every"; readonly every: string; readonly tz?: string }
+      | { readonly type: "at"; readonly at: string; readonly tz?: string }
+      | {
+          readonly type: "event"
+          readonly server: string
+          readonly event: string
+          readonly args?: { readonly [x: string]: JsonValue }
+        }
+    readonly action:
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8620,6 +9058,8 @@ export type AutomationCreateInput = {
   }["name"]
   readonly trigger: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -8632,7 +9072,13 @@ export type AutomationCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8641,6 +9087,8 @@ export type AutomationCreateInput = {
   }["trigger"]
   readonly action: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -8653,7 +9101,13 @@ export type AutomationCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8662,6 +9116,8 @@ export type AutomationCreateInput = {
   }["action"]
   readonly timeout?: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -8674,7 +9130,13 @@ export type AutomationCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8683,6 +9145,8 @@ export type AutomationCreateInput = {
   }["timeout"]
   readonly expires?: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -8695,7 +9159,13 @@ export type AutomationCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8704,6 +9174,8 @@ export type AutomationCreateInput = {
   }["expires"]
   readonly ends?: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -8716,7 +9188,13 @@ export type AutomationCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8727,6 +9205,8 @@ export type AutomationCreateInput = {
 
 export type AutomationCreateOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -8741,7 +9221,13 @@ export type AutomationCreateOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -8752,7 +9238,9 @@ export type AutomationCreateOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -8766,6 +9254,8 @@ export type AutomationGetInput = { readonly automationID: { readonly automationI
 
 export type AutomationGetOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -8780,7 +9270,13 @@ export type AutomationGetOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -8791,7 +9287,9 @@ export type AutomationGetOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -8816,7 +9314,13 @@ export type AutomationUpdateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action?:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8835,7 +9339,13 @@ export type AutomationUpdateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action?:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8854,7 +9364,13 @@ export type AutomationUpdateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action?:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8873,7 +9389,13 @@ export type AutomationUpdateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action?:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8892,7 +9414,13 @@ export type AutomationUpdateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action?:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -8902,6 +9430,8 @@ export type AutomationUpdateInput = {
 
 export type AutomationUpdateOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -8916,7 +9446,13 @@ export type AutomationUpdateOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -8927,7 +9463,9 @@ export type AutomationUpdateOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -8945,6 +9483,8 @@ export type AutomationPauseInput = { readonly automationID: { readonly automatio
 
 export type AutomationPauseOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -8959,7 +9499,13 @@ export type AutomationPauseOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -8970,7 +9516,9 @@ export type AutomationPauseOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -8984,6 +9532,8 @@ export type AutomationResumeInput = { readonly automationID: { readonly automati
 
 export type AutomationResumeOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -8998,7 +9548,13 @@ export type AutomationResumeOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -9009,7 +9565,9 @@ export type AutomationResumeOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -9023,6 +9581,8 @@ export type AutomationRunInput = { readonly automationID: { readonly automationI
 
 export type AutomationRunOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -9037,7 +9597,13 @@ export type AutomationRunOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -9048,7 +9614,9 @@ export type AutomationRunOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -9064,6 +9632,8 @@ export type AutomationExperimentalListInput = {
 
 export type AutomationExperimentalListOutput = ReadonlyArray<{
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -9078,7 +9648,13 @@ export type AutomationExperimentalListOutput = ReadonlyArray<{
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -9089,7 +9665,9 @@ export type AutomationExperimentalListOutput = ReadonlyArray<{
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -9102,6 +9680,8 @@ export type AutomationExperimentalListOutput = ReadonlyArray<{
 export type AutomationExperimentalCreateInput = {
   readonly sessionID?: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -9114,15 +9694,23 @@ export type AutomationExperimentalCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
     readonly expires?: number
     readonly ends?: { readonly after?: string; readonly at?: string; readonly times?: number }
   }["sessionID"]
-  readonly name?: {
+  readonly directory?: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -9135,7 +9723,71 @@ export type AutomationExperimentalCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
+      | { readonly type: "code"; readonly code: string; readonly timeout?: number }
+      | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
+    readonly timeout?: number
+    readonly expires?: number
+    readonly ends?: { readonly after?: string; readonly at?: string; readonly times?: number }
+  }["directory"]
+  readonly state?: {
+    readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
+    readonly name?: string
+    readonly trigger:
+      | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
+      | { readonly type: "every"; readonly every: string; readonly tz?: string }
+      | { readonly type: "at"; readonly at: string; readonly tz?: string }
+      | {
+          readonly type: "event"
+          readonly server: string
+          readonly event: string
+          readonly args?: { readonly [x: string]: JsonValue }
+        }
+    readonly action:
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
+      | { readonly type: "code"; readonly code: string; readonly timeout?: number }
+      | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
+    readonly timeout?: number
+    readonly expires?: number
+    readonly ends?: { readonly after?: string; readonly at?: string; readonly times?: number }
+  }["state"]
+  readonly name?: {
+    readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
+    readonly name?: string
+    readonly trigger:
+      | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
+      | { readonly type: "every"; readonly every: string; readonly tz?: string }
+      | { readonly type: "at"; readonly at: string; readonly tz?: string }
+      | {
+          readonly type: "event"
+          readonly server: string
+          readonly event: string
+          readonly args?: { readonly [x: string]: JsonValue }
+        }
+    readonly action:
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9144,6 +9796,8 @@ export type AutomationExperimentalCreateInput = {
   }["name"]
   readonly trigger: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -9156,7 +9810,13 @@ export type AutomationExperimentalCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9165,6 +9825,8 @@ export type AutomationExperimentalCreateInput = {
   }["trigger"]
   readonly action: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -9177,7 +9839,13 @@ export type AutomationExperimentalCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9186,6 +9854,8 @@ export type AutomationExperimentalCreateInput = {
   }["action"]
   readonly timeout?: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -9198,7 +9868,13 @@ export type AutomationExperimentalCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9207,6 +9883,8 @@ export type AutomationExperimentalCreateInput = {
   }["timeout"]
   readonly expires?: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -9219,7 +9897,13 @@ export type AutomationExperimentalCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9228,6 +9912,8 @@ export type AutomationExperimentalCreateInput = {
   }["expires"]
   readonly ends?: {
     readonly sessionID?: string
+    readonly directory?: string
+    readonly state: JsonValue
     readonly name?: string
     readonly trigger:
       | { readonly type: "cron"; readonly cron: string; readonly tz?: string }
@@ -9240,7 +9926,13 @@ export type AutomationExperimentalCreateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9251,6 +9943,8 @@ export type AutomationExperimentalCreateInput = {
 
 export type AutomationExperimentalCreateOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -9265,7 +9959,13 @@ export type AutomationExperimentalCreateOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -9276,7 +9976,9 @@ export type AutomationExperimentalCreateOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -9292,6 +9994,8 @@ export type AutomationExperimentalGetInput = {
 
 export type AutomationExperimentalGetOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -9306,7 +10010,13 @@ export type AutomationExperimentalGetOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -9317,7 +10027,9 @@ export type AutomationExperimentalGetOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -9342,7 +10054,13 @@ export type AutomationExperimentalUpdateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action?:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9361,7 +10079,13 @@ export type AutomationExperimentalUpdateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action?:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9380,7 +10104,13 @@ export type AutomationExperimentalUpdateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action?:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9399,7 +10129,13 @@ export type AutomationExperimentalUpdateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action?:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9418,7 +10154,13 @@ export type AutomationExperimentalUpdateInput = {
           readonly args?: { readonly [x: string]: JsonValue }
         }
     readonly action?:
-      | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+      | {
+          readonly type: "prompt"
+          readonly prompt: string
+          readonly agent?: string
+          readonly session?: string
+          readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+        }
       | { readonly type: "code"; readonly code: string; readonly timeout?: number }
       | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
     readonly timeout?: number
@@ -9428,6 +10170,8 @@ export type AutomationExperimentalUpdateInput = {
 
 export type AutomationExperimentalUpdateOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -9442,7 +10186,13 @@ export type AutomationExperimentalUpdateOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -9453,7 +10203,9 @@ export type AutomationExperimentalUpdateOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -9475,6 +10227,8 @@ export type AutomationExperimentalPauseInput = {
 
 export type AutomationExperimentalPauseOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -9489,7 +10243,13 @@ export type AutomationExperimentalPauseOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -9500,7 +10260,9 @@ export type AutomationExperimentalPauseOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -9516,6 +10278,8 @@ export type AutomationExperimentalResumeInput = {
 
 export type AutomationExperimentalResumeOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -9530,7 +10294,13 @@ export type AutomationExperimentalResumeOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -9541,7 +10311,9 @@ export type AutomationExperimentalResumeOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -9557,6 +10329,8 @@ export type AutomationExperimentalRunInput = {
 
 export type AutomationExperimentalRunOutput = {
   readonly id: string
+  readonly projectID?: string
+  readonly directory?: string
   readonly sessionID?: string
   readonly name?: string
   readonly trigger:
@@ -9571,7 +10345,13 @@ export type AutomationExperimentalRunOutput = {
       }
   readonly tz: string
   readonly action:
-    | { readonly type: "prompt"; readonly prompt: string; readonly agent?: string; readonly session?: string }
+    | {
+        readonly type: "prompt"
+        readonly prompt: string
+        readonly agent?: string
+        readonly session?: string
+        readonly to?: { readonly session: string } | { readonly subagent: string; readonly model?: string }
+      }
     | { readonly type: "code"; readonly code: string; readonly timeout?: number }
     | { readonly type: "shell"; readonly command: string; readonly timeout?: number }
   readonly status: "active" | "paused" | "done"
@@ -9582,7 +10362,9 @@ export type AutomationExperimentalRunOutput = {
   readonly running: boolean
   readonly lastOutcome?: "fired" | "late" | "skipped" | "disabled" | "failed" | "expired"
   readonly lastFiredAt?: number
+  readonly lastRunAt?: number
   readonly lastOutput?: string
+  readonly state: JsonValue
   readonly audit?: ReadonlyArray<{
     readonly at: number
     readonly outcome: string
@@ -9747,6 +10529,26 @@ export type SecretExperimentalRemoveInput = { readonly secretID: { readonly secr
 
 export type SecretExperimentalRemoveOutput = void
 
+export type SecretExperimentalRemoveByNameInput = {
+  readonly name: {
+    readonly name: string
+    readonly scope: "global" | "project"
+    readonly projectID?: string | undefined
+  }["name"]
+  readonly scope: {
+    readonly name: string
+    readonly scope: "global" | "project"
+    readonly projectID?: string | undefined
+  }["scope"]
+  readonly projectID?: {
+    readonly name: string
+    readonly scope: "global" | "project"
+    readonly projectID?: string | undefined
+  }["projectID"]
+}
+
+export type SecretExperimentalRemoveByNameOutput = void
+
 export type PushGetOutput = {
   readonly devices: ReadonlyArray<{
     readonly id: string
@@ -9770,6 +10572,10 @@ export type PushDeviceRegisterInput = {
     readonly platform: "android" | "ios" | "web" | "desktop"
     readonly token?: string
     readonly endpoint?: string
+    readonly callbackURL?: string
+    readonly expiresAt?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey?: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
     readonly name?: string
   }["id"]
   readonly platform: {
@@ -9777,6 +10583,10 @@ export type PushDeviceRegisterInput = {
     readonly platform: "android" | "ios" | "web" | "desktop"
     readonly token?: string
     readonly endpoint?: string
+    readonly callbackURL?: string
+    readonly expiresAt?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey?: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
     readonly name?: string
   }["platform"]
   readonly token?: {
@@ -9784,6 +10594,10 @@ export type PushDeviceRegisterInput = {
     readonly platform: "android" | "ios" | "web" | "desktop"
     readonly token?: string
     readonly endpoint?: string
+    readonly callbackURL?: string
+    readonly expiresAt?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey?: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
     readonly name?: string
   }["token"]
   readonly endpoint?: {
@@ -9791,13 +10605,65 @@ export type PushDeviceRegisterInput = {
     readonly platform: "android" | "ios" | "web" | "desktop"
     readonly token?: string
     readonly endpoint?: string
+    readonly callbackURL?: string
+    readonly expiresAt?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey?: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
     readonly name?: string
   }["endpoint"]
+  readonly callbackURL?: {
+    readonly id?: string
+    readonly platform: "android" | "ios" | "web" | "desktop"
+    readonly token?: string
+    readonly endpoint?: string
+    readonly callbackURL?: string
+    readonly expiresAt?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey?: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+    readonly name?: string
+  }["callbackURL"]
+  readonly expiresAt?: {
+    readonly id?: string
+    readonly platform: "android" | "ios" | "web" | "desktop"
+    readonly token?: string
+    readonly endpoint?: string
+    readonly callbackURL?: string
+    readonly expiresAt?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey?: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+    readonly name?: string
+  }["expiresAt"]
+  readonly publicKey?: {
+    readonly id?: string
+    readonly platform: "android" | "ios" | "web" | "desktop"
+    readonly token?: string
+    readonly endpoint?: string
+    readonly callbackURL?: string
+    readonly expiresAt?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey?: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+    readonly name?: string
+  }["publicKey"]
+  readonly settings?: {
+    readonly id?: string
+    readonly platform: "android" | "ios" | "web" | "desktop"
+    readonly token?: string
+    readonly endpoint?: string
+    readonly callbackURL?: string
+    readonly expiresAt?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey?: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+    readonly name?: string
+  }["settings"]
   readonly name?: {
     readonly id?: string
     readonly platform: "android" | "ios" | "web" | "desktop"
     readonly token?: string
     readonly endpoint?: string
+    readonly callbackURL?: string
+    readonly expiresAt?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey?: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
     readonly name?: string
   }["name"]
 }
@@ -9811,6 +10677,60 @@ export type PushDeviceRegisterOutput = {
   readonly time: { readonly created: number; readonly updated: number }
 }
 
+export type PushDeviceRegisterUpstreamInput = {
+  readonly deviceID: { readonly deviceID: string }["deviceID"]
+  readonly callbackURL: {
+    readonly callbackURL: string
+    readonly expiresAt: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey: string
+    readonly platform: "android" | "ios"
+    readonly name: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+  }["callbackURL"]
+  readonly expiresAt: {
+    readonly callbackURL: string
+    readonly expiresAt: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey: string
+    readonly platform: "android" | "ios"
+    readonly name: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+  }["expiresAt"]
+  readonly publicKey: {
+    readonly callbackURL: string
+    readonly expiresAt: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey: string
+    readonly platform: "android" | "ios"
+    readonly name: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+  }["publicKey"]
+  readonly platform: {
+    readonly callbackURL: string
+    readonly expiresAt: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey: string
+    readonly platform: "android" | "ios"
+    readonly name: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+  }["platform"]
+  readonly name: {
+    readonly callbackURL: string
+    readonly expiresAt: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey: string
+    readonly platform: "android" | "ios"
+    readonly name: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+  }["name"]
+  readonly settings?: {
+    readonly callbackURL: string
+    readonly expiresAt: number | "Infinity" | "-Infinity" | "NaN"
+    readonly publicKey: string
+    readonly platform: "android" | "ios"
+    readonly name: string
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+  }["settings"]
+}
+
+export type PushDeviceRegisterUpstreamOutput = { readonly data: { readonly publicKey: string } }["data"]
+
 export type PushDeviceUpdateInput = {
   readonly deviceID: { readonly deviceID: string }["deviceID"]
   readonly token?: {
@@ -9818,25 +10738,49 @@ export type PushDeviceUpdateInput = {
     readonly endpoint?: string
     readonly name?: string
     readonly platform?: "android" | "ios" | "web" | "desktop"
+    readonly paused?: boolean
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
   }["token"]
   readonly endpoint?: {
     readonly token?: string
     readonly endpoint?: string
     readonly name?: string
     readonly platform?: "android" | "ios" | "web" | "desktop"
+    readonly paused?: boolean
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
   }["endpoint"]
   readonly name?: {
     readonly token?: string
     readonly endpoint?: string
     readonly name?: string
     readonly platform?: "android" | "ios" | "web" | "desktop"
+    readonly paused?: boolean
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
   }["name"]
   readonly platform?: {
     readonly token?: string
     readonly endpoint?: string
     readonly name?: string
     readonly platform?: "android" | "ios" | "web" | "desktop"
+    readonly paused?: boolean
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
   }["platform"]
+  readonly paused?: {
+    readonly token?: string
+    readonly endpoint?: string
+    readonly name?: string
+    readonly platform?: "android" | "ios" | "web" | "desktop"
+    readonly paused?: boolean
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+  }["paused"]
+  readonly settings?: {
+    readonly token?: string
+    readonly endpoint?: string
+    readonly name?: string
+    readonly platform?: "android" | "ios" | "web" | "desktop"
+    readonly paused?: boolean
+    readonly settings?: { readonly default: "all" | "attention" | "none" }
+  }["settings"]
 }
 
 export type PushDeviceUpdateOutput = {
@@ -9860,9 +10804,8 @@ export type PushDeviceSessionSetInput = {
 }
 
 export type PushDeviceSessionSetOutput = {
-  readonly sessionID: string
   readonly level: "all" | "attention" | "none"
-  readonly until?: number
+  readonly until?: number | "Infinity" | "-Infinity" | "NaN"
 }
 
 export type PushDeviceSessionRemoveInput = {
@@ -9879,9 +10822,8 @@ export type PushSessionSetInput = {
 }
 
 export type PushSessionSetOutput = {
-  readonly sessionID: string
   readonly level: "all" | "attention" | "none"
-  readonly until?: number
+  readonly until?: number | "Infinity" | "-Infinity" | "NaN"
 }
 
 export type PushSessionRemoveInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
@@ -10027,7 +10969,151 @@ export type GenerateImageOutput = {
   readonly cost?: number
   readonly tokens?: { readonly input?: number; readonly output?: number }
   readonly native?: { readonly [x: string]: JsonValue }
+  readonly warnings?: ReadonlyArray<string>
 }
+
+export type GenerateTextLegacyInput = {
+  readonly prompt: {
+    readonly prompt: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null | null
+  }["prompt"]
+  readonly model?: {
+    readonly prompt: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null | null
+  }["model"]
+}
+
+export type GenerateTextLegacyOutput = { readonly data: { readonly text: string } }["data"]
+
+export type GenerateTextInput = {
+  readonly prompt: {
+    readonly prompt: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null | null
+  }["prompt"]
+  readonly model?: {
+    readonly prompt: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null | null
+  }["model"]
+}
+
+export type GenerateTextOutput = { readonly data: { readonly text: string } }["data"]
+
+export type GenerateDecisionsInput = {
+  readonly model: {
+    readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly input: ReadonlyArray<
+      | { readonly type: "text"; readonly text: string }
+      | { readonly type: "json"; readonly value: JsonValue }
+      | { readonly type: "file"; readonly data: string; readonly mime: string; readonly name?: string }
+    >
+    readonly questions: ReadonlyArray<
+      | {
+          readonly type: "predicate"
+          readonly name: string
+          readonly instructions: string
+          readonly criteria?: { readonly true?: string; readonly false?: string }
+        }
+      | {
+          readonly type: "choice"
+          readonly name: string
+          readonly instructions: string
+          readonly choices: ReadonlyArray<{ readonly value: string | boolean; readonly description?: string }>
+        }
+      | {
+          readonly type: "score"
+          readonly name: string
+          readonly instructions: string
+          readonly levels: ReadonlyArray<{ readonly label: string; readonly description?: string }>
+        }
+    >
+  }["model"]
+  readonly input: {
+    readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly input: ReadonlyArray<
+      | { readonly type: "text"; readonly text: string }
+      | { readonly type: "json"; readonly value: JsonValue }
+      | { readonly type: "file"; readonly data: string; readonly mime: string; readonly name?: string }
+    >
+    readonly questions: ReadonlyArray<
+      | {
+          readonly type: "predicate"
+          readonly name: string
+          readonly instructions: string
+          readonly criteria?: { readonly true?: string; readonly false?: string }
+        }
+      | {
+          readonly type: "choice"
+          readonly name: string
+          readonly instructions: string
+          readonly choices: ReadonlyArray<{ readonly value: string | boolean; readonly description?: string }>
+        }
+      | {
+          readonly type: "score"
+          readonly name: string
+          readonly instructions: string
+          readonly levels: ReadonlyArray<{ readonly label: string; readonly description?: string }>
+        }
+    >
+  }["input"]
+  readonly questions: {
+    readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly input: ReadonlyArray<
+      | { readonly type: "text"; readonly text: string }
+      | { readonly type: "json"; readonly value: JsonValue }
+      | { readonly type: "file"; readonly data: string; readonly mime: string; readonly name?: string }
+    >
+    readonly questions: ReadonlyArray<
+      | {
+          readonly type: "predicate"
+          readonly name: string
+          readonly instructions: string
+          readonly criteria?: { readonly true?: string; readonly false?: string }
+        }
+      | {
+          readonly type: "choice"
+          readonly name: string
+          readonly instructions: string
+          readonly choices: ReadonlyArray<{ readonly value: string | boolean; readonly description?: string }>
+        }
+      | {
+          readonly type: "score"
+          readonly name: string
+          readonly instructions: string
+          readonly levels: ReadonlyArray<{ readonly label: string; readonly description?: string }>
+        }
+    >
+  }["questions"]
+}
+
+export type GenerateDecisionsOutput = {
+  readonly data: {
+    readonly answers: ReadonlyArray<
+      | { readonly type: "predicate"; readonly name: string; readonly probability: number }
+      | {
+          readonly type: "choice"
+          readonly name: string
+          readonly choice: string | boolean
+          readonly probabilities: ReadonlyArray<{ readonly value: string | boolean; readonly probability: number }>
+          readonly confidence: number
+        }
+      | {
+          readonly type: "score"
+          readonly name: string
+          readonly score: number
+          readonly probabilities: ReadonlyArray<{
+            readonly value: number
+            readonly label: string
+            readonly probability: number
+          }>
+          readonly confidence: number
+        }
+      | { readonly type: "error"; readonly name: string; readonly reason: string; readonly message?: string }
+    >
+    readonly cost?: number
+    readonly tokens?: { readonly input?: number; readonly output?: number }
+    readonly native?: { readonly [x: string]: JsonValue }
+  }
+}["data"]
 
 export type GenerateCreateInput = {
   readonly model: {
@@ -10131,35 +11217,25 @@ export type GenerateCreateInput = {
   }["sound"]
 }
 
-export type GenerateCreateOutput =
-  | { readonly id: string; readonly status: "running" }
-  | {
-      readonly id: string
-      readonly status: "completed"
-      readonly blobs: ReadonlyArray<{ readonly id: string; readonly mime: string; readonly bytes: number }>
-    }
-  | {
-      readonly id: string
-      readonly status: "error"
-      readonly error: string
-      readonly reason: "failed" | "cancelled" | "expired" | "unknown"
-    }
+export type GenerateCreateOutput = { readonly data: { readonly id: string; readonly status: "running" } }["data"]
 
-export type GenerateGetInput = { readonly videoID: { readonly videoID: string }["videoID"] }
+export type GenerateGetInput = { readonly id: { readonly id: string }["id"] }
 
-export type GenerateGetOutput =
-  | { readonly id: string; readonly status: "running" }
-  | {
-      readonly id: string
-      readonly status: "completed"
-      readonly blobs: ReadonlyArray<{ readonly id: string; readonly mime: string; readonly bytes: number }>
-    }
-  | {
-      readonly id: string
-      readonly status: "error"
-      readonly error: string
-      readonly reason: "failed" | "cancelled" | "expired" | "unknown"
-    }
+export type GenerateGetOutput = {
+  readonly data:
+    | { readonly id: string; readonly status: "running" }
+    | {
+        readonly id: string
+        readonly status: "completed"
+        readonly blobs: ReadonlyArray<{ readonly id: string; readonly mime: string; readonly bytes: number }>
+      }
+    | {
+        readonly id: string
+        readonly status: "error"
+        readonly error: string
+        readonly reason: "failed" | "cancelled" | "expired" | "unknown"
+      }
+}["data"]
 
 export type ExperimentalSessionLogInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
@@ -10380,6 +11456,15 @@ export type ExperimentalSessionLogOutput =
           readonly id: string
           readonly created: number
           readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.inbox.delivered"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: { readonly timestamp: number; readonly sessionID: string; readonly inboxID: string }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
           readonly type: "session.next.prompted"
           readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
           readonly location?: { readonly directory: string; readonly workspaceID?: string }
@@ -10520,6 +11605,15 @@ export type ExperimentalSessionLogOutput =
             readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
             readonly snapshot?: string
           }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.step.first-token"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: { readonly timestamp: number; readonly sessionID: string; readonly assistantMessageID: string }
         }
       | {
           readonly id: string
@@ -10910,25 +12004,136 @@ export type ExperimentalSessionLogOutput =
 
 export type ExperimentalSessionAssetsInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
-  readonly type?: { readonly type?: string | undefined; readonly hash?: string | undefined }["type"]
-  readonly hash?: { readonly type?: string | undefined; readonly hash?: string | undefined }["hash"]
+  readonly type?: {
+    readonly type?: string | ReadonlyArray<string> | undefined
+    readonly hash?: string | undefined
+    readonly order?: ("asc" | "desc") | undefined
+    readonly counts?: boolean | undefined
+    readonly source?: ("user" | "tool" | "generated" | "reply" | "written") | undefined
+    readonly messageID?: string | undefined
+    readonly distinct?: boolean | undefined
+    readonly limit?: number | undefined
+    readonly cursor?: string | undefined
+  }["type"]
+  readonly hash?: {
+    readonly type?: string | ReadonlyArray<string> | undefined
+    readonly hash?: string | undefined
+    readonly order?: ("asc" | "desc") | undefined
+    readonly counts?: boolean | undefined
+    readonly source?: ("user" | "tool" | "generated" | "reply" | "written") | undefined
+    readonly messageID?: string | undefined
+    readonly distinct?: boolean | undefined
+    readonly limit?: number | undefined
+    readonly cursor?: string | undefined
+  }["hash"]
+  readonly order?: {
+    readonly type?: string | ReadonlyArray<string> | undefined
+    readonly hash?: string | undefined
+    readonly order?: ("asc" | "desc") | undefined
+    readonly counts?: boolean | undefined
+    readonly source?: ("user" | "tool" | "generated" | "reply" | "written") | undefined
+    readonly messageID?: string | undefined
+    readonly distinct?: boolean | undefined
+    readonly limit?: number | undefined
+    readonly cursor?: string | undefined
+  }["order"]
+  readonly counts?: {
+    readonly type?: string | ReadonlyArray<string> | undefined
+    readonly hash?: string | undefined
+    readonly order?: ("asc" | "desc") | undefined
+    readonly counts?: boolean | undefined
+    readonly source?: ("user" | "tool" | "generated" | "reply" | "written") | undefined
+    readonly messageID?: string | undefined
+    readonly distinct?: boolean | undefined
+    readonly limit?: number | undefined
+    readonly cursor?: string | undefined
+  }["counts"]
+  readonly source?: {
+    readonly type?: string | ReadonlyArray<string> | undefined
+    readonly hash?: string | undefined
+    readonly order?: ("asc" | "desc") | undefined
+    readonly counts?: boolean | undefined
+    readonly source?: ("user" | "tool" | "generated" | "reply" | "written") | undefined
+    readonly messageID?: string | undefined
+    readonly distinct?: boolean | undefined
+    readonly limit?: number | undefined
+    readonly cursor?: string | undefined
+  }["source"]
+  readonly messageID?: {
+    readonly type?: string | ReadonlyArray<string> | undefined
+    readonly hash?: string | undefined
+    readonly order?: ("asc" | "desc") | undefined
+    readonly counts?: boolean | undefined
+    readonly source?: ("user" | "tool" | "generated" | "reply" | "written") | undefined
+    readonly messageID?: string | undefined
+    readonly distinct?: boolean | undefined
+    readonly limit?: number | undefined
+    readonly cursor?: string | undefined
+  }["messageID"]
+  readonly distinct?: {
+    readonly type?: string | ReadonlyArray<string> | undefined
+    readonly hash?: string | undefined
+    readonly order?: ("asc" | "desc") | undefined
+    readonly counts?: boolean | undefined
+    readonly source?: ("user" | "tool" | "generated" | "reply" | "written") | undefined
+    readonly messageID?: string | undefined
+    readonly distinct?: boolean | undefined
+    readonly limit?: number | undefined
+    readonly cursor?: string | undefined
+  }["distinct"]
+  readonly limit?: {
+    readonly type?: string | ReadonlyArray<string> | undefined
+    readonly hash?: string | undefined
+    readonly order?: ("asc" | "desc") | undefined
+    readonly counts?: boolean | undefined
+    readonly source?: ("user" | "tool" | "generated" | "reply" | "written") | undefined
+    readonly messageID?: string | undefined
+    readonly distinct?: boolean | undefined
+    readonly limit?: number | undefined
+    readonly cursor?: string | undefined
+  }["limit"]
+  readonly cursor?: {
+    readonly type?: string | ReadonlyArray<string> | undefined
+    readonly hash?: string | undefined
+    readonly order?: ("asc" | "desc") | undefined
+    readonly counts?: boolean | undefined
+    readonly source?: ("user" | "tool" | "generated" | "reply" | "written") | undefined
+    readonly messageID?: string | undefined
+    readonly distinct?: boolean | undefined
+    readonly limit?: number | undefined
+    readonly cursor?: string | undefined
+  }["cursor"]
 }
 
 export type ExperimentalSessionAssetsOutput = {
-  readonly location: {
-    readonly directory: string
-    readonly workspaceID?: string
-    readonly project: { readonly id: string; readonly directory: string }
-  }
   readonly data: ReadonlyArray<{
+    readonly id: string
     readonly sessionID: string
-    readonly messageID?: string
-    readonly hash: string
-    readonly uri: string
+    readonly messageID: string
+    readonly callID?: string
+    readonly source: "user" | "tool" | "generated" | "reply" | "written"
+    readonly type: "image" | "video" | "audio" | "document"
     readonly mime: string
-    readonly bytes: number
     readonly name?: string
+    readonly key: string
+    readonly blobID?: string
+    readonly path?: string
+    readonly environmentID?: string
+    readonly bytes?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly size?: { readonly width: number; readonly height: number }
+    readonly durationMs?: number | "Infinity" | "-Infinity" | "NaN"
+    readonly text?: string
+    readonly time: { readonly created: number; readonly updated: number }
+    readonly hash?: string
+    readonly uri?: string
   }>
+  readonly cursor: { readonly next: string | null }
+  readonly counts?: {
+    readonly image: number | "Infinity" | "-Infinity" | "NaN"
+    readonly video: number | "Infinity" | "-Infinity" | "NaN"
+    readonly audio: number | "Infinity" | "-Infinity" | "NaN"
+    readonly document: number | "Infinity" | "-Infinity" | "NaN"
+  } | null
 }
 
 export type ExperimentalFileWriteInput = {
@@ -11459,12 +12664,22 @@ export type ExperimentalConfigUpdateInput = {
   }["snapshots"]
 }
 
-export type ExperimentalConfigUpdateOutput = {
-  readonly updated: boolean
-  readonly config: { readonly [x: string]: unknown }
+export type ExperimentalConfigUpdateOutput = void
+
+export type ExperimentalFlagGetInput = {
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
 }
 
-export type ExperimentalFlagGetOutput = { readonly flags: { readonly [x: string]: boolean } }
+export type ExperimentalFlagGetOutput = {
+  readonly location: {
+    readonly directory: string
+    readonly workspaceID?: string
+    readonly project: { readonly id: string; readonly directory: string }
+  }
+  readonly data: { readonly [x: string]: boolean }
+}
 
 export type ExperimentalSessionInstructionsListInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
@@ -11491,185 +12706,192 @@ export type ExperimentalSessionInstructionsRemoveInput = {
 
 export type ExperimentalSessionInstructionsRemoveOutput = void
 
-export type ExperimentalSessionContextUsageInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+export type ExperimentalSessionContextUsageInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly topItems?: { readonly topItems?: number | undefined; readonly includeText?: boolean | undefined }["topItems"]
+  readonly includeText?: {
+    readonly topItems?: number | undefined
+    readonly includeText?: boolean | undefined
+  }["includeText"]
+}
 
 export type ExperimentalSessionContextUsageOutput = {
   readonly data: {
-    readonly messages: number
-    readonly tokens: {
+    readonly sessionID: string
+    readonly throughSeq: number
+    readonly compacted: boolean
+    readonly compactionCount: number
+    readonly estimatedTotal: number
+    readonly window: {
+      readonly measured: number
+      readonly limit: number
+      readonly compactionTrigger?: number
+      readonly reserve?: number
+      readonly lastOutput: number
+      readonly lastReasoning: number
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    }
+    readonly cache: {
+      readonly last: { readonly input: number; readonly cacheRead: number; readonly cacheWrite: number }
+      readonly session: { readonly input: number; readonly cacheRead: number; readonly cacheWrite: number }
+      readonly misses: number
+    }
+    readonly media: {
+      readonly count: number
+      readonly bytes: number
+      readonly dims?: ReadonlyArray<{ readonly width: number; readonly height: number; readonly mime: string }>
+    }
+    readonly prompt: {
+      readonly source: "live" | "estimated"
+      readonly system: ReadonlyArray<{
+        readonly label: string
+        readonly source: string
+        readonly chars: number
+        readonly tokens: number
+        readonly text?: string
+      }>
+      readonly tools: ReadonlyArray<{
+        readonly label: string
+        readonly source: string
+        readonly chars: number
+        readonly tokens: number
+        readonly text?: string
+      }>
+    }
+    readonly buckets: ReadonlyArray<{
+      readonly id:
+        | "codemode"
+        | "files"
+        | "shell"
+        | "agents"
+        | "media"
+        | "compaction"
+        | "notices"
+        | "skills"
+        | "agents_global"
+        | "agents_local"
+        | "mcp"
+        | "cm_catalog"
+        | "baseline"
+        | "reasoning"
+        | "chat"
+      readonly tokens: number
+      readonly count: number
+      readonly items: ReadonlyArray<{
+        readonly id: string
+        readonly label: string
+        readonly tokens: number
+        readonly chars: number
+        readonly ref?: {
+          readonly kind: "system" | "tools" | "instruction" | "message" | "part" | "compaction"
+          readonly source?: string
+          readonly messageID?: string
+          readonly partID?: string
+          readonly index?: number
+          readonly name?: string
+          readonly toolName?: string
+        }
+        readonly inTok?: number
+        readonly outTok?: number
+      }>
+      readonly inTok?: number
+      readonly outTok?: number
+    }>
+    readonly steps: ReadonlyArray<{
+      readonly seq: number
+      readonly messageID: string
+      readonly prompt: number
       readonly input: number
       readonly output: number
       readonly reasoning: number
-      readonly cache: { readonly read: number; readonly write: number }
-    }
-    readonly contextTokens: number
-    readonly cost: number
+      readonly cacheRead: number
+      readonly cacheWrite: number
+      readonly delta: number
+      readonly primary?:
+        | "codemode"
+        | "files"
+        | "shell"
+        | "agents"
+        | "media"
+        | "compaction"
+        | "notices"
+        | "skills"
+        | "agents_global"
+        | "agents_local"
+        | "mcp"
+        | "cm_catalog"
+        | "baseline"
+        | "reasoning"
+        | "chat"
+      readonly label: string
+    }>
+    readonly messages?: number
+    readonly tokens: JsonValue
+    readonly contextTokens?: number
+    readonly cost?: number | "Infinity" | "-Infinity" | "NaN"
   }
 }["data"]
 
-export type ExperimentalSessionContextRawInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+export type ExperimentalSessionContextRawInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly includePrompt?: { readonly includePrompt?: boolean | undefined }["includePrompt"]
+}
 
 export type ExperimentalSessionContextRawOutput = {
-  readonly data: ReadonlyArray<
-    | {
-        readonly id: string
-        readonly metadata?: { readonly [x: string]: JsonValue }
-        readonly time: { readonly created: number }
-        readonly type: "agent-switched"
-        readonly agent: string
+  readonly data: {
+    readonly sessionID: string
+    readonly throughSeq: number
+    readonly source: "live" | "estimated"
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly measuredPrompt: number
+    readonly parts: ReadonlyArray<{
+      readonly index: number
+      readonly slot: "system" | "tools" | "messages"
+      readonly wire: string
+      readonly role: "system" | "tools" | "user" | "assistant" | "tool"
+      readonly category:
+        | "codemode"
+        | "files"
+        | "shell"
+        | "agents"
+        | "media"
+        | "compaction"
+        | "notices"
+        | "skills"
+        | "agents_global"
+        | "agents_local"
+        | "mcp"
+        | "cm_catalog"
+        | "baseline"
+        | "reasoning"
+        | "chat"
+      readonly title: string
+      readonly chars: number
+      readonly tokens: number
+      readonly offsetTokens: number
+      readonly meta?: string
+      readonly ref?: {
+        readonly kind: "system" | "tools" | "instruction" | "message" | "part" | "compaction"
+        readonly source?: string
+        readonly messageID?: string
+        readonly partID?: string
+        readonly index?: number
+        readonly name?: string
+        readonly toolName?: string
       }
-    | {
-        readonly id: string
-        readonly metadata?: { readonly [x: string]: JsonValue }
-        readonly time: { readonly created: number }
-        readonly type: "model-switched"
-        readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
-      }
-    | {
-        readonly id: string
-        readonly metadata?: { readonly [x: string]: JsonValue }
-        readonly time: { readonly created: number }
-        readonly text: string
-        readonly files?: ReadonlyArray<{
-          readonly uri: string
-          readonly mime: string
-          readonly name?: string
-          readonly description?: string
-          readonly source?: { readonly start: number; readonly end: number; readonly text: string }
-        }>
-        readonly agents?: ReadonlyArray<{
-          readonly name: string
-          readonly source?: { readonly start: number; readonly end: number; readonly text: string }
-        }>
-        readonly skills?: ReadonlyArray<{
-          readonly id: string
-          readonly name: string
-          readonly text?: string
-          readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
-        }>
-        readonly type: "user"
-      }
-    | {
-        readonly id: string
-        readonly metadata?: { readonly [x: string]: JsonValue }
-        readonly time: { readonly created: number }
-        readonly sessionID: string
-        readonly text: string
-        readonly description?: string
-        readonly type: "synthetic"
-      }
-    | {
-        readonly id: string
-        readonly metadata?: { readonly [x: string]: JsonValue }
-        readonly time: { readonly created: number }
-        readonly type: "system"
-        readonly text: string
-        readonly description?: string
-      }
-    | {
-        readonly id: string
-        readonly metadata?: { readonly [x: string]: JsonValue }
-        readonly time: { readonly created: number; readonly completed?: number }
-        readonly type: "shell"
-        readonly callID: string
-        readonly command: string
-        readonly output: string
-      }
-    | {
-        readonly id: string
-        readonly metadata?: { readonly [x: string]: JsonValue }
-        readonly time: { readonly created: number; readonly streamed?: number; readonly completed?: number }
-        readonly type: "assistant"
-        readonly agent: string
-        readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
-        readonly content: ReadonlyArray<
-          | { readonly type: "text"; readonly id: string; readonly text: string }
-          | {
-              readonly type: "reasoning"
-              readonly id: string
-              readonly text: string
-              readonly providerMetadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
-              readonly time?: { readonly created: number; readonly completed?: number }
-            }
-          | {
-              readonly type: "tool"
-              readonly id: string
-              readonly name: string
-              readonly provider?: {
-                readonly executed: boolean
-                readonly metadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
-                readonly resultMetadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
-              }
-              readonly state:
-                | { readonly status: "pending"; readonly input: string }
-                | {
-                    readonly status: "running"
-                    readonly input: { readonly [x: string]: JsonValue }
-                    readonly structured: { readonly [x: string]: JsonValue }
-                    readonly content: ReadonlyArray<
-                      | { readonly type: "text"; readonly text: string }
-                      | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
-                    >
-                  }
-                | {
-                    readonly status: "completed"
-                    readonly input: { readonly [x: string]: JsonValue }
-                    readonly attachments?: ReadonlyArray<{
-                      readonly uri: string
-                      readonly mime: string
-                      readonly name?: string
-                      readonly description?: string
-                      readonly source?: { readonly start: number; readonly end: number; readonly text: string }
-                    }>
-                    readonly content: ReadonlyArray<
-                      | { readonly type: "text"; readonly text: string }
-                      | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
-                    >
-                    readonly outputPaths?: ReadonlyArray<string>
-                    readonly structured: { readonly [x: string]: JsonValue }
-                    readonly result: JsonValue
-                  }
-                | {
-                    readonly status: "error"
-                    readonly input: { readonly [x: string]: JsonValue }
-                    readonly content: ReadonlyArray<
-                      | { readonly type: "text"; readonly text: string }
-                      | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
-                    >
-                    readonly structured: { readonly [x: string]: JsonValue }
-                    readonly error: { readonly type: "unknown"; readonly message: string }
-                    readonly result: JsonValue
-                  }
-              readonly time: {
-                readonly created: number
-                readonly ran?: number
-                readonly completed?: number
-                readonly pruned?: number
-              }
-            }
-        >
-        readonly snapshot?: { readonly start?: string; readonly end?: string; readonly files?: ReadonlyArray<string> }
-        readonly finish?: string
-        readonly cost?: number
-        readonly tokens?: {
-          readonly input: number
-          readonly output: number
-          readonly reasoning: number
-          readonly cache: { readonly read: number; readonly write: number }
-        }
-        readonly error?: { readonly type: "unknown"; readonly message: string }
-      }
-    | {
-        readonly type: "compaction"
-        readonly reason: "auto" | "manual"
-        readonly summary: string
-        readonly recent: string
-        readonly id: string
-        readonly metadata?: { readonly [x: string]: JsonValue }
-        readonly time: { readonly created: number }
-      }
-  >
+      readonly text?: string
+    }>
+    readonly messages?: ReadonlyArray<JsonValue>
+  }
 }["data"]
+
+export type ExperimentalSessionSkillInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly id: { readonly id: string; readonly resume?: boolean | undefined }["id"]
+  readonly resume?: { readonly id: string; readonly resume?: boolean | undefined }["resume"]
+}
+
+export type ExperimentalSessionSkillOutput = void
 
 export type ExperimentalBlobListOutput = {
   readonly data: ReadonlyArray<{ readonly id: string; readonly mime: string; readonly bytes: number }>
@@ -11704,3 +12926,1209 @@ export type ExperimentalBlobUpdateOutput = {
 export type ExperimentalBlobRemoveInput = { readonly blobID: { readonly blobID: string }["blobID"] }
 
 export type ExperimentalBlobRemoveOutput = void
+
+export type ExperimentalScratchOutput = { readonly directory: string }
+
+export type ExperimentalStatsInput = {
+  readonly from?: {
+    readonly from?: number | undefined
+    readonly to?: number | undefined
+    readonly project?: string | undefined
+    readonly timezone?: string | undefined
+    readonly tools?: "none" | "summary" | "detail" | undefined
+  }["from"]
+  readonly to?: {
+    readonly from?: number | undefined
+    readonly to?: number | undefined
+    readonly project?: string | undefined
+    readonly timezone?: string | undefined
+    readonly tools?: "none" | "summary" | "detail" | undefined
+  }["to"]
+  readonly project?: {
+    readonly from?: number | undefined
+    readonly to?: number | undefined
+    readonly project?: string | undefined
+    readonly timezone?: string | undefined
+    readonly tools?: "none" | "summary" | "detail" | undefined
+  }["project"]
+  readonly timezone?: {
+    readonly from?: number | undefined
+    readonly to?: number | undefined
+    readonly project?: string | undefined
+    readonly timezone?: string | undefined
+    readonly tools?: "none" | "summary" | "detail" | undefined
+  }["timezone"]
+  readonly tools?: {
+    readonly from?: number | undefined
+    readonly to?: number | undefined
+    readonly project?: string | undefined
+    readonly timezone?: string | undefined
+    readonly tools?: "none" | "summary" | "detail" | undefined
+  }["tools"]
+}
+
+export type ExperimentalStatsOutput = {
+  readonly data: {
+    readonly range: { readonly from: number; readonly to: number }
+    readonly sessions: number
+    readonly subagents: number
+    readonly prompts: number
+    readonly steps: number
+    readonly tokens: {
+      readonly input: number
+      readonly output: number
+      readonly reasoning: number
+      readonly cache: { readonly read: number; readonly write: number }
+    }
+    readonly cost: number
+    readonly tools:
+      | { readonly mode: "none" }
+      | {
+          readonly mode: "summary"
+          readonly totals: {
+            readonly calls: number
+            readonly succeeded: number
+            readonly failed: number
+            readonly unfinished: number
+          }
+        }
+      | {
+          readonly mode: "detail"
+          readonly totals: {
+            readonly calls: number
+            readonly succeeded: number
+            readonly failed: number
+            readonly unfinished: number
+          }
+          readonly usage: ReadonlyArray<{
+            readonly name: string
+            readonly calls: number
+            readonly succeeded: number
+            readonly failed: number
+            readonly unfinished: number
+            readonly durationP50?: number | null
+          }>
+        }
+    readonly outcomes: { readonly completed: number; readonly failed: number }
+    readonly activeDays: number
+    readonly streak: number
+    readonly activity: ReadonlyArray<{ readonly date: string; readonly steps: number }>
+    readonly models: ReadonlyArray<{
+      readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly steps: number
+      readonly tokens: {
+        readonly input: number
+        readonly output: number
+        readonly reasoning: number
+        readonly cache: { readonly read: number; readonly write: number }
+      }
+      readonly cost: number
+    }>
+  }
+}["data"]
+
+export type ExperimentalImportInput = {
+  readonly info: {
+    readonly info: {
+      readonly id: string
+      readonly parentID?: string
+      readonly projectID: string
+      readonly agent?: string
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly cost: number
+      readonly tokens: {
+        readonly input: number
+        readonly output: number
+        readonly reasoning: number
+        readonly cache: { readonly read: number; readonly write: number }
+      }
+      readonly time: {
+        readonly created: number
+        readonly updated: number
+        readonly viewed?: number
+        readonly archived?: number
+      }
+      readonly title: string
+      readonly location: { readonly directory: string; readonly workspaceID?: string }
+      readonly subpath?: string
+      readonly metadata?: { readonly [x: string]: JsonValue }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly revert?: {
+        readonly messageID: string
+        readonly partID?: string
+        readonly snapshot?: string
+        readonly diff?: string
+        readonly files?: ReadonlyArray<{
+          readonly path: string
+          readonly status: "added" | "modified" | "deleted"
+          readonly additions: number
+          readonly deletions: number
+          readonly patch: string
+        }>
+      }
+    }
+    readonly messages: ReadonlyArray<
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "agent-switched"
+          readonly agent: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "model-switched"
+          readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly text: string
+          readonly files?: ReadonlyArray<{
+            readonly uri: string
+            readonly mime: string
+            readonly name?: string
+            readonly description?: string
+            readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly agents?: ReadonlyArray<{
+            readonly name: string
+            readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly skills?: ReadonlyArray<{
+            readonly id: string
+            readonly name: string
+            readonly text?: string
+            readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly type: "user"
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly sessionID: string
+          readonly text: string
+          readonly description?: string
+          readonly type: "synthetic"
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "system"
+          readonly text: string
+          readonly description?: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number; readonly completed?: number }
+          readonly type: "shell"
+          readonly callID: string
+          readonly command: string
+          readonly output: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number; readonly streamed?: number; readonly completed?: number }
+          readonly type: "assistant"
+          readonly agent: string
+          readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+          readonly content: ReadonlyArray<
+            | { readonly type: "text"; readonly id: string; readonly text: string }
+            | {
+                readonly type: "reasoning"
+                readonly id: string
+                readonly text: string
+                readonly providerMetadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                readonly time?: { readonly created: number; readonly completed?: number }
+              }
+            | {
+                readonly type: "tool"
+                readonly id: string
+                readonly name: string
+                readonly provider?: {
+                  readonly executed: boolean
+                  readonly metadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                  readonly resultMetadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                }
+                readonly state:
+                  | { readonly status: "pending"; readonly input: string }
+                  | {
+                      readonly status: "running"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                    }
+                  | {
+                      readonly status: "completed"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly attachments?: ReadonlyArray<{
+                        readonly uri: string
+                        readonly mime: string
+                        readonly name?: string
+                        readonly description?: string
+                        readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+                      }>
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                      readonly outputPaths?: ReadonlyArray<string>
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly result: JsonValue
+                    }
+                  | {
+                      readonly status: "error"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly error: { readonly type: "unknown"; readonly message: string }
+                      readonly result: JsonValue
+                    }
+                readonly time: {
+                  readonly created: number
+                  readonly ran?: number
+                  readonly completed?: number
+                  readonly pruned?: number
+                }
+              }
+          >
+          readonly snapshot?: { readonly start?: string; readonly end?: string; readonly files?: ReadonlyArray<string> }
+          readonly finish?: string
+          readonly cost?: number
+          readonly tokens?: {
+            readonly input: number
+            readonly output: number
+            readonly reasoning: number
+            readonly cache: { readonly read: number; readonly write: number }
+          }
+          readonly error?: { readonly type: "unknown"; readonly message: string }
+        }
+      | {
+          readonly type: "compaction"
+          readonly reason: "auto" | "manual"
+          readonly summary: string
+          readonly recent: string
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+        }
+    >
+    readonly location?: { readonly directory: string; readonly workspaceID?: string } | null
+  }["info"]
+  readonly messages: {
+    readonly info: {
+      readonly id: string
+      readonly parentID?: string
+      readonly projectID: string
+      readonly agent?: string
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly cost: number
+      readonly tokens: {
+        readonly input: number
+        readonly output: number
+        readonly reasoning: number
+        readonly cache: { readonly read: number; readonly write: number }
+      }
+      readonly time: {
+        readonly created: number
+        readonly updated: number
+        readonly viewed?: number
+        readonly archived?: number
+      }
+      readonly title: string
+      readonly location: { readonly directory: string; readonly workspaceID?: string }
+      readonly subpath?: string
+      readonly metadata?: { readonly [x: string]: JsonValue }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly revert?: {
+        readonly messageID: string
+        readonly partID?: string
+        readonly snapshot?: string
+        readonly diff?: string
+        readonly files?: ReadonlyArray<{
+          readonly path: string
+          readonly status: "added" | "modified" | "deleted"
+          readonly additions: number
+          readonly deletions: number
+          readonly patch: string
+        }>
+      }
+    }
+    readonly messages: ReadonlyArray<
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "agent-switched"
+          readonly agent: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "model-switched"
+          readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly text: string
+          readonly files?: ReadonlyArray<{
+            readonly uri: string
+            readonly mime: string
+            readonly name?: string
+            readonly description?: string
+            readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly agents?: ReadonlyArray<{
+            readonly name: string
+            readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly skills?: ReadonlyArray<{
+            readonly id: string
+            readonly name: string
+            readonly text?: string
+            readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly type: "user"
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly sessionID: string
+          readonly text: string
+          readonly description?: string
+          readonly type: "synthetic"
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "system"
+          readonly text: string
+          readonly description?: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number; readonly completed?: number }
+          readonly type: "shell"
+          readonly callID: string
+          readonly command: string
+          readonly output: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number; readonly streamed?: number; readonly completed?: number }
+          readonly type: "assistant"
+          readonly agent: string
+          readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+          readonly content: ReadonlyArray<
+            | { readonly type: "text"; readonly id: string; readonly text: string }
+            | {
+                readonly type: "reasoning"
+                readonly id: string
+                readonly text: string
+                readonly providerMetadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                readonly time?: { readonly created: number; readonly completed?: number }
+              }
+            | {
+                readonly type: "tool"
+                readonly id: string
+                readonly name: string
+                readonly provider?: {
+                  readonly executed: boolean
+                  readonly metadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                  readonly resultMetadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                }
+                readonly state:
+                  | { readonly status: "pending"; readonly input: string }
+                  | {
+                      readonly status: "running"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                    }
+                  | {
+                      readonly status: "completed"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly attachments?: ReadonlyArray<{
+                        readonly uri: string
+                        readonly mime: string
+                        readonly name?: string
+                        readonly description?: string
+                        readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+                      }>
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                      readonly outputPaths?: ReadonlyArray<string>
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly result: JsonValue
+                    }
+                  | {
+                      readonly status: "error"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly error: { readonly type: "unknown"; readonly message: string }
+                      readonly result: JsonValue
+                    }
+                readonly time: {
+                  readonly created: number
+                  readonly ran?: number
+                  readonly completed?: number
+                  readonly pruned?: number
+                }
+              }
+          >
+          readonly snapshot?: { readonly start?: string; readonly end?: string; readonly files?: ReadonlyArray<string> }
+          readonly finish?: string
+          readonly cost?: number
+          readonly tokens?: {
+            readonly input: number
+            readonly output: number
+            readonly reasoning: number
+            readonly cache: { readonly read: number; readonly write: number }
+          }
+          readonly error?: { readonly type: "unknown"; readonly message: string }
+        }
+      | {
+          readonly type: "compaction"
+          readonly reason: "auto" | "manual"
+          readonly summary: string
+          readonly recent: string
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+        }
+    >
+    readonly location?: { readonly directory: string; readonly workspaceID?: string } | null
+  }["messages"]
+  readonly location?: {
+    readonly info: {
+      readonly id: string
+      readonly parentID?: string
+      readonly projectID: string
+      readonly agent?: string
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly cost: number
+      readonly tokens: {
+        readonly input: number
+        readonly output: number
+        readonly reasoning: number
+        readonly cache: { readonly read: number; readonly write: number }
+      }
+      readonly time: {
+        readonly created: number
+        readonly updated: number
+        readonly viewed?: number
+        readonly archived?: number
+      }
+      readonly title: string
+      readonly location: { readonly directory: string; readonly workspaceID?: string }
+      readonly subpath?: string
+      readonly metadata?: { readonly [x: string]: JsonValue }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly revert?: {
+        readonly messageID: string
+        readonly partID?: string
+        readonly snapshot?: string
+        readonly diff?: string
+        readonly files?: ReadonlyArray<{
+          readonly path: string
+          readonly status: "added" | "modified" | "deleted"
+          readonly additions: number
+          readonly deletions: number
+          readonly patch: string
+        }>
+      }
+    }
+    readonly messages: ReadonlyArray<
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "agent-switched"
+          readonly agent: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "model-switched"
+          readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly text: string
+          readonly files?: ReadonlyArray<{
+            readonly uri: string
+            readonly mime: string
+            readonly name?: string
+            readonly description?: string
+            readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly agents?: ReadonlyArray<{
+            readonly name: string
+            readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly skills?: ReadonlyArray<{
+            readonly id: string
+            readonly name: string
+            readonly text?: string
+            readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly type: "user"
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly sessionID: string
+          readonly text: string
+          readonly description?: string
+          readonly type: "synthetic"
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "system"
+          readonly text: string
+          readonly description?: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number; readonly completed?: number }
+          readonly type: "shell"
+          readonly callID: string
+          readonly command: string
+          readonly output: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number; readonly streamed?: number; readonly completed?: number }
+          readonly type: "assistant"
+          readonly agent: string
+          readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+          readonly content: ReadonlyArray<
+            | { readonly type: "text"; readonly id: string; readonly text: string }
+            | {
+                readonly type: "reasoning"
+                readonly id: string
+                readonly text: string
+                readonly providerMetadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                readonly time?: { readonly created: number; readonly completed?: number }
+              }
+            | {
+                readonly type: "tool"
+                readonly id: string
+                readonly name: string
+                readonly provider?: {
+                  readonly executed: boolean
+                  readonly metadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                  readonly resultMetadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                }
+                readonly state:
+                  | { readonly status: "pending"; readonly input: string }
+                  | {
+                      readonly status: "running"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                    }
+                  | {
+                      readonly status: "completed"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly attachments?: ReadonlyArray<{
+                        readonly uri: string
+                        readonly mime: string
+                        readonly name?: string
+                        readonly description?: string
+                        readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+                      }>
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                      readonly outputPaths?: ReadonlyArray<string>
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly result: JsonValue
+                    }
+                  | {
+                      readonly status: "error"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly error: { readonly type: "unknown"; readonly message: string }
+                      readonly result: JsonValue
+                    }
+                readonly time: {
+                  readonly created: number
+                  readonly ran?: number
+                  readonly completed?: number
+                  readonly pruned?: number
+                }
+              }
+          >
+          readonly snapshot?: { readonly start?: string; readonly end?: string; readonly files?: ReadonlyArray<string> }
+          readonly finish?: string
+          readonly cost?: number
+          readonly tokens?: {
+            readonly input: number
+            readonly output: number
+            readonly reasoning: number
+            readonly cache: { readonly read: number; readonly write: number }
+          }
+          readonly error?: { readonly type: "unknown"; readonly message: string }
+        }
+      | {
+          readonly type: "compaction"
+          readonly reason: "auto" | "manual"
+          readonly summary: string
+          readonly recent: string
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+        }
+    >
+    readonly location?: { readonly directory: string; readonly workspaceID?: string } | null
+  }["location"]
+}
+
+export type ExperimentalImportOutput = {
+  readonly data: {
+    readonly id: string
+    readonly parentID?: string
+    readonly projectID: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly cost: number
+    readonly tokens: {
+      readonly input: number
+      readonly output: number
+      readonly reasoning: number
+      readonly cache: { readonly read: number; readonly write: number }
+    }
+    readonly time: {
+      readonly created: number
+      readonly updated: number
+      readonly viewed?: number
+      readonly archived?: number
+    }
+    readonly title: string
+    readonly location: { readonly directory: string; readonly workspaceID?: string }
+    readonly subpath?: string
+    readonly metadata?: { readonly [x: string]: JsonValue }
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }>
+    readonly revert?: {
+      readonly messageID: string
+      readonly partID?: string
+      readonly snapshot?: string
+      readonly diff?: string
+      readonly files?: ReadonlyArray<{
+        readonly path: string
+        readonly status: "added" | "modified" | "deleted"
+        readonly additions: number
+        readonly deletions: number
+        readonly patch: string
+      }>
+    }
+  }
+}["data"]
+
+export type ExperimentalExportInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly sanitize?: { readonly sanitize?: boolean | undefined }["sanitize"]
+}
+
+export type ExperimentalExportOutput = {
+  readonly data: {
+    readonly info: {
+      readonly id: string
+      readonly parentID?: string
+      readonly projectID: string
+      readonly agent?: string
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly cost: number
+      readonly tokens: {
+        readonly input: number
+        readonly output: number
+        readonly reasoning: number
+        readonly cache: { readonly read: number; readonly write: number }
+      }
+      readonly time: {
+        readonly created: number
+        readonly updated: number
+        readonly viewed?: number
+        readonly archived?: number
+      }
+      readonly title: string
+      readonly location: { readonly directory: string; readonly workspaceID?: string }
+      readonly subpath?: string
+      readonly metadata?: { readonly [x: string]: JsonValue }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly revert?: {
+        readonly messageID: string
+        readonly partID?: string
+        readonly snapshot?: string
+        readonly diff?: string
+        readonly files?: ReadonlyArray<{
+          readonly path: string
+          readonly status: "added" | "modified" | "deleted"
+          readonly additions: number
+          readonly deletions: number
+          readonly patch: string
+        }>
+      }
+    }
+    readonly messages: ReadonlyArray<
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "agent-switched"
+          readonly agent: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "model-switched"
+          readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly text: string
+          readonly files?: ReadonlyArray<{
+            readonly uri: string
+            readonly mime: string
+            readonly name?: string
+            readonly description?: string
+            readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly agents?: ReadonlyArray<{
+            readonly name: string
+            readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly skills?: ReadonlyArray<{
+            readonly id: string
+            readonly name: string
+            readonly text?: string
+            readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+          }>
+          readonly type: "user"
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly sessionID: string
+          readonly text: string
+          readonly description?: string
+          readonly type: "synthetic"
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+          readonly type: "system"
+          readonly text: string
+          readonly description?: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number; readonly completed?: number }
+          readonly type: "shell"
+          readonly callID: string
+          readonly command: string
+          readonly output: string
+        }
+      | {
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number; readonly streamed?: number; readonly completed?: number }
+          readonly type: "assistant"
+          readonly agent: string
+          readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+          readonly content: ReadonlyArray<
+            | { readonly type: "text"; readonly id: string; readonly text: string }
+            | {
+                readonly type: "reasoning"
+                readonly id: string
+                readonly text: string
+                readonly providerMetadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                readonly time?: { readonly created: number; readonly completed?: number }
+              }
+            | {
+                readonly type: "tool"
+                readonly id: string
+                readonly name: string
+                readonly provider?: {
+                  readonly executed: boolean
+                  readonly metadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                  readonly resultMetadata?: { readonly [x: string]: { readonly [x: string]: JsonValue } }
+                }
+                readonly state:
+                  | { readonly status: "pending"; readonly input: string }
+                  | {
+                      readonly status: "running"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                    }
+                  | {
+                      readonly status: "completed"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly attachments?: ReadonlyArray<{
+                        readonly uri: string
+                        readonly mime: string
+                        readonly name?: string
+                        readonly description?: string
+                        readonly source?: { readonly start: number; readonly end: number; readonly text: string }
+                      }>
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                      readonly outputPaths?: ReadonlyArray<string>
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly result: JsonValue
+                    }
+                  | {
+                      readonly status: "error"
+                      readonly input: { readonly [x: string]: JsonValue }
+                      readonly content: ReadonlyArray<
+                        | { readonly type: "text"; readonly text: string }
+                        | { readonly type: "file"; readonly uri: string; readonly mime: string; readonly name?: string }
+                      >
+                      readonly structured: { readonly [x: string]: JsonValue }
+                      readonly error: { readonly type: "unknown"; readonly message: string }
+                      readonly result: JsonValue
+                    }
+                readonly time: {
+                  readonly created: number
+                  readonly ran?: number
+                  readonly completed?: number
+                  readonly pruned?: number
+                }
+              }
+          >
+          readonly snapshot?: { readonly start?: string; readonly end?: string; readonly files?: ReadonlyArray<string> }
+          readonly finish?: string
+          readonly cost?: number
+          readonly tokens?: {
+            readonly input: number
+            readonly output: number
+            readonly reasoning: number
+            readonly cache: { readonly read: number; readonly write: number }
+          }
+          readonly error?: { readonly type: "unknown"; readonly message: string }
+        }
+      | {
+          readonly type: "compaction"
+          readonly reason: "auto" | "manual"
+          readonly summary: string
+          readonly recent: string
+          readonly id: string
+          readonly metadata?: { readonly [x: string]: JsonValue }
+          readonly time: { readonly created: number }
+        }
+    >
+  }
+}["data"]
+
+export type ExperimentalWaitInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+
+export type ExperimentalWaitOutput = void
+
+export type ExperimentalListInput = {
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+    readonly sessionID?: string | undefined
+    readonly provider?: string | undefined
+  }["location"]
+  readonly sessionID?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+    readonly sessionID?: string | undefined
+    readonly provider?: string | undefined
+  }["sessionID"]
+  readonly provider?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+    readonly sessionID?: string | undefined
+    readonly provider?: string | undefined
+  }["provider"]
+}
+
+export type ExperimentalListOutput = {
+  readonly location: {
+    readonly directory: string
+    readonly workspaceID?: string
+    readonly project: { readonly id: string; readonly directory: string }
+  }
+  readonly data: ReadonlyArray<{
+    readonly id: string
+    readonly provider: string
+    readonly sessionID?: string
+    readonly title: string
+    readonly entry: string
+    readonly url: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly time: { readonly created: number; readonly updated: number }
+  }>
+}
+
+export type ExperimentalCreateInput = {
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+  readonly title: {
+    readonly title: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly provider?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["title"]
+  readonly files: {
+    readonly title: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly provider?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["files"]
+  readonly entry?: {
+    readonly title: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly provider?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["entry"]
+  readonly provider?: {
+    readonly title: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly provider?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["provider"]
+  readonly visibility?: {
+    readonly title: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly provider?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["visibility"]
+  readonly sessionID?: {
+    readonly title: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly provider?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["sessionID"]
+}
+
+export type ExperimentalCreateOutput = {
+  readonly location: {
+    readonly directory: string
+    readonly workspaceID?: string
+    readonly project: { readonly id: string; readonly directory: string }
+  }
+  readonly data: {
+    readonly id: string
+    readonly provider: string
+    readonly sessionID?: string
+    readonly title: string
+    readonly entry: string
+    readonly url: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly time: { readonly created: number; readonly updated: number }
+  }
+}
+
+export type ExperimentalProvidersInput = {
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+}
+
+export type ExperimentalProvidersOutput = {
+  readonly location: {
+    readonly directory: string
+    readonly workspaceID?: string
+    readonly project: { readonly id: string; readonly directory: string }
+  }
+  readonly data: ReadonlyArray<{
+    readonly id: string
+    readonly name: string
+    readonly capabilities: ReadonlyArray<
+      "static" | "spa" | "server-code" | "sqlite" | "kv" | "blob" | "cron" | "durable-objects"
+    >
+    readonly audiences?: ReadonlyArray<"local" | "private" | "public">
+    readonly defaultAudience?: "local" | "private" | "public"
+    readonly default: boolean
+  }>
+}
+
+export type ExperimentalGetInput = {
+  readonly artifactID: { readonly artifactID: string }["artifactID"]
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+}
+
+export type ExperimentalGetOutput = {
+  readonly location: {
+    readonly directory: string
+    readonly workspaceID?: string
+    readonly project: { readonly id: string; readonly directory: string }
+  }
+  readonly data: {
+    readonly info: {
+      readonly id: string
+      readonly provider: string
+      readonly sessionID?: string
+      readonly title: string
+      readonly entry: string
+      readonly url: string
+      readonly visibility?: "local" | "private" | "public"
+      readonly time: { readonly created: number; readonly updated: number }
+    }
+    readonly files: { readonly [x: string]: string }
+    readonly omitted?: { readonly [x: string]: number | "Infinity" | "-Infinity" | "NaN" }
+    readonly source?: "live" | "snapshot"
+  }
+}
+
+export type ExperimentalUpdateInput = {
+  readonly artifactID: { readonly artifactID: string }["artifactID"]
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+  readonly title?: {
+    readonly title?: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["title"]
+  readonly files: {
+    readonly title?: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["files"]
+  readonly entry?: {
+    readonly title?: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["entry"]
+  readonly visibility?: {
+    readonly title?: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["visibility"]
+  readonly sessionID?: {
+    readonly title?: string
+    readonly files: { readonly [x: string]: string }
+    readonly entry?: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly sessionID?: string
+  }["sessionID"]
+}
+
+export type ExperimentalUpdateOutput = {
+  readonly location: {
+    readonly directory: string
+    readonly workspaceID?: string
+    readonly project: { readonly id: string; readonly directory: string }
+  }
+  readonly data: {
+    readonly id: string
+    readonly provider: string
+    readonly sessionID?: string
+    readonly title: string
+    readonly entry: string
+    readonly url: string
+    readonly visibility?: "local" | "private" | "public"
+    readonly time: { readonly created: number; readonly updated: number }
+  }
+}
+
+export type ExperimentalDeleteInput = {
+  readonly artifactID: { readonly artifactID: string }["artifactID"]
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined; readonly workspace?: string | undefined } | undefined
+  }["location"]
+}
+
+export type ExperimentalDeleteOutput = void

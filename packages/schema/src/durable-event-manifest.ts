@@ -2,6 +2,7 @@ export * as DurableEventManifest from "./durable-event-manifest.js"
 
 import { Event } from "./event.js"
 import { SessionEvent } from "./session-event.js"
+import { SessionExtraEvent } from "./session-extra-event.js"
 import { SessionV1 } from "./session-v1.js"
 
 export const SessionDurable = {
@@ -12,4 +13,5 @@ export const SessionDurable = {
 export const Durable = Event.durable([
   ...SessionV1.Event.Definitions.filter((definition) => definition.durable !== undefined),
   ...SessionEvent.DurableDefinitions,
+  ...SessionExtraEvent.Event.DurableDefinitions,
 ])

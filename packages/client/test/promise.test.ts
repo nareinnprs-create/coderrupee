@@ -52,7 +52,7 @@ test("exposes every standard HTTP API group", () => {
     "commandStatus",
     "commandCancel",
   ])
-  expect(Object.keys(client.files)).toEqual(["list", "find", "write"])
+  expect(Object.keys(client.files)).toEqual(["list", "find", "write", "watch", "unwatch"])
   expect(Object.keys(client.ptys)).toEqual(["list", "create", "get", "update", "remove"])
 })
 

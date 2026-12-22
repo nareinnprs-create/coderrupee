@@ -49,5 +49,23 @@ export const SecretHandler = HttpApiBuilder.group(Api, "server.secret", (handler
       .handle("secret.experimentalGet", (ctx) => get(ctx.params.secretID))
       .handle("secret.experimentalSet", (ctx) => set(ctx.payload))
       .handle("secret.experimentalRemove", (ctx) => remove(ctx.params.secretID))
+      .handle("secret.experimentalRemoveByName", (ctx) =>
+        Effect.gen(function* () {
+          const entries = yield* list({
+            scope: ctx.query.scope,
+            ...(ctx.query.projectID === undefined ? {} : { projectID: ctx.query.projectID }),
+          })
+          const matched = entries.filter(
+            (entry) =>
+              entry.name === ctx.query.name &&
+              entry.scope === ctx.query.scope &&
+              (ctx.query.projectID === undefined || entry.projectID === ctx.query.projectID),
+          )
+          for (const entry of matched) {
+            yield* secrets.remove(entry.id)
+          }
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
   }),
 )

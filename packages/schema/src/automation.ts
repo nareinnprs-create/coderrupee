@@ -18,12 +18,19 @@ export const Trigger = Schema.Union([
 ]).pipe(Schema.toTaggedUnion("type"), Schema.annotate({ identifier: "Automation.Trigger" }))
 export type Trigger = typeof Trigger.Type
 
+export const Target = Schema.Union([
+  Schema.Struct({ session: Schema.String }),
+  Schema.Struct({ subagent: Schema.String, model: optional(Schema.String) }),
+]).annotate({ identifier: "Automation.Target" })
+export type Target = typeof Target.Type
+
 export const Action = Schema.Union([
   Schema.Struct({
     type: Schema.tag("prompt"),
     prompt: Schema.String,
     agent: optional(Schema.String),
     session: optional(Schema.String),
+    to: optional(Target),
   }),
   Schema.Struct({ type: Schema.tag("code"), code: Schema.String, timeout: optional(PositiveInt) }),
   Schema.Struct({ type: Schema.tag("shell"), command: Schema.String, timeout: optional(PositiveInt) }),
@@ -48,6 +55,8 @@ export type AuditEntry = typeof AuditEntry.Type
 
 export const Info = Schema.Struct({
   id: ScheduleID,
+  projectID: optional(Schema.String),
+  directory: optional(Schema.String),
   sessionID: optional(SessionID),
   name: optional(Schema.String),
   trigger: Trigger,
@@ -61,7 +70,9 @@ export const Info = Schema.Struct({
   running: Schema.Boolean,
   lastOutcome: optional(Outcome),
   lastFiredAt: optional(DateTimeUtcFromMillis),
+  lastRunAt: optional(DateTimeUtcFromMillis),
   lastOutput: optional(Schema.String),
+  state: optional(Schema.Unknown),
   audit: optional(Schema.Array(AuditEntry)),
   time: Schema.Struct({ created: DateTimeUtcFromMillis, updated: DateTimeUtcFromMillis }),
 }).annotate({ identifier: "Automation.Info" })
@@ -69,6 +80,8 @@ export type Info = typeof Info.Type
 
 export const CreateInput = Schema.Struct({
   sessionID: optional(SessionID),
+  directory: optional(Schema.String),
+  state: optional(Schema.Unknown),
   name: optional(Schema.String),
   trigger: Trigger,
   action: Action,

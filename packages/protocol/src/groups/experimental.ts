@@ -1,21 +1,28 @@
+import { Artifact } from "@coderrupee/schema/artifact"
 import { BlobStore } from "@coderrupee/schema/blob-store"
 import { EventLog } from "@coderrupee/schema/event-log"
+import { SessionStats } from "@coderrupee/schema/session-stats"
+import { SessionTransfer } from "@coderrupee/schema/session-transfer"
 import { FileSystem } from "@coderrupee/schema/filesystem"
 import { InstructionEntry } from "@coderrupee/schema/instruction-entry"
 import { Location } from "@coderrupee/schema/location"
 import { NonNegativeInt } from "@coderrupee/schema/schema"
 import { Session } from "@coderrupee/schema/session"
 import { SessionAsset } from "@coderrupee/schema/session-asset"
+import { SessionContextUsage } from "@coderrupee/schema/session-context-usage"
 import { SessionEvent } from "@coderrupee/schema/session-event"
+import { Skill } from "@coderrupee/schema/skill"
 import { SessionMessage } from "@coderrupee/schema/session-message"
 import { Schema, SchemaGetter } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import {
+  ConflictError,
   FileNotFoundError,
   InvalidRequestError,
   ResourceNotFoundError,
   SessionNotFoundError,
   ServiceUnavailableError,
+  UnknownError,
 } from "../errors"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 
@@ -46,8 +53,24 @@ const WellknownPayload = Schema.Struct({
 })
 
 const AssetQuery = Schema.Struct({
-  type: Schema.optional(Schema.String),
+  type: Schema.optional(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
   hash: Schema.optional(Schema.String),
+  order: Schema.optional(SessionAsset.Order),
+  counts: Schema.optional(BooleanFromString),
+  source: Schema.optional(SessionAsset.Source),
+  messageID: Schema.optional(SessionMessage.ID),
+  distinct: Schema.optional(BooleanFromString),
+  limit: Schema.optional(Schema.NumberFromString),
+  cursor: Schema.optional(SessionAsset.ListCursor),
+})
+
+const ContextUsageQuery = Schema.Struct({
+  topItems: Schema.optional(Schema.NumberFromString),
+  includeText: Schema.optional(BooleanFromString),
+})
+
+const ContextRawQuery = Schema.Struct({
+  includePrompt: Schema.optional(BooleanFromString),
 })
 
 export const MigrationV1Status = Schema.Union([
@@ -86,8 +109,8 @@ export const makeExperimentalGroup = (_locationMiddleware: any) =>
       HttpApiEndpoint.get("experimental.session.asset.list", "/api/experimental/session/:sessionID/asset", {
         params: { sessionID: Session.ID },
         query: AssetQuery,
-        success: Location.response(Schema.Array(SessionAsset.Info)),
-        error: SessionNotFoundError,
+        success: SessionAsset.ListResponse,
+        error: [SessionNotFoundError, ServiceUnavailableError],
       })
         .annotateMerge(locationQueryOpenApi)
         .annotateMerge(
@@ -167,29 +190,29 @@ export const makeExperimentalGroup = (_locationMiddleware: any) =>
           lsp: Schema.optional(Schema.Unknown),
           snapshots: Schema.optional(Schema.Boolean),
         }),
-        success: Schema.Struct({
-          updated: Schema.Boolean,
-          config: Schema.Record(Schema.String, Schema.Unknown),
-        }),
+        success: HttpApiSchema.NoContent,
         error: [InvalidRequestError, ServiceUnavailableError],
       }).annotateMerge(
         OpenApi.annotations({
-          identifier: "experimental.configUpdate",
-          summary: "Patch experimental config",
-          description: "Merge a partial configuration document into the global CoderRupee config file.",
+          identifier: "experimental.config.update",
+          summary: "Update global configuration",
+          description: "Patch supported fields in the highest-precedence global configuration document.",
         }),
       ),
     )
     .add(
       HttpApiEndpoint.get("experimental.flagGet", "/api/experimental/flag", {
-        success: Schema.Struct({ flags: Schema.Record(Schema.String, Schema.Boolean) }),
-      }).annotateMerge(
-        OpenApi.annotations({
-          identifier: "experimental.flagGet",
-          summary: "Get feature flags",
-          description: "Return the local feature flag values resolved from config and environment.",
-        }),
-      ),
+        query: LocationQuery,
+        success: Location.response(Schema.Record(Schema.String, Schema.Boolean)),
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "experimental.flag.get",
+            summary: "Get feature flags",
+            description: "Return the resolved feature flags the location's clients may act on, keyed by flag name.",
+          }),
+        ),
     )
     .add(
       HttpApiEndpoint.get("experimental.sessionInstructionsList", "/api/experimental/session/:sessionID/instructions/entries", {
@@ -231,36 +254,44 @@ export const makeExperimentalGroup = (_locationMiddleware: any) =>
     .add(
       HttpApiEndpoint.get("experimental.sessionContextUsage", "/api/experimental/session/:sessionID/context/usage", {
         params: { sessionID: Session.ID },
-        success: Schema.Struct({
-          data: Schema.Struct({
-            messages: NonNegativeInt,
-            tokens: Schema.Struct({
-              input: Schema.Finite,
-              output: Schema.Finite,
-              reasoning: Schema.Finite,
-              cache: Schema.Struct({ read: Schema.Finite, write: Schema.Finite }),
-            }),
-            contextTokens: NonNegativeInt,
-            cost: Schema.Finite,
-          }),
-        }),
+        query: ContextUsageQuery,
+        success: Schema.Struct({ data: SessionContextUsage.Info }),
         error: SessionNotFoundError,
       }).annotateMerge(
         OpenApi.annotations({
-          identifier: "experimental.sessionContextUsage",
+          identifier: "experimental.session.contextUsage",
           summary: "Get session context usage",
+          description:
+            "Compute per-step provider-delta context occupancy and bucket breakdown for a session's active epoch.",
         }),
       ),
     )
     .add(
       HttpApiEndpoint.get("experimental.sessionContextRaw", "/api/experimental/session/:sessionID/context/raw", {
         params: { sessionID: Session.ID },
-        success: Schema.Struct({ data: Schema.Array(SessionMessage.Message) }),
+        query: ContextRawQuery,
+        success: Schema.Struct({ data: SessionContextUsage.RawInfo }),
         error: SessionNotFoundError,
       }).annotateMerge(
         OpenApi.annotations({
-          identifier: "experimental.sessionContextRaw",
-          summary: "Get raw session context",
+          identifier: "experimental.session.contextRaw",
+          summary: "Get ordered raw session context index",
+          description:
+            "Return a lightweight wire-ordered index of system prompt slices, tool definitions, and active epoch messages.",
+        }),
+      ),
+    )
+    .add(
+      HttpApiEndpoint.post("experimental.sessionSkill", "/api/experimental/session/:sessionID/skill", {
+        params: { sessionID: Session.ID },
+        payload: Schema.Struct({ id: Skill.ID, resume: Schema.optional(Schema.Boolean) }),
+        success: HttpApiSchema.NoContent,
+        error: [SessionNotFoundError, InvalidRequestError],
+      }).annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.session.skill",
+          summary: "Activate skill",
+          description: "Activate a skill for a session by appending a skill message and resuming execution.",
         }),
       ),
     )
@@ -341,6 +372,194 @@ export const makeExperimentalGroup = (_locationMiddleware: any) =>
           summary: "Delete blob",
         }),
       ),
+    )
+    .add(
+      HttpApiEndpoint.post("experimental.location.scratch", "/api/experimental/location/scratch", {
+        success: Location.PublicRef,
+        error: [InvalidRequestError, ServiceUnavailableError],
+      }).annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.location.scratch",
+          summary: "Create a scratch location",
+          description: "Create a persistent working directory for a session without a project.",
+        }),
+      ),
+    )
+    .add(
+      HttpApiEndpoint.get("experimental.session.stats", "/api/experimental/session/stats", {
+        query: Schema.Struct({
+          from: Schema.NumberFromString.pipe(Schema.optional),
+          to: Schema.NumberFromString.pipe(Schema.optional),
+          project: Schema.String.pipe(Schema.optional),
+          timezone: Schema.String.pipe(Schema.optional),
+          tools: SessionStats.ToolMode.pipe(Schema.optional),
+        }),
+        success: Schema.Struct({ data: SessionStats.Info }),
+        error: InvalidRequestError,
+      }).annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.session.stats",
+          summary: "Get session statistics",
+          description: "Aggregate local session activity, usage, and tool reliability for a time range.",
+        }),
+      ),
+    )
+    .add(
+      HttpApiEndpoint.post("experimental.session.import", "/api/experimental/session/import", {
+        payload: Schema.Struct({
+          ...SessionTransfer.Data.fields,
+          location: Location.Ref.pipe(Schema.optional),
+        }),
+        success: Schema.Struct({ data: Session.Info }),
+        error: [ConflictError, InvalidRequestError],
+      }).annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.session.import",
+          summary: "Import session",
+          description: "Import a projected session transcript at the requested location.",
+        }),
+      ),
+    )
+    .add(
+      HttpApiEndpoint.get("experimental.session.export", "/api/experimental/session/:sessionID/export", {
+        params: { sessionID: Session.ID },
+        query: Schema.Struct({ sanitize: BooleanFromString.pipe(Schema.optional) }),
+        success: Schema.Struct({ data: SessionTransfer.Data }),
+        error: [SessionNotFoundError, UnknownError],
+      }).annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.session.export",
+          summary: "Export session",
+          description: "Export a complete projected session transcript.",
+        }),
+      ),
+    )
+    .add(
+      HttpApiEndpoint.post("experimental.session.wait", "/api/experimental/session/:sessionID/wait", {
+        params: { sessionID: Session.ID },
+        success: HttpApiSchema.NoContent,
+        error: [SessionNotFoundError, ServiceUnavailableError],
+      }).annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.session.waitAlias",
+          summary: "Wait for session",
+          description: "Wait until the session's agent loop is idle.",
+        }),
+      ),
+    )
+    .add(
+      HttpApiEndpoint.get("experimental.artifacts.list", "/api/experimental/artifacts", {
+        query: Schema.Struct({
+          ...LocationQuery.fields,
+          sessionID: Session.ID.pipe(Schema.optional),
+          provider: Schema.String.pipe(Schema.optional),
+        }),
+        success: Location.response(Schema.Array(Artifact.Info)),
+        error: [InvalidRequestError, ResourceNotFoundError, ServiceUnavailableError],
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "experimental.artifacts.list",
+            summary: "List artifacts",
+            description: "List locally stored artifacts, optionally filtered by session or provider.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("experimental.artifacts.create", "/api/experimental/artifacts", {
+        query: LocationQuery,
+        payload: Artifact.CreateInput,
+        success: Location.response(Artifact.Info),
+        error: [InvalidRequestError, ResourceNotFoundError, ServiceUnavailableError],
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "experimental.artifacts.create",
+            summary: "Create artifact",
+            description: "Create a locally stored static artifact from a set of files.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("experimental.artifacts.providers", "/api/experimental/artifacts/providers", {
+        query: LocationQuery,
+        success: Location.response(Schema.Array(Artifact.Provider)),
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "experimental.artifacts.providers",
+            summary: "List artifact providers",
+            description: "List available artifact providers.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("experimental.artifacts.get", "/api/experimental/artifacts/:artifactID", {
+        params: { artifactID: Artifact.ID },
+        query: LocationQuery,
+        success: Location.response(Artifact.Content),
+        error: [InvalidRequestError, FileNotFoundError, ResourceNotFoundError, ServiceUnavailableError],
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "experimental.artifacts.get",
+            summary: "Get artifact",
+            description: "Read an artifact's metadata and files.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.patch("experimental.artifacts.update", "/api/experimental/artifacts/:artifactID", {
+        params: { artifactID: Artifact.ID },
+        query: LocationQuery,
+        payload: Artifact.UpdateInput,
+        success: Location.response(Artifact.Info),
+        error: [InvalidRequestError, ResourceNotFoundError, ServiceUnavailableError],
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "experimental.artifacts.update",
+            summary: "Update artifact",
+            description: "Update an artifact's metadata and files.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.delete("experimental.artifacts.delete", "/api/experimental/artifacts/:artifactID", {
+        params: { artifactID: Artifact.ID },
+        query: LocationQuery,
+        success: HttpApiSchema.NoContent,
+        error: [ResourceNotFoundError, ServiceUnavailableError],
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "experimental.artifacts.delete",
+            summary: "Delete artifact",
+            description: "Delete an artifact and its files.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("experimental.artifacts.view", "/api/experimental/artifacts/:artifactID/view/*", {
+        params: { artifactID: Artifact.ID },
+        query: LocationQuery,
+        success: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
+        error: [FileNotFoundError, InvalidRequestError, ResourceNotFoundError, ServiceUnavailableError],
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "experimental.artifacts.view",
+            summary: "View artifact file",
+            description: "Serve one file from a locally stored artifact.",
+          }),
+        ),
     )
     .annotateMerge(
       OpenApi.annotations({

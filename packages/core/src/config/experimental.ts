@@ -38,4 +38,19 @@ export class Experimental extends Schema.Class<Experimental>("ConfigV2.Experimen
   crash_reports: Schema.Boolean.pipe(Schema.optional).annotate({
     description: "Upload crash and session error reports to the control plane (default: off)",
   }),
+  opencode_event_aliases: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Dual-emit opt-in OpenCode-compatible session.* aliases alongside session.next.* events (default: off)",
+  }),
+  mcp_apps: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Enable interactive MCP Apps (default: off)",
+  }),
+  env_secrets: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Enable the encrypted environment secret vault",
+  }),
+  sidebar_multi_select: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Enable multi-select actions in the session sidebar",
+  }),
+  no_project: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Enable sessions and scratch locations without a project",
+  }),
 }) {}

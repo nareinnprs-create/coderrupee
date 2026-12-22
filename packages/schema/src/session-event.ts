@@ -174,6 +174,13 @@ export const InboxDeliveryChanged = Event.define({
 })
 export type InboxDeliveryChanged = typeof InboxDeliveryChanged.Type
 
+export const InboxDelivered = Event.define({
+  type: "session.inbox.delivered",
+  ...options,
+  schema: { ...Base, inboxID: SessionMessage.ID },
+})
+export type InboxDelivered = typeof InboxDelivered.Type
+
 export const Prompted = Event.define({
   type: "session.next.prompted",
   ...options,
@@ -250,6 +257,16 @@ export namespace Step {
     },
   })
   export type Started = typeof Started.Type
+
+  export const FirstToken = Event.define({
+    type: "session.step.first-token",
+    ...options,
+    schema: {
+      ...Base,
+      assistantMessageID: SessionMessage.ID,
+    },
+  })
+  export type FirstToken = typeof FirstToken.Type
 
   /** Records the provider response-body boundary independently of tool settlement. */
   export const Streamed = Event.define({
@@ -532,6 +549,7 @@ export namespace Compaction {
     },
   })
   export type Ended = typeof Ended.Type
+
 }
 
 export namespace RevertEvent {
@@ -612,6 +630,7 @@ export const DurableDefinitions = Event.inventory(
   InboxEnqueued,
   InboxCancelled,
   InboxDeliveryChanged,
+  InboxDelivered,
   Prompted,
   PromptAdmitted,
   ContextUpdated,
@@ -619,6 +638,7 @@ export const DurableDefinitions = Event.inventory(
   Shell.Started,
   Shell.Ended,
   Step.Started,
+  Step.FirstToken,
   Step.Streamed,
   Step.Ended,
   Step.Failed,
@@ -659,6 +679,7 @@ export const Definitions = Event.inventory(
   InboxEnqueued,
   InboxCancelled,
   InboxDeliveryChanged,
+  InboxDelivered,
   Prompted,
   PromptAdmitted,
   ContextUpdated,
@@ -666,6 +687,7 @@ export const Definitions = Event.inventory(
   Shell.Started,
   Shell.Ended,
   Step.Started,
+  Step.FirstToken,
   Step.Streamed,
   Step.Ended,
   Step.Failed,

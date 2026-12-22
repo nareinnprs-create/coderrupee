@@ -1,0 +1,9 @@
+{
+  "flags": {
+    "full_codemode": false,
+    "mcp_apps": false,
+    "env_secrets": false,
+    "sidebar_multi_select": false,
+    "no_project": false
+  }
+}

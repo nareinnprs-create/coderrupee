@@ -1,9 +1,10 @@
 import { FileSystem } from "@coderrupee/core/filesystem"
+import { Watcher } from "@coderrupee/core/filesystem/watcher"
 import { RelativePath } from "@coderrupee/core/schema"
 import { InvalidRequestError } from "@coderrupee/protocol/errors"
 import { Effect } from "effect"
 import { HttpServerResponse } from "effect/http"
-import { HttpApiBuilder } from "effect/http-api"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 import { response } from "../location"
 
@@ -47,6 +48,24 @@ export const FileSystemHandler = HttpApiBuilder.group(Api, "server.fs", (handler
             )
           }),
         ),
+      )
+      .handle("fs.watch", (ctx) =>
+        Effect.gen(function* () {
+          const watcher = yield* Watcher.Service
+          yield* watcher.watch({ path: ctx.payload.path }).pipe(
+            Effect.catchTag("Watcher.WatchError", (error) =>
+              Effect.fail(new InvalidRequestError({ message: error.message, field: "path" })),
+            ),
+          )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle("fs.unwatch", (ctx) =>
+        Effect.gen(function* () {
+          const watcher = yield* Watcher.Service
+          yield* watcher.unwatch({ path: ctx.payload.path })
+          return HttpApiSchema.NoContent.make()
+        }),
       )
   }),
 )

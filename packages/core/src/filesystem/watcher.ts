@@ -5,10 +5,11 @@ export * as Watcher from "./watcher"
 import { createWrapper } from "@parcel/watcher/wrapper"
 import type ParcelWatcher from "@parcel/watcher"
 import { makeLocationNode } from "../effect/app-node"
-import { Cause, Context, Effect, Layer } from "effect"
+import { Cause, Context, Effect, Layer, Schema } from "effect"
 import { FileSystemWatcher } from "@coderrupee/schema/filesystem-watcher"
 import { FileSystem } from "@coderrupee/schema/filesystem"
 import path from "path"
+import { stat } from "node:fs/promises"
 import { Config } from "../config"
 import { EventV2 } from "../event"
 import { Flag } from "../flag/flag"
@@ -22,8 +23,15 @@ import { Protected } from "./protected"
 declare const CODERRUPEE_LIBC: string | undefined
 
 const SUBSCRIBE_TIMEOUT_MS = 10_000
+const WATCH_TTL_MS = 24 * 60 * 60 * 1000
+const WATCH_POLL_MS = 200
 
 export const Event = FileSystemWatcher.Event
+
+export class WatchError extends Schema.TaggedError<WatchError>()("Watcher.WatchError", {
+  path: Schema.String,
+  message: Schema.String,
+}) {}
 
 const watcher = lazy((): typeof import("@parcel/watcher") | undefined => {
   try {
@@ -52,34 +60,94 @@ function protecteds(dir: string) {
 
 export const hasNativeBinding = () => !!watcher()
 
-export interface Interface {}
+export interface Interface {
+  readonly watch: (input: { path: string }) => Effect.Effect<void, WatchError>
+  readonly unwatch: (input: { path: string }) => Effect.Effect<void>
+}
 
 export class Service extends Context.Service<Service, Interface>()("@coderrupee/v2/FileWatcher") {}
+
+const statKey = async (file: string) => {
+  try {
+    const info = await stat(file)
+    return info.isDirectory() ? `dir:${info.mtimeMs}` : `file:${info.mtimeMs}:${info.size}`
+  } catch {
+    return "missing"
+  }
+}
 
 const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
-    if (yield* Flag.CODERRUPEE_EXPERIMENTAL_DISABLE_FILEWATCHER) return Service.of({})
+    const location = yield* Location.Service
+    const events = yield* EventV2.Service
+    const context = yield* Effect.context()
+    const runFork = Effect.runForkWith(context)
+    const watches = new Map<string, { timer: ReturnType<typeof setInterval>; state: string; expiresAt: number }>()
+
+    const clearWatch = (file: string) => {
+      const entry = watches.get(file)
+      if (!entry) return
+      clearInterval(entry.timer)
+      watches.delete(file)
+    }
+    const absoluteFor = (input: string) => {
+      const target = path.resolve(location.directory, input)
+      if (!FSUtil.contains(location.directory, target)) return undefined
+      return target
+    }
+    const watch = Effect.fn("Watcher.watch")(function* (input: { path: string }) {
+      const file = absoluteFor(input.path)
+      if (!file) return yield* new WatchError({ path: input.path, message: "Path escapes the location" })
+      clearWatch(file)
+      const initial = yield* Effect.promise(() => statKey(file))
+      const timer = setInterval(() => {
+        const entry = watches.get(file)
+        if (!entry) return
+        if (Date.now() > entry.expiresAt) {
+          clearWatch(file)
+          return
+        }
+        void statKey(file).then((next) => {
+          const current = watches.get(file)
+          if (!current || next === current.state) return
+          const kind = current.state === "missing" ? "add" : next === "missing" ? "unlink" : "change"
+          current.state = next
+          runFork(events.publish(FileSystem.Event.Changed, { file, event: kind }).pipe(Effect.ignore))
+          runFork(events.publish(Event.Updated, { file, event: kind }).pipe(Effect.ignore))
+        })
+      }, WATCH_POLL_MS)
+      timer.unref?.()
+      watches.set(file, { timer, state: initial, expiresAt: Date.now() + WATCH_TTL_MS })
+    })
+    const unwatch = Effect.fn("Watcher.unwatch")(function* (input: { path: string }) {
+      const file = absoluteFor(input.path)
+      if (file) clearWatch(file)
+    })
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        for (const file of [...watches.keys()]) clearWatch(file)
+      }),
+    )
+    const service = Service.of({ watch, unwatch })
+
+    if (yield* Flag.CODERRUPEE_EXPERIMENTAL_DISABLE_FILEWATCHER) return service
 
     const backend = getBackend()
-    const location = yield* Location.Service
     if (!backend) {
       yield* Effect.logError("watcher backend not supported", {
         directory: location.directory,
         platform: process.platform,
       })
-      return Service.of({})
+      return service
     }
 
     const w = watcher()
-    if (!w) return Service.of({})
+    if (!w) return service
 
     yield* Effect.logInfo("watcher backend", { directory: location.directory, platform: process.platform, backend })
-    const events = yield* EventV2.Service
     const fs = yield* FSUtil.Service
     const git = yield* Git.Service
-    const context = yield* Effect.context()
-    const runFork = Effect.runForkWith(context)
     const subscriptions: ParcelWatcher.AsyncSubscription[] = []
     yield* Effect.addFinalizer(() =>
       Effect.promise(() => Promise.allSettled(subscriptions.map((subscription) => subscription.unsubscribe()))),
@@ -125,11 +193,16 @@ const layer = Layer.effect(
       }
     }
 
-    return Service.of({})
+    return service
   }).pipe(
     Effect.catchCause((cause) => {
       return Effect.logError("failed to init watcher service", { cause: Cause.pretty(cause) }).pipe(
-        Effect.as(Service.of({})),
+        Effect.as(
+          Service.of({
+            watch: () => Effect.void,
+            unwatch: () => Effect.void,
+          }),
+        ),
       )
     }),
   ),

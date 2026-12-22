@@ -20,6 +20,8 @@ const ListQuery = Schema.Struct({
 const GuiQuery = Schema.Struct({
   ...LocationQuery.fields,
   id: Plugin.ID,
+  include: Schema.optional(Schema.Literal("files")),
+  revision: Schema.optional(Schema.String),
 })
 
 const CheckPayload = Schema.Struct({

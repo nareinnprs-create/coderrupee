@@ -30,6 +30,7 @@ import { AbsolutePath } from "@coderrupee/core/schema"
 import { CommandV2 } from "@coderrupee/core/command"
 import { AgentV2 } from "@coderrupee/core/agent"
 import { SessionRunner } from "@coderrupee/core/session/runner"
+import { SessionEnvironment } from "@coderrupee/core/session/environment"
 import { Location } from "@coderrupee/core/location"
 import { Shell } from "@coderrupee/core/shell"
 import { sessionLog } from "./session-log"
@@ -549,6 +550,35 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         }),
       )
       .handle(
+        "session.revert.delete",
+        Effect.fn(function* (ctx) {
+          yield* session.revert.clear(ctx.params.sessionID).pipe(
+            Effect.catchTag("Session.NotFoundError", (error) =>
+              Effect.fail(
+                new SessionNotFoundError({
+                  sessionID: error.sessionID,
+                  message: `Session not found: ${error.sessionID}`,
+                }),
+              ),
+            ),
+            Effect.catchTag("Snapshot.Error", (error) => {
+              const ref = `err_${crypto.randomUUID().slice(0, 8)}`
+              return Effect.logError("failed to clear session revert", { cause: error }).pipe(
+                Effect.andThen(
+                  Effect.fail(
+                    new UnknownError({
+                      message: "Unexpected server error. Check server logs for details.",
+                      ref,
+                    }),
+                  ),
+                ),
+              )
+            }),
+          )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
         "session.revert.clear",
         Effect.fn(function* (ctx) {
           yield* session.revert.clear(ctx.params.sessionID).pipe(
@@ -755,6 +785,46 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
             (job) => background.promote(job.id),
             { concurrency: "unbounded", discard: true },
           )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.environment",
+        Effect.fn(function* (ctx) {
+          const current = yield* session.get(ctx.params.sessionID).pipe(
+            Effect.catchTag("Session.NotFoundError", (error) =>
+              Effect.fail(
+                new SessionNotFoundError({
+                  sessionID: error.sessionID,
+                  message: `Session not found: ${error.sessionID}`,
+                }),
+              ),
+            ),
+          )
+          let sealed: { iv: string; tag: string; ciphertext: string }
+          try {
+            sealed = SessionEnvironment.encode(ctx.payload.variables)
+          } catch (error) {
+            return yield* new InvalidRequestError({
+              message: error instanceof Error ? error.message : "Invalid session environment",
+              field: "variables",
+            })
+          }
+          yield* session
+            .update({
+              sessionID: ctx.params.sessionID,
+              metadata: { ...(current.metadata ?? {}), [SessionEnvironment.METADATA_KEY]: sealed },
+            })
+            .pipe(
+              Effect.catchTag("Session.NotFoundError", (error) =>
+                Effect.fail(
+                  new SessionNotFoundError({
+                    sessionID: error.sessionID,
+                    message: `Session not found: ${error.sessionID}`,
+                  }),
+                ),
+              ),
+            )
           return HttpApiSchema.NoContent.make()
         }),
       )

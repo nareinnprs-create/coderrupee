@@ -1,4 +1,4 @@
-import type { Plugin } from '@opencode-ai/plugin';
+import type { Plugin } from '@coderrupee/plugin';
 /**
  * Normalize an instance URL to `protocol//host`, falling back to the default
  * (GITLAB_INSTANCE_URL env or gitlab.com) when the value is empty/undefined.

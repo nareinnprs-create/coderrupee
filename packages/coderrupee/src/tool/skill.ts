@@ -1,6 +1,9 @@
 import path from "path"
 import { Effect, Schema } from "effect"
 import { Ripgrep } from "@coderrupee/core/ripgrep"
+import { SessionExtraEvent } from "@coderrupee/schema/session-extra-event"
+import { Skill as SkillSchema } from "@coderrupee/schema/skill"
+import { EventV2Bridge } from "@/event-v2-bridge"
 import { Skill } from "../skill"
 import * as Tool from "./tool"
 import DESCRIPTION from "./skill.txt"
@@ -14,6 +17,7 @@ export const SkillTool = Tool.define(
   Effect.gen(function* () {
     const skill = yield* Skill.Service
     const ripgrep = yield* Ripgrep.Service
+    const events = yield* EventV2Bridge.Service
 
     return {
       description: DESCRIPTION,
@@ -31,6 +35,14 @@ export const SkillTool = Tool.define(
             metadata: {},
           })
 
+          yield* events
+            .publish(SessionExtraEvent.SkillActivated, {
+              sessionID: ctx.sessionID,
+              id: SkillSchema.ID.make(info.name),
+              name: SkillSchema.Name.make(info.name),
+              text: info.content,
+            })
+            .pipe(Effect.ignore)
           const dir = path.dirname(info.location)
           const base = dir
           const files = yield* ripgrep.find({

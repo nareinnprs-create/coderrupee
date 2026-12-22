@@ -752,14 +752,34 @@ const layer = Layer.effect(
             Effect.gen(function* () {
               const data = event.data as Record<string, unknown> | undefined
               if (!data) return
-              const server = typeof data.server === "string" ? data.server : undefined
-              const name = typeof data.event === "string" ? data.event : undefined
-              if (!server || !name) return
-              const args =
+              // Event triggers accept either an explicit { server, event, args } payload or the
+              // upstream MCP event shape, and also let automations subscribe by raw event type.
+              const server =
+                typeof data.server === "string"
+                  ? data.server
+                  : event.type === "experimental.mcp.event"
+                    ? typeof data.name === "string"
+                      ? "mcp"
+                      : undefined
+                    : undefined
+              const name =
+                typeof data.event === "string"
+                  ? data.event
+                  : typeof data.name === "string"
+                    ? data.name
+                    : event.type === "experimental.mcp.event"
+                      ? "event"
+                      : undefined
+              const argsValue =
                 data.args && typeof data.args === "object" && !Array.isArray(data.args)
-                  ? (data.args as Record<string, unknown>)
-                  : undefined
-              yield* triggerEvent(server, name, args).pipe(Effect.ignore)
+                  ? data.args
+                  : data.data && typeof data.data === "object" && !Array.isArray(data.data)
+                    ? data.data
+                    : undefined
+              const args = argsValue as Record<string, unknown> | undefined
+              if (server && name) yield* triggerEvent(server, name, args).pipe(Effect.ignore)
+              yield* triggerEvent("events", event.type, data as Record<string, unknown>).pipe(Effect.ignore)
+              yield* triggerEvent("local", event.type, data as Record<string, unknown>).pipe(Effect.ignore)
             }),
           ),
         ),

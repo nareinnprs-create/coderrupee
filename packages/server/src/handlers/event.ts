@@ -9,11 +9,17 @@ import { Api } from "../api"
 const subscriberCapacity = 256
 
 function eventData(data: unknown): Sse.Event {
+  let encoded: unknown = data
+  try {
+    encoded = Schema.encodeUnknownSync(CoderRupeeEvent)(data)
+  } catch {
+    // Opt-in OpenCode session.* alias events are live-only and not part of the canonical event union.
+  }
   return {
     _tag: "Event",
     event: "message",
     id: undefined,
-    data: JSON.stringify(Schema.encodeUnknownSync(CoderRupeeEvent)(data)),
+    data: JSON.stringify(encoded),
   }
 }
 

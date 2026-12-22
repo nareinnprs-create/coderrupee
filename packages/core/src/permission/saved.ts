@@ -28,7 +28,8 @@ export type AddInput = typeof AddInput.Type
 
 export const UpdateInput = Schema.Struct({
   id: ID,
-  resource: Schema.String,
+  action: Schema.String.pipe(Schema.optional),
+  resource: Schema.String.pipe(Schema.optional),
 }).annotate({ identifier: "PermissionSaved.UpdateInput" })
 export type UpdateInput = typeof UpdateInput.Type
 
@@ -95,10 +96,11 @@ const layer = Layer.effect(
         .get()
         .pipe(Effect.orDie)
       if (!current) return yield* new NotFoundError({ id: input.id })
+      const action = input.action ?? current.action
       const resource = input.resource ?? current.resource
       const updated = yield* db
         .update(PermissionTable)
-        .set({ resource })
+        .set({ action, resource })
         .where(eq(PermissionTable.id, input.id))
         .returning()
         .get()

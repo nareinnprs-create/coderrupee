@@ -4,7 +4,7 @@ import { PermissionSaved } from "@coderrupee/core/permission/saved"
 import { Effect } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
-import { PermissionNotFoundError, SessionNotFoundError } from "@coderrupee/protocol/errors"
+import { ConflictError, PermissionNotFoundError, SessionNotFoundError } from "@coderrupee/protocol/errors"
 import { response } from "../location"
 
 function missingRequest(id: PermissionV2.ID) {
@@ -85,6 +85,31 @@ export const PermissionHandler = HttpApiBuilder.group(Api, "server.permission", 
               projectID: ctx.query.projectID ?? location.project.id,
             }),
           }
+        }),
+      )
+      .handle(
+        "permission.saved.update",
+        Effect.fn(function* (ctx) {
+          const updated = yield* (yield* PermissionSaved.Service)
+            .update({
+              id: ctx.params.id,
+              ...(ctx.payload.action == null ? {} : { action: ctx.payload.action }),
+              ...(ctx.payload.resource == null ? {} : { resource: ctx.payload.resource }),
+            })
+            .pipe(
+              Effect.catchTag("PermissionSaved.NotFoundError", (error) =>
+                Effect.fail(
+                  new PermissionNotFoundError({
+                    requestID: error.id,
+                    message: `Saved permission not found: ${error.id}`,
+                  }),
+                ),
+              ),
+              Effect.catchTag("PermissionSaved.ConflictError", (error) =>
+                Effect.fail(new ConflictError({ message: `Saved permission already exists: ${error.resource}`, resource: error.resource })),
+              ),
+            )
+          return { data: updated }
         }),
       )
       .handle(

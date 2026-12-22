@@ -4,7 +4,7 @@ import { LocationServiceMap } from "@coderrupee/core/location-service-map"
 import { HeapSnapshot } from "@coderrupee/core/util/heap-snapshot"
 import { UnknownError } from "@coderrupee/protocol/errors"
 import { Effect, RcMap } from "effect"
-import { HttpApiBuilder } from "effect/http-api"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 
 export const DebugHandler = HttpApiBuilder.group(Api, "server.debug", (handlers) =>
@@ -21,6 +21,17 @@ export const DebugHandler = HttpApiBuilder.group(Api, "server.debug", (handlers)
           directory: ref.directory,
           ...(ref.workspaceID === undefined ? {} : { workspaceID: ref.workspaceID }),
         }))
+      }),
+    )
+    .handle(
+      "debug.locationDelete",
+      Effect.fn("server.debug.location.delete")(function* (ctx) {
+        const locations = yield* LocationServiceMap.Service
+        const directory = ctx.query.location?.directory
+        const keys = Array.from(yield* RcMap.keys(locations.rcMap).pipe(Effect.orDie))
+        const targets = directory ? keys.filter((ref) => ref.directory === directory) : keys
+        yield* Effect.forEach(targets, (ref) => locations.invalidate(ref).pipe(Effect.orDie), { discard: true })
+        return HttpApiSchema.NoContent.make()
       }),
     )
     .handle(

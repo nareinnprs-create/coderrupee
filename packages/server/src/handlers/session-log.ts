@@ -42,5 +42,8 @@ export const sessionLog = (input: { sessionID: string; after?: number; follow?: 
               after: watermark,
             })
             .pipe(Stream.filter((event) => (event.durable?.seq ?? -1) > watermark))
-    return Stream.concat(Stream.fromIterable<SessionLogItem>([...replay, synced]), live) as Stream.Stream<SessionLogItem>
+    return Stream.concat(
+      Stream.fromIterable<SessionLogItem>([...(replay as unknown as SessionLogItem[]), synced]),
+      live as unknown as Stream.Stream<SessionLogItem>,
+    ) as Stream.Stream<SessionLogItem>
   })

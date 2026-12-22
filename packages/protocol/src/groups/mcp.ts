@@ -1,8 +1,9 @@
 import { Location } from "@coderrupee/schema/location"
 import { Mcp } from "@coderrupee/schema/mcp"
+import { Session } from "@coderrupee/schema/session"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
-import { InvalidRequestError, ServiceUnavailableError } from "../errors"
+import { ForbiddenError, InvalidRequestError, ServiceUnavailableError } from "../errors"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 import { Authorization } from "../middleware/authorization"
 
@@ -116,6 +117,49 @@ export const McpGroup = HttpApiGroup.make("server.mcp")
           identifier: "v2.experimental.mcp.disconnect",
           summary: "Disconnect MCP server",
           description: "Disconnect one configured MCP server without removing its configuration.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("mcp.app.call", "/api/experimental/mcp/:server/app/call", {
+      params: { server: Schema.String },
+      query: LocationQuery,
+      payload: Schema.Struct({
+        sessionID: Session.ID.annotate({ description: "Session the view is shown in." }),
+        name: Schema.String.annotate({ description: "The tool's name on the server." }),
+        arguments: Schema.optional(Schema.NullOr(Schema.Record(Schema.String, Schema.Unknown))),
+      }),
+      success: Location.response(Mcp.AppCallResult),
+      error: [ForbiddenError, InvalidRequestError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.mcp.app.call",
+          summary: "Call MCP App tool",
+          description:
+            "Call a tool of an MCP server for its MCP App's view shown in a Session. Requires the mcp_apps flag.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("mcp.app.resource", "/api/experimental/mcp/:server/app/resource", {
+      params: { server: Schema.String },
+      query: LocationQuery,
+      payload: Schema.Struct({
+        sessionID: Session.ID.annotate({ description: "Session the view is shown in." }),
+        uri: Schema.String,
+      }),
+      success: Location.response(Mcp.ResourceContent),
+      error: [ForbiddenError, InvalidRequestError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.mcp.app.resource",
+          summary: "Read MCP App resource",
+          description:
+            "Read a resource of an MCP server for its MCP App's view shown in a Session. Requires the mcp_apps flag.",
         }),
       ),
   )

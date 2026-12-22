@@ -27,6 +27,7 @@ import { Question } from "@/question"
 import { errorMessage } from "@/util/error"
 import { isRecord } from "@/util/record"
 import { EventV2Bridge } from "@/event-v2-bridge"
+import { SessionExtraEvent } from "@coderrupee/schema/session-extra-event"
 import { Database } from "@coderrupee/core/database/database"
 import { Usage, type LLMEvent } from "@coderrupee/llm"
 import { SessionTable } from "@coderrupee/core/session/sql"
@@ -869,7 +870,20 @@ const layer = Layer.effect(
                       action: info.action,
                       next: info.next,
                     })
-                    .pipe(Effect.andThen(Effect.annotateSpans(Effect.void, { "request.retries": info.attempt })))
+                    .pipe(
+                      Effect.andThen(
+                        events
+                          .publish(SessionExtraEvent.RetryScheduled, {
+                            sessionID: ctx.sessionID,
+                            assistantMessageID: ctx.assistantMessage.id as never,
+                            attempt: info.attempt,
+                            at: Math.max(0, Math.floor(info.next)),
+                            error: { type: "unknown", message: info.message },
+                          })
+                          .pipe(Effect.ignore),
+                      ),
+                      Effect.andThen(Effect.annotateSpans(Effect.void, { "request.retries": info.attempt })),
+                    )
                 },
               }),
             ),

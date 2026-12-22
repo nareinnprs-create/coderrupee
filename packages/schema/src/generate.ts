@@ -83,6 +83,7 @@ export const ImageResult = Schema.Struct({
   cost: Money.USD.pipe(optional),
   tokens: Usage.pipe(optional),
   native: Native.pipe(optional),
+  warnings: Schema.Array(Schema.String).pipe(optional),
 }).annotate({ identifier: "Generate.ImageResult" })
 
 // ---------------------------------------------------------------------------

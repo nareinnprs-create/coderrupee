@@ -99,14 +99,16 @@ const layer = Layer.effect(
     const register = Effect.fn("Push.register")(function* (input: Push.RegisterInput) {
       const id = input.id ?? Push.DeviceID.create()
       const now = Date.now()
+      const token = input.token ?? input.publicKey
+      const endpoint = input.endpoint ?? input.callbackURL
       const existing = yield* db.select().from(PushDeviceTable).where(eq(PushDeviceTable.id, id)).get().pipe(Effect.orDie)
       if (existing) {
         yield* db
           .update(PushDeviceTable)
           .set({
             platform: input.platform,
-            token: input.token ?? existing.token,
-            endpoint: input.endpoint ?? existing.endpoint,
+            token: token ?? existing.token,
+            endpoint: endpoint ?? existing.endpoint,
             name: input.name ?? existing.name,
             time_updated: now,
           })
@@ -119,8 +121,8 @@ const layer = Layer.effect(
           .values({
             id,
             platform: input.platform,
-            token: input.token ?? null,
-            endpoint: input.endpoint ?? null,
+            token: token ?? null,
+            endpoint: endpoint ?? null,
             name: input.name ?? null,
             time_created: now,
             time_updated: now,

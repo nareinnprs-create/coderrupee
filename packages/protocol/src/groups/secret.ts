@@ -91,6 +91,23 @@ export const SecretGroup = HttpApiGroup.make("server.secret")
       error: ResourceNotFoundError,
     }),
   )
+  .add(
+    HttpApiEndpoint.delete("secret.experimentalRemoveByName", "/api/experimental/secret", {
+      query: Schema.Struct({
+        name: EnvSecret.Name,
+        scope: EnvSecret.Scope,
+        projectID: Schema.optional(Schema.String),
+      }),
+      success: HttpApiSchema.NoContent,
+      error: InvalidRequestError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.secret.remove",
+        summary: "Remove environment secret",
+        description: "Delete a stored environment secret by name and scope.",
+      }),
+    ),
+  )
   .annotateMerge(
     OpenApi.annotations({
       title: "secrets",

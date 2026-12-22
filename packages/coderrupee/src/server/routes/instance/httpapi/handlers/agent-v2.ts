@@ -4,6 +4,7 @@ import { Location } from "@coderrupee/core/location"
 import { Agent as AgentSchema } from "@coderrupee/schema/agent"
 import { Model as ModelSchema } from "@coderrupee/schema/model"
 import { Provider as ProviderSchema } from "@coderrupee/schema/provider"
+import { ResourceNotFoundError } from "@coderrupee/protocol/errors"
 import { response } from "@coderrupee/server/location"
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
@@ -27,28 +28,46 @@ export const agentV2Handlers = HttpApiBuilder.group(Api, "server.agent", (handle
       return yield* instances.provide({ directory: location.directory }, Effect.flatMap(Config.Service, () => effect))
     })
 
-  return handlers.handle("agent.list", () =>
-    response(
-      at(
-        Effect.flatMap(Config.Service, (config) =>
-          Effect.map(config.get(), (info) => {
-            const id = info.default_agent ?? "build"
-            const configured = info.agent?.[id]
-            return [
-              {
-                id: AgentSchema.ID.make(id),
-                model: modelRef(typeof configured?.model === "string" ? configured.model : info.model),
-                request: { headers: {}, body: {} },
-                system: configured?.prompt,
-                description: configured?.description ?? "Default coding agent",
-                mode: "primary" as const,
-                hidden: false,
-                permissions: [],
-              },
-            ]
+  const list = () =>
+    at(
+      Effect.flatMap(Config.Service, (config) =>
+        Effect.map(config.get(), (info) => {
+          const id = info.default_agent ?? "build"
+          const configured = info.agent?.[id]
+          return [
+            {
+              id: AgentSchema.ID.make(id),
+              model: modelRef(typeof configured?.model === "string" ? configured.model : info.model),
+              request: { headers: {}, body: {} },
+              system: configured?.prompt,
+              description: configured?.description ?? "Default coding agent",
+              mode: "primary" as const,
+              hidden: false,
+              permissions: [],
+            },
+          ]
+        }),
+      ),
+    )
+
+  return handlers
+    .handle("agent.list", () => response(list()))
+    .handle("agent.get", (ctx) =>
+      response(
+        list().pipe(
+          Effect.flatMap((agents) => {
+            const match = agents.find((agent) => agent.id === ctx.params.agentID)
+            return match
+              ? Effect.succeed(match)
+              : Effect.fail(
+                  new ResourceNotFoundError({
+                    resource: "agent",
+                    id: String(ctx.params.agentID),
+                    message: `Agent not found: ${ctx.params.agentID}`,
+                  }),
+                )
           }),
         ),
       ),
-    ),
-  )
+    )
 })

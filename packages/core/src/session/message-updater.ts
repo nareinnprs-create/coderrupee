@@ -414,6 +414,14 @@ export function update(adapter: Adapter, event: SessionEvent.Event) {
       "session.execution.interrupted": () => Effect.void,
       "session.usage.updated": () => Effect.void,
       "session.usage.recorded": () => Effect.void,
+      "session.inbox.delivered": () => Effect.void,
+      "session.step.first-token": () => Effect.void,
+      "session.compaction.failed": () => Effect.void,
+      "session.message.content.updated": () => Effect.void,
+      "session.tool.durable": () => Effect.void,
+      "session.instructions.updated": () => Effect.void,
+      "session.skill.activated": () => Effect.void,
+      "session.retry.scheduled": () => Effect.void,
     })
   })
 }

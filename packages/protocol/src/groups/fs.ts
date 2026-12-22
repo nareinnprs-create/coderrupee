@@ -3,7 +3,7 @@ import { Location } from "@coderrupee/schema/location"
 import { PositiveInt, RelativePath } from "@coderrupee/schema/schema"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
-import { InvalidRequestError } from "../errors"
+import { FileNotFoundError, InvalidRequestError, ServiceUnavailableError } from "../errors"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 
 const ListQuery = Schema.Struct({
@@ -79,6 +79,43 @@ export const FileSystemGroup = HttpApiGroup.make("server.fs")
           identifier: "v2.fs.write",
           summary: "Write file",
           description: "Write one file relative to the requested location. Paths escaping the location are rejected.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("fs.watch", "/api/experimental/fs/watch", {
+      query: LocationQuery,
+      payload: Schema.Struct({
+        path: Schema.String.annotate({ description: "A file path relative to the requested location." }),
+      }),
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, FileNotFoundError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.fs.watch",
+          summary: "Watch file",
+          description:
+            "Watch one file relative to the requested location for 24 hours, publishing filesystem.changed on that location when it changes.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.delete("fs.unwatch", "/api/experimental/fs/watch", {
+      query: LocationQuery,
+      payload: Schema.Struct({
+        path: Schema.String.annotate({ description: "A file path relative to the requested location." }),
+      }),
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.fs.unwatch",
+          summary: "Unwatch file",
+          description: "Stop watching one file relative to the requested location.",
         }),
       ),
   )

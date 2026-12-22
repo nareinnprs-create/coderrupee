@@ -1,6 +1,7 @@
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import { UnknownError } from "../errors"
+import { LocationQuery, locationQueryOpenApi } from "./location"
 
 export const DebugGroup = HttpApiGroup.make("server.debug").add(
   HttpApiEndpoint.post("debug.heapDump", "/api/debug/heap-dump", {
@@ -30,6 +31,20 @@ export const DebugGroup = HttpApiGroup.make("server.debug").add(
         description: "List location service maps currently loaded by this server process.",
       }),
     ),
+  )
+  .add(
+    HttpApiEndpoint.delete("debug.locationDelete", "/api/debug/location", {
+      query: LocationQuery,
+      success: HttpApiSchema.NoContent,
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "debug.location.evict",
+          summary: "Evict a loaded location",
+          description: "Dispose the requested location's cached services so its next use boots them fresh.",
+        }),
+      ),
   )
   .add(
     HttpApiEndpoint.post("debug.locationEvict", "/api/debug/location/evict", {

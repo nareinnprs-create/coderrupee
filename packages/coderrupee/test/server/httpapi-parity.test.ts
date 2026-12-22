@@ -359,4 +359,79 @@ describe("backend parity HttpApi", () => {
     const status = await json<{ status: string }>(migration)
     expect(["required", "completed"]).toContain(status.status)
   }, 60_000)
+
+  test("emits session asset, instruction and config update events with upstream payload shapes", async () => {
+    await using tmp = await tmpdir({ git: true })
+    const stream = await request("/api/event", tmp.path)
+    const reader = eventStream(stream.body!)
+    await reader.next()
+
+    const created = await request("/api/session", tmp.path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "events parity" }),
+    })
+    expect(created.status).toBe(200)
+    const sessionID = (await json<{ data: { id: string } }>(created)).data.id
+
+    const payload = Buffer.from("event-image-bytes").toString("base64")
+    const prompted = await request(`/api/session/${sessionID}/prompt`, tmp.path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        resume: false,
+        prompt: {
+          text: "attach",
+          files: [{ uri: `data:image/png;base64,${payload}`, mime: "image/png", name: "event.png" }],
+        },
+      }),
+    })
+    expect(prompted.status).toBe(200)
+    const assetEvent = await readEventType(reader, "session.asset.added")
+    expect(assetEvent.data).toMatchObject({
+      sessionID,
+      asset: {
+        sessionID,
+        messageID: expect.any(String),
+        source: "user",
+        type: "image",
+        mime: "image/png",
+        name: "event.png",
+        key: expect.stringMatching(/^sha256:/),
+        time: { created: expect.any(Number), updated: expect.any(Number) },
+      },
+    })
+
+    const instruction = await request(
+      `/api/experimental/session/${sessionID}/instructions/entries/team-style`,
+      tmp.path,
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ value: { tone: "concise" } }),
+      },
+    )
+    expect(instruction.status).toBe(200)
+    const instructionEvent = await readEventType(reader, "session.instructions.updated")
+    expect(instructionEvent.data).toMatchObject({
+      sessionID,
+      delta: { "api/team-style": expect.stringMatching(/^[a-f0-9]{64}$/) },
+      text: JSON.stringify({ tone: "concise" }),
+    })
+
+    const { Global } = await import("@coderrupee/core/global")
+    const previousConfigDir = Global.Path.config
+    ;(Global.Path as { config: string }).config = tmp.path
+    try {
+      const patched = await request("/api/experimental/config", tmp.path, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ automations: true }),
+      })
+      expect(patched.status).toBe(204)
+    } finally {
+      ;(Global.Path as { config: string }).config = previousConfigDir
+    }
+    expect((await readEventType(reader, "config.updated")).type).toBe("config.updated")
+  }, 60_000)
 })

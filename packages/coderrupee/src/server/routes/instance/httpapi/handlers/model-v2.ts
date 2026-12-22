@@ -17,6 +17,35 @@ const modalities = (value: { text: boolean; audio: boolean; image: boolean; vide
   return out.length ? out : ["text"]
 }
 
+const toModelInfo = (model: any) => ({
+  id: model.id,
+  providerID: model.providerID,
+  name: model.name,
+  api: {
+    id: ModelSchema.ID.make(model.api?.id ?? model.id),
+    type: "aisdk" as const,
+    package: model.api?.npm ?? "@ai-sdk/openai-compatible",
+    settings: {},
+  },
+  capabilities: {
+    tools: model.capabilities.toolcall,
+    input: modalities(model.capabilities.input),
+    output: modalities(model.capabilities.output),
+    temperature: model.capabilities.temperature,
+  },
+  request: { headers: {}, body: {} },
+  variants: [],
+  ...(model.experimental ? { experimental: model.experimental } : {}),
+  time: { released: 0 },
+  cost: [],
+  status: "active" as const,
+  enabled: true,
+  limit: {
+    context: Math.max(1, Math.round(model.limit.context)),
+    output: Math.max(1, Math.round(model.limit.output)),
+  },
+})
+
 // The v2 model list is served from the runtime providers so configured providers' models appear
 // with their real ids and limits. The catalog-only handler did not include them.
 export const modelV2Handlers = HttpApiBuilder.group(Api, "server.model", (handlers) => {
@@ -30,44 +59,31 @@ export const modelV2Handlers = HttpApiBuilder.group(Api, "server.model", (handle
       )
     })
 
-  return handlers.handle("model.list", () =>
-    response(
-      at(
-        Effect.flatMap(Provider.Service, (providers) =>
-          Effect.map(providers.list(), (all) =>
-            Object.values(all).flatMap((provider) =>
-              Object.values(provider.models).map((model) => ({
-                id: model.id,
-                providerID: model.providerID,
-                name: model.name,
-                api: {
-                  id: ModelSchema.ID.make(model.api?.id ?? model.id),
-                  type: "aisdk" as const,
-                  package: model.api?.npm ?? "@ai-sdk/openai-compatible",
-                  settings: {},
-                },
-                capabilities: {
-                  tools: model.capabilities.toolcall,
-                  input: modalities(model.capabilities.input),
-                  output: modalities(model.capabilities.output),
-                  temperature: model.capabilities.temperature,
-                },
-                request: { headers: {}, body: {} },
-                variants: [],
-                ...(model.experimental ? { experimental: model.experimental } : {}),
-                time: { released: 0 },
-                cost: [],
-                status: "active" as const,
-                enabled: true,
-                limit: {
-                  context: Math.max(1, Math.round(model.limit.context)),
-                  output: Math.max(1, Math.round(model.limit.output)),
-                },
-              })),
+  return handlers
+    .handle("model.list", () =>
+      response(
+        at(
+          Effect.flatMap(Provider.Service, (providers) =>
+            Effect.map(providers.list(), (all) =>
+              Object.values(all).flatMap((provider) =>
+                Object.values(provider.models).map((model) => toModelInfo(model)),
+              ),
             ),
           ),
         ),
       ),
-    ),
-  )
+    )
+    .handle("model.default", () =>
+      response(
+        at(
+          Effect.flatMap(Provider.Service, (providers) =>
+            Effect.map(providers.list(), (all) => {
+              const provider = Object.values(all)[0]
+              const model = provider ? Object.values(provider.models)[0] : undefined
+              return model ? toModelInfo(model) : null
+            }),
+          ),
+        ),
+      ),
+    )
 })

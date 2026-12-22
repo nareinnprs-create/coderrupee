@@ -1,9 +1,19 @@
+import { ArtifactStore } from "@coderrupee/core/artifact"
 import { BlobService } from "@coderrupee/core/blob"
+import { SessionStats } from "@coderrupee/core/session/stats"
+import { SessionTransfer } from "@coderrupee/core/session/transfer"
 import { Config } from "@coderrupee/core/config"
 import { Credential } from "@coderrupee/core/credential"
 import { Database } from "@coderrupee/core/database/database"
-import { EventV2 } from "@coderrupee/core/event"
-import { ConfigFlag, InstructionEntry, SessionExtraEvent } from "@coderrupee/protocol/schema"
+import { EventV2, setOpenCodeEventAliases } from "@coderrupee/core/event"
+import {
+  Artifact as ArtifactSchema,
+  ConfigFlag,
+  ConfigSchema,
+  InstructionEntry,
+  SessionContextUsage,
+  SessionExtraEvent,
+} from "@coderrupee/protocol/schema"
 import { FSUtil } from "@coderrupee/core/fs-util"
 import { Global } from "@coderrupee/core/global"
 import { Integration } from "@coderrupee/core/integration"
@@ -16,13 +26,16 @@ import { SessionMessage } from "@coderrupee/core/session/message"
 import { MediaBlobTable } from "@coderrupee/core/session/sql"
 import { DataMigrationTable } from "@coderrupee/core/data-migration.sql"
 import {
+  ConflictError,
   FileNotFoundError,
   InvalidRequestError,
   ResourceNotFoundError,
   ServiceUnavailableError,
   SessionNotFoundError,
+  UnknownError,
 } from "@coderrupee/protocol/errors"
 import { DateTime, Effect, Schema } from "effect"
+import { createHash } from "node:crypto"
 import { HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { eq, inArray } from "drizzle-orm"
@@ -130,6 +143,22 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
     const blobs = yield* BlobService.Service
     const events = yield* EventV2.Service
     const sessionSvc = yield* SessionV2.Service
+    const transfer = yield* SessionTransfer.Service
+    const stats = yield* SessionStats.Service
+
+    const artifactNotFound = (error: ArtifactStore.NotFoundError) =>
+      new ResourceNotFoundError({ resource: "artifact", id: error.artifactID, message: error.message })
+    const artifactError = (error: unknown) =>
+      error instanceof ArtifactStore.NotFoundError
+        ? artifactNotFound(error)
+        : error instanceof InvalidRequestError
+          ? error
+          : new InvalidRequestError({
+              message: error instanceof Error ? error.message : String(error),
+              field: "artifact",
+            })
+    const artifactDirectory = () =>
+      Effect.flatMap(Location.Service, (location) => Effect.succeed(location.directory))
 
     const readEntries = (metadata: Record<string, unknown> | undefined) => {
       const raw = metadata?.instructions
@@ -154,7 +183,6 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
         }),
       )
       .handle("experimental.session.asset.list", (ctx) =>
-        response(
           Effect.gen(function* () {
             const session = yield* SessionV2.Service
             const database = yield* Database.Service
@@ -172,18 +200,23 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
             const candidates = new Map<
               string,
               {
+                readonly id: string
                 readonly hash: string
-                readonly messageID?: SessionMessage.ID
+                readonly messageID: SessionMessage.ID
                 readonly name?: string
                 readonly mime: string
+                readonly createdAt: number
               }
             >()
             const collect = (
               files: ReadonlyArray<{ readonly uri: string; readonly mime: string; readonly name?: string }> | undefined,
-              messageID?: SessionMessage.ID,
+              messageID: SessionMessage.ID,
+              createdAt: number,
             ) => {
               if (!files?.length) return
+              let slot = 0
               for (const file of files) {
+                const index = slot++
                 const parsed = SessionMedia.parseDataUri(file.uri)
                 const hash = file.uri.startsWith("media:")
                   ? file.uri.slice(6)
@@ -192,51 +225,113 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
                     : undefined
                 if (!hash || !SessionMedia.HASH_PATTERN.test(hash) || candidates.has(hash)) continue
                 candidates.set(hash, {
+                  id: `${messageID}:file:${index}`,
                   hash,
-                  ...(messageID === undefined ? {} : { messageID }),
+                  messageID,
                   ...(file.name === undefined ? {} : { name: file.name }),
                   mime: file.mime,
+                  createdAt,
                 })
               }
             }
             for (const message of messages) {
-              if (message.type === "user") collect(message.files, message.id)
+              if (message.type === "user") {
+                const created = DateTime.toEpochMillis(message.time.created)
+                collect(message.files, message.id, created)
+              }
             }
             const pending = yield* SessionInput.pending(database.db, ctx.params.sessionID)
             for (const item of pending) {
-              if (item.type === "user") collect(item.payload.files, item.id)
+              if (item.type === "user") {
+                collect(item.payload.files, item.id, DateTime.toEpochMillis(item.time.created))
+              }
             }
-            if (candidates.size === 0) return []
-            const rows = yield* database.db
-              .select({ hash: MediaBlobTable.hash, mime: MediaBlobTable.mime, bytes: MediaBlobTable.bytes })
-              .from(MediaBlobTable)
-              .where(inArray(MediaBlobTable.hash, [...candidates.keys()]))
-              .all()
-              .pipe(Effect.orDie)
+            const assetType = (mime: string): SessionAsset.Type | undefined => {
+              const value = mime.toLowerCase()
+              if (value.startsWith("image/")) return "image"
+              if (value.startsWith("video/")) return "video"
+              if (value.startsWith("audio/")) return "audio"
+              if (
+                value === "application/pdf" ||
+                value.includes("zip") ||
+                value.includes("officedocument") ||
+                value.includes("opendocument") ||
+                value.includes("epub") ||
+                value.includes("rtf")
+              )
+                return "document"
+              return undefined
+            }
+            const rows =
+              candidates.size === 0
+                ? []
+                : yield* database.db
+                    .select({ hash: MediaBlobTable.hash, mime: MediaBlobTable.mime, bytes: MediaBlobTable.bytes })
+                    .from(MediaBlobTable)
+                    .where(inArray(MediaBlobTable.hash, [...candidates.keys()]))
+                    .all()
+                    .pipe(Effect.orDie)
             const blobs = new Map(rows.map((row) => [row.hash, row]))
-            const type = ctx.query.type?.toLowerCase()
-            return [...candidates.values()]
+            const requestedTypes = (Array.isArray(ctx.query.type) ? ctx.query.type : ctx.query.type ? [ctx.query.type] : [])
+              .map((item) => item.toLowerCase())
+            const all = [...candidates.values()]
               .flatMap((candidate) => {
                 const blob = blobs.get(candidate.hash)
                 if (!blob) return []
                 const mime = blob.mime || candidate.mime
-                if (type && !mime.toLowerCase().startsWith(type)) return []
+                const type = assetType(mime)
+                if (!type) return []
+                if (requestedTypes.length && !requestedTypes.some((item) => item === type || mime.toLowerCase().startsWith(item)))
+                  return []
                 if (ctx.query.hash && candidate.hash !== ctx.query.hash) return []
+                if (ctx.query.source && ctx.query.source !== "user") return []
+                if (ctx.query.messageID && candidate.messageID !== ctx.query.messageID) return []
+                const updated = candidate.createdAt
                 return [
                   SessionAsset.Info.make({
+                    id: candidate.id,
                     sessionID: ctx.params.sessionID,
-                    ...(candidate.messageID === undefined ? {} : { messageID: candidate.messageID }),
+                    messageID: candidate.messageID,
+                    source: "user",
+                    type,
+                    mime,
+                    key: `sha256:${candidate.hash}`,
+                    ...(candidate.name === undefined ? {} : { name: candidate.name }),
+                    bytes: blob.bytes,
                     hash: SessionAsset.Hash.make(candidate.hash),
                     uri: `media:${candidate.hash}`,
-                    mime,
-                    bytes: blob.bytes,
-                    ...(candidate.name === undefined ? {} : { name: candidate.name }),
+                    time: { created: candidate.createdAt, updated },
                   }),
                 ]
               })
-              .toSorted((a, b) => a.hash.localeCompare(b.hash))
+              .toSorted((a, b) => {
+                const direction = ctx.query.order === "desc" ? -1 : 1
+                const time = (a.time.created - b.time.created) * direction
+                return time !== 0 ? time : a.id.localeCompare(b.id) * direction
+              })
+            const distinct = ctx.query.distinct
+              ? all.filter((item, index) => all.findIndex((other) => other.key === item.key) === index)
+              : all
+            const counts = {
+              image: distinct.filter((item) => item.type === "image").length,
+              video: distinct.filter((item) => item.type === "video").length,
+              audio: distinct.filter((item) => item.type === "audio").length,
+              document: distinct.filter((item) => item.type === "document").length,
+            }
+            const limit = Math.max(1, Math.floor(ctx.query.limit ?? 100))
+            let offset = 0
+            if (ctx.query.cursor) {
+              const decoded = Number.parseInt(Buffer.from(ctx.query.cursor, "base64url").toString("utf8"), 10)
+              if (Number.isFinite(decoded) && decoded >= 0) offset = decoded
+            }
+            const page = distinct.slice(offset, offset + limit)
+            const next = offset + limit < distinct.length ? Buffer.from(String(offset + limit)).toString("base64url") : null
+            return {
+              data: page,
+              cursor: { next },
+              ...(ctx.query.counts ? { counts } : {}),
+            }
           }),
-        ),
       )
       .handle("experimental.file.write", (ctx) =>
         Effect.gen(function* () {
@@ -342,7 +437,13 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
                 service: "config",
               }),
           })
-          return { updated: true, config: merged }
+          const experimental = ctx.payload.experimental
+          if (experimental && typeof experimental === "object" && !Array.isArray(experimental)) {
+            const value = (experimental as Record<string, unknown>).opencode_event_aliases
+            if (typeof value === "boolean") setOpenCodeEventAliases(value)
+          }
+          yield* events.publish(ConfigSchema.Event.Updated, {}).pipe(Effect.ignore)
+          return HttpApiSchema.NoContent.make()
         }),
       )
       .handle("experimental.flagGet", () =>
@@ -360,7 +461,7 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
             }
           }
           for (const [key, value] of Object.entries(experimental?.flags ?? {})) flags[key] = value
-          return { flags }
+          return yield* response(Effect.succeed(flags))
         }),
       )
       .handle("experimental.sessionInstructionsList", (ctx) =>
@@ -393,12 +494,12 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
               metadata: { ...metadata, instructions: instructions as never },
             })
             .pipe(Effect.catchTag("Session.NotFoundError", sessionNotFound))
+          const hash = createHash("sha256").update(JSON.stringify(value)).digest("hex")
           yield* events
             .publish(SessionExtraEvent.InstructionsUpdated, {
               sessionID: ctx.params.sessionID,
-              timestamp: yield* DateTime.now,
-              key: ctx.params.key,
-              removed: false,
+              delta: { [`api/${ctx.params.key}`]: hash } as never,
+              text: JSON.stringify(value),
             })
             .pipe(Effect.ignore)
           return { data: InstructionEntry.Info.make({ key: ctx.params.key, value }) }
@@ -423,9 +524,7 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
           yield* events
             .publish(SessionExtraEvent.InstructionsUpdated, {
               sessionID: ctx.params.sessionID,
-              timestamp: yield* DateTime.now,
-              key: ctx.params.key,
-              removed: true,
+              delta: { [`api/${ctx.params.key}`]: "removed" } as never,
             })
             .pipe(Effect.ignore)
           return HttpApiSchema.NoContent.make()
@@ -437,16 +536,49 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
           const messages = yield* sessionSvc
             .context(ctx.params.sessionID)
             .pipe(Effect.catchTag("Session.NotFoundError", sessionNotFound), Effect.catch(() => Effect.succeed([])))
+          const database = yield* Database.Service
+          const throughSeq = Math.max(0, yield* EventV2.latestSequence(database.db, ctx.params.sessionID))
           const tokens = session.tokens
-          return {
-            data: {
-              messages: messages.length,
-              tokens,
-              contextTokens:
-                tokens.input + tokens.output + tokens.reasoning + tokens.cache.read + tokens.cache.write,
-              cost: session.cost,
-            },
+          const total =
+            tokens.input + tokens.output + tokens.reasoning + tokens.cache.read + tokens.cache.write
+          const contextTokens = Math.max(0, Math.floor(total))
+          const cacheTokens = {
+            input: Math.max(0, Math.floor(tokens.input)),
+            cacheRead: Math.max(0, Math.floor(tokens.cache.read)),
+            cacheWrite: Math.max(0, Math.floor(tokens.cache.write)),
           }
+          const assistantCount = messages.filter((message) => message.type === "assistant").length
+          const info: SessionContextUsage.Info = {
+            sessionID: ctx.params.sessionID,
+            throughSeq,
+            compacted: messages.some((message) => message.type === "compaction"),
+            compactionCount: messages.filter((message) => message.type === "compaction").length,
+            estimatedTotal: contextTokens,
+            window: {
+              measured: contextTokens,
+              limit: 0,
+              lastOutput: Math.max(0, Math.floor(tokens.output)),
+              lastReasoning: Math.max(0, Math.floor(tokens.reasoning)),
+              ...(session.model ? { model: session.model } : {}),
+            },
+            cache: { last: cacheTokens, session: cacheTokens, misses: 0 },
+            media: { count: 0, bytes: 0 },
+            prompt: { source: "estimated", system: [], tools: [] },
+            buckets: [
+              {
+                id: "chat",
+                tokens: contextTokens,
+                count: messages.length,
+                items: [],
+              },
+            ],
+            steps: [],
+            messages: messages.length,
+            tokens,
+            contextTokens,
+            cost: session.cost,
+          }
+          return { data: info }
         }),
       )
       .handle("experimental.sessionContextRaw", (ctx) =>
@@ -455,7 +587,250 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
           const messages = yield* sessionSvc
             .context(ctx.params.sessionID)
             .pipe(Effect.catchTag("Session.NotFoundError", sessionNotFound), Effect.catch(() => Effect.succeed([])))
-          return { data: messages }
+          const database = yield* Database.Service
+          const throughSeq = Math.max(0, yield* EventV2.latestSequence(database.db, ctx.params.sessionID))
+          let offsetTokens = 0
+          const parts: SessionContextUsage.RawPart[] = messages.map((message, index) => {
+            const text =
+              message.type === "user" || message.type === "assistant" || message.type === "system" || message.type === "synthetic"
+                ? message.type === "assistant"
+                  ? message.content
+                      .filter((part) => part.type === "text")
+                      .map((part) => part.text)
+                      .join("\n")
+                  : message.text
+                : ""
+            const chars = text.length
+            const tokens = Math.ceil(chars / 4)
+            const part: SessionContextUsage.RawPart = {
+              index,
+              slot: "messages",
+              wire: "message",
+              role:
+                message.type === "assistant"
+                  ? "assistant"
+                  : message.type === "system" || message.type === "synthetic"
+                    ? "system"
+                    : message.type === "shell"
+                      ? "tool"
+                      : "user",
+              category: "chat",
+              title: message.type,
+              chars,
+              tokens,
+              offsetTokens,
+              ref: { kind: "message", messageID: message.id },
+            }
+            offsetTokens += tokens
+            return part
+          })
+          const data: SessionContextUsage.RawInfo = {
+            sessionID: ctx.params.sessionID,
+            throughSeq,
+            source: "estimated",
+            measuredPrompt: offsetTokens,
+            parts,
+            messages,
+          }
+          return { data }
+        }),
+      )
+      .handle("experimental.sessionSkill", (ctx) =>
+        Effect.gen(function* () {
+          yield* sessionSvc
+            .skill({
+              sessionID: ctx.params.sessionID,
+              skill: String(ctx.payload.id),
+              resume: ctx.payload.resume ?? undefined,
+            })
+            .pipe(
+              Effect.catchTag("Session.NotFoundError", sessionNotFound),
+              Effect.mapError((error) =>
+                error instanceof InvalidRequestError
+                  ? error
+                  : new InvalidRequestError({ message: `Skill activation failed: ${String(error)}`, field: "id" }),
+              ),
+            )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle("experimental.location.scratch", () =>
+        Effect.gen(function* () {
+          const directory = path.join(Global.Path.data, "scratch", `scratch-${crypto.randomUUID().slice(0, 12)}`)
+          yield* Effect.tryPromise({
+            try: () => mkdir(directory, { recursive: true }),
+            catch: (error) =>
+              new ServiceUnavailableError({
+                message: `Failed to create scratch location: ${error instanceof Error ? error.message : String(error)}`,
+                service: "location",
+              }),
+          })
+          return { directory: AbsolutePath.make(directory) }
+        }),
+      )
+      .handle("experimental.session.stats", (ctx) =>
+        Effect.gen(function* () {
+          const data = yield* stats
+            .get({
+              from: ctx.query.from,
+              to: ctx.query.to,
+              projectID: ctx.query.project,
+              timezone: ctx.query.timezone,
+              tools: ctx.query.tools,
+            })
+            .pipe(
+              Effect.catchTag("SessionStats.InvalidRangeError", (error) =>
+                Effect.fail(
+                  new InvalidRequestError({
+                    message: `Invalid stats range: from ${error.from} is not before to ${error.to}`,
+                    field: "from",
+                  }),
+                ),
+              ),
+            )
+          return { data }
+        }),
+      )
+      .handle("experimental.session.import", (ctx) =>
+        Effect.gen(function* () {
+          const data = yield* transfer
+            .import({
+              data: { info: ctx.payload.info, messages: ctx.payload.messages },
+              location: ctx.payload.location ?? { directory: AbsolutePath.make(process.cwd()) },
+            })
+            .pipe(
+              Effect.catchTag(
+                "SessionTransfer.ImportConflictError",
+                (error) =>
+                  new ConflictError({
+                    message: `Session already exists: ${error.sessionID}`,
+                    resource: error.sessionID,
+                  }),
+              ),
+            )
+          return { data }
+        }),
+      )
+      .handle("experimental.session.export", (ctx) =>
+        Effect.gen(function* () {
+          const data = yield* transfer.export({ sessionID: ctx.params.sessionID, sanitize: ctx.query.sanitize }).pipe(
+            Effect.catchTag("Session.NotFoundError", sessionNotFound),
+            Effect.catchTag("Session.MessageDecodeError", (error) =>
+              Effect.fail(
+                new UnknownError({
+                  message: `Failed to decode session message ${error.messageID}`,
+                }),
+              ),
+            ),
+          )
+          return { data }
+        }),
+      )
+      .handle("experimental.session.wait", (ctx) =>
+        Effect.gen(function* () {
+          yield* sessionSvc.wait(ctx.params.sessionID).pipe(
+            Effect.catchTag("Session.NotFoundError", sessionNotFound),
+            Effect.catchTag("Session.OperationUnavailableError", (error) =>
+              Effect.fail(new ServiceUnavailableError({ message: error.message ?? "Wait unavailable", service: "session" })),
+            ),
+          )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle("experimental.artifacts.list", (ctx) =>
+        response(
+          Effect.gen(function* () {
+            const directory = yield* artifactDirectory()
+            const data = yield* ArtifactStore.list(directory, {
+              ...(ctx.query.sessionID === undefined ? {} : { sessionID: ctx.query.sessionID }),
+              ...(ctx.query.provider === undefined ? {} : { provider: ctx.query.provider }),
+            }).pipe(Effect.mapError(artifactError))
+            return data
+          }),
+        ),
+      )
+      .handle("experimental.artifacts.providers", () =>
+        response(Effect.succeed(ArtifactStore.providers())),
+      )
+      .handle("experimental.artifacts.create", (ctx) =>
+        response(
+          Effect.gen(function* () {
+            const directory = yield* artifactDirectory()
+            const info = yield* ArtifactStore.create(directory, ctx.payload).pipe(Effect.mapError(artifactError))
+            yield* events.publish(ArtifactSchema.Event.Updated, {}).pipe(Effect.ignore)
+            return info
+          }),
+        ),
+      )
+      .handle("experimental.artifacts.get", (ctx) =>
+        response(
+          Effect.gen(function* () {
+            const directory = yield* artifactDirectory()
+            const content = yield* ArtifactStore.get(directory, ctx.params.artifactID).pipe(
+              Effect.mapError((error) =>
+                error instanceof ArtifactStore.NotFoundError
+                  ? new FileNotFoundError({
+                      path: `/api/experimental/artifacts/${ctx.params.artifactID}`,
+                      message: error.message,
+                    })
+                  : artifactError(error),
+              ),
+            )
+            return content
+          }),
+        ),
+      )
+      .handle("experimental.artifacts.update", (ctx) =>
+        response(
+          Effect.gen(function* () {
+            const directory = yield* artifactDirectory()
+            const info = yield* ArtifactStore.update(directory, ctx.params.artifactID, ctx.payload).pipe(
+              Effect.mapError(artifactError),
+            )
+            yield* events.publish(ArtifactSchema.Event.Updated, {}).pipe(Effect.ignore)
+            return info
+          }),
+        ),
+      )
+      .handle("experimental.artifacts.delete", (ctx) =>
+        Effect.gen(function* () {
+          const directory = yield* artifactDirectory()
+          const removed = yield* ArtifactStore.remove(directory, ctx.params.artifactID).pipe(
+            Effect.mapError(artifactError),
+          )
+          if (!removed) {
+            return yield* new ResourceNotFoundError({
+              resource: "artifact",
+              id: ctx.params.artifactID,
+              message: `Artifact not found: ${ctx.params.artifactID}`,
+            })
+          }
+          yield* events.publish(ArtifactSchema.Event.Updated, {}).pipe(Effect.ignore)
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handleRaw("experimental.artifacts.view", (ctx) =>
+        Effect.gen(function* () {
+          const directory = yield* artifactDirectory()
+          const url = new URL(ctx.request.url, "http://localhost")
+          const marker = `/api/experimental/artifacts/${ctx.params.artifactID}/view/`
+          const raw = url.pathname.startsWith(marker) ? url.pathname.slice(marker.length) : ""
+          const file = raw ? decodeURIComponent(raw) : undefined
+          const result = yield* ArtifactStore.view(directory, ctx.params.artifactID, file).pipe(
+            Effect.mapError((error) =>
+              error instanceof ArtifactStore.NotFoundError
+                ? new FileNotFoundError({
+                    path: `/api/experimental/artifacts/${ctx.params.artifactID}/view/${file ?? ""}`,
+                    message: error.message,
+                  })
+                : artifactError(error),
+            ),
+          )
+          return HttpServerResponse.uint8Array(result.bytes, {
+            status: 200,
+            contentType: result.mime,
+            headers: { "cache-control": "private, max-age=60", "x-content-type-options": "nosniff" },
+          })
         }),
       )
       .handle("experimental.blobList", () =>

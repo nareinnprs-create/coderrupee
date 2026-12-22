@@ -16,6 +16,35 @@ export type DeviceID = typeof DeviceID.Type
 export const Platform = Schema.Literals(["android", "ios", "web", "desktop"]).annotate({ identifier: "Push.Platform" })
 export type Platform = typeof Platform.Type
 
+export const UpstreamPlatform = Schema.Literals(["android", "ios"]).annotate({
+  identifier: "Push.Platform",
+})
+export const Level = Schema.Literals(["all", "attention", "none"]).annotate({ identifier: "Push.Level" })
+export type Level = typeof Level.Type
+export const DeviceSettings = Schema.Struct({ default: Level }).annotate({
+  identifier: "Push.DeviceSettings",
+})
+export const Bell = Schema.Struct({
+  level: Level,
+  until: optional(Schema.Number),
+}).annotate({ identifier: "Push.Bell" })
+export type Bell = typeof Bell.Type
+export const UpstreamRegister = Schema.Struct({
+  callbackURL: Schema.String,
+  expiresAt: Schema.Number,
+  publicKey: Schema.String,
+  platform: UpstreamPlatform,
+  name: Schema.String,
+  settings: optional(DeviceSettings),
+}).annotate({ identifier: "Push.Register" })
+export const Registered = Schema.Struct({ publicKey: Schema.String }).annotate({
+  identifier: "Push.Registered",
+})
+export const DevicePatch = Schema.Struct({
+  paused: optional(Schema.Boolean),
+  settings: optional(DeviceSettings),
+}).annotate({ identifier: "Push.DevicePatch" })
+
 export const Device = Schema.Struct({
   id: DeviceID,
   platform: Platform,
@@ -31,6 +60,10 @@ export const RegisterInput = Schema.Struct({
   platform: Platform,
   token: optional(Schema.String),
   endpoint: optional(Schema.String),
+  callbackURL: optional(Schema.String),
+  expiresAt: optional(Schema.Number),
+  publicKey: optional(Schema.String),
+  settings: optional(DeviceSettings),
   name: optional(Schema.String),
 }).annotate({ identifier: "Push.RegisterInput" })
 export type RegisterInput = typeof RegisterInput.Type
@@ -40,6 +73,8 @@ export const UpdateInput = Schema.Struct({
   endpoint: optional(Schema.String),
   name: optional(Schema.String),
   platform: optional(Platform),
+  paused: optional(Schema.Boolean),
+  settings: optional(DeviceSettings),
 }).annotate({ identifier: "Push.UpdateInput" })
 export type UpdateInput = typeof UpdateInput.Type
 

@@ -50,6 +50,11 @@ const toAction = (action: ScheduleSchema.Action): Automation.Action => {
         prompt: action.prompt,
         ...(action.agent === undefined ? {} : { agent: action.agent }),
         ...(action.session === undefined ? {} : { session: action.session }),
+        ...(action.session !== undefined
+          ? { to: { session: action.session } }
+          : action.agent !== undefined
+            ? { to: { subagent: action.agent } }
+            : {}),
       }
     case "shell":
       return { type: "shell", command: action.command, ...(action.timeout === undefined ? {} : { timeout: action.timeout }) }
@@ -75,7 +80,9 @@ const toAutomation = (info: ScheduleSchema.Info): Automation.Info => ({
     ? {}
     : { lastOutcome: info.lastOutcome === "checked" ? ("skipped" as const) : (info.lastOutcome as Automation.Outcome) }),
   ...(info.lastFiredAt === undefined ? {} : { lastFiredAt: info.lastFiredAt }),
+  ...(info.lastFiredAt === undefined ? {} : { lastRunAt: info.lastFiredAt }),
   ...(info.lastOutput === undefined ? {} : { lastOutput: info.lastOutput }),
+  ...(info.lastOutput === undefined ? {} : { state: info.lastOutput }),
   ...(info.audit === undefined
     ? {}
     : {
@@ -120,16 +127,27 @@ export const automationHandlers = HttpApiBuilder.group(Api, "server.automation",
 
     const create = (payload: Automation.CreateInput) => {
       const action = payload.action
-      const sessionID =
-        payload.sessionID ??
-        (action.type === "prompt" && action.session ? SessionID.make(action.session) : undefined)
+      const promptTarget = action.type === "prompt" ? action.to : undefined
+      const targetSession =
+        action.type === "prompt" ? (action.session ?? (promptTarget && "session" in promptTarget ? promptTarget.session : undefined)) : undefined
+      const targetAgent =
+        action.type === "prompt" ? (action.agent ?? (promptTarget && "subagent" in promptTarget ? promptTarget.subagent : undefined)) : undefined
+      const normalizedAction =
+        action.type === "prompt"
+          ? {
+              ...action,
+              ...(targetAgent === undefined ? {} : { agent: targetAgent }),
+              ...(targetSession === undefined ? {} : { session: targetSession }),
+            }
+          : action
+      const sessionID = payload.sessionID ?? (targetSession ? SessionID.make(targetSession) : undefined)
       return at(
         svc
           .create({
             ...(sessionID === undefined ? {} : { sessionID }),
             ...(payload.name === undefined ? {} : { name: payload.name }),
             when: toWhen(payload.trigger),
-            action,
+            action: normalizedAction,
             ...(payload.timeout === undefined ? {} : { timeout: payload.timeout }),
             ...(payload.expires === undefined ? {} : { expires: payload.expires }),
             ...(payload.ends === undefined ? {} : { ends: payload.ends }),

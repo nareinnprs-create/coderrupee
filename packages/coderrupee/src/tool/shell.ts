@@ -14,6 +14,8 @@ import { Config } from "@/config/config"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 import { Shell } from "@coderrupee/core/shell"
 import { EnvSecret } from "@coderrupee/core/env-secret"
+import { SessionEnvironment } from "@coderrupee/core/session/environment"
+import { Session } from "@/session/session"
 import { ShellID } from "./shell/id"
 
 import * as Truncate from "./truncate"
@@ -461,9 +463,20 @@ export const ShellTool = Tool.define(
       const secrets = Option.isSome(secretSvc)
         ? yield* secretSvc.value.resolve().pipe(Effect.catch(() => Effect.succeed({})))
         : {}
+      const sessionSvc = yield* Effect.serviceOption(Session.Service)
+      const sessionEnv = Option.isSome(sessionSvc)
+        ? SessionEnvironment.decode(
+            (
+              yield* sessionSvc.value
+                .get(ctx.sessionID)
+                .pipe(Effect.catch(() => Effect.succeed(undefined)))
+            )?.metadata,
+          )
+        : {}
       return {
         ...process.env,
         ...secrets,
+        ...sessionEnv,
         ...extra.env,
       }
     })

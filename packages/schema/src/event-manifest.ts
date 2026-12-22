@@ -1,6 +1,9 @@
 export * as EventManifest from "./event-manifest.js"
 
 import { Agent } from "./agent.js"
+import { Artifact } from "./artifact.js"
+import { Config } from "./config.js"
+import { Credential } from "./credential.js"
 import { Catalog } from "./catalog.js"
 import { Command } from "./command.js"
 import { Model } from "./model.js"
@@ -43,6 +46,8 @@ import { TuiEvent } from "./tui-event.js"
 import { VcsEvent } from "./vcs-event.js"
 import { WorkspaceEvent } from "./workspace-event.js"
 import { WorktreeEvent } from "./worktree-event.js"
+import { Worktree } from "./worktree.js"
+import { Shell } from "./shell.js"
 
 const sessionV1DurableDefinitions = SessionV1.Event.Definitions.filter((definition) => definition.durable !== undefined)
 const sessionV1LiveDefinitions = SessionV1.Event.Definitions.filter((definition) => definition.durable === undefined)
@@ -76,6 +81,12 @@ const featureDefinitions = Event.inventory(
   ...EnvSecret.Event.Definitions,
   ...Push.Event.Definitions,
   ...SessionExtraEvent.Event.Definitions,
+  ...Credential.Event.Definitions,
+  ...Artifact.Event.Definitions,
+  ...Config.Event.Definitions,
+  ...Worktree.Event.Definitions,
+  ...Shell.Event.Definitions,
+  ...PersistentPty.Event.Definitions,
 )
 
 export const ServerDefinitions = Event.inventory(

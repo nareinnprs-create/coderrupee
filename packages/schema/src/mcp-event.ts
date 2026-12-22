@@ -36,9 +36,14 @@ export const ResourcesChanged = Event.define({
 export const ExperimentalEvent = Event.define({
   type: "experimental.mcp.event",
   schema: {
+    id: Schema.String,
     server: Schema.String,
-    event: Schema.String,
-    data: Schema.Unknown.pipe(optional),
+    name: Schema.String,
+    eventId: Schema.String,
+    timestamp: Schema.String,
+    data: Schema.Unknown,
+    cursor: Schema.Union([Schema.String, Schema.Null]),
+    truncated: optional(Schema.Union([Schema.Boolean, Schema.Null])),
   },
 })
 

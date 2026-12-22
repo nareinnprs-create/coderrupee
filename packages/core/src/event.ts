@@ -10,6 +10,17 @@ import { Location } from "./location"
 import { makeGlobalNode } from "./effect/app-node"
 import { isDeepStrictEqual } from "node:util"
 import { Durable } from "@coderrupee/schema/durable-event-manifest"
+import { SessionEventAlias } from "@coderrupee/schema/session-event-alias"
+
+let aliasOverride: boolean | undefined
+export const setOpenCodeEventAliases = (value: boolean | undefined) => {
+  aliasOverride = value
+}
+export const openCodeEventAliasesEnabled = () => {
+  if (aliasOverride !== undefined) return aliasOverride
+  const value = process.env.CODERRUPEE_OPENCODE_EVENT_ALIASES ?? process.env.CODERRUPEE_EVENT_ALIASES
+  return value === "1" || value?.toLowerCase() === "true"
+}
 
 export const ID = Event.ID
 export type ID = import("@coderrupee/schema/event").ID
@@ -432,11 +443,12 @@ export const layerWith = (options?: LayerOptions) =>
             (serviceLocation
               ? { directory: serviceLocation.directory, workspaceID: serviceLocation.workspaceID }
               : undefined)
-          return yield* publishEvent(
+          const created = yield* Clock.currentTimeMillis
+          const event = yield* publishEvent(
             definition,
             {
               id: options?.id ?? ID.create(),
-              created: yield* Clock.currentTimeMillis,
+              created,
               ...(options?.metadata ? { metadata: options.metadata } : {}),
               type: definition.type,
               ...(location ? { location } : {}),
@@ -444,6 +456,24 @@ export const layerWith = (options?: LayerOptions) =>
             } as Payload<D>,
             options?.commit,
           )
+          if (openCodeEventAliasesEnabled()) {
+            const alias = SessionEventAlias.aliasFor(definition.type)
+            if (alias) {
+              yield* publishEvent(
+                alias,
+                {
+                  id: ID.create(),
+                  created,
+                  ...(options?.metadata ? { metadata: options.metadata } : {}),
+                  type: alias.type,
+                  ...(location ? { location } : {}),
+                  data,
+                } as Payload,
+                undefined,
+              ).pipe(Effect.ignore)
+            }
+          }
+          return event
         })
       }
 

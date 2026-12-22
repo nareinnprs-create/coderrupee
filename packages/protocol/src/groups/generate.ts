@@ -1,7 +1,14 @@
 import { Generate } from "@coderrupee/schema/generate"
+import { Model } from "@coderrupee/schema/model"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
 import { InvalidRequestError, ResourceNotFoundError, ServiceUnavailableError } from "../errors"
+
+const TextInput = Schema.Struct({
+  prompt: Schema.String,
+  model: Schema.NullOr(Model.Ref).pipe(Schema.optional),
+})
+const TextResponse = Schema.Struct({ data: Schema.Struct({ text: Schema.String }) })
 
 const TranscriptionInput = Schema.Struct({
   audio: Generate.File,
@@ -66,28 +73,69 @@ export const GenerateGroup = HttpApiGroup.make("server.generate")
     ),
   )
   .add(
-    HttpApiEndpoint.post("experimental.generate.video.create", "/api/experimental/generate/video", {
-      payload: Generate.VideoRequest,
-      success: Generate.VideoJob,
+    HttpApiEndpoint.post("experimental.generate.textLegacy", "/api/experimental/generate", {
+      payload: TextInput,
+      success: TextResponse,
       error: [InvalidRequestError, ServiceUnavailableError],
     }).annotateMerge(
       OpenApi.annotations({
-        identifier: "experimental.generate.video.create",
-        summary: "Create video generation job",
-        description: "Start a video generation job and return its current status.",
+        identifier: "experimental.generate.textLegacy",
+        summary: "Generate text",
+        description: "Generate text using the configured generation provider.",
       }),
     ),
   )
   .add(
-    HttpApiEndpoint.get("experimental.generate.video.get", "/api/experimental/generate/video/:videoID", {
-      params: { videoID: Generate.VideoID },
-      success: Generate.VideoJob,
+    HttpApiEndpoint.post("experimental.generate.text", "/api/experimental/generate/text", {
+      payload: TextInput,
+      success: TextResponse,
+      error: [InvalidRequestError, ServiceUnavailableError],
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.generate.text",
+        summary: "Generate text",
+        description: "Generate text using the configured generation provider.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("experimental.generate.decisions", "/api/experimental/generate/decisions", {
+      payload: Generate.DecisionRequest,
+      success: Schema.Struct({ data: Generate.DecisionResult }),
+      error: [InvalidRequestError, ServiceUnavailableError],
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.generate.decisions",
+        summary: "Generate structured decisions",
+        description: "Ask structured decision questions over supplied input using a configured model.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("experimental.generate.video.create", "/api/experimental/generate/video", {
+      payload: Generate.VideoRequest,
+      success: Schema.Struct({ data: Generate.VideoRunning }),
+      error: [InvalidRequestError, ServiceUnavailableError],
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.generate.video.create",
+        summary: "Create a video generation",
+        description:
+          "Submit a video job to a video model using the server's base configuration and return its ID once the provider accepted it. The server polls the job and stores the finished videos as blobs; read the job with GET /api/experimental/generate/video/:id and the video with GET /api/experimental/blob/:blobID/content.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("experimental.generate.video.get", "/api/experimental/generate/video/:id", {
+      params: { id: Generate.VideoID },
+      success: Schema.Struct({ data: Generate.VideoJob }),
       error: ResourceNotFoundError,
     }).annotateMerge(
       OpenApi.annotations({
         identifier: "experimental.generate.video.get",
-        summary: "Get video generation job",
-        description: "Read the status of a generated video job and its blob references when complete.",
+        summary: "Read a video generation",
+        description:
+          "Read a video job: running, completed with its videos' blobs, or error with a reason. Jobs survive a server restart, which resumes polling running ones. A job is not found 24 hours after it finished, or once none of its blobs remain.",
       }),
     ),
   )

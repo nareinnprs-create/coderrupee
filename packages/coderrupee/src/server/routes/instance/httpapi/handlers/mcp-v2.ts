@@ -6,7 +6,7 @@ import { Location } from "@coderrupee/core/location"
 import { InstanceStore } from "@/project/instance-store"
 import { Config } from "@/config/config"
 import { MCP } from "@/mcp"
-import { InvalidRequestError } from "@coderrupee/protocol/errors"
+import { ForbiddenError, InvalidRequestError } from "@coderrupee/protocol/errors"
 import { Effect } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { response } from "@coderrupee/server/location"
@@ -63,11 +63,37 @@ export const mcpV2Handlers = HttpApiBuilder.group(Api, "server.mcp", (handlers) 
       const events = yield* EventV2.Service
       yield* events.publish(McpEvent.StatusChanged, { server }).pipe(Effect.ignore)
       yield* events.publish(McpEvent.ResourcesChanged, { server }).pipe(Effect.ignore)
-      yield* events.publish(McpEvent.ExperimentalEvent, { server, event }).pipe(Effect.ignore)
+      yield* events
+        .publish(McpEvent.ExperimentalEvent, {
+          id: crypto.randomUUID(),
+          server,
+          name: event,
+          eventId: `${server}:${event}:${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          data: { event },
+          cursor: null,
+        })
+        .pipe(Effect.ignore)
     })
 
   const notFound = (error: { name: string }) =>
     Effect.fail(new InvalidRequestError({ message: `MCP server not found: ${error.name}`, field: "server" }))
+
+  const ensureMcpApps = Effect.gen(function* () {
+    const config = yield* Config.Service
+    const info = yield* config.get()
+    const flags = process.env.CODERRUPEE_FLAGS?.split(",").map((item) => item.trim()) ?? []
+    const enabled =
+      process.env.CODERRUPEE_ENABLE_MCP_APPS === "1" ||
+      info.experimental?.mcp_apps === true ||
+      info.experimental?.flags?.mcp_apps === true ||
+      flags.includes("mcp_apps")
+    if (!enabled) {
+      return yield* Effect.fail(
+        new ForbiddenError({ message: "MCP Apps are disabled; enable experimental.flags.mcp_apps or CODERRUPEE_ENABLE_MCP_APPS=1" }),
+      )
+    }
+  })
 
   return handlers
     .handle("mcp.list", () =>
@@ -132,6 +158,9 @@ export const mcpV2Handlers = HttpApiBuilder.group(Api, "server.mcp", (handlers) 
                         uri,
                         text: item.text,
                         ...(typeof item.mimeType === "string" ? { mimeType: item.mimeType } : {}),
+                        ...(typeof (item as { _meta?: unknown })._meta === "object" && (item as { _meta?: unknown })._meta !== null
+                          ? { _meta: (item as { _meta: Record<string, unknown> })._meta }
+                          : {}),
                       }),
                     ]
                   }
@@ -142,6 +171,9 @@ export const mcpV2Handlers = HttpApiBuilder.group(Api, "server.mcp", (handlers) 
                         uri,
                         blob: item.blob,
                         ...(typeof item.mimeType === "string" ? { mimeType: item.mimeType } : {}),
+                        ...(typeof (item as { _meta?: unknown })._meta === "object" && (item as { _meta?: unknown })._meta !== null
+                          ? { _meta: (item as { _meta: unknown })._meta as Record<string, unknown> }
+                          : {}),
                       }),
                     ]
                   }
@@ -155,6 +187,75 @@ export const mcpV2Handlers = HttpApiBuilder.group(Api, "server.mcp", (handlers) 
               })
             }),
           ),
+        ),
+      ),
+    )
+    .handle("mcp.app.call", (ctx) =>
+      response(
+        at(
+          Effect.gen(function* () {
+            yield* ensureMcpApps
+            const mcp = yield* MCP.Service
+            if (!mcp.callTool) {
+              return yield* new InvalidRequestError({ message: "MCP tool calls are unavailable", field: "server" })
+            }
+            const result = yield* mcp.callTool(ctx.params.server, ctx.payload.name, ctx.payload.arguments ?? undefined)
+            if (!result) {
+              return yield* new InvalidRequestError({
+                message: `MCP server unavailable or tool call failed: ${ctx.params.server}/${ctx.payload.name}`,
+                field: "server",
+              })
+            }
+            const content = ((result.content ?? []) as Array<Record<string, unknown>>).map((item) => ({ ...item }))
+            return {
+              isError: result.isError === true,
+              content,
+              ...(result.structuredContent === undefined ? {} : { structuredContent: result.structuredContent }),
+              ...(result._meta === undefined ? {} : { _meta: result._meta }),
+            }
+          }),
+        ),
+      ),
+    )
+    .handle("mcp.app.resource", (ctx) =>
+      response(
+        at(
+          Effect.gen(function* () {
+            yield* ensureMcpApps
+            const mcp = yield* MCP.Service
+            const result = yield* mcp.readResource(ctx.params.server, ctx.payload.uri)
+            if (!result) {
+              return yield* new InvalidRequestError({
+                message: `MCP resource not found: ${ctx.payload.uri}`,
+                field: "uri",
+              })
+            }
+            const contents = (result.contents ?? []).flatMap((item) => {
+              const uri = typeof item.uri === "string" ? item.uri : ctx.payload.uri
+              if ("text" in item && typeof item.text === "string") {
+                return [
+                  Mcp.ResourceContentPart.make({
+                    type: "text" as const,
+                    uri,
+                    text: item.text,
+                    ...(typeof item.mimeType === "string" ? { mimeType: item.mimeType } : {}),
+                  }),
+                ]
+              }
+              if ("blob" in item && typeof item.blob === "string") {
+                return [
+                  Mcp.ResourceContentPart.make({
+                    type: "blob" as const,
+                    uri,
+                    blob: item.blob,
+                    ...(typeof item.mimeType === "string" ? { mimeType: item.mimeType } : {}),
+                  }),
+                ]
+              }
+              return []
+            })
+            return Mcp.ResourceContent.make({ server: ctx.params.server, uri: ctx.payload.uri, contents })
+          }),
         ),
       ),
     )

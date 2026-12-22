@@ -84,6 +84,7 @@ export const omitEndpoints = new Set([
   "pty.connectToken",
   "media.blob",
   "experimental.blobContent",
+  "experimental.artifacts.view",
   "skill.file",
 ])
 

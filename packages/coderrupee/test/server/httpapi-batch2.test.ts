@@ -351,14 +351,24 @@ describe("backend batch 2 HttpApi", () => {
 
     const usage = await request(`/api/experimental/session/${sessionID}/context/usage`, tmp.path)
     expect(usage.status).toBe(200)
-    expect((await json<{ data: { messages: number; tokens: unknown; cost: number } }>(usage)).data.messages).toBe(0)
+    const usageData = (await json<{ data: { messages: number; tokens: unknown; cost: number; parts?: unknown } }>(usage)).data
+    expect(usageData.messages).toBe(0)
+    expect(usageData).toMatchObject({
+      sessionID,
+      prompt: expect.objectContaining({ source: "estimated" }),
+      window: expect.objectContaining({ lastOutput: 0, lastReasoning: 0 }),
+      cache: expect.objectContaining({ misses: 0 }),
+    })
     const raw = await request(`/api/experimental/session/${sessionID}/context/raw`, tmp.path)
     expect(raw.status).toBe(200)
-    expect((await json<{ data: unknown[] }>(raw)).data).toEqual([])
+    const rawData = (await json<{ data: { parts: unknown[]; messages?: unknown[] } }>(raw)).data
+    expect(rawData.parts).toEqual([])
+    expect(rawData.messages).toEqual([])
 
     const flag = await request("/api/experimental/flag", tmp.path)
     expect(flag.status).toBe(200)
-    expect(typeof (await json<{ flags: Record<string, boolean> }>(flag)).flags).toBe("object")
+    const flagBody = await json<{ data: Record<string, boolean> }>(flag)
+    expect(typeof flagBody.data).toBe("object")
 
     // The config PATCH writes to Global.Path.config; point it at the temp dir so the
     // write does not leak into later test files sharing the test global config.
@@ -369,8 +379,7 @@ describe("backend batch 2 HttpApi", () => {
         method: "PATCH",
         body: JSON.stringify({ automations: true }),
       })
-      expect(patched.status).toBe(200)
-      expect((await json<{ updated: boolean }>(patched)).updated).toBe(true)
+      expect(patched.status).toBe(204)
     } finally {
       ;(Global.Path as { config: string }).config = previousConfigDir
     }

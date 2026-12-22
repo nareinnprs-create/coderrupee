@@ -37,6 +37,21 @@ export const PushGroup = HttpApiGroup.make("server.push")
     ),
   )
   .add(
+    HttpApiEndpoint.put("push.deviceRegisterUpstream", "/api/experimental/push/device/:deviceID", {
+      params: DeviceParams,
+      payload: Push.UpstreamRegister,
+      success: Schema.Struct({ data: Push.Registered }),
+      error: InvalidRequestError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.push.device.registerUpstream",
+        summary: "Register a phone",
+        description:
+          "Register or renew a phone's relay callback URL and public key, and answer with the server's public key for it.",
+      }),
+    ),
+  )
+  .add(
     HttpApiEndpoint.patch("push.deviceUpdate", "/api/experimental/push/device/:deviceID", {
       params: DeviceParams,
       payload: Push.UpdateInput,
@@ -55,7 +70,7 @@ export const PushGroup = HttpApiGroup.make("server.push")
     HttpApiEndpoint.put("push.deviceSessionSet", "/api/experimental/push/device/:deviceID/session/:sessionID", {
       params: { ...DeviceParams, ...SessionParams },
       payload: BellInput,
-      success: Push.SessionBell,
+      success: Push.Bell,
       error: ResourceNotFoundError,
     }),
   )
@@ -70,7 +85,7 @@ export const PushGroup = HttpApiGroup.make("server.push")
     HttpApiEndpoint.put("push.sessionSet", "/api/experimental/push/session/:sessionID", {
       params: SessionParams,
       payload: BellInput,
-      success: Push.SessionBell,
+      success: Push.Bell,
     }),
   )
   .add(

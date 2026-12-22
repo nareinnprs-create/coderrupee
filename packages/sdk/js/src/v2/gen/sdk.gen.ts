@@ -3,6 +3,8 @@
 import { client } from "./client.gen.js"
 import { buildClientParams, type Client, type Options as Options2, type TDataShape } from "./client/index.js"
 import type {
+  AgentGetErrors,
+  AgentGetResponses,
   AgentPartInput,
   AppAgentsErrors,
   AppAgentsResponses,
@@ -10,6 +12,9 @@ import type {
   AppLogResponses,
   AppSkillsErrors,
   AppSkillsResponses,
+  ArtifactCreateInput,
+  ArtifactId,
+  ArtifactUpdateInput,
   Auth as Auth3,
   AuthRemoveErrors,
   AuthRemoveResponses,
@@ -20,14 +25,24 @@ import type {
   BlobId,
   CommandListErrors,
   CommandListResponses,
-  Config as Config4,
+  Config as Config5,
   ConfigGetErrors,
   ConfigGetResponses,
   ConfigProvidersErrors,
   ConfigProvidersResponses,
   ConfigUpdateErrors,
   ConfigUpdateResponses,
+  CredentialActivateErrors,
+  CredentialActivateResponses,
+  CredentialCreateErrors,
+  CredentialCreateInput,
+  CredentialCreateResponses,
+  CredentialListErrors,
+  CredentialListResponses,
+  DebugLocationEvictErrors,
+  DebugLocationEvictResponses,
   EnvSecretId,
+  EnvSecretName,
   EnvSecretScope,
   EnvSecretSetInput,
   EventId,
@@ -36,6 +51,20 @@ import type {
   EventTuiPromptAppend2,
   EventTuiSessionSelect2,
   EventTuiToastShow2,
+  ExperimentalArtifactsCreateErrors,
+  ExperimentalArtifactsCreateResponses,
+  ExperimentalArtifactsDeleteErrors,
+  ExperimentalArtifactsDeleteResponses,
+  ExperimentalArtifactsGetErrors,
+  ExperimentalArtifactsGetResponses,
+  ExperimentalArtifactsListErrors,
+  ExperimentalArtifactsListResponses,
+  ExperimentalArtifactsProvidersErrors,
+  ExperimentalArtifactsProvidersResponses,
+  ExperimentalArtifactsUpdateErrors,
+  ExperimentalArtifactsUpdateResponses,
+  ExperimentalArtifactsViewErrors,
+  ExperimentalArtifactsViewResponses,
   ExperimentalBlobContentErrors,
   ExperimentalBlobContentResponses,
   ExperimentalBlobCreateErrors,
@@ -61,10 +90,20 @@ import type {
   ExperimentalControlPlaneMoveSessionResponses,
   ExperimentalFlagGetErrors,
   ExperimentalFlagGetResponses,
+  ExperimentalFsUnwatchErrors,
+  ExperimentalFsUnwatchResponses,
+  ExperimentalFsWatchErrors,
+  ExperimentalFsWatchResponses,
+  ExperimentalGenerateDecisionsErrors,
+  ExperimentalGenerateDecisionsResponses,
   ExperimentalGenerateImageErrors,
   ExperimentalGenerateImageResponses,
   ExperimentalGenerateSpeechErrors,
   ExperimentalGenerateSpeechResponses,
+  ExperimentalGenerateTextErrors,
+  ExperimentalGenerateTextLegacyErrors,
+  ExperimentalGenerateTextLegacyResponses,
+  ExperimentalGenerateTextResponses,
   ExperimentalGenerateTranscriptionErrors,
   ExperimentalGenerateTranscriptionResponses,
   ExperimentalGenerateVideoCreateErrors,
@@ -75,6 +114,12 @@ import type {
   ExperimentalJobCancelResponses,
   ExperimentalJobListErrors,
   ExperimentalJobListResponses,
+  ExperimentalLocationScratchErrors,
+  ExperimentalLocationScratchResponses,
+  ExperimentalMcpAppCallErrors,
+  ExperimentalMcpAppCallResponses,
+  ExperimentalMcpAppResourceErrors,
+  ExperimentalMcpAppResourceResponses,
   ExperimentalMediaGetErrors,
   ExperimentalMediaGetResponses,
   ExperimentalPersistentPtyConnectErrors,
@@ -83,16 +128,24 @@ import type {
   ExperimentalProjectCopyGenerateNameResponses,
   ExperimentalPushDeviceRegisterErrors,
   ExperimentalPushDeviceRegisterResponses,
+  ExperimentalPushDeviceRegisterUpstreamErrors,
+  ExperimentalPushDeviceRegisterUpstreamResponses,
   ExperimentalPushGetErrors,
   ExperimentalPushGetResponses,
   ExperimentalResourceListErrors,
   ExperimentalResourceListResponses,
+  ExperimentalSecretRemoveErrors,
+  ExperimentalSecretRemoveResponses,
   ExperimentalSessionBackgroundErrors,
   ExperimentalSessionBackgroundResponses,
   ExperimentalSessionContextRawErrors,
   ExperimentalSessionContextRawResponses,
   ExperimentalSessionContextUsageErrors,
   ExperimentalSessionContextUsageResponses,
+  ExperimentalSessionExportErrors,
+  ExperimentalSessionExportResponses,
+  ExperimentalSessionImportErrors,
+  ExperimentalSessionImportResponses,
   ExperimentalSessionInstructionsListErrors,
   ExperimentalSessionInstructionsListResponses,
   ExperimentalSessionInstructionsRemoveErrors,
@@ -101,6 +154,12 @@ import type {
   ExperimentalSessionInstructionsSetResponses,
   ExperimentalSessionListErrors,
   ExperimentalSessionListResponses,
+  ExperimentalSessionSkillErrors,
+  ExperimentalSessionSkillResponses,
+  ExperimentalSessionStatsErrors,
+  ExperimentalSessionStatsResponses,
+  ExperimentalSessionWaitAliasErrors,
+  ExperimentalSessionWaitAliasResponses,
   ExperimentalSessionWaitErrors,
   ExperimentalSessionWaitResponses,
   ExperimentalSkillFileErrors,
@@ -145,6 +204,7 @@ import type {
   FormListResponses,
   FormMetadata,
   FormReply,
+  GenerateDecisionRequest,
   GenerateFile,
   GenerateImageRequest,
   GenerateVideoId,
@@ -194,6 +254,8 @@ import type {
   McpStatusErrors,
   McpStatusResponses,
   MediaHash,
+  ModelDefaultErrors,
+  ModelDefaultResponses,
   ModelRef,
   MoveSessionDestination,
   OutputFormat,
@@ -218,6 +280,8 @@ import type {
   PermissionSavedListResponses,
   PermissionSavedRemoveErrors,
   PermissionSavedRemoveResponses,
+  PermissionSavedUpdate2Errors,
+  PermissionSavedUpdate2Responses,
   PermissionSavedUpdateErrors,
   PermissionSavedUpdateInput,
   PermissionSavedUpdateResponses,
@@ -269,6 +333,7 @@ import type {
   PtyUpdateResponses,
   PushBellLevel,
   PushDeviceId,
+  PushRegister,
   PushRegisterInput,
   PushSettingsInput,
   PushUpdateInput,
@@ -371,6 +436,9 @@ import type {
   ServerWorktreeRemoveResponses,
   SessionAbortErrors,
   SessionAbortResponses,
+  SessionAssetListCursor,
+  SessionAssetOrder,
+  SessionAssetSource,
   SessionBackgroundErrors,
   SessionBackgroundResponses,
   SessionChildrenErrors,
@@ -385,6 +453,8 @@ import type {
   SessionDeleteResponses,
   SessionDiffErrors,
   SessionDiffResponses,
+  SessionEnvironmentErrors,
+  SessionEnvironmentResponses,
   SessionForkErrors,
   SessionForkResponses,
   SessionGenerateErrors,
@@ -410,6 +480,8 @@ import type {
   SessionPromptAsyncResponses,
   SessionPromptErrors,
   SessionPromptResponses,
+  SessionRevertClearErrors,
+  SessionRevertClearResponses,
   SessionRevertErrors,
   SessionRevertResponses,
   SessionShareErrors,
@@ -753,6 +825,8 @@ import type {
   VcsDiffResponses,
   VcsGetErrors,
   VcsGetResponses,
+  VcsInitErrors,
+  VcsInitResponses,
   VcsMode,
   VcsStatusErrors,
   VcsStatusResponses,
@@ -1286,6 +1360,255 @@ export class Session extends HeyApiClient {
       ...params,
     })
   }
+
+  /**
+   * Get session context usage
+   *
+   * Compute per-step provider-delta context occupancy and bucket breakdown for a session's active epoch.
+   */
+  public contextUsage<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      topItems?: string
+      includeText?: "true" | "false"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "topItems" },
+            { in: "query", key: "includeText" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      ExperimentalSessionContextUsageResponses,
+      ExperimentalSessionContextUsageErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/context/usage",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get ordered raw session context index
+   *
+   * Return a lightweight wire-ordered index of system prompt slices, tool definitions, and active epoch messages.
+   */
+  public contextRaw<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      includePrompt?: "true" | "false"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "includePrompt" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      ExperimentalSessionContextRawResponses,
+      ExperimentalSessionContextRawErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/context/raw",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Activate skill
+   *
+   * Activate a skill for a session by appending a skill message and resuming execution.
+   */
+  public skill<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      id?: SkillId
+      resume?: boolean
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "id" },
+            { in: "body", key: "resume" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      ExperimentalSessionSkillResponses,
+      ExperimentalSessionSkillErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/skill",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Get session statistics
+   *
+   * Aggregate local session activity, usage, and tool reliability for a time range.
+   */
+  public stats<ThrowOnError extends boolean = false>(
+    parameters?: {
+      from?: string
+      to?: string
+      project?: string
+      timezone?: string
+      tools?: "none" | "summary" | "detail"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "from" },
+            { in: "query", key: "to" },
+            { in: "query", key: "project" },
+            { in: "query", key: "timezone" },
+            { in: "query", key: "tools" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      ExperimentalSessionStatsResponses,
+      ExperimentalSessionStatsErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/stats",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Import session
+   *
+   * Import a projected session transcript at the requested location.
+   */
+  public import<ThrowOnError extends boolean = false>(
+    parameters?: {
+      info?: SessionV2Info
+      messages?: Array<SessionMessage>
+      location?: LocationRef
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "body", key: "info" },
+            { in: "body", key: "messages" },
+            { in: "body", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      ExperimentalSessionImportResponses,
+      ExperimentalSessionImportErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/import",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Export session
+   *
+   * Export a complete projected session transcript.
+   */
+  public export<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      sanitize?: "true" | "false"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "query", key: "sanitize" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      ExperimentalSessionExportResponses,
+      ExperimentalSessionExportErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/export",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Wait for session
+   *
+   * Wait until the session's agent loop is idle.
+   */
+  public waitAlias<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    return (options?.client ?? this.client).post<
+      ExperimentalSessionWaitAliasResponses,
+      ExperimentalSessionWaitAliasErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/session/{sessionID}/wait",
+      ...options,
+      ...params,
+    })
+  }
 }
 
 export class Resource extends HeyApiClient {
@@ -1642,6 +1965,90 @@ export class Workspace extends HeyApiClient {
   }
 }
 
+export class Fs extends HeyApiClient {
+  /**
+   * Unwatch file
+   *
+   * Stop watching one file relative to the requested location.
+   */
+  public unwatch<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      path?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "body", key: "path" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      ExperimentalFsUnwatchResponses,
+      ExperimentalFsUnwatchErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/fs/watch",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Watch file
+   *
+   * Watch one file relative to the requested location for 24 hours, publishing filesystem.changed on that location when it changes.
+   */
+  public watch<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      path?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "body", key: "path" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<ExperimentalFsWatchResponses, ExperimentalFsWatchErrors, ThrowOnError>(
+      {
+        url: "/api/experimental/fs/watch",
+        ...options,
+        ...params,
+        headers: {
+          "Content-Type": "application/json",
+          ...options?.headers,
+          ...params.headers,
+        },
+      },
+    )
+  }
+}
+
 export class Skill extends HeyApiClient {
   /**
    * Read skill file
@@ -1870,6 +2277,44 @@ export class Media extends HeyApiClient {
   }
 }
 
+export class Secret extends HeyApiClient {
+  /**
+   * Remove environment secret
+   *
+   * Delete a stored environment secret by name and scope.
+   */
+  public remove<ThrowOnError extends boolean = false>(
+    parameters: {
+      name: EnvSecretName
+      scope: EnvSecretScope
+      projectID?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "name" },
+            { in: "query", key: "scope" },
+            { in: "query", key: "projectID" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      ExperimentalSecretRemoveResponses,
+      ExperimentalSecretRemoveErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/secret",
+      ...options,
+      ...params,
+    })
+  }
+}
+
 export class Device extends HeyApiClient {
   /**
    * Register push device
@@ -1889,6 +2334,45 @@ export class Device extends HeyApiClient {
       ThrowOnError
     >({
       url: "/api/experimental/push/device",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Register a phone
+   *
+   * Register or renew a phone's relay callback URL and public key, and answer with the server's public key for it.
+   */
+  public registerUpstream<ThrowOnError extends boolean = false>(
+    parameters: {
+      deviceID: PushDeviceId
+      pushRegister: PushRegister
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "deviceID" },
+            { key: "pushRegister", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).put<
+      ExperimentalPushDeviceRegisterUpstreamResponses,
+      ExperimentalPushDeviceRegisterUpstreamErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/push/device/{deviceID}",
       ...options,
       ...params,
       headers: {
@@ -1921,9 +2405,9 @@ export class Push extends HeyApiClient {
 
 export class Video extends HeyApiClient {
   /**
-   * Create video generation job
+   * Create a video generation
    *
-   * Start a video generation job and return its current status.
+   * Submit a video job to a video model using the server's base configuration and return its ID once the provider accepted it. The server polls the job and stores the finished videos as blobs; read the job with GET /api/experimental/generate/video/:id and the video with GET /api/experimental/blob/:blobID/content.
    */
   public create<ThrowOnError extends boolean = false>(
     parameters: {
@@ -1949,23 +2433,23 @@ export class Video extends HeyApiClient {
   }
 
   /**
-   * Get video generation job
+   * Read a video generation
    *
-   * Read the status of a generated video job and its blob references when complete.
+   * Read a video job: running, completed with its videos' blobs, or error with a reason. Jobs survive a server restart, which resumes polling running ones. A job is not found 24 hours after it finished, or once none of its blobs remain.
    */
   public get<ThrowOnError extends boolean = false>(
     parameters: {
-      videoID: GenerateVideoId
+      id: GenerateVideoId
     },
     options?: Options<never, ThrowOnError>,
   ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "videoID" }] }])
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "id" }] }])
     return (options?.client ?? this.client).get<
       ExperimentalGenerateVideoGetResponses,
       ExperimentalGenerateVideoGetErrors,
       ThrowOnError
     >({
-      url: "/api/experimental/generate/video/{videoID}",
+      url: "/api/experimental/generate/video/{id}",
       ...options,
       ...params,
     })
@@ -2089,19 +2573,125 @@ export class Generate extends HeyApiClient {
     })
   }
 
+  /**
+   * Generate text
+   *
+   * Generate text using the configured generation provider.
+   */
+  public textLegacy<ThrowOnError extends boolean = false>(
+    parameters?: {
+      prompt?: string
+      model?: ModelRef
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "body", key: "prompt" },
+            { in: "body", key: "model" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      ExperimentalGenerateTextLegacyResponses,
+      ExperimentalGenerateTextLegacyErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/generate",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Generate text
+   *
+   * Generate text using the configured generation provider.
+   */
+  public text<ThrowOnError extends boolean = false>(
+    parameters?: {
+      prompt?: string
+      model?: ModelRef
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "body", key: "prompt" },
+            { in: "body", key: "model" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      ExperimentalGenerateTextResponses,
+      ExperimentalGenerateTextErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/generate/text",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Generate structured decisions
+   *
+   * Ask structured decision questions over supplied input using a configured model.
+   */
+  public decisions<ThrowOnError extends boolean = false>(
+    parameters: {
+      generateDecisionRequest: GenerateDecisionRequest
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ key: "generateDecisionRequest", map: "body" }] }])
+    return (options?.client ?? this.client).post<
+      ExperimentalGenerateDecisionsResponses,
+      ExperimentalGenerateDecisionsErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/generate/decisions",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
   private _video?: Video
   get video(): Video {
     return (this._video ??= new Video({ client: this.client }))
   }
 }
 
-export class Experimental extends HeyApiClient {
+export class Config extends HeyApiClient {
   /**
-   * Patch experimental config
+   * Update global configuration
    *
-   * Merge a partial configuration document into the global CoderRupee config file.
+   * Patch supported fields in the highest-precedence global configuration document.
    */
-  public configUpdate<ThrowOnError extends boolean = false>(
+  public update<ThrowOnError extends boolean = false>(
     parameters?: {
       automations?: boolean
       timezone?: string
@@ -2172,19 +2762,417 @@ export class Experimental extends HeyApiClient {
       },
     })
   }
+}
 
+export class Flag extends HeyApiClient {
   /**
    * Get feature flags
    *
-   * Return the local feature flag values resolved from config and environment.
+   * Return the resolved feature flags the location's clients may act on, keyed by flag name.
    */
-  public flagGet<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+  public get<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
     return (options?.client ?? this.client).get<ExperimentalFlagGetResponses, ExperimentalFlagGetErrors, ThrowOnError>({
       url: "/api/experimental/flag",
       ...options,
+      ...params,
+    })
+  }
+}
+
+export class Location extends HeyApiClient {
+  /**
+   * Create a scratch location
+   *
+   * Create a persistent working directory for a session without a project.
+   */
+  public scratch<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).post<
+      ExperimentalLocationScratchResponses,
+      ExperimentalLocationScratchErrors,
+      ThrowOnError
+    >({ url: "/api/experimental/location/scratch", ...options })
+  }
+}
+
+export class Artifacts extends HeyApiClient {
+  /**
+   * List artifacts
+   *
+   * List locally stored artifacts, optionally filtered by session or provider.
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      sessionID?: string
+      provider?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "query", key: "sessionID" },
+            { in: "query", key: "provider" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      ExperimentalArtifactsListResponses,
+      ExperimentalArtifactsListErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/artifacts",
+      ...options,
+      ...params,
     })
   }
 
+  /**
+   * Create artifact
+   *
+   * Create a locally stored static artifact from a set of files.
+   */
+  public create<ThrowOnError extends boolean = false>(
+    parameters: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      artifactCreateInput: ArtifactCreateInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { key: "artifactCreateInput", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      ExperimentalArtifactsCreateResponses,
+      ExperimentalArtifactsCreateErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/artifacts",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * List artifact providers
+   *
+   * List available artifact providers.
+   */
+  public providers<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
+    return (options?.client ?? this.client).get<
+      ExperimentalArtifactsProvidersResponses,
+      ExperimentalArtifactsProvidersErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/artifacts/providers",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Delete artifact
+   *
+   * Delete an artifact and its files.
+   */
+  public delete<ThrowOnError extends boolean = false>(
+    parameters: {
+      artifactID: ArtifactId
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "artifactID" },
+            { in: "query", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      ExperimentalArtifactsDeleteResponses,
+      ExperimentalArtifactsDeleteErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/artifacts/{artifactID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get artifact
+   *
+   * Read an artifact's metadata and files.
+   */
+  public get<ThrowOnError extends boolean = false>(
+    parameters: {
+      artifactID: ArtifactId
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "artifactID" },
+            { in: "query", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      ExperimentalArtifactsGetResponses,
+      ExperimentalArtifactsGetErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/artifacts/{artifactID}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Update artifact
+   *
+   * Update an artifact's metadata and files.
+   */
+  public update<ThrowOnError extends boolean = false>(
+    parameters: {
+      artifactID: ArtifactId
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      artifactUpdateInput: ArtifactUpdateInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "artifactID" },
+            { in: "query", key: "location" },
+            { key: "artifactUpdateInput", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      ExperimentalArtifactsUpdateResponses,
+      ExperimentalArtifactsUpdateErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/artifacts/{artifactID}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * View artifact file
+   *
+   * Serve one file from a locally stored artifact.
+   */
+  public view<ThrowOnError extends boolean = false>(
+    parameters: {
+      artifactID: ArtifactId
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "artifactID" },
+            { in: "query", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<
+      ExperimentalArtifactsViewResponses,
+      ExperimentalArtifactsViewErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/artifacts/{artifactID}/view/*",
+      ...options,
+      ...params,
+    })
+  }
+}
+
+export class App2 extends HeyApiClient {
+  /**
+   * Call MCP App tool
+   *
+   * Call a tool of an MCP server for its MCP App's view shown in a Session. Requires the mcp_apps flag.
+   */
+  public call<ThrowOnError extends boolean = false>(
+    parameters: {
+      server: string
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      sessionID?: string
+      name?: string
+      arguments?: {
+        [key: string]: unknown
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "server" },
+            { in: "query", key: "location" },
+            { in: "body", key: "sessionID" },
+            { in: "body", key: "name" },
+            { in: "body", key: "arguments" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      ExperimentalMcpAppCallResponses,
+      ExperimentalMcpAppCallErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/mcp/{server}/app/call",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Read MCP App resource
+   *
+   * Read a resource of an MCP server for its MCP App's view shown in a Session. Requires the mcp_apps flag.
+   */
+  public resource<ThrowOnError extends boolean = false>(
+    parameters: {
+      server: string
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      sessionID?: string
+      uri?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "server" },
+            { in: "query", key: "location" },
+            { in: "body", key: "sessionID" },
+            { in: "body", key: "uri" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      ExperimentalMcpAppResourceResponses,
+      ExperimentalMcpAppResourceErrors,
+      ThrowOnError
+    >({
+      url: "/api/experimental/mcp/{server}/app/resource",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
+export class Mcp extends HeyApiClient {
+  private _app?: App2
+  get app(): App2 {
+    return (this._app ??= new App2({ client: this.client }))
+  }
+}
+
+export class Experimental extends HeyApiClient {
   /**
    * List session instruction entries
    */
@@ -2274,48 +3262,6 @@ export class Experimental extends HeyApiClient {
         ...options?.headers,
         ...params.headers,
       },
-    })
-  }
-
-  /**
-   * Get session context usage
-   */
-  public sessionContextUsage<ThrowOnError extends boolean = false>(
-    parameters: {
-      sessionID: string
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
-    return (options?.client ?? this.client).get<
-      ExperimentalSessionContextUsageResponses,
-      ExperimentalSessionContextUsageErrors,
-      ThrowOnError
-    >({
-      url: "/api/experimental/session/{sessionID}/context/usage",
-      ...options,
-      ...params,
-    })
-  }
-
-  /**
-   * Get raw session context
-   */
-  public sessionContextRaw<ThrowOnError extends boolean = false>(
-    parameters: {
-      sessionID: string
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
-    return (options?.client ?? this.client).get<
-      ExperimentalSessionContextRawResponses,
-      ExperimentalSessionContextRawErrors,
-      ThrowOnError
-    >({
-      url: "/api/experimental/session/{sessionID}/context/raw",
-      ...options,
-      ...params,
     })
   }
 
@@ -2502,6 +3448,11 @@ export class Experimental extends HeyApiClient {
     return (this._workspace ??= new Workspace({ client: this.client }))
   }
 
+  private _fs?: Fs
+  get fs(): Fs {
+    return (this._fs ??= new Fs({ client: this.client }))
+  }
+
   private _skill?: Skill
   get skill(): Skill {
     return (this._skill ??= new Skill({ client: this.client }))
@@ -2527,6 +3478,11 @@ export class Experimental extends HeyApiClient {
     return (this._media ??= new Media({ client: this.client }))
   }
 
+  private _secret?: Secret
+  get secret(): Secret {
+    return (this._secret ??= new Secret({ client: this.client }))
+  }
+
   private _push?: Push
   get push(): Push {
     return (this._push ??= new Push({ client: this.client }))
@@ -2536,9 +3492,34 @@ export class Experimental extends HeyApiClient {
   get generate(): Generate {
     return (this._generate ??= new Generate({ client: this.client }))
   }
+
+  private _config?: Config
+  get config(): Config {
+    return (this._config ??= new Config({ client: this.client }))
+  }
+
+  private _flag?: Flag
+  get flag(): Flag {
+    return (this._flag ??= new Flag({ client: this.client }))
+  }
+
+  private _location?: Location
+  get location(): Location {
+    return (this._location ??= new Location({ client: this.client }))
+  }
+
+  private _artifacts?: Artifacts
+  get artifacts(): Artifacts {
+    return (this._artifacts ??= new Artifacts({ client: this.client }))
+  }
+
+  private _mcp?: Mcp
+  get mcp(): Mcp {
+    return (this._mcp ??= new Mcp({ client: this.client }))
+  }
 }
 
-export class Config extends HeyApiClient {
+export class Config2 extends HeyApiClient {
   /**
    * Get global configuration
    *
@@ -2558,7 +3539,7 @@ export class Config extends HeyApiClient {
    */
   public update<ThrowOnError extends boolean = false>(
     parameters?: {
-      config?: Config4
+      config?: Config5
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -2661,9 +3642,9 @@ export class Global extends HeyApiClient {
     })
   }
 
-  private _config?: Config
-  get config(): Config {
-    return (this._config ??= new Config({ client: this.client }))
+  private _config?: Config2
+  get config(): Config2 {
+    return (this._config ??= new Config2({ client: this.client }))
   }
 }
 
@@ -2699,7 +3680,7 @@ export class Event extends HeyApiClient {
   }
 }
 
-export class Config2 extends HeyApiClient {
+export class Config3 extends HeyApiClient {
   /**
    * Get configuration
    *
@@ -2739,7 +3720,7 @@ export class Config2 extends HeyApiClient {
     parameters?: {
       directory?: string
       workspace?: string
-      config?: Config4
+      config?: Config5
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -3435,6 +4416,39 @@ export class Vcs extends HeyApiClient {
     })
   }
 
+  /**
+   * Initialize VCS repository
+   *
+   * Initialize a repository using the selected VCS provider in a markerless project's directory and refresh its location services.
+   */
+  public init<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      provider?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { in: "query", key: "provider" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<VcsInitResponses, VcsInitErrors, ThrowOnError>({
+      url: "/api/vcs/init",
+      ...options,
+      ...params,
+    })
+  }
+
   private _diff?: Diff
   get diff2(): Diff {
     return (this._diff ??= new Diff({ client: this.client }))
@@ -3676,7 +4690,7 @@ export class Auth2 extends HeyApiClient {
   }
 }
 
-export class Mcp extends HeyApiClient {
+export class Mcp2 extends HeyApiClient {
   /**
    * Get MCP status
    *
@@ -4367,6 +5381,49 @@ export class Question extends HeyApiClient {
   }
 }
 
+export class Saved extends HeyApiClient {
+  /**
+   * Update saved permission
+   *
+   * Change the action or resource of a saved permission.
+   */
+  public update<ThrowOnError extends boolean = false>(
+    parameters: {
+      id: string
+      action?: string
+      resource?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "id" },
+            { in: "body", key: "action" },
+            { in: "body", key: "resource" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      PermissionSavedUpdate2Responses,
+      PermissionSavedUpdate2Errors,
+      ThrowOnError
+    >({
+      url: "/api/permission/saved/{id}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+}
+
 export class Permission extends HeyApiClient {
   /**
    * List pending permissions
@@ -4619,6 +5676,11 @@ export class Permission extends HeyApiClient {
       },
     })
   }
+
+  private _saved?: Saved
+  get saved(): Saved {
+    return (this._saved ??= new Saved({ client: this.client }))
+  }
 }
 
 export class Oauth extends HeyApiClient {
@@ -4779,6 +5841,27 @@ export class Provider extends HeyApiClient {
   private _oauth?: Oauth
   get oauth(): Oauth {
     return (this._oauth ??= new Oauth({ client: this.client }))
+  }
+}
+
+export class Revert extends HeyApiClient {
+  /**
+   * Clear staged revert
+   */
+  public clear<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "sessionID" }] }])
+    return (options?.client ?? this.client).delete<SessionRevertClearResponses, SessionRevertClearErrors, ThrowOnError>(
+      {
+        url: "/api/session/{sessionID}/revert",
+        ...options,
+        ...params,
+      },
+    )
   }
 }
 
@@ -5862,6 +6945,43 @@ export class Session2 extends HeyApiClient {
   }
 
   /**
+   * Set session environment
+   *
+   * Replace the process environment used by local shell commands for this session.
+   */
+  public environment<ThrowOnError extends boolean = false>(
+    parameters: {
+      sessionID: string
+      variables?: {
+        [key: string]: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "sessionID" },
+            { in: "body", key: "variables" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).put<SessionEnvironmentResponses, SessionEnvironmentErrors, ThrowOnError>({
+      url: "/api/session/{sessionID}/environment",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
    * Background blocking session tools
    *
    * Move active foreground backgroundable tools for this session into background observation. Idle requests are a no-op.
@@ -5878,6 +6998,11 @@ export class Session2 extends HeyApiClient {
       ...options,
       ...params,
     })
+  }
+
+  private _revert?: Revert
+  get revert2(): Revert {
+    return (this._revert ??= new Revert({ client: this.client }))
   }
 }
 
@@ -6777,7 +7902,7 @@ export class Info extends HeyApiClient {
   }
 }
 
-export class Location extends HeyApiClient {
+export class Location2 extends HeyApiClient {
   /**
    * List loaded locations
    *
@@ -6855,13 +7980,13 @@ export class Debug extends HeyApiClient {
     })
   }
 
-  private _location?: Location
-  get location(): Location {
-    return (this._location ??= new Location({ client: this.client }))
+  private _location?: Location2
+  get location(): Location2 {
+    return (this._location ??= new Location2({ client: this.client }))
   }
 }
 
-export class Location2 extends HeyApiClient {
+export class Location3 extends HeyApiClient {
   /**
    * Get location
    *
@@ -7194,7 +8319,7 @@ export class Form extends HeyApiClient {
   }
 }
 
-export class Revert extends HeyApiClient {
+export class Revert2 extends HeyApiClient {
   /**
    * Stage session revert
    *
@@ -8583,9 +9708,9 @@ export class Session3 extends HeyApiClient {
     return (this._form ??= new Form({ client: this.client }))
   }
 
-  private _revert?: Revert
-  get revert(): Revert {
-    return (this._revert ??= new Revert({ client: this.client }))
+  private _revert?: Revert2
+  get revert(): Revert2 {
+    return (this._revert ??= new Revert2({ client: this.client }))
   }
 
   private _permission?: Permission2
@@ -9201,7 +10326,7 @@ export class Request extends HeyApiClient {
   }
 }
 
-export class Saved extends HeyApiClient {
+export class Saved2 extends HeyApiClient {
   /**
    * List saved permissions
    *
@@ -9255,13 +10380,13 @@ export class Permission3 extends HeyApiClient {
     return (this._request ??= new Request({ client: this.client }))
   }
 
-  private _saved?: Saved
-  get saved(): Saved {
-    return (this._saved ??= new Saved({ client: this.client }))
+  private _saved?: Saved2
+  get saved(): Saved2 {
+    return (this._saved ??= new Saved2({ client: this.client }))
   }
 }
 
-export class Fs extends HeyApiClient {
+export class Fs2 extends HeyApiClient {
   /**
    * Read file
    *
@@ -10059,6 +11184,8 @@ export class Plugin extends HeyApiClient {
         workspace?: string
       }
       id: PluginId
+      include?: "files"
+      revision?: string
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -10069,6 +11196,8 @@ export class Plugin extends HeyApiClient {
           args: [
             { in: "query", key: "location" },
             { in: "query", key: "id" },
+            { in: "query", key: "include" },
+            { in: "query", key: "revision" },
           ],
         },
       ],
@@ -10268,7 +11397,7 @@ export class Automation extends HeyApiClient {
   }
 }
 
-export class Secret extends HeyApiClient {
+export class Secret2 extends HeyApiClient {
   /**
    * List environment secrets
    *
@@ -10371,8 +11500,15 @@ export class Asset extends HeyApiClient {
   public list<ThrowOnError extends boolean = false>(
     parameters: {
       sessionID: string
-      type?: string
+      type?: string | Array<string>
       hash?: string
+      order?: SessionAssetOrder
+      counts?: "true" | "false"
+      source?: SessionAssetSource
+      messageID?: string
+      distinct?: "true" | "false"
+      limit?: string
+      cursor?: SessionAssetListCursor
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -10384,6 +11520,13 @@ export class Asset extends HeyApiClient {
             { in: "path", key: "sessionID" },
             { in: "query", key: "type" },
             { in: "query", key: "hash" },
+            { in: "query", key: "order" },
+            { in: "query", key: "counts" },
+            { in: "query", key: "source" },
+            { in: "query", key: "messageID" },
+            { in: "query", key: "distinct" },
+            { in: "query", key: "limit" },
+            { in: "query", key: "cursor" },
           ],
         },
       ],
@@ -10555,7 +11698,7 @@ export class Migration extends HeyApiClient {
   }
 }
 
-export class Mcp2 extends HeyApiClient {
+export class Mcp3 extends HeyApiClient {
   /**
    * Remove MCP server
    *
@@ -10733,9 +11876,9 @@ export class Experimental2 extends HeyApiClient {
     return (this._migration ??= new Migration({ client: this.client }))
   }
 
-  private _mcp?: Mcp2
-  get mcp(): Mcp2 {
-    return (this._mcp ??= new Mcp2({ client: this.client }))
+  private _mcp?: Mcp3
+  get mcp(): Mcp3 {
+    return (this._mcp ??= new Mcp3({ client: this.client }))
   }
 }
 
@@ -11005,7 +12148,7 @@ export class Resource2 extends HeyApiClient {
   }
 }
 
-export class Mcp3 extends HeyApiClient {
+export class Mcp4 extends HeyApiClient {
   /**
    * List MCP servers
    *
@@ -11034,7 +12177,7 @@ export class Mcp3 extends HeyApiClient {
   }
 }
 
-export class Config3 extends HeyApiClient {
+export class Config4 extends HeyApiClient {
   /**
    * Get config
    *
@@ -11086,9 +12229,9 @@ export class V2 extends HeyApiClient {
     return (this._debug ??= new Debug({ client: this.client }))
   }
 
-  private _location?: Location2
-  get location(): Location2 {
-    return (this._location ??= new Location2({ client: this.client }))
+  private _location?: Location3
+  get location(): Location3 {
+    return (this._location ??= new Location3({ client: this.client }))
   }
 
   private _agent?: Agent
@@ -11126,9 +12269,9 @@ export class V2 extends HeyApiClient {
     return (this._permission ??= new Permission3({ client: this.client }))
   }
 
-  private _fs?: Fs
-  get fs(): Fs {
-    return (this._fs ??= new Fs({ client: this.client }))
+  private _fs?: Fs2
+  get fs(): Fs2 {
+    return (this._fs ??= new Fs2({ client: this.client }))
   }
 
   private _command?: Command3
@@ -11191,9 +12334,9 @@ export class V2 extends HeyApiClient {
     return (this._automation ??= new Automation({ client: this.client }))
   }
 
-  private _secret?: Secret
-  get secret(): Secret {
-    return (this._secret ??= new Secret({ client: this.client }))
+  private _secret?: Secret2
+  get secret(): Secret2 {
+    return (this._secret ??= new Secret2({ client: this.client }))
   }
 
   private _experimental?: Experimental2
@@ -11211,14 +12354,14 @@ export class V2 extends HeyApiClient {
     return (this._vcs ??= new Vcs2({ client: this.client }))
   }
 
-  private _mcp?: Mcp3
-  get mcp(): Mcp3 {
-    return (this._mcp ??= new Mcp3({ client: this.client }))
+  private _mcp?: Mcp4
+  get mcp(): Mcp4 {
+    return (this._mcp ??= new Mcp4({ client: this.client }))
   }
 
-  private _config?: Config3
-  get config(): Config3 {
-    return (this._config ??= new Config3({ client: this.client }))
+  private _config?: Config4
+  get config(): Config4 {
+    return (this._config ??= new Config4({ client: this.client }))
   }
 }
 
@@ -11662,7 +12805,7 @@ export class Automation3 extends HeyApiClient {
   }
 }
 
-export class Secret2 extends HeyApiClient {
+export class Secret3 extends HeyApiClient {
   public experimentalList<ThrowOnError extends boolean = false>(
     parameters?: {
       scope?: EnvSecretScope
@@ -11754,10 +12897,10 @@ export class Secret2 extends HeyApiClient {
   }
 }
 
-export class Secret3 extends HeyApiClient {
-  private _secret?: Secret2
-  get secret(): Secret2 {
-    return (this._secret ??= new Secret2({ client: this.client }))
+export class Secret4 extends HeyApiClient {
+  private _secret?: Secret3
+  get secret(): Secret3 {
+    return (this._secret ??= new Secret3({ client: this.client }))
   }
 }
 
@@ -12113,9 +13256,9 @@ export class Server extends HeyApiClient {
     return (this._automation ??= new Automation3({ client: this.client }))
   }
 
-  private _secret?: Secret3
-  get secret(): Secret3 {
-    return (this._secret ??= new Secret3({ client: this.client }))
+  private _secret?: Secret4
+  get secret(): Secret4 {
+    return (this._secret ??= new Secret4({ client: this.client }))
   }
 
   private _push?: Push3
@@ -12126,6 +13269,155 @@ export class Server extends HeyApiClient {
   private _worktree?: Worktree2
   get worktree(): Worktree2 {
     return (this._worktree ??= new Worktree2({ client: this.client }))
+  }
+}
+
+export class Location4 extends HeyApiClient {
+  /**
+   * Evict a loaded location
+   *
+   * Dispose the requested location's cached services so its next use boots them fresh.
+   */
+  public evict<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
+    return (options?.client ?? this.client).delete<DebugLocationEvictResponses, DebugLocationEvictErrors, ThrowOnError>(
+      {
+        url: "/api/debug/location",
+        ...options,
+        ...params,
+      },
+    )
+  }
+}
+
+export class Debug2 extends HeyApiClient {
+  private _location?: Location4
+  get location(): Location4 {
+    return (this._location ??= new Location4({ client: this.client }))
+  }
+}
+
+export class Agent2 extends HeyApiClient {
+  /**
+   * Get agent
+   *
+   * Retrieve a single currently registered agent.
+   */
+  public get<ThrowOnError extends boolean = false>(
+    parameters: {
+      agentID: string
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "agentID" },
+            { in: "query", key: "location" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<AgentGetResponses, AgentGetErrors, ThrowOnError>({
+      url: "/api/agent/{agentID}",
+      ...options,
+      ...params,
+    })
+  }
+}
+
+export class Model2 extends HeyApiClient {
+  /**
+   * Get default model
+   *
+   * Retrieve the model used when a session has no explicit model selection.
+   */
+  public default<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
+    return (options?.client ?? this.client).get<ModelDefaultResponses, ModelDefaultErrors, ThrowOnError>({
+      url: "/api/model/default",
+      ...options,
+      ...params,
+    })
+  }
+}
+
+export class Credential2 extends HeyApiClient {
+  /**
+   * List credentials
+   *
+   * List stored integration credentials. Secret values are redacted in responses.
+   */
+  public list<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).get<CredentialListResponses, CredentialListErrors, ThrowOnError>({
+      url: "/api/credential",
+      ...options,
+    })
+  }
+
+  /**
+   * Create credential
+   *
+   * Store an integration credential. Secret values are redacted in responses.
+   */
+  public create<ThrowOnError extends boolean = false>(
+    parameters: {
+      credentialCreateInput: CredentialCreateInput
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ key: "credentialCreateInput", map: "body" }] }])
+    return (options?.client ?? this.client).post<CredentialCreateResponses, CredentialCreateErrors, ThrowOnError>({
+      url: "/api/credential",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Activate credential
+   *
+   * Activate a stored integration credential.
+   */
+  public activate<ThrowOnError extends boolean = false>(
+    parameters: {
+      credentialID: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "credentialID" }] }])
+    return (options?.client ?? this.client).post<CredentialActivateResponses, CredentialActivateErrors, ThrowOnError>({
+      url: "/api/credential/{credentialID}/activate",
+      ...options,
+      ...params,
+    })
   }
 }
 
@@ -12359,9 +13651,9 @@ export class CoderrupeeClient extends HeyApiClient {
     return (this._event ??= new Event({ client: this.client }))
   }
 
-  private _config?: Config2
-  get config(): Config2 {
-    return (this._config ??= new Config2({ client: this.client }))
+  private _config?: Config3
+  get config(): Config3 {
+    return (this._config ??= new Config3({ client: this.client }))
   }
 
   private _tool?: Tool
@@ -12414,9 +13706,9 @@ export class CoderrupeeClient extends HeyApiClient {
     return (this._formatter ??= new Formatter({ client: this.client }))
   }
 
-  private _mcp?: Mcp
-  get mcp(): Mcp {
-    return (this._mcp ??= new Mcp({ client: this.client }))
+  private _mcp?: Mcp2
+  get mcp(): Mcp2 {
+    return (this._mcp ??= new Mcp2({ client: this.client }))
   }
 
   private _project?: Project
@@ -12477,6 +13769,26 @@ export class CoderrupeeClient extends HeyApiClient {
   private _server?: Server
   get server(): Server {
     return (this._server ??= new Server({ client: this.client }))
+  }
+
+  private _debug?: Debug2
+  get debug(): Debug2 {
+    return (this._debug ??= new Debug2({ client: this.client }))
+  }
+
+  private _agent?: Agent2
+  get agent(): Agent2 {
+    return (this._agent ??= new Agent2({ client: this.client }))
+  }
+
+  private _model?: Model2
+  get model(): Model2 {
+    return (this._model ??= new Model2({ client: this.client }))
+  }
+
+  private _credential?: Credential2
+  get credential(): Credential2 {
+    return (this._credential ??= new Credential2({ client: this.client }))
   }
 
   private _form?: Form2

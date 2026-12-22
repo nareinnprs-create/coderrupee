@@ -3,8 +3,8 @@ import { Location } from "@coderrupee/schema/location"
 import { NonNegativeInt, PositiveInt } from "@coderrupee/schema/schema"
 import { Vcs } from "@coderrupee/schema/vcs"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
-import { ServiceUnavailableError } from "../errors"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
+import { InvalidRequestError, ServiceUnavailableError } from "../errors"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 import { Authorization } from "../middleware/authorization"
 
@@ -92,6 +92,25 @@ export const VcsGroup = HttpApiGroup.make("server.vcs")
           identifier: "v2.vcs.diff",
           summary: "Get VCS diff",
           description: "Structured per-file diff for the working tree or branch against a base ref.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("vcs.init", "/api/vcs/init", {
+      query: Schema.Struct({
+        ...LocationQuery.fields,
+        provider: Schema.String.pipe(Schema.optional),
+      }),
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "vcs.init",
+          summary: "Initialize VCS repository",
+          description:
+            "Initialize a repository using the selected VCS provider in a markerless project's directory and refresh its location services.",
         }),
       ),
   )

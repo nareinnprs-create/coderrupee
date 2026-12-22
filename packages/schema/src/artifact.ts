@@ -21,16 +21,32 @@ export const ProviderID = Schema.Trim.check(Schema.isNonEmpty()).pipe(
 )
 export type ProviderID = typeof ProviderID.Type
 
-export const Capability = Schema.Literals(["static", "server-code", "sqlite", "durable-objects"]).annotate({
+export const Capability = Schema.Literals([
+  "static",
+  "spa",
+  "server-code",
+  "sqlite",
+  "kv",
+  "blob",
+  "cron",
+  "durable-objects",
+]).annotate({
   identifier: "Artifact.Capability",
 })
 export type Capability = typeof Capability.Type
+
+export const Visibility = Schema.Literals(["local", "private", "public"]).annotate({
+  identifier: "Artifact.Visibility",
+})
+export type Visibility = typeof Visibility.Type
 
 export interface Provider extends Schema.Schema.Type<typeof Provider> {}
 export const Provider = Schema.Struct({
   id: ProviderID,
   name: Schema.String,
   capabilities: Schema.Array(Capability),
+  audiences: Schema.Array(Visibility).pipe(optional),
+  defaultAudience: Visibility.pipe(optional),
   default: Schema.Boolean,
 }).annotate({ identifier: "Artifact.Provider" })
 
@@ -48,6 +64,7 @@ export const Info = Schema.Struct({
   title: Schema.String,
   entry: Schema.String,
   url: Schema.String,
+  visibility: Visibility.pipe(optional),
   time: Time,
 }).annotate({ identifier: "Artifact.Info" })
 
@@ -55,6 +72,8 @@ export interface Content extends Schema.Schema.Type<typeof Content> {}
 export const Content = Schema.Struct({
   info: Info,
   files: Schema.Record(Schema.String, Schema.String),
+  omitted: Schema.Record(Schema.String, Schema.Number).pipe(optional),
+  source: Schema.Literals(["live", "snapshot"]).pipe(optional),
 }).annotate({ identifier: "Artifact.Content" })
 
 export interface CreateInput extends Schema.Schema.Type<typeof CreateInput> {}
@@ -63,6 +82,7 @@ export const CreateInput = Schema.Struct({
   files: Schema.Record(Schema.String, Schema.String),
   entry: Schema.String.pipe(optional),
   provider: ProviderID.pipe(optional),
+  visibility: Visibility.pipe(optional),
   sessionID: SessionID.pipe(optional),
 }).annotate({ identifier: "Artifact.CreateInput" })
 
@@ -71,6 +91,7 @@ export const UpdateInput = Schema.Struct({
   title: Schema.String.pipe(optional),
   files: Schema.Record(Schema.String, Schema.String),
   entry: Schema.String.pipe(optional),
+  visibility: Visibility.pipe(optional),
   sessionID: SessionID.pipe(optional),
 }).annotate({ identifier: "Artifact.UpdateInput" })
 

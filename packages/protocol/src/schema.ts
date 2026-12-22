@@ -1,3 +1,7 @@
 export { ConfigFlag } from "@coderrupee/schema/config/flag"
 export { InstructionEntry } from "@coderrupee/schema/instruction-entry"
 export { SessionExtraEvent } from "@coderrupee/schema/session-extra-event"
+export { SessionContextUsage } from "@coderrupee/schema/session-context-usage"
+export { Config as ConfigSchema } from "@coderrupee/schema/config"
+export { Credential } from "@coderrupee/schema/credential"
+export { Artifact } from "@coderrupee/schema/artifact"

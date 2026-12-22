@@ -30,15 +30,27 @@ export const Features = Schema.Struct({
 }).annotate({ identifier: "Plugin.Features" })
 export type Features = typeof Features.Type
 
+export const GuiFile = Schema.Struct({
+  path: Schema.String,
+  content: Schema.String,
+}).annotate({ identifier: "Plugin.GuiFile" })
+export type GuiFile = typeof GuiFile.Type
+
 /** A plugin's prebuilt CommonJS `./gui-experimental` bundle. */
 export interface GuiBundle extends Schema.Schema.Type<typeof GuiBundle> {}
 export const GuiBundle = Schema.Struct({
-  /** The bundle's CommonJS code. */
-  code: Schema.String,
+  /** Folder holding the plugin's GUI manifest and source files. */
+  directory: Schema.String,
+  /** The manifest descriptor exported by the plugin's `./gui-experimental` entry. */
+  manifest: Schema.String,
   /** An opaque value that changes whenever the plugin, its options or its bundle change. */
   revision: Schema.String,
   /** The plugin's options from its config entry, as its server entry receives them. */
   options: Schema.Record(Schema.String, Schema.Json),
+  files: Schema.optional(Schema.Array(GuiFile)),
+  filesError: Schema.optional(Schema.String),
+  /** The bundle's CommonJS code (CoderRupee desktop compatibility). */
+  code: Schema.optional(Schema.String),
 }).annotate({ identifier: "Plugin.GuiBundle" })
 
 export const State = Schema.Union([

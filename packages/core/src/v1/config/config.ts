@@ -380,6 +380,21 @@ export const Info = Schema.Struct({
       crash_reports: Schema.optional(Schema.Boolean).annotate({
         description: "Upload crash and session error reports to the control plane (default: off)",
       }),
+      opencode_event_aliases: Schema.optional(Schema.Boolean).annotate({
+        description: "Dual-emit opt-in OpenCode-compatible session.* aliases alongside session.next.* events (default: off)",
+      }),
+      mcp_apps: Schema.optional(Schema.Boolean).annotate({
+        description: "Enable interactive MCP Apps (default: off)",
+      }),
+      env_secrets: Schema.optional(Schema.Boolean).annotate({
+        description: "Enable the encrypted environment secret vault",
+      }),
+      sidebar_multi_select: Schema.optional(Schema.Boolean).annotate({
+        description: "Enable multi-select actions in the session sidebar",
+      }),
+      no_project: Schema.optional(Schema.Boolean).annotate({
+        description: "Enable sessions and scratch locations without a project",
+      }),
     }),
   ),
 }).annotate({ identifier: "Config" })

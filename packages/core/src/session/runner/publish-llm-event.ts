@@ -4,6 +4,7 @@ import { EventV2 } from "../../event"
 import { ModelV2 } from "../../model"
 import { SessionEvent } from "../event"
 import { SessionMessage } from "../message"
+import { SessionExtraEvent } from "@coderrupee/schema/session-extra-event"
 import { SessionSchema } from "../schema"
 
 type Input = {
@@ -70,7 +71,30 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
   let assistantFailed = false
   let providerFailed = false
   let stepStreamed = false
+  let firstToken = false
+  const content: Array<SessionMessage.AssistantContent> = []
   let stepSettlement: { readonly finish: string; readonly tokens: ReturnType<typeof tokens> } | undefined
+
+  const publishFirstToken = Effect.fnUntraced(function* () {
+    if (firstToken) return
+    firstToken = true
+    yield* events
+      .publish(SessionEvent.Step.FirstToken, {
+        sessionID: input.sessionID,
+        assistantMessageID: yield* startAssistant(),
+        timestamp: yield* timestamp,
+      })
+      .pipe(Effect.ignore)
+  })
+  const publishContent = Effect.fnUntraced(function* () {
+    yield* events
+      .publish(SessionExtraEvent.MessageContentUpdated, {
+        sessionID: input.sessionID,
+        messageID: yield* startAssistant(),
+        content: [...content],
+      })
+      .pipe(Effect.ignore)
+  })
 
   const startAssistant = Effect.fnUntraced(function* () {
     if (assistantMessageID !== undefined) return assistantMessageID
@@ -137,6 +161,11 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
         textID,
         text: value,
       })
+      const index = content.findIndex((item) => item.type === "text" && item.id === textID)
+      const part = SessionMessage.AssistantText.make({ type: "text", id: textID, text: value })
+      if (index === -1) content.push(part)
+      else content[index] = part
+      yield* publishContent()
     }),
   )
   const reasoning = fragments("reasoning", (reasoningID, value, providerMetadata) =>
@@ -149,6 +178,16 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
         text: value,
         providerMetadata,
       })
+      const index = content.findIndex((item) => item.type === "reasoning" && item.id === reasoningID)
+      const part = SessionMessage.AssistantReasoning.make({
+        type: "reasoning",
+        id: reasoningID,
+        text: value,
+        ...(providerMetadata === undefined ? {} : { providerMetadata }),
+      })
+      if (index === -1) content.push(part)
+      else content[index] = part
+      yield* publishContent()
     }),
   )
   const toolInput = fragments("tool input", (callID, value) =>
@@ -255,6 +294,7 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
         return
       case "text-start":
         yield* text.start(event.id)
+        yield* publishFirstToken()
         yield* events.publish(SessionEvent.Text.Started, {
           sessionID: input.sessionID,
           assistantMessageID: yield* startAssistant(),
@@ -277,6 +317,7 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
         return
       case "reasoning-start":
         yield* reasoning.start(event.id)
+        yield* publishFirstToken()
         yield* events.publish(SessionEvent.Reasoning.Started, {
           sessionID: input.sessionID,
           assistantMessageID: yield* startAssistant(),
@@ -369,6 +410,14 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
             result: event.result,
             provider,
           })
+          yield* events
+            .publish(SessionExtraEvent.ToolDurable, {
+              sessionID: input.sessionID,
+              assistantMessageID: tool.assistantMessageID,
+              id: event.id,
+              data: { status: "error", error: result.error },
+            })
+            .pipe(Effect.ignore)
           return
         }
         yield* events.publish(SessionEvent.Tool.Success, {
@@ -381,6 +430,14 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
           ...(provider.executed ? { result: event.result } : {}),
           provider,
         })
+        yield* events
+          .publish(SessionExtraEvent.ToolDurable, {
+            sessionID: input.sessionID,
+            assistantMessageID: tool.assistantMessageID,
+            id: event.id,
+            data: { status: "completed", structured: result.structured, content: result.content },
+          })
+          .pipe(Effect.ignore)
         return
       }
       case "tool-error": {
@@ -401,6 +458,14 @@ export const createLLMEventPublisher = (events: EventV2.Interface, input: Input)
             ...(event.providerMetadata === undefined ? {} : { metadata: event.providerMetadata }),
           },
         })
+        yield* events
+          .publish(SessionExtraEvent.ToolDurable, {
+            sessionID: input.sessionID,
+            assistantMessageID: tool.assistantMessageID,
+            id: event.id,
+            data: { status: "error", error: { type: "unknown", message: event.message } },
+          })
+          .pipe(Effect.ignore)
         return
       }
       case "step-finish":

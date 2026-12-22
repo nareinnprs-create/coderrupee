@@ -1,0 +1,153 @@
+{
+  "providers": [
+    {
+      "id": "zai-coding-plan",
+      "integrationID": "zai-coding-plan",
+      "name": "Z.AI Coding Plan",
+      "activation": "auto",
+      "package": "@opencode/ai/providers/zai-coding-plan/chat",
+      "settingsKeys": [
+        "baseURL"
+      ],
+      "settings": {
+        "baseURL": "https://api.z.ai/api/coding/paas/v4"
+      }
+    },
+    {
+      "id": "cloudflare-workers-ai",
+      "integrationID": "cloudflare-workers-ai",
+      "name": "Cloudflare Workers AI",
+      "activation": "auto",
+      "package": "@opencode/ai/providers/cloudflare-workers-ai",
+      "settingsKeys": [
+        "accountId"
+      ],
+      "settings": {
+        "accountId": "[redacted]"
+      }
+    },
+    {
+      "id": "huggingface",
+      "integrationID": "huggingface",
+      "name": "Hugging Face Router",
+      "activation": "enabled",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settingsKeys": [
+        "baseURL",
+        "provider"
+      ],
+      "settings": {
+        "baseURL": "https://router.huggingface.co/v1",
+        "provider": "huggingface"
+      }
+    },
+    {
+      "id": "opencode",
+      "integrationID": "opencode",
+      "name": "OpenCode",
+      "activation": "enabled",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settingsKeys": [
+        "apiKey",
+        "baseURL"
+      ],
+      "settings": {
+        "apiKey": "[redacted]",
+        "baseURL": "https://opencode.ai/inference/openai/v1"
+      }
+    },
+    {
+      "id": "cloudflare-ai-gateway",
+      "integrationID": "cloudflare-ai-gateway",
+      "name": "Cloudflare AI Gateway",
+      "activation": "auto",
+      "package": "@opencode/ai/providers/cloudflare-ai-gateway",
+      "settingsKeys": [
+        "accountId"
+      ],
+      "settings": {
+        "accountId": "[redacted]"
+      }
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare Workers AI",
+      "activation": "enabled",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settingsKeys": [
+        "apiKey",
+        "baseURL",
+        "provider"
+      ],
+      "settings": {
+        "apiKey": "[redacted]",
+        "baseURL": "https://api.cloudflare.com/client/v4/accounts/[redacted]/ai/v1",
+        "provider": "cloudflare"
+      }
+    },
+    {
+      "id": "cloudflare-2",
+      "name": "Cloudflare Workers AI 2",
+      "activation": "enabled",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settingsKeys": [
+        "apiKey",
+        "baseURL",
+        "provider"
+      ],
+      "settings": {
+        "apiKey": "[redacted]",
+        "baseURL": "https://api.cloudflare.com/client/v4/accounts/[redacted]/ai/v1",
+        "provider": "cloudflare-2"
+      }
+    },
+    {
+      "id": "freellmapi",
+      "name": "FreeLLMAPI",
+      "activation": "enabled",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settingsKeys": [
+        "apiKey",
+        "baseURL",
+        "provider"
+      ],
+      "settings": {
+        "apiKey": "[redacted]",
+        "baseURL": "http://127.0.0.1:31415/v1",
+        "provider": "freellmapi"
+      }
+    },
+    {
+      "id": "h1b2xlv917q7of",
+      "name": "octopus-rogue-lb",
+      "activation": "enabled",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settingsKeys": [
+        "baseURL",
+        "provider"
+      ],
+      "settings": {
+        "baseURL": "https://opraiz-ai-gateway.opraiz.workers.dev/v1",
+        "provider": "h1b2xlv917q7of"
+      }
+    },
+    {
+      "id": "orca-a40",
+      "name": "Orca A40",
+      "activation": "enabled",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settingsKeys": [
+        "apiKey",
+        "baseURL",
+        "chunkTimeout",
+        "headerTimeout"
+      ],
+      "settings": {
+        "headerTimeout": 600000,
+        "chunkTimeout": 900000,
+        "apiKey": "[redacted]",
+        "baseURL": "https://aqk6godjmr7bh1-8080.proxy.runpod.net/v1"
+      }
+    }
+  ]
+}

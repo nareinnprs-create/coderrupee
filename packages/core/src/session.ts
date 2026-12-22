@@ -38,6 +38,8 @@ import { LocationServiceMap } from "./location-service-map"
 import { MessageDecodeError } from "./session/error"
 import { SessionInput } from "./session/input"
 import { SessionMedia } from "./session/media"
+import { SessionAsset } from "@coderrupee/schema/session-asset"
+import { SessionExtraEvent } from "@coderrupee/schema/session-extra-event"
 import { Snapshot } from "./snapshot"
 import { SessionRevert } from "./session/revert"
 import { Revert } from "@coderrupee/schema/revert"
@@ -286,7 +288,7 @@ export interface Interface {
     sessionID: SessionSchema.ID
     skill: string
     resume?: boolean
-  }) => Effect.Effect<void, OperationUnavailableError>
+  }) => Effect.Effect<void, NotFoundError | OperationUnavailableError>
   readonly compact: (input: CompactInput) => Effect.Effect<void, NotFoundError | OperationUnavailableError>
   readonly wait: (id: SessionSchema.ID) => Effect.Effect<void, NotFoundError | OperationUnavailableError>
   readonly active: Effect.Effect<ReadonlySet<SessionSchema.ID>>
@@ -320,6 +322,9 @@ const layer = Layer.effect(
     const llm = yield* LLMClient.Service
     const decodeMessage = Schema.decodeUnknownEffect(SessionMessage.Message)
     const isDurableSessionEvent = Schema.is(SessionEvent.Durable)
+    const extraDurableEventTypes = new Set(
+      SessionExtraEvent.Event.DurableDefinitions.map((definition) => definition.type),
+    )
     const decode = (row: typeof SessionMessageTable.$inferSelect) =>
       decodeMessage({ ...row.data, id: row.id, type: row.type }).pipe(
         Effect.mapError(
@@ -488,14 +493,18 @@ const layer = Layer.effect(
           result
             .get(input.sessionID)
             .pipe(Effect.as(events.durable({ aggregateID: input.sessionID, after: input.after }))),
-        ).pipe(Stream.filter((event): event is SessionEvent.DurableEvent => isDurableSessionEvent(event))),
+        ).pipe(
+          Stream.filter((event) => isDurableSessionEvent(event) || extraDurableEventTypes.has(event.type)),
+          Stream.map((event) => event as unknown as SessionEvent.DurableEvent),
+        ),
       history: Effect.fn("V2Session.history")(function* (input) {
         yield* result.get(input.sessionID)
-        return yield* EventV2.readAggregate(db, {
+        const page = yield* EventV2.readAggregate(db, {
           ...input,
           aggregateID: input.sessionID,
           manifest: SessionDurable,
         })
+        return page
       }),
       prompt: Effect.fn("V2Session.prompt")((input) =>
         Effect.uninterruptible(
@@ -537,6 +546,46 @@ const layer = Layer.effect(
             )
             if (!SessionInput.equivalent(admitted, expected))
               return yield* new PromptConflictError({ sessionID: input.sessionID, messageID })
+            if (base.files?.length) {
+              const createdAt = DateTime.toEpochMillis(admitted.timeCreated)
+              const assets = base.files.flatMap((file, index) => {
+                const parsed = SessionMedia.parseDataUri(file.uri)
+                const hash = file.uri.startsWith("media:") ? file.uri.slice(6) : parsed ? SessionMedia.hashBytes(parsed.data) : undefined
+                if (!hash || !SessionMedia.HASH_PATTERN.test(hash)) return []
+                const mime = file.mime.toLowerCase()
+                const type = mime.startsWith("image/")
+                  ? "image"
+                  : mime.startsWith("video/")
+                    ? "video"
+                    : mime.startsWith("audio/")
+                      ? "audio"
+                      : mime === "application/pdf" || mime.includes("zip") || mime.includes("officedocument") || mime.includes("opendocument")
+                        ? "document"
+                        : undefined
+                if (!type) return []
+                return [
+                  SessionAsset.Info.make({
+                    id: `${messageID}:file:${index}`,
+                    sessionID: input.sessionID,
+                    messageID,
+                    source: "user",
+                    type,
+                    mime: file.mime,
+                    key: `sha256:${hash}`,
+                    ...(file.name === undefined ? {} : { name: file.name }),
+                    ...(parsed ? { bytes: parsed.data.byteLength } : {}),
+                    hash: SessionAsset.Hash.make(hash),
+                    uri: `media:${hash}`,
+                    time: { created: createdAt, updated: createdAt },
+                  }),
+                ]
+              })
+              for (const asset of assets) {
+                yield* events
+                  .publish(SessionExtraEvent.AssetAdded, { sessionID: input.sessionID, asset })
+                  .pipe(Effect.ignore)
+              }
+            }
             if (input.resume !== false) yield* execution.wake(admitted.sessionID)
             return admitted
           }),
@@ -832,8 +881,31 @@ const layer = Layer.effect(
           timestamp: yield* DateTime.now,
         })
       }),
-      skill: Effect.fn("V2Session.skill")(function* () {
-        return yield* new OperationUnavailableError({ operation: "skill" })
+      skill: Effect.fn("V2Session.skill")(function* (input) {
+        const session = yield* result.get(input.sessionID)
+        const skills = yield* SkillV2.Service.use((service) => service.list()).pipe(
+          Effect.provide(locations.get(session.location)),
+          Effect.catchCause(() => Effect.succeed([])),
+        )
+        const match = skills.find((item) => item.name === String(input.skill))
+        if (!match) return yield* new OperationUnavailableError({ operation: "skill" })
+        const timestamp = yield* DateTime.now
+        yield* events
+          .publish(SessionExtraEvent.SkillActivated, {
+            sessionID: input.sessionID,
+            id: Skill.ID.make(match.name),
+            name: Skill.Name.make(match.name),
+            text: match.content,
+          })
+          .pipe(Effect.ignore)
+        yield* events.publish(SessionEvent.Synthetic, {
+          sessionID: input.sessionID,
+          timestamp,
+          messageID: SessionMessage.ID.create(),
+          text: `<skill_content name="${match.name}">\n${match.content}\n</skill_content>`,
+          description: `Activated skill: ${match.name}`,
+        })
+        if (input.resume !== false) yield* execution.wake(input.sessionID)
       }),
       switchAgent: Effect.fn("V2Session.switchAgent")(function* (input) {
         yield* result.get(input.sessionID)

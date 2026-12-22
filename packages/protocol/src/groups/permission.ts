@@ -6,7 +6,7 @@ import { Project } from "@coderrupee/schema/project"
 import { Session } from "@coderrupee/schema/session"
 import { Context, Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/http-api"
-import { PermissionNotFoundError, SessionNotFoundError } from "../errors"
+import { ConflictError, PermissionNotFoundError, SessionNotFoundError } from "../errors"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 
 export const makePermissionGroup = <
@@ -54,6 +54,23 @@ export const makePermissionGroup = <
           identifier: "v2.permission.saved.remove",
           summary: "Remove saved permission",
           description: "Remove a saved permission by ID.",
+        }),
+      ),
+    )
+    .add(
+      HttpApiEndpoint.patch("permission.saved.update", "/api/permission/saved/:id", {
+        params: { id: PermissionSaved.ID },
+        payload: Schema.Struct({
+          action: Schema.optional(Schema.NullOr(Schema.String)),
+          resource: Schema.optional(Schema.NullOr(Schema.String)),
+        }),
+        success: Schema.Struct({ data: PermissionSaved.Info }),
+        error: [PermissionNotFoundError, ConflictError],
+      }).annotateMerge(
+        OpenApi.annotations({
+          identifier: "permission.saved.update",
+          summary: "Update saved permission",
+          description: "Change the action or resource of a saved permission.",
         }),
       ),
     )

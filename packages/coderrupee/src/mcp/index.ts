@@ -194,6 +194,11 @@ export interface Interface {
     clientName: string,
     resourceUri: string,
   ) => Effect.Effect<Awaited<ReturnType<MCPClient["readResource"]>> | undefined>
+  readonly callTool?: (
+    clientName: string,
+    name: string,
+    args?: Record<string, unknown>,
+  ) => Effect.Effect<Awaited<ReturnType<MCPClient["callTool"]>> | undefined>
   readonly startAuth: (
     mcpName: string,
   ) => Effect.Effect<{ authorizationUrl: string; oauthState: string }, NotFoundError>
@@ -219,6 +224,30 @@ const layer = Layer.effect(
     const auth = yield* McpAuth.Service
     const events = yield* EventV2Bridge.Service
     const browser = yield* McpBrowser.Service
+    let mcpEventSeq = 0
+    const publishExperimental = (
+      server: string,
+      name: string,
+      data: unknown,
+      cursor: string | null = null,
+      truncated: boolean | null = null,
+    ): Effect.Effect<void> =>
+      Effect.suspend(() => {
+        mcpEventSeq += 1
+        return events.publish(McpEvent.ExperimentalEvent, {
+          id: crypto.randomUUID(),
+          server,
+          name,
+          eventId: `${server}:${name}:${mcpEventSeq}`,
+          timestamp: new Date().toISOString(),
+          data,
+          cursor,
+          ...(truncated === null ? {} : { truncated }),
+        })
+      }).pipe(Effect.asVoid, Effect.ignore)
+    const publishStatus = (server: string) => events.publish(McpEvent.StatusChanged, { server }).pipe(Effect.ignore)
+    const publishResources = (server: string) =>
+      events.publish(McpEvent.ResourcesChanged, { server }).pipe(Effect.ignore)
 
     type Transport = StdioClientTransport | StreamableHTTPClientTransport | SSEClientTransport
 
@@ -469,15 +498,29 @@ const layer = Layer.effect(
         s.status[name] = { status: "failed", error: "Connection closed" }
         bridge.fork(
           Effect.logWarning("MCP connection closed", { server: name }).pipe(
+            Effect.andThen(publishStatus(name)),
+            Effect.andThen(publishResources(name)),
+            Effect.andThen(publishExperimental(name, "disconnected", { reason: "connection_closed" })),
             Effect.andThen(events.publish(ToolsChanged, { server: name })),
             Effect.ignore,
           ),
         )
       }
 
-      client.setNotificationHandler(LoggingMessageNotificationSchema, (notification) =>
-        bridge.promise(serverLog(name, notification.params)),
-      )
+      client.setNotificationHandler(LoggingMessageNotificationSchema, (notification) => {
+        const params = notification.params
+        return bridge.promise(
+          serverLog(name, params).pipe(
+            Effect.andThen(
+              publishExperimental(name, params.logger ?? "logging", {
+                logger: params.logger,
+                level: params.level,
+                data: params.data,
+              }),
+            ),
+          ),
+        )
+      })
 
       if (!client.getServerCapabilities()?.tools) return
       client.setNotificationHandler(ToolListChangedNotificationSchema, async () => {
@@ -488,7 +531,11 @@ const layer = Layer.effect(
         if (s.clients[name] !== client || s.status[name]?.status !== "connected") return
 
         s.defs[name] = listed
-        await bridge.promise(events.publish(ToolsChanged, { server: name }).pipe(Effect.ignore))
+        await bridge.promise(
+          events
+            .publish(ToolsChanged, { server: name })
+            .pipe(Effect.ignore, Effect.andThen(publishExperimental(name, "tools_changed", {}))),
+        )
       })
     }
 
@@ -606,6 +653,9 @@ const layer = Layer.effect(
       else delete s.instructions[name]
       watch(s, name, client, bridge, timeout)
       if (previous) yield* Effect.tryPromise(() => previous.close()).pipe(Effect.ignore)
+      yield* publishStatus(name)
+      yield* publishResources(name)
+      yield* publishExperimental(name, "connected", { tools: listed.length })
       return s.status[name]
     })
 
@@ -653,6 +703,8 @@ const layer = Layer.effect(
       if (!result.mcpClient) {
         yield* closeClient(s, name)
         delete s.clients[name]
+        yield* publishStatus(name)
+        yield* publishExperimental(name, "failed", result.status)
         return result.status
       }
 
@@ -677,6 +729,8 @@ const layer = Layer.effect(
       yield* closeClient(s, name)
       delete s.clients[name]
       s.status[name] = { status: "disabled" }
+      yield* publishStatus(name)
+      yield* publishExperimental(name, "disconnected", { reason: "user" })
     })
 
     const remove = Effect.fn("MCP.remove")(function* (name: string) {
@@ -688,6 +742,9 @@ const layer = Layer.effect(
       delete s.instructions[name]
       delete s.status[name]
       delete s.config[name]
+      yield* publishStatus(name)
+      yield* publishResources(name)
+      yield* publishExperimental(name, "removed", {})
     })
 
     function requestTimeout(s: State, name: string, configured: McpEntry | undefined, fallback?: number) {
@@ -816,6 +873,24 @@ const layer = Layer.effect(
         (client, timeout) => client.readResource({ uri: resourceUri }, { timeout }),
         "readResource",
         { resourceUri },
+      )
+    })
+
+    const callTool = Effect.fn("MCP.callTool")(function* (
+      clientName: string,
+      name: string,
+      args?: Record<string, unknown>,
+    ) {
+      return yield* withClient(
+        clientName,
+        (client, timeout) =>
+          client.callTool(
+            { name, arguments: args ?? {} },
+            undefined,
+            { timeout, resetTimeoutOnProgress: true },
+          ),
+        "callTool",
+        { toolName: name },
       )
     })
 
@@ -1015,6 +1090,7 @@ const layer = Layer.effect(
       remove,
       getPrompt,
       readResource,
+      callTool,
       startAuth,
       authenticate,
       finishAuth,

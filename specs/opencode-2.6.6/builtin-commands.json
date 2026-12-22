@@ -1,0 +1,440 @@
+{
+  "commands": [
+    {
+      "name": "init",
+      "description": "guided AGENTS.md setup"
+    },
+    {
+      "name": "review",
+      "description": "review changes [commit|branch|pr], defaults to uncommitted"
+    },
+    {
+      "name": "goal",
+      "description": "keep working until an objective is met [pause|resume|clear]"
+    },
+    {
+      "name": "automation",
+      "description": "create an automation, or list, update, pause, resume and delete this project's automations"
+    },
+    {
+      "name": "ponytail-audit",
+      "description": "Quality audit of the whole repo: bugs, security, load, tests, speed, bloat"
+    },
+    {
+      "name": "ponytail-debt",
+      "description": "\"Harvest shortcut: comments into a tracked debt ledger\""
+    },
+    {
+      "name": "ponytail-gain",
+      "description": "Show ponytail's measured impact scoreboard (less code, cost, time)"
+    },
+    {
+      "name": "ponytail-help",
+      "description": "Quick reference for ponytail levels, skills, and commands"
+    },
+    {
+      "name": "ponytail-review",
+      "description": "Quality review of the current changes: bugs, security, load, tests, speed, bloat"
+    },
+    {
+      "name": "ponytail",
+      "description": "Switch ponytail intensity level (lite/full/ultra/off)"
+    },
+    {
+      "name": "aside",
+      "description": "Answer a quick side question without interrupting or losing context from the current task. Resume work automatically after answering."
+    },
+    {
+      "name": "auto-update",
+      "description": "Pull the latest ECC repo changes and reinstall the current managed targets."
+    },
+    {
+      "name": "build-fix",
+      "description": "Fix build and TypeScript errors with minimal changes"
+    },
+    {
+      "name": "checkpoint",
+      "description": "Save verification state and progress checkpoint"
+    },
+    {
+      "name": "code-review",
+      "description": "Review code for quality, security, and maintainability"
+    },
+    {
+      "name": "cost-report",
+      "description": "Generate a local Claude Code cost report from the ECC cost-tracker metrics log. Use for a terminal summary or CSV export of tracked spend; the cost-tracking skill covers the same metrics log for on-demand cost/budget questions asked in conversation."
+    },
+    {
+      "name": "cpp-build",
+      "description": "Fix C++ build errors, CMake issues, and linker problems incrementally. Invokes the cpp-build-resolver agent for minimal, surgical fixes."
+    },
+    {
+      "name": "cpp-review",
+      "description": "Comprehensive C++ code review for memory safety, modern C++ idioms, concurrency, and security. Invokes the cpp-reviewer agent."
+    },
+    {
+      "name": "cpp-test",
+      "description": "Enforce TDD workflow for C++. Write GoogleTest tests first, then implement. Verify coverage with gcov/lcov."
+    },
+    {
+      "name": "e2e",
+      "description": "Generate and run E2E tests with Playwright"
+    },
+    {
+      "name": "ecc-guide",
+      "description": "Navigate ECC's current agents, skills, commands, hooks, install profiles, and docs from the live repository surface. This is the slash-command entrypoint for that navigation; the ecc-guide skill covers the same map for on-demand use in conversation."
+    },
+    {
+      "name": "epic-claim",
+      "description": "Claim an epic issue, stamp coordination state, and sync local ownership."
+    },
+    {
+      "name": "epic-decompose",
+      "description": "Break an epic into task children without creating task branches."
+    },
+    {
+      "name": "epic-publish",
+      "description": "Publish a validated epic update back to the issue and local cache."
+    },
+    {
+      "name": "epic-review",
+      "description": "Mark epic review requested, approved, or changes requested."
+    },
+    {
+      "name": "epic-sync",
+      "description": "Sync epic issue bodies, labels, and local coordination snapshots from GitHub."
+    },
+    {
+      "name": "epic-unblock",
+      "description": "Sweep blocked epic issues and reopen anything whose dependencies are closed."
+    },
+    {
+      "name": "epic-validate",
+      "description": "Validate epic readiness, dependencies, and coordination policy."
+    },
+    {
+      "name": "eval",
+      "description": "Run evaluation against acceptance criteria"
+    },
+    {
+      "name": "evolve",
+      "description": "Analyze instincts and suggest or generate evolved structures"
+    },
+    {
+      "name": "fastapi-review",
+      "description": "Review a FastAPI application for architecture, async correctness, dependency injection, Pydantic schemas, security, performance, and testability."
+    },
+    {
+      "name": "feature-dev",
+      "description": "Guided feature development with codebase understanding and architecture focus"
+    },
+    {
+      "name": "flutter-build",
+      "description": "Fix Dart analyzer errors and Flutter build failures incrementally. Invokes the dart-build-resolver agent for minimal, surgical fixes."
+    },
+    {
+      "name": "flutter-review",
+      "description": "Review Flutter/Dart code for idiomatic patterns, widget best practices, state management, performance, accessibility, and security. Invokes the flutter-reviewer agent."
+    },
+    {
+      "name": "flutter-test",
+      "description": "Run Flutter/Dart tests, report failures, and incrementally fix test issues. Covers unit, widget, golden, and integration tests."
+    },
+    {
+      "name": "gan-build",
+      "description": "Run a generator/evaluator build loop for implementation tasks with bounded iterations and scoring."
+    },
+    {
+      "name": "gan-design",
+      "description": "Run a generator/evaluator design loop for frontend or visual work with bounded iterations and scoring."
+    },
+    {
+      "name": "go-build",
+      "description": "Fix Go build and vet errors"
+    },
+    {
+      "name": "go-review",
+      "description": "Go code review for idiomatic patterns"
+    },
+    {
+      "name": "go-test",
+      "description": "Go TDD workflow with table-driven tests"
+    },
+    {
+      "name": "gradle-build",
+      "description": "Fix Gradle build errors for Android and KMP projects"
+    },
+    {
+      "name": "harness-audit",
+      "description": "Run a deterministic repository harness audit and return a prioritized scorecard."
+    },
+    {
+      "name": "hookify-configure",
+      "description": "Enable or disable hookify rules interactively"
+    },
+    {
+      "name": "hookify-help",
+      "description": "Get help with the hookify system"
+    },
+    {
+      "name": "hookify-list",
+      "description": "List all configured hookify rules"
+    },
+    {
+      "name": "hookify",
+      "description": "Create hooks to prevent unwanted behaviors from conversation analysis or explicit instructions. Use to generate a new hook rule file from conversation analysis or a described behavior; the hookify-rules skill covers hookify rule syntax and patterns for authoring or editing rules directly."
+    },
+    {
+      "name": "instinct-export",
+      "description": "Export instincts for sharing"
+    },
+    {
+      "name": "instinct-import",
+      "description": "Import instincts from external sources"
+    },
+    {
+      "name": "instinct-status",
+      "description": "Show learned instincts (project + global) with confidence"
+    },
+    {
+      "name": "jira",
+      "description": "Retrieve a Jira ticket, analyze requirements, update status, or add comments. Uses the jira-integration skill and MCP or REST API."
+    },
+    {
+      "name": "kotlin-build",
+      "description": "Fix Kotlin/Gradle build errors, compiler warnings, and dependency issues incrementally. Invokes the kotlin-build-resolver agent for minimal, surgical fixes."
+    },
+    {
+      "name": "kotlin-review",
+      "description": "Comprehensive Kotlin code review for idiomatic patterns, null safety, coroutine safety, and security. Invokes the kotlin-reviewer agent."
+    },
+    {
+      "name": "kotlin-test",
+      "description": "Enforce TDD workflow for Kotlin. Write Kotest tests first, then implement. Verify 80%+ coverage with Kover."
+    },
+    {
+      "name": "learn-eval",
+      "description": "Extract reusable patterns from the session, self-evaluate quality before saving, and determine the right save location (Global vs Project)."
+    },
+    {
+      "name": "learn",
+      "description": "Extract patterns and learnings from current session"
+    },
+    {
+      "name": "loop-start"
+    },
+    {
+      "name": "loop-status"
+    },
+    {
+      "name": "marketing-campaign",
+      "description": "Plan and execute a full marketing campaign. Accepts a product brief and returns positioning, landing page copy, email sequence, social posts, ad variants, video scripts, and a content calendar. Can also review existing copy for conversion quality. This is the slash-command entrypoint that delegates to the marketing-agent; prefer the marketing-campaign skill for the same end-to-end workflow in conversation."
+    },
+    {
+      "name": "model-route"
+    },
+    {
+      "name": "multi-backend",
+      "description": "Run a backend-focused multi-model workflow for APIs, algorithms, data, and business logic."
+    },
+    {
+      "name": "multi-execute",
+      "description": "Execute a multi-model implementation plan while preserving Claude as the only filesystem writer."
+    },
+    {
+      "name": "multi-frontend",
+      "description": "Run a frontend-focused multi-model workflow for components, layouts, animation, and UI polish."
+    },
+    {
+      "name": "multi-plan",
+      "description": "Create a multi-model (Codex + Antigravity) implementation plan without modifying production code. Requires the external ccg-workflow runtime, not part of the base ECC install (see Prerequisite below). Use when the user explicitly wants dual-model plan drafts; for a single-model plan with no extra runtime use /plan."
+    },
+    {
+      "name": "multi-workflow",
+      "description": "Run a full multi-model development workflow with research, planning, execution, optimization, and review."
+    },
+    {
+      "name": "orch-add-feature",
+      "description": "Orchestrate building a brand-new feature end to end — research, plan, TDD, review, gated commit. Wrapper that kicks off the orch-add-feature skill."
+    },
+    {
+      "name": "orch-build-mvp",
+      "description": "Orchestrate bootstrapping a working MVP from a design/spec doc — ingest, slice, scaffold, TDD, review, gated commit (reuses the GAN harness). Wrapper for the orch-build-mvp skill."
+    },
+    {
+      "name": "orch-change-feature",
+      "description": "Orchestrate altering an existing, working feature to new desired behavior — update tests to the new spec, change impl, review, gated commit. Wrapper for the orch-change-feature skill."
+    },
+    {
+      "name": "orch-fix-defect",
+      "description": "Orchestrate fixing a bug — reproduce it as a failing regression test, fix to green, review, gated commit. Wrapper for the orch-fix-defect skill."
+    },
+    {
+      "name": "orch-refine-code",
+      "description": "Orchestrate a behavior-preserving refactor — confirm tests green, restructure without changing behavior, keep green, review, gated commit. Wrapper for the orch-refine-code skill."
+    },
+    {
+      "name": "orch-review",
+      "description": "Run the orch-review native Workflow over a diff (local changes or a GitHub PR) and report blocking vs advisory findings. Surface for the orch-review workflow. Use for a native-Workflow, adversarially-verified multi-dimension review with fan-out and dedup; for the step-by-step checklist pass use /code-review, and for the multi-agent pass use /review-pr."
+    },
+    {
+      "name": "orchestrate",
+      "description": "Orchestrate multiple agents for complex tasks"
+    },
+    {
+      "name": "plan-canvas",
+      "description": "Open a plan or HTML artifact in the browser Plan Canvas for annotate-and-approve review. This is a thin slash-command entrypoint over the plan-canvas skill, which covers the full workflow and rules."
+    },
+    {
+      "name": "plan-prd",
+      "description": "Generate a lean, problem-first PRD and hand off to /plan for implementation planning."
+    },
+    {
+      "name": "plan",
+      "description": "Create implementation plan with risk assessment"
+    },
+    {
+      "name": "pm2",
+      "description": "Analyze a project and generate PM2 service commands for detected frontend, backend, or database services."
+    },
+    {
+      "name": "pr",
+      "description": "Create a GitHub PR from current branch with unpushed commits — discovers templates, analyzes changes, pushes"
+    },
+    {
+      "name": "project-init",
+      "description": "Detect a project's stack and produce a dry-run ECC onboarding plan using the repository's install manifests and stack mappings. Use to onboard ECC into a target project via a reviewable dry-run plan; for general feature discovery and navigation use the ecc-guide skill or /ecc-guide command instead."
+    },
+    {
+      "name": "projects",
+      "description": "List registered projects and instinct counts"
+    },
+    {
+      "name": "promote",
+      "description": "Promote project instincts to global scope"
+    },
+    {
+      "name": "prp-commit",
+      "description": "Quick commit with natural language file targeting — describe what to commit in plain English"
+    },
+    {
+      "name": "prp-implement",
+      "description": "Execute an implementation plan with rigorous validation loops"
+    },
+    {
+      "name": "prp-plan",
+      "description": "Create comprehensive feature implementation plan with codebase analysis and pattern extraction"
+    },
+    {
+      "name": "prp-pr",
+      "description": "Alias of /pr for the PRP workflow series. Use when creating a pull request mid-PRP workflow; otherwise use /pr."
+    },
+    {
+      "name": "prp-prd",
+      "description": "Interactive PRD generator - problem-first, hypothesis-driven product spec with back-and-forth questioning"
+    },
+    {
+      "name": "prune",
+      "description": "Delete pending instincts older than 30 days that were never promoted. Thin CLI wrapper for continuous-learning-v2's instinct-cli.py prune command; use to clean up stale pending instincts that were never reviewed or promoted."
+    },
+    {
+      "name": "python-review",
+      "description": "Comprehensive Python code review for PEP 8 compliance, type hints, security, and Pythonic idioms. Invokes the python-reviewer agent."
+    },
+    {
+      "name": "quality-gate"
+    },
+    {
+      "name": "react-build",
+      "description": "Fix React build failures (Vite, webpack, Next.js, CRA, Parcel, esbuild, Bun) incrementally — JSX/TSX compile errors, hydration mismatches, server/client component boundary failures, missing types. Invokes the react-build-resolver agent for minimal, surgical fixes."
+    },
+    {
+      "name": "react-review",
+      "description": "Comprehensive React/JSX code review for hook correctness, render performance, server/client component boundaries, accessibility, and React-specific security. Invokes the react-reviewer agent (and typescript-reviewer alongside on TSX/JSX changes)."
+    },
+    {
+      "name": "react-test",
+      "description": "Enforce TDD workflow for React. Write React Testing Library tests first (behavior-focused, accessibility-first), then implement components. Detects Vitest or Jest and verifies coverage targets."
+    },
+    {
+      "name": "refactor-clean",
+      "description": "Remove dead code and consolidate duplicates"
+    },
+    {
+      "name": "resume-session",
+      "description": "Load the most recent session file from ~/.claude/session-data/ and resume work with full context from where the last session ended."
+    },
+    {
+      "name": "review-pr",
+      "description": "Comprehensive PR review using specialized agents (code-reviewer, comment-analyzer, pr-test-analyzer, silent-failure-hunter, type-design-analyzer, code-simplifier). Use for a multi-agent PR review pass; for the adversarially-verified Workflow pass use /orch-review, and for the standalone step-by-step checklist review use /code-review."
+    },
+    {
+      "name": "rust-build",
+      "description": "Fix Rust build errors and borrow checker issues"
+    },
+    {
+      "name": "rust-review",
+      "description": "Rust code review for ownership, safety, and idiomatic patterns"
+    },
+    {
+      "name": "rust-test",
+      "description": "Rust TDD workflow with unit and property tests"
+    },
+    {
+      "name": "santa-loop",
+      "description": "Adversarial dual-review convergence loop — two independent model reviewers must both approve before code ships. Use for the CLI-driven version of this loop; wraps the santa-method skill."
+    },
+    {
+      "name": "save-session",
+      "description": "Save current session state to a dated file in ~/.claude/session-data/ so work can be resumed in a future session with full context."
+    },
+    {
+      "name": "security-scan",
+      "description": "Run AgentShield against agent, hook, MCP, permission, and secret surfaces."
+    },
+    {
+      "name": "security",
+      "description": "Run comprehensive security review"
+    },
+    {
+      "name": "sessions",
+      "description": "Manage Claude Code session history, aliases, and session metadata."
+    },
+    {
+      "name": "setup-pm",
+      "description": "Configure package manager preference"
+    },
+    {
+      "name": "skill-create",
+      "description": "Generate skills from git history analysis"
+    },
+    {
+      "name": "skill-health",
+      "description": "Show skill portfolio health dashboard with charts and analytics. Use for the quantitative usage/success-rate dashboard; for a qualitative compliance or quality audit use the skill-stocktake skill."
+    },
+    {
+      "name": "tdd",
+      "description": "Enforce TDD workflow with 80%+ coverage"
+    },
+    {
+      "name": "test-coverage",
+      "description": "Analyze and improve test coverage"
+    },
+    {
+      "name": "update-codemaps",
+      "description": "Update codemaps for codebase navigation"
+    },
+    {
+      "name": "update-docs",
+      "description": "Update documentation for recent changes"
+    },
+    {
+      "name": "verify",
+      "description": "Run verification loop to validate implementation"
+    },
+    {
+      "name": "vue-review",
+      "description": "Comprehensive Vue.js code review for Composition API correctness, reactivity, composable patterns, template security, accessibility, and Vue-specific performance. Invokes the vue-reviewer agent (and typescript-reviewer alongside on .vue/.ts changes)."
+    }
+  ]
+}

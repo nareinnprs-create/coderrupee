@@ -1,6 +1,7 @@
 export * as Credential from "./credential.js"
 
 import { Schema } from "effect"
+import { define, inventory } from "./event.js"
 import { optional } from "./schema.js"
 import { IntegrationID, IntegrationMethodID } from "./integration-id.js"
 import { ascending } from "./identifier.js"
@@ -42,3 +43,27 @@ export const Entry = Schema.Struct({
   active: Schema.Boolean,
   value: Value,
 }).annotate({ identifier: "Credential.Entry" })
+
+export const CreateInput = Schema.Struct({
+  id: ID.pipe(optional),
+  integrationID: IntegrationID,
+  label: Schema.String.pipe(optional),
+  value: Value,
+  activate: Schema.Boolean.pipe(optional),
+}).annotate({ identifier: "Credential.CreateInput" })
+
+const Updated = define({
+  type: "credential.updated",
+  schema: {
+    integrationID: IntegrationID,
+    credentialID: ID,
+  },
+})
+const Switched = define({
+  type: "credential.switched",
+  schema: {
+    integrationID: IntegrationID,
+    credentialID: Schema.Union([ID, Schema.Null]),
+  },
+})
+export const Event = { Updated, Switched, Definitions: inventory(Updated, Switched) }

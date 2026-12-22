@@ -51,6 +51,7 @@ import type { WorkspaceAdapter } from "@/control-plane/types"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 import { EventV2Bridge } from "@/event-v2-bridge"
 import { InstallationChannel } from "@coderrupee/core/installation/version"
+import { builtinPlugins } from "./builtin"
 
 type State = {
   hooks: Hooks[]
@@ -111,6 +112,7 @@ function internalPlugins(flags: RuntimeFlags.Info): Array<{ id: string; plugin: 
     { id: "snowflake-cortex", plugin: SnowflakeCortexAuthPlugin },
     { id: "xai", plugin: XaiAuthPlugin },
     { id: "cerebras", plugin: CerebrasPlugin },
+    ...builtinPlugins,
   ]
 }
 
@@ -522,7 +524,9 @@ const layer = Layer.effect(
         if (code === undefined) return undefined
         const options = JSON.parse(JSON.stringify(entry.options ?? {})) as Record<string, Schema.Json>
         const revision = createHash("sha256").update(code).update(JSON.stringify(options)).digest("hex")
-        return { code, revision, options }
+        const directory = path.dirname(file)
+        const manifest = path.relative(directory, file).replaceAll("\\", "/")
+        return { directory, manifest, code, revision, options }
       })
     })
 

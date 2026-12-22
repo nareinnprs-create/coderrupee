@@ -13,6 +13,8 @@ import { Effect } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { response } from "@coderrupee/server/location"
 import path from "node:path"
+import { readdir, readFile } from "node:fs/promises"
+const fs = { readdir, readFile }
 import { ServerApi as Api } from "../api"
 
 const checkLatest = (pkg: string) =>
@@ -56,16 +58,41 @@ export const pluginV2Handlers = HttpApiBuilder.group(Api, "server.plugin", (hand
       .handle("plugin.gui", (ctx) =>
         response(
           at(plugins.gui(ctx.query.id)).pipe(
-            Effect.flatMap((bundle) =>
-              bundle
-                ? Effect.succeed(bundle)
-                : Effect.fail(
-                    new InvalidRequestError({
-                      message: `Plugin GUI not found: ${ctx.query.id}`,
-                      field: "id",
-                    }),
-                  ),
-            ),
+            Effect.flatMap((bundle) => {
+              if (!bundle) {
+                return Effect.fail(
+                  new InvalidRequestError({
+                    message: `Plugin GUI not found: ${ctx.query.id}`,
+                    field: "id",
+                  }),
+                )
+              }
+              if (ctx.query.include !== "files") return Effect.succeed(bundle)
+              return Effect.promise(async () => {
+                const files: Array<{ path: string; content: string }> = []
+                const walk = async (dir: string, prefix: string) => {
+                  const entries = await fs.readdir(dir, { withFileTypes: true })
+                  for (const entry of entries) {
+                    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue
+                    const full = path.join(dir, entry.name)
+                    const relative = prefix ? `${prefix}/${entry.name}` : entry.name
+                    if (entry.isDirectory()) {
+                      await walk(full, relative)
+                      continue
+                    }
+                    if (files.length >= 200) return
+                    const content = await fs.readFile(full, "utf8")
+                    files.push({ path: relative, content })
+                  }
+                }
+                try {
+                  await walk(bundle.directory, "")
+                  return { ...bundle, files }
+                } catch (error) {
+                  return { ...bundle, filesError: errorMessage(error) }
+                }
+              })
+            }),
           ),
         ),
       )

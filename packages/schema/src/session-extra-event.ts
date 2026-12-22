@@ -2,66 +2,110 @@ export * as SessionExtraEvent from "./session-extra-event.js"
 
 import { Schema } from "effect"
 import { define, inventory } from "./event.js"
-import { DateTimeUtcFromMillis, optional } from "./schema.js"
+import { Instruction } from "./instruction.js"
+import { Money } from "./money.js"
+import { NonNegativeInt, optional } from "./schema.js"
+import { TokenUsage } from "./token-usage.js"
+import { SessionAsset } from "./session-asset.js"
+import { SessionError } from "./session-error.js"
 import { SessionID } from "./session-id.js"
+import { SessionMessage } from "./session-message.js"
+import { Skill } from "./skill.js"
 
-const Base = {
-  timestamp: DateTimeUtcFromMillis,
-  sessionID: SessionID,
-}
+const options = (version: number) =>
+  ({
+    durable: {
+      aggregate: "sessionID",
+      version,
+    },
+  }) as const
 
 export const MessageContentUpdated = define({
   type: "session.message.content.updated",
   schema: {
-    ...Base,
-    messageID: optional(Schema.String),
-    content: Schema.String,
+    sessionID: SessionID,
+    messageID: SessionMessage.ID,
+    content: Schema.Array(SessionMessage.AssistantContent),
   },
 })
 export type MessageContentUpdated = typeof MessageContentUpdated.Type
 
 export const ToolDurable = define({
   type: "session.tool.durable",
+  ...options(49),
   schema: {
-    ...Base,
-    callID: optional(Schema.String),
-    name: optional(Schema.String),
-    state: Schema.String,
+    sessionID: SessionID,
+    assistantMessageID: SessionMessage.ID,
+    id: Schema.String,
+    data: Schema.Unknown,
   },
 })
 export type ToolDurable = typeof ToolDurable.Type
 
 export const AssetAdded = define({
   type: "session.asset.added",
-  schema: { ...Base, hash: Schema.String, mime: Schema.String, bytes: Schema.Number },
+  schema: { sessionID: SessionID, asset: SessionAsset.Info },
 })
+export type AssetAdded = typeof AssetAdded.Type
 export const AssetRemoved = define({
   type: "session.asset.removed",
-  schema: { ...Base, hash: Schema.String },
+  schema: { sessionID: SessionID, assetID: Schema.String },
 })
+export type AssetRemoved = typeof AssetRemoved.Type
 export const AssetUpdated = define({
   type: "session.asset.updated",
-  schema: { ...Base, hash: Schema.String, mime: Schema.String, bytes: Schema.Number },
+  schema: { sessionID: SessionID, asset: SessionAsset.Info },
 })
+export type AssetUpdated = typeof AssetUpdated.Type
 
 export const InstructionsUpdated = define({
   type: "session.instructions.updated",
+  ...options(39),
   schema: {
-    ...Base,
-    key: optional(Schema.String),
-    removed: Schema.Boolean,
+    sessionID: SessionID,
+    delta: Instruction.Delta,
+    text: optional(Schema.String),
   },
 })
+export type InstructionsUpdated = typeof InstructionsUpdated.Type
 
 export const SkillActivated = define({
   type: "session.skill.activated",
-  schema: { ...Base, skill: Schema.String },
+  ...options(49),
+  schema: {
+    sessionID: SessionID,
+    id: Skill.ID,
+    name: Skill.Name,
+    text: Schema.String,
+  },
 })
+export type SkillActivated = typeof SkillActivated.Type
 
 export const RetryScheduled = define({
   type: "session.retry.scheduled",
-  schema: { ...Base, attempt: Schema.Number, delay: Schema.Number },
+  ...options(49),
+  schema: {
+    sessionID: SessionID,
+    assistantMessageID: SessionMessage.ID,
+    attempt: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+    at: NonNegativeInt,
+    error: SessionError.Error,
+  },
 })
+export type RetryScheduled = typeof RetryScheduled.Type
+
+export const CompactionFailed = define({
+  type: "session.compaction.failed",
+  schema: {
+    sessionID: SessionID,
+    reason: Schema.Literals(["auto", "manual"]),
+    error: SessionError.Error,
+    inputID: optional(SessionMessage.ID),
+    cost: optional(Money.USD),
+    tokens: optional(TokenUsage.Info),
+  },
+})
+export type CompactionFailed = typeof CompactionFailed.Type
 
 export const Event = {
   MessageContentUpdated,
@@ -72,12 +116,20 @@ export const Event = {
   InstructionsUpdated,
   SkillActivated,
   RetryScheduled,
+  CompactionFailed,
   Definitions: inventory(
     MessageContentUpdated,
     ToolDurable,
     AssetAdded,
     AssetRemoved,
     AssetUpdated,
+    InstructionsUpdated,
+    SkillActivated,
+    RetryScheduled,
+    CompactionFailed,
+  ),
+  DurableDefinitions: inventory(
+    ToolDurable,
     InstructionsUpdated,
     SkillActivated,
     RetryScheduled,

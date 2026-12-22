@@ -9,8 +9,8 @@ import { WorkspaceEvent } from "../src/workspace-event"
 
 describe("public event manifest", () => {
   test("owns the complete public event surface", () => {
-    expect(EventManifest.ServerDefinitions.length).toBe(108)
-    expect(EventManifest.Definitions.length).toBe(132)
+    expect(EventManifest.ServerDefinitions.length).toBe(123)
+    expect(EventManifest.Definitions.length).toBe(147)
     expect(SessionV1.Event.Definitions).toEqual([
       SessionV1.Event.Created,
       SessionV1.Event.Updated,
@@ -23,8 +23,9 @@ describe("public event manifest", () => {
       SessionV1.Event.Diff,
       SessionV1.Event.Error,
     ])
-    expect(EventManifest.Latest.size).toBe(132)
-    expect(EventManifest.Durable.size).toBe(51)
+    expect(EventManifest.Latest.size).toBe(147)
+    expect(EventManifest.Durable.size).toBe(57)
+    expect(EventManifest.Durable.has("session.tool.durable.49")).toBe(true)
     expect(EventManifest.Latest.get("session.next.step.streamed")).toBe(SessionEvent.Step.Streamed)
     expect(EventManifest.Durable.get("session.next.step.streamed.1")).toBe(SessionEvent.Step.Streamed)
   })
@@ -61,7 +62,7 @@ describe("public event manifest", () => {
     expect(Reference.Event.Definitions).toEqual([Reference.Event.Updated])
     expect(EventManifest.Latest.has("ide.installed")).toBe(false)
     expect(IdeEvent.Definitions).toEqual([IdeEvent.Installed])
-    expect(EventManifest.Definitions.slice(60, 63)).toEqual([
+    expect(EventManifest.Definitions.slice(62, 65)).toEqual([
       SessionV1.Event.PartDelta,
       SessionV1.Event.Diff,
       SessionV1.Event.Error,

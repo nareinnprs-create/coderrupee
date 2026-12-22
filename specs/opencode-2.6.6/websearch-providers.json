@@ -1,0 +1,24 @@
+{
+  "providers": [
+    {
+      "id": "exa",
+      "name": "Exa"
+    },
+    {
+      "id": "firecrawl",
+      "name": "Firecrawl"
+    },
+    {
+      "id": "parallel",
+      "name": "Parallel"
+    },
+    {
+      "id": "tavily",
+      "name": "Tavily"
+    },
+    {
+      "id": "tinyfish",
+      "name": "TinyFish"
+    }
+  ]
+}
