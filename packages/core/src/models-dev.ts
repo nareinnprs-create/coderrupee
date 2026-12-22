@@ -11,6 +11,7 @@ import { InstallationChannel, InstallationVersion } from "./installation/version
 import { EventV2 } from "./event"
 import { makeGlobalNode } from "./effect/app-node"
 import { httpClient } from "./effect/app-node-platform"
+import bundledCatalog from "./models-dev-snapshot.json" with { type: "json" }
 
 export const CatalogModelStatus = Schema.Literals(["alpha", "beta", "deprecated"])
 export type CatalogModelStatus = typeof CatalogModelStatus.Type
@@ -264,7 +265,15 @@ const layer = Layer.effect(
           yield* Flock.effect(lockKey)
           return yield* fetchAndWrite()
         }),
+      ).pipe(
+        // Offline or a failed fetch must not block startup: serve the bundled snapshot until refresh succeeds.
+        Effect.catchCause((cause) =>
+          Effect.logWarning("Failed to fetch models.dev, using bundled catalog", { cause }).pipe(
+            Effect.as(undefined),
+          ),
+        ),
       )
+      if (text === undefined) return bundledCatalog as unknown as Record<string, Provider>
       // A cold fetch is unconditional, so a 304 cannot leave this undefined.
       return JSON.parse(text ?? "{}") as Record<string, Provider>
     }).pipe(Effect.withSpan("ModelsDev.populate"), Effect.orDie)

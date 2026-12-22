@@ -46,14 +46,20 @@ function providerIconsPlugin() {
 
 async function fetchProviderIcons() {
   const url = process.env.CODERRUPEE_MODELS_URL || "https://models.dev"
-  const providers = await fetch(`${url}/api.json`)
-    .then((res) => res.json())
-    .then((json) => Object.keys(json))
-  await Promise.all(
-    providers.map((provider) =>
-      fetch(`${url}/logos/${provider}.svg`)
-        .then((res) => res.text())
-        .then((svg) => fs.writeFileSync(`./src/assets/icons/provider/${provider}.svg`, svg)),
-    ),
-  )
+  try {
+    const response = await fetch(`${url}/api.json`)
+    if (!response.ok) return
+    const providers = Object.keys((await response.json()) as Record<string, unknown>)
+    await Promise.all(
+      providers.map((provider) =>
+        fetch(`${url}/logos/${provider}.svg`)
+          .then((res) => (res.ok ? res.text() : undefined))
+          .then((svg) => {
+            if (svg) fs.writeFileSync(`./src/assets/icons/provider/${provider}.svg`, svg)
+          }),
+      ),
+    )
+  } catch {
+    // Offline builds keep the committed provider icons.
+  }
 }

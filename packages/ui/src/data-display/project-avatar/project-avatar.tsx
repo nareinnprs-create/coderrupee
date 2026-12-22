@@ -68,10 +68,10 @@ export type ProjectAvatarVariant = (typeof PROJECT_AVATAR_VARIANTS)[number]
 // "outline" is a neutral, muted style (e.g. recently closed projects) and is not part of the color rotation.
 export type ProjectAvatarStyle = ProjectAvatarVariant | "outline"
 
-// Project IDs hash the normalized origin remote (`git-remote:github.com/coderrupee/coderrupee`); V1 used the root commit.
-const OPENCODE_PROJECT_IDS = new Set([
-  "012780c4098d08caa4ea8c479ed0a4690489f38d",
-  "476fbfe6befa9e63ddd7f9ae71655999a0104256",
+// Project IDs hash the normalized origin remote (`git-remote:github.com/<owner>/coderrupee`); V1 used the root commit.
+const CODERUPEE_PROJECT_IDS = new Set([
+  "164161fe727bfc4048bf2f3eb7adcc4cb4851ebe",
+  "2d45a0ed5a690a54673dd3e1077459463218da08",
   "4b0ea68d7af9a6031a7ffda7ad66e0cb83315750",
 ])
 
@@ -80,7 +80,7 @@ export function getProjectAvatarSource(id?: string, icon?: { color?: string; url
 
   if (icon?.color) return undefined
 
-  if (id && OPENCODE_PROJECT_IDS.has(id)) return "https://opencode.ai/favicon.svg"
+  if (id && CODERUPEE_PROJECT_IDS.has(id)) return "https://coderrupee.opraiz.com/favicon.svg"
 
   return icon?.url
 }

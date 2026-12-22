@@ -10,6 +10,7 @@ import { ModelsDev } from "@coderrupee/core/models-dev"
 import { it } from "./lib/effect"
 import { readFile, rm, writeFile, utimes, mkdir } from "fs/promises"
 import path from "path"
+import bundledCatalog from "../src/models-dev-snapshot.json" with { type: "json" }
 
 // test/preload.ts pins CODERRUPEE_MODELS_PATH to a fixture so other tests can
 // resolve providers without network. These tests need to drive the on-disk
@@ -153,6 +154,41 @@ describe("ModelsDev Service", () => {
       expect(result).toEqual({})
       const final = yield* Ref.get(state)
       expect(final.calls).toEqual([])
+    }),
+  )
+
+  it.live("get() falls back to the bundled snapshot when the network fetch fails", () =>
+    Effect.gen(function* () {
+      const state = yield* Ref.make({ ...initialState, status: 404, body: "offline" })
+      const context = yield* Layer.build(buildLayer(state))
+      const result = yield* Effect.acquireUseRelease(
+        Effect.sync(() => {
+          Flag.CODERRUPEE_DISABLE_MODELS_FETCH = false
+        }),
+        () => ModelsDev.Service.use((s) => s.get()).pipe(Effect.provide(context)),
+        () =>
+          Effect.sync(() => {
+            Flag.CODERRUPEE_DISABLE_MODELS_FETCH = true
+          }),
+      )
+      expect(result).toEqual(bundledCatalog as unknown as Record<string, ModelsDev.Provider>)
+      expect(Object.keys(result).length).toBeGreaterThan(100)
+      const final = yield* Ref.get(state)
+      expect(final.calls.length).toBeGreaterThanOrEqual(1)
+    }),
+  )
+
+  it.live("bundled snapshot contains provider and model fields used by CoderRupee", () =>
+    Effect.sync(() => {
+      const providers = bundledCatalog as unknown as Record<string, ModelsDev.Provider>
+      const provider = Object.values(providers).find((item) => Object.keys(item.models).length > 0)
+      expect(provider).toBeDefined()
+      expect(Object.keys(provider!).every((key) => ["api", "name", "env", "id", "npm", "models"].includes(key))).toBe(
+        true,
+      )
+      const model = Object.values(provider!.models)[0]!
+      expect(typeof model.limit.context).toBe("number")
+      expect(typeof model.limit.output).toBe("number")
     }),
   )
 

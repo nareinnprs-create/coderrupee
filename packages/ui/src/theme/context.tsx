@@ -72,7 +72,7 @@ function knownThemes() {
 const names = new Map(
   Object.entries({
     coderrupee: "CoderRupee",
-    "oc-2": "OpenCode",
+    "oc-2": "CoderRupee Classic",
     amoled: "AMOLED",
     aura: "Aura",
     ayu: "Ayu",
