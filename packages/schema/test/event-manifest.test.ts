@@ -1,16 +1,20 @@
 import { describe, expect, test } from "bun:test"
+import { Schema } from "effect"
 import { FileSystem, Integration, Permission, Project, Reference, Session, Workspace } from "../src"
+import { SessionDurable } from "../src/durable-event-manifest"
 import { EventManifest } from "../src/event-manifest"
 import { IdeEvent } from "../src/ide-event"
 import { SessionEvent } from "../src/session-event"
+import { SessionID } from "../src/session-id"
+import { SessionMessage } from "../src/session-message"
 import { SessionTodo } from "../src/session-todo"
 import { SessionV1 } from "../src/session-v1"
 import { WorkspaceEvent } from "../src/workspace-event"
 
 describe("public event manifest", () => {
   test("owns the complete public event surface", () => {
-    expect(EventManifest.ServerDefinitions.length).toBe(123)
-    expect(EventManifest.Definitions.length).toBe(147)
+    expect(EventManifest.ServerDefinitions.length).toBe(161)
+    expect(EventManifest.Definitions.length).toBe(185)
     expect(SessionV1.Event.Definitions).toEqual([
       SessionV1.Event.Created,
       SessionV1.Event.Updated,
@@ -23,11 +27,43 @@ describe("public event manifest", () => {
       SessionV1.Event.Diff,
       SessionV1.Event.Error,
     ])
-    expect(EventManifest.Latest.size).toBe(147)
+    expect(EventManifest.Latest.size).toBe(185)
     expect(EventManifest.Durable.size).toBe(57)
     expect(EventManifest.Durable.has("session.tool.durable.49")).toBe(true)
     expect(EventManifest.Latest.get("session.next.step.streamed")).toBe(SessionEvent.Step.Streamed)
     expect(EventManifest.Durable.get("session.next.step.streamed.1")).toBe(SessionEvent.Step.Streamed)
+    expect(EventManifest.Latest.has("session.agent.selected")).toBe(true)
+    expect(EventManifest.Latest.has("env_secret.updated")).toBe(false)
+  })
+
+  test("includes SessionExtraEvent durable events in the canonical session.log manifest", () => {
+    for (const type of [
+      "session.tool.durable",
+      "session.instructions.updated",
+      "session.skill.activated",
+      "session.retry.scheduled",
+    ]) {
+      expect([...SessionDurable.definitions.values()].some((definition) => definition.type === type)).toBe(true)
+    }
+    const decode = Schema.decodeUnknownSync(SessionDurable.schema)
+    const sessionID = SessionID.create()
+    const messageID = SessionMessage.ID.create()
+    expect(
+      decode({
+        id: "evt_1",
+        created: 1,
+        type: "session.tool.durable",
+        data: { sessionID, assistantMessageID: messageID, id: "call_1", data: {} },
+      }).type,
+    ).toBe("session.tool.durable")
+    expect(
+      decode({
+        id: "evt_2",
+        created: 2,
+        type: "session.instructions.updated",
+        data: { sessionID, delta: {} },
+      }).type,
+    ).toBe("session.instructions.updated")
   })
 
   test("uses canonical definitions for current public events", () => {

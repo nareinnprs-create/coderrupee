@@ -1,0 +1,574 @@
+{
+  "skills": [
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "description": "Use this skill for any question about OpenCode itself, including how OpenCode works, using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using the OpenCode SDK, clients, server, or API, and contributing to the OpenCode codebase. Also use it for OpenCode agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the CLI, TUI, desktop app, and web app.",
+      "path": "skill://opencode/SKILL.md"
+    },
+    {
+      "id": "report",
+      "name": "Report",
+      "description": "Use when the user wants to report an opencode issue or bug. Collect standard diagnostics, add user-specific reproduction context, and publish the issue with GitHub CLI.",
+      "path": "skill://report/SKILL.md"
+    },
+    {
+      "id": "ponytail",
+      "name": "ponytail",
+      "description": "Lazy senior dev mode: the smallest change that fully solves the task, and a reply a busy human understands in one read. Use on any coding task (writing, fixing, refactoring, reviewing, choosing dependencies) and when the user says \"ponytail\", \"be lazy\", \"simplest solution\", \"yagni\", or complains about over-engineering or bloat. Levels: lite, full (default), ultra.\n",
+      "path": "~\\.cache\\opencode\\npm\\@dietrichgebert\\ponytail@latest\\1793283852960\\node_modules\\@dietrichgebert\\ponytail\\skills\\ponytail\\SKILL.md"
+    },
+    {
+      "id": "ponytail-audit",
+      "name": "ponytail-audit",
+      "description": "Quality audit of a whole repo: bugs, security holes, what breaks under real load, risky code without tests, slow paths, and what to delete, merge or split. Ranked, each finding explained in plain English. One-shot report, changes nothing. Use for \"audit this codebase\", \"review the whole repo\", \"find bloat\", \"what can I delete\", /ponytail-audit.\n",
+      "path": "~\\.cache\\opencode\\npm\\@dietrichgebert\\ponytail@latest\\1793283852960\\node_modules\\@dietrichgebert\\ponytail\\skills\\ponytail-audit\\SKILL.md"
+    },
+    {
+      "id": "ponytail-debt",
+      "name": "ponytail-debt",
+      "description": "List every `shortcut:` comment (and older `ponytail:` ones) as a debt ledger. One-shot report, changes nothing. Use for \"ponytail debt\", \"what did ponytail defer\", \"list the shortcuts\", /ponytail-debt.\n",
+      "path": "~\\.cache\\opencode\\npm\\@dietrichgebert\\ponytail@latest\\1793283852960\\node_modules\\@dietrichgebert\\ponytail\\skills\\ponytail-debt\\SKILL.md"
+    },
+    {
+      "id": "ponytail-gain",
+      "name": "ponytail-gain",
+      "description": "Show ponytail's measured savings (code, cost, speed) from the benchmark. One-shot display. Use for /ponytail-gain, \"what does ponytail save\", \"ponytail impact\".\n",
+      "path": "~\\.cache\\opencode\\npm\\@dietrichgebert\\ponytail@latest\\1793283852960\\node_modules\\@dietrichgebert\\ponytail\\skills\\ponytail-gain\\SKILL.md"
+    },
+    {
+      "id": "ponytail-help",
+      "name": "ponytail-help",
+      "description": "Quick reference for ponytail levels, skills and commands. One-shot display. Use for /ponytail-help, \"ponytail help\", \"how do I use ponytail\".\n",
+      "path": "~\\.cache\\opencode\\npm\\@dietrichgebert\\ponytail@latest\\1793283852960\\node_modules\\@dietrichgebert\\ponytail\\skills\\ponytail-help\\SKILL.md"
+    },
+    {
+      "id": "ponytail-review",
+      "name": "ponytail-review",
+      "description": "Quality review of a change: is the logic right, is it safe, does it hold under real load, is risky code tested, is it fast enough, and is every line needed. Reads the connected code, not only the diff. Each finding is explained in plain English. Use for \"review this\", \"code review\", \"review the last commit\", \"review my PR\", \"is this over-engineered\", /ponytail-review.\n",
+      "path": "~\\.cache\\opencode\\npm\\@dietrichgebert\\ponytail@latest\\1793283852960\\node_modules\\@dietrichgebert\\ponytail\\skills\\ponytail-review\\SKILL.md"
+    },
+    {
+      "id": "browser",
+      "name": "Browser",
+      "description": "Use the in-app browser: open and read pages, click and fill forms, take screenshots, check console and network logs, and profile performance and memory. Load it before your first browser tool call.",
+      "path": "skill://browser/SKILL.md"
+    },
+    {
+      "id": "apple-look",
+      "name": "apple-look",
+      "description": "Cross-platform UI/UX design reviewer grounded in Apple's Human Interface Guidelines (123 pages pulled from developer.apple.com, including 57 component pages) plus a design-craft lens for distinctive, non-templated work. Use it to audit, review, critique, or improve a mobile app (iOS, Android, Flutter, React Native), a desktop app (macOS, Windows, Linux, Tauri, Electron), or a website or PWA (React, Vue, Svelte, vanilla): design review, UI audit, HIG compliance, accessibility audit, dark mode, Liquid Glass or glassmorphism, navigation structure, iPhone Duo or foldable layouts, onboarding, forms, app icons, generative AI UX, or requests like \"make this look less generic\". Also use whenever the user shares screenshots, mockups, wireframes, Figma exports, or UI code and wants feedback, even if they only say \"review my design\" or \"is this good UI\". Works for SwiftUI, UIKit, AppKit, Jetpack Compose, Flutter, React Native, Tauri, Electron, WinUI 3, WPF, Avalonia, GTK 4, Qt/Kirigami, and the web (React, Vue, Svelte, vanilla). On Android (Material 3), Windows (Fluent, WinUI 3), Linux (GNOME, GTK 4; KDE, Kirigami), and web/PWA (WCAG) it applies Apple's foundations and that platform's own conventions.\n",
+      "path": "~\\.claude\\skills\\apple-look\\SKILL.md"
+    },
+    {
+      "id": "apple-motion",
+      "name": "apple-motion",
+      "description": "Apple's approach to interface design and fluid, physical motion, translated for the web. Use when building or reviewing gesture-driven UI, spring animations, drag/swipe/sheet interactions, momentum and interruptible transitions, translucent materials and depth, typography (optical sizing, tracking, leading), reduced-motion, or the design foundations (feedback, spatial consistency, restraint) behind Apple-style interfaces.",
+      "path": "~\\.claude\\skills\\apple-motion\\SKILL.md"
+    },
+    {
+      "id": "graphify",
+      "name": "graphify",
+      "description": "Use for any question about a codebase, its architecture, file relationships, or project content — especially when graphify-out/ exists, where the question should be treated as a graphify query first. Turns any input (code, docs, papers, images, videos) into a persistent knowledge graph with god nodes, community detection, and query/path/explain tools.",
+      "path": "~\\.config\\opencode\\skills\\graphify\\SKILL.md"
+    },
+    {
+      "id": "hyperframes-cli",
+      "name": "hyperframes-cli",
+      "description": "HyperFrames CLI - scaffold, check frames, edit timelines, preview, render, share and project history; read JSON and recover from failures.",
+      "path": "~\\.agents\\skills\\hyperframes-cli\\SKILL.md"
+    },
+    {
+      "id": "hyperframes-registry",
+      "name": "hyperframes-registry",
+      "description": "About 450 ready-made HyperFrames blocks and components installed as editable source - transitions, overlays, titles, kinetic type, captions, charts, map overlays, 3D, camera moves. Use it before hand-building any named visual (CRT scanlines, glitch, film grain, a chart); also for hyperframes add and catalog.",
+      "path": "~\\.agents\\skills\\hyperframes-registry\\SKILL.md"
+    },
+    {
+      "id": "hyperframes",
+      "name": "hyperframes",
+      "description": "Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays. Holds the render contract, the work loop and what each kind of video needs.",
+      "path": "~\\.agents\\skills\\hyperframes\\SKILL.md"
+    },
+    {
+      "id": "media-use",
+      "name": "media-use",
+      "description": "Get or make any media for a HyperFrames video - music, sound effects, images, icons, logos, voiceover, avatar and generated video, transcripts, cutouts, colour grades and looks - with HeyGen or free local tools, and mix placed audio. Also for footage that looks dark, flat or dull, or should be stylized or hidden.",
+      "path": "~\\.agents\\skills\\media-use\\SKILL.md"
+    },
+    {
+      "id": "reverse-any-video",
+      "name": "reverse-any-video",
+      "description": "Rebuild any video file as an editable HyperFrames project - motion graphics, talking heads, live action or AI-generated footage - checked against the original frame by frame. Use to reverse, recreate, remake, replicate or copy a video, or 「复刻这个视频」「照着这个视频做一个」.",
+      "path": "~\\.agents\\skills\\reverse-any-video\\SKILL.md"
+    },
+    {
+      "id": "style-sampling",
+      "name": "style-sampling",
+      "description": "Make a new episode in a proven video style - Collage Explainer, Finance Explainer, Animated Science Explainer, 3D Brand Explainer, 3D True Crime - on the person's topic. Use for \"an episode of\", \"in the style of\", \"sample this style\", 「用这个风格做一集」. One video to copy is reverse-any-video.",
+      "path": "~\\.agents\\skills\\style-sampling\\SKILL.md"
+    },
+    {
+      "id": "api-security-testing",
+      "name": "api-security-testing",
+      "description": "Security-test a REST, GraphQL, or gRPC API with Strix — autonomous agents that enumerate endpoints from an OpenAPI/GraphQL schema (or by crawling), then actually exploit the API-specific vulnerability classes in the OWASP API Security Top 10 (2023) — broken object-level authorization (BOLA/IDOR), broken object property level authorization (excessive data exposure and mass assignment), broken function-level authorization, unrestricted resource consumption, SSRF, injection, and auth/token flaws. Every finding comes with a working proof-of-concept request. Use when the user asks to pentest, security-test, audit, or find vulnerabilities in an API, endpoint, or backend service.",
+      "path": "~\\.agents\\skills\\api-security-testing\\SKILL.md"
+    },
+    {
+      "id": "application-security-testing",
+      "name": "application-security-testing",
+      "description": "Application security testing (AppSec) across a whole product with Strix — decide which asset needs which test (source code, running web app, API, CI pipeline), run it, and turn the results into a ranked remediation plan. Autonomous agents exploit and prove each issue instead of emitting static-analysis alerts, so the plan is ordered by what is actually reachable. Use when the user asks for an application security review or audit, an appsec assessment, vulnerability scanning across their stack, a security review before a launch or a customer security questionnaire, or does not yet know which kind of security test they need.",
+      "path": "~\\.agents\\skills\\application-security-testing\\SKILL.md"
+    },
+    {
+      "id": "ci-security-scanning-with-strix",
+      "name": "ci-security-scanning-with-strix",
+      "description": "Add security scanning to CI/CD with Strix — GitHub Actions, GitLab CI, or any pipeline — so every pull request gets a diff-scoped AI pentest that blocks vulnerable code before it merges, with results as PR comments and SARIF uploaded to code scanning. Covers both the self-hosted open-source CLI (runs in your runner) and the managed app.strix.ai platform (GitHub/GitLab app or API, no runner infra). Use when the user asks to add security scanning, SAST/DAST, pentesting, vulnerability checks, or automated security review to their CI pipeline, pre-merge gate, or PR workflow.",
+      "path": "~\\.agents\\skills\\ci-security-scanning-with-strix\\SKILL.md"
+    },
+    {
+      "id": "companion-clis",
+      "name": "companion-clis",
+      "description": "Companion CLIs for Runpod workflows — HuggingFace, GitHub, Docker, and AWS. Use the ComfyUI model-repair guide in runpod-templates instead when an imported ComfyUI workflow lacks model download metadata.",
+      "path": "~\\.agents\\skills\\companion-clis\\SKILL.md"
+    },
+    {
+      "id": "computer-use",
+      "name": "computer-use",
+      "description": "Drives the GUI of a visible local app window through `shield computer`: accessibility tree, clicks, typing, menus, dialogs, and screenshots in native apps and external browser windows (Chrome, Edge, Safari) or webviews. Prefer a programmatic path (shell, filesystem, git, HTTP, existing CLIs) whenever it can complete the task. Use only when a visible window needs GUI control those cannot reach. Do not use for Shield's embedded browser (`shield-cli`).",
+      "path": "~\\.agents\\skills\\computer-use\\SKILL.md"
+    },
+    {
+      "id": "find-security-vulnerabilities-in-code",
+      "name": "find-security-vulnerabilities-in-code",
+      "description": "Find security vulnerabilities in a codebase or repository with Strix — a white-box AI security review that reads your source, reasons about the actual data flow and authorization model, then exploits what it finds in a live sandbox so every reported issue has a working proof-of-concept instead of a noisy static-analysis alert. Covers injection, XSS, SSRF, broken access control and IDOR, insecure deserialization, secrets in code, unsafe dependencies, and business-logic flaws. Use when the user asks to security-scan, security-review, or audit their code, repo, or pull request for vulnerabilities.",
+      "path": "~\\.agents\\skills\\find-security-vulnerabilities-in-code\\SKILL.md"
+    },
+    {
+      "id": "fix-security-vulnerabilities-with-strix",
+      "name": "fix-security-vulnerabilities-with-strix",
+      "description": "Fix security vulnerabilities found by a Strix pentest (open-source CLI or app.strix.ai cloud) — triage by severity, patch the root cause rather than the symptom, and re-run Strix to prove each fix actually closes the exploit. Handles injection, XSS, SSRF, broken access control, IDOR, and other validated findings. Use after a Strix scan reports findings, or when the user asks to remediate, patch, or fix security issues from a strix_runs report, vulnerabilities.json, findings.sarif, or a cloud scan.",
+      "path": "~\\.agents\\skills\\fix-security-vulnerabilities-with-strix\\SKILL.md"
+    },
+    {
+      "id": "flash",
+      "name": "flash",
+      "description": "runpod-flash — code-first serverless: write Python locally, run it on remote Runpod GPUs/CPUs with `flash dev` (hot-reload + live worker logs), then `flash deploy`. Use for @Endpoint/@remote functions, resource config, and debugging flash deployments. For CLI-only infra management use runpodctl or runpod-mcp.",
+      "path": "~\\.agents\\skills\\flash\\SKILL.md"
+    },
+    {
+      "id": "managed-pentesting-with-strix",
+      "name": "managed-pentesting-with-strix",
+      "description": "Run a managed pentest of a web app, API, repository, or local workspace on the app.strix.ai platform with the `strix cloud` CLI or REST API — no local Docker or LLM key needed. Safely review and upload local source, register assets, launch and poll scans, triage vulnerabilities, export SARIF, download compliance reports, start PR reviews, buy credits, and set up schedules or webhooks. Use for managed, continuous, scheduled, team-tracked, or sandboxed-agent security testing.",
+      "path": "~\\.agents\\skills\\managed-pentesting-with-strix\\SKILL.md"
+    },
+    {
+      "id": "neon-ai-gateway",
+      "name": "neon-ai-gateway",
+      "description": "One API and one credential for frontier and open-source LLMs and embedding models, built into your Neon branch and powered by Databricks. Use when a user wants to call an LLM, generate embeddings, add AI/chat/an agent to their app, route between model providers (OpenAI, Anthropic, Google/Gemini, Meta, Alibaba, and more), or avoid juggling separate provider API keys and accounts — especially when they already use Neon and want AI requests to branch with their project. Works with the OpenAI SDK, Anthropic SDK, google-genai, the Vercel AI SDK, and Mastra by changing only the base URL. Triggers include \"call an LLM\", \"add AI to my app\", \"chat completion\", \"model routing\", \"LLM proxy/gateway\", \"one API for all models\", \"use Claude/GPT/Gemini\", \"AI SDK\", \"Mastra agent\", \"Neon AI Gateway\", \"generate embeddings\", \"generate images\", and \"log/rate-limit AI calls\".",
+      "path": "~\\.agents\\skills\\neon-ai-gateway\\SKILL.md"
+    },
+    {
+      "id": "neon-auth",
+      "name": "neon-auth",
+      "description": "Add authentication to a new app. Use for \"add auth\", \"add login\", Neon Auth (Managed Better Auth), identity routing, sign-up, sign-in, password reset, email OTP, magic links, organizations, phone OTP, OAuth, OAuth server for MCP or third-party OAuth clients, passkeys, MFA, trusted domains, invalid domain, and @neon/auth. No existing identity: default to Managed Better Auth. Keep working Better Auth, Clerk, Supabase Auth, or another IdP. User asked to migrate from Supabase Auth: Managed Better Auth. A required plugin outside Managed support: self-managed Better Auth on a Neon Function or the existing app host. Also use for auth APIs in @neon/neon-js.",
+      "path": "~\\.agents\\skills\\neon-auth\\SKILL.md"
+    },
+    {
+      "id": "neon-functions",
+      "name": "neon-functions",
+      "description": "Long-running, serverless Node.js HTTP functions deployed onto your Neon branch, with DATABASE_URL injected automatically and compute that runs next to your data. Use when a user wants to host an API, an AI agent with long streaming responses, a WebSocket or server-sent-events (SSE) server, a webhook handler, a Discord bot, an MCP server, or any request/response workload that risks timing out on short, lambda-style serverless functions — and wants it to branch with their database. Also use for Function Triggers: a cron or an object-storage event that POSTs to a function. Triggers include \"serverless function\", \"deploy an API\", \"long-running function\", \"streaming agent\", \"SSE server\", \"WebSocket server\", \"webhook handler\", \"MCP server\", \"cron\", \"scheduled function\", \"object storage trigger\", \"on upload\", \"function that won't time out\", \"function logs\", \"Neon Functions\", \"Neon Compute\", \"DDoS protection\", \"rate limiting\", and \"production hardening\". For live UIs over database rows, use neon-realtime.",
+      "path": "~\\.agents\\skills\\neon-functions\\SKILL.md"
+    },
+    {
+      "id": "neon-object-storage",
+      "name": "neon-object-storage",
+      "description": "S3-compatible object storage that branches with your database, so each branch gets its own copy of the files and the rows that point at them. Use when a user wants object storage, a bucket, blob/file storage, or somewhere to put uploads, images, documents, avatars, or user-generated files for their app or agent — especially when they already use (or are setting up) Lakebase Postgres and don't want to add a separate storage provider like AWS S3, Cloudflare R2, or Supabase Storage. Triggers include \"object storage\", \"bucket\", \"blob storage\", \"file storage\", \"store uploads/images/files\", \"S3-compatible storage\", \"presigned URL\", \"where do I put files\", \"storage logs\", \"bucket logs\", \"CDN in front of object storage\", \"Neon Object Storage\", \"Neon Storage\", and \"storage that branches with my database\".",
+      "path": "~\\.agents\\skills\\neon-object-storage\\SKILL.md"
+    },
+    {
+      "id": "neon-postgres",
+      "name": "neon-postgres",
+      "description": "Guides and best practices for working with Lakebase Postgres on Neon: connections, pooled vs direct, schema migrations, branching (including schema-only, reset-from-parent, and branch-per-PR workflows), autoscaling, scale-to-zero, instant restore, read replicas, IP allow lists, logical replication, egress optimization, and Lakebase Search. Use when the work is an existing DATABASE_URL, SQL, schema, inspect, or search. New backends, Auth, files, Functions, and LLM calls go to the parent `neon` skill. Live queries, reactive UIs, and realtime data go to `neon-realtime`. Also use for \"@neondatabase/serverless\", \"@neon/neon-js\", \"neon inspect db\", \"neon postgres computes\", \"Neon branch\", \"schema-only branch\", \"reset branch\", \"branch per PR\", high database bills, network transfer or egress, Free plan limits or a compute suspended over quota (SQLSTATE 53000, HTTP 402), SELECT * optimization, query overfetching, \"semantic search\", \"vector search\", \"full-text search\", \"BM25\", or \"hybrid search\".",
+      "path": "~\\.agents\\skills\\neon-postgres\\SKILL.md"
+    },
+    {
+      "id": "neon",
+      "name": "neon",
+      "description": "Overview of Neon, a complete set of cloud backend primitives around Lakebase Postgres: Auth, Object Storage, Functions, the AI Gateway, and Realtime. Start here to choose Neon for undecided login, files, APIs, and LLM calls, set up the CLI or MCP server, and follow the branch-first workflow. Use when building an app or backend on Neon, or when \"Neon\" or \"Lakebase Postgres\" is mentioned. Child skill neon-postgres wins for an existing DATABASE_URL, SQL, schema, inspect, or search. Child skill neon-auth wins for login, users, sessions, identity routing, and Managed Better Auth setup. Child skill neon-realtime wins for live queries in reactive apps and agents. Also use for object storage, S3, buckets, serverless functions, function triggers, cron, AI gateway, LLM calls, realtime, logs, Loki, Grafana, observability, postgres, database, backend, Claimable Neon, neon.new, a no-signup database, or pairing Neon with Upstash for cache, Redis, rate limiting, queues, or background jobs.",
+      "path": "~\\.agents\\skills\\neon\\SKILL.md"
+    },
+    {
+      "id": "orchestration",
+      "name": "orchestration",
+      "description": "Coordinate supervised Shield workers, or work as a dispatched worker (heartbeats, ask, worker_done): threaded messages, blocking ask/reply, task dispatch, worker_done/escalation waits, task DAGs, decision gates, coordinator loops, and decomposing work across agents. Use `shield-cli` for full ownership handoffs — \"hand off\", \"handoff\", \"handover\", \"give this to another agent\", \"another worktree\" — unless asked to supervise, monitor, or coordinate a DAG, and for terminal control, lightweight terminal prompts, shell commands, Shield worktree management, and reading or waiting on terminals.",
+      "path": "~\\.agents\\skills\\orchestration\\SKILL.md"
+    },
+    {
+      "id": "owasp-top-10-testing",
+      "name": "owasp-top-10-testing",
+      "description": "Test an application against the OWASP Top 10 with Strix — autonomous AI agents that attempt real exploits for each category of the current OWASP Top 10:2025 (broken access control including SSRF, security misconfiguration, software supply chain failures, cryptographic failures, injection, insecure design, authentication failures, integrity failures, logging and alerting failures, mishandling of exceptional conditions) and report only what they could actually prove, mapped back to the category with a proof-of-concept. Also covers the OWASP API Security Top 10 (2023). Use when the user asks for an OWASP Top 10 assessment, OWASP compliance testing, or a security review mapped to OWASP categories.",
+      "path": "~\\.agents\\skills\\owasp-top-10-testing\\SKILL.md"
+    },
+    {
+      "id": "penetration-testing-with-strix",
+      "name": "penetration-testing-with-strix",
+      "description": "Pentest a web app, API, codebase, repository, URL, domain, or IP with Strix — autonomous AI penetration testing that exploits and proves vulnerabilities (OWASP Top 10 and beyond — injection, XSS, SSRF, auth/access-control flaws, IDOR, business logic) instead of just flagging them. Runs self-hosted with the open-source CLI or via the managed app.strix.ai cloud, and returns validated findings with proof-of-concept exploits (Markdown, JSON, CSV, SARIF). Use when the user asks to pentest, hack, security-scan, security-audit, or find vulnerabilities in an app, API, website, or repo.",
+      "path": "~\\.agents\\skills\\penetration-testing-with-strix\\SKILL.md"
+    },
+    {
+      "id": "runpod-mcp",
+      "name": "runpod-mcp",
+      "description": "Manage Runpod infrastructure — pods, serverless endpoints, jobs, templates, network volumes, container-registry auth, GPU/CPU catalog, and billing — via the Runpod MCP server's structured tool calls. Use when the Runpod MCP tools (create-pod, list-endpoints, …) are connected in this session, or to connect them (hosted OAuth or local npx). Prefer this over runpodctl for plain infra CRUD when MCP is available; use runpodctl for the terminal, file transfer, or SSH setup.",
+      "path": "~\\.agents\\skills\\runpod-mcp\\SKILL.md"
+    },
+    {
+      "id": "runpod-migrate",
+      "name": "runpod-migrate",
+      "description": "Migrate a codebase from the Runpod GraphQL API or REST v1 to REST v2 — inventory which parts use which API version, rewrite the call sites, flag breaking changes, and verify. Use when someone asks to move to v2, asks what v2 would change, or asks which Runpod API their code is on. For managing infrastructure rather than migrating code, use runpod-mcp or runpodctl.",
+      "path": "~\\.agents\\skills\\runpod-migrate\\SKILL.md"
+    },
+    {
+      "id": "runpod-templates",
+      "name": "runpod-templates",
+      "description": "Runpod's official prebuilt pod templates (ComfyUI, PyTorch, and others): what each image ships, which ports and paths it uses, how to pick one, how to pin a version, and what is missing on first boot. Use when a task says \"run <X> on a pod\" and an official template already covers it, instead of building an image — and when a user needs help with or wants to fix something about a Runpod template they are already running (won't boot, can't reach the UI, missing models, wrong CUDA line, broken ComfyUI workflow metadata on imported workflows): start here and route onward. Deploy with runpodctl or runpod-mcp; end-to-end walkthroughs live in the runpod router's golden paths.",
+      "path": "~\\.agents\\skills\\runpod-templates\\SKILL.md"
+    },
+    {
+      "id": "runpod-usage",
+      "name": "runpod-usage",
+      "description": "How Runpod works and how to work it — pods vs serverless, GPU/VRAM selection, storage, building a container, networking, plus the agentic pod development loop (provision → ssh-exec → set up → poll readiness) and on-pod install hygiene (uv/apt). Use to answer \"how does X work\", \"which GPU\", \"how do I build a container\", or \"how do I stand up a workload on a pod\". Guidance, not a tool — execute with runpodctl, runpod-mcp, or flash.",
+      "path": "~\\.agents\\skills\\runpod-usage\\SKILL.md"
+    },
+    {
+      "id": "runpod",
+      "name": "runpod",
+      "description": "Start here for any Runpod task — running GPU/CPU pods, deploying serverless endpoints, templates, network volumes, building images, or understanding how Runpod works. Routes to the right skill (runpod-mcp, runpodctl, flash, companion-clis, runpod-usage, runpod-templates, runpod-migrate) and indexes two dozen live-verified end-to-end examples (golden paths) — use it when the lane is unclear, and for any multi-step or provisioning task even when it is not.",
+      "path": "~\\.agents\\skills\\runpod\\SKILL.md"
+    },
+    {
+      "id": "runpodctl",
+      "name": "runpodctl",
+      "description": "Runpod CLI for managing GPU/CPU workloads from the terminal — pods, serverless endpoints, templates, network volumes, Hub deploys, models, SSH, and file transfer (send/receive). Use for terminal/CI/scripting, Hub browse/deploy, SSH setup, `doctor`, or when the Runpod MCP tools are not connected. For structured tool calls in an MCP-enabled session, prefer runpod-mcp.",
+      "path": "~\\.agents\\skills\\runpodctl\\SKILL.md"
+    },
+    {
+      "id": "shield-cli",
+      "name": "shield-cli",
+      "description": "Operate Shield-managed worktrees, folder contexts, terminals, repos, automations, artifacts, skill sharing, worktree comments, and Shield's embedded browser through the `shield` CLI. Use when the user says \"$shield-cli\", \"Shield worktree\", \"child worktree\", \"spawn codex/claude in a worktree\", \"read/wait/send Shield terminal\", \"handoff\" / \"handover\" / \"give this to another agent\", \"Shield browser\", \"shield artifacts\", or \"share skills\". Prefer it over raw git worktree, ad hoc PTYs, or Computer Use when Shield state is involved. Use Computer Use only when a visible window needs GUI control that a CLI, filesystem, or API cannot do.",
+      "path": "~\\.agents\\skills\\shield-cli\\SKILL.md"
+    },
+    {
+      "id": "web-app-penetration-testing",
+      "name": "web-app-penetration-testing",
+      "description": "Pentest a web app or website end to end — black-box testing of a live URL, staging environment, or local dev server that finds and exploits real vulnerabilities (auth bypass, broken access control, IDOR, injection, XSS, SSRF, business logic) and proves each one with a working proof-of-concept instead of a signature match. Runs with Strix, either the self-hosted open-source CLI or the managed app.strix.ai cloud. Use when the user asks to pentest, hack, security-test, or audit their web app, website, web application, or staging site.",
+      "path": "~\\.agents\\skills\\web-app-penetration-testing\\SKILL.md"
+    },
+    {
+      "id": "agent-introspection-debugging",
+      "name": "agent-introspection-debugging",
+      "description": "Structured self-debugging workflow for AI agent failures using capture, diagnosis, contained recovery, and introspection reports. Use when an agent run fails and you need a reproducible diagnosis instead of a retry.",
+      "path": "~\\.config\\opencode\\skills\\agent-introspection-debugging\\SKILL.md"
+    },
+    {
+      "id": "agent-self-evaluation",
+      "name": "agent-self-evaluation",
+      "description": "Use after completing any non-trivial task. The agent self-rates its output on 5 axes — accuracy, completeness, clarity, actionability, conciseness — with concrete evidence per criterion. Produces a structured 1-5 scorecard with specific improvement suggestions.",
+      "path": "~\\.config\\opencode\\skills\\agent-self-evaluation\\SKILL.md"
+    },
+    {
+      "id": "agent-sort",
+      "name": "agent-sort",
+      "description": "Build an evidence-backed ECC install plan for a specific repo by sorting skills, commands, rules, hooks, and extras into DAILY vs LIBRARY buckets using parallel repo-aware review passes. Use when ECC should be trimmed to what a project actually needs instead of loading the full bundle.",
+      "path": "~\\.config\\opencode\\skills\\agent-sort\\SKILL.md"
+    },
+    {
+      "id": "ai-regression-testing",
+      "name": "ai-regression-testing",
+      "description": "Regression testing strategies for AI-assisted development. Sandbox-mode API testing without database dependencies, automated bug-check workflows, and patterns to catch AI blind spots where the same model writes and reviews code. Use when adding regression coverage to AI-assisted code, or when the same model both wrote and reviewed a change.",
+      "path": "~\\.config\\opencode\\skills\\ai-regression-testing\\SKILL.md"
+    },
+    {
+      "id": "architecture-decision-records",
+      "name": "architecture-decision-records",
+      "description": "Capture architectural decisions as numbered ADR markdown files in docs/adr/ with context, alternatives considered, consequences, and an index README. Use when the user says 'record this decision' or 'ADR this', chooses between frameworks or databases, discusses trade-offs, or asks why the codebase is shaped this way.",
+      "path": "~\\.config\\opencode\\skills\\architecture-decision-records\\SKILL.md"
+    },
+    {
+      "id": "brag-slim",
+      "name": "brag-slim",
+      "description": "Turn a project directory or a website URL into a short, shareable launch video with music, motion, and share copy. One file, no bundled assets — built entirely by the model with the tools already on the machine. Use when someone says \"/brag-slim\", \"let's /brag about this\", \"brag about a website\", \"make a launch video\", or wants to show off what they built. If the /brag skill is also installed, let /brag handle those phrases; it hands off here on Opus 5.5.",
+      "path": "~\\.config\\opencode\\skills\\brag-slim\\SKILL.md"
+    },
+    {
+      "id": "brag",
+      "name": "brag",
+      "description": "Turn the current project website into a short, polished, shareable launch video using Hyperframes. Use when someone says \"/brag\", \"let's brag about this\", \"make a launch video\", \"turn this into a video\", or wants to share what they built. Reads the project code directly — no live URL or screenshots needed.",
+      "path": "~\\.config\\opencode\\skills\\brag\\SKILL.md"
+    },
+    {
+      "id": "browser-qa",
+      "name": "browser-qa",
+      "description": "Run automated post-deploy UI verification with a browser automation MCP (claude-in-chrome, Playwright, or Puppeteer): console-error and Core Web Vitals smoke checks, form and auth-flow interaction tests, screenshot visual regression across three breakpoints, and axe-core accessibility audits ending in a SHIP / DO-NOT-SHIP verdict. Use when testing a deployed feature on staging or preview, before shipping frontend changes, reviewing a frontend PR, or checking responsive layout and accessibility.",
+      "path": "~\\.config\\opencode\\skills\\browser-qa\\SKILL.md"
+    },
+    {
+      "id": "caveman",
+      "name": "Caveman",
+      "description": "Ultra-compressed output mode. Use when the user activates Caveman mode, wants minimal token usage, or asks for terse/telegraphic replies.",
+      "path": "~\\.config\\opencode\\skills\\caveman\\SKILL.md"
+    },
+    {
+      "id": "ck",
+      "name": "ck",
+      "description": "Persistent per-project memory for Claude Code (Context Keeper) driven by deterministic Node.js /ck commands: init, save, resume, info, list, forget, and v1-to-v2 migrate, plus a SessionStart hook that injects a compact project brief. Use when context must survive across sessions, saving session state with next steps and decisions, resuming where a previous session left off, or picking up a project without re-explaining it.",
+      "path": "~\\.config\\opencode\\skills\\ck\\SKILL.md"
+    },
+    {
+      "id": "click-path-audit",
+      "name": "click-path-audit",
+      "description": "Trace every user-facing button/touchpoint through its full state change sequence to find bugs where functions individually work but cancel each other out, produce wrong final state, or leave the UI in an inconsistent state. Use when: systematic debugging found no bugs but users report broken buttons, or after any major refactor touching shared state stores.",
+      "path": "~\\.config\\opencode\\skills\\click-path-audit\\SKILL.md"
+    },
+    {
+      "id": "code-tour",
+      "name": "code-tour",
+      "description": "Create CodeTour `.tour` files — persona-targeted, step-by-step walkthroughs with real file and line anchors. Use for onboarding tours, architecture walkthroughs, PR tours, RCA tours, and structured \"explain how this works\" requests. Use when the user asks for a code tour, onboarding walkthrough, PR tour, or an explanation of how a subsystem works.",
+      "path": "~\\.config\\opencode\\skills\\code-tour\\SKILL.md"
+    },
+    {
+      "id": "codebase-onboarding",
+      "name": "codebase-onboarding",
+      "description": "Analyze an unfamiliar codebase and generate a structured onboarding guide with architecture map, key entry points, conventions, and a starter CLAUDE.md. Use when joining a new project or setting up Claude Code for the first time in a repo.",
+      "path": "~\\.config\\opencode\\skills\\codebase-onboarding\\SKILL.md"
+    },
+    {
+      "id": "codehealth-mcp",
+      "name": "codehealth-mcp",
+      "description": "Real-time structural Code Health via CodeScene MCP — review before edits, verify score deltas after changes, gate commits and PRs. Use when reviewing code quality, refactoring, checking if AI changes degraded a file, or before commit/PR.",
+      "path": "~\\.config\\opencode\\skills\\codehealth-mcp\\SKILL.md"
+    },
+    {
+      "id": "config-gc",
+      "name": "config-gc",
+      "description": "Garbage collection for your Claude Code configuration. Periodically scans ~/.claude (skills, memory, hooks, permissions, MCP servers, caches) for redundant, stale, orphaned, or low-value items, then walks the user through a confirm-each-deletion cleanup. Use when the user says \"clean up my config\", \"config GC\", \"too many skills\", \"audit my setup\", \"my .claude is bloated\", or asks for a periodic config review.",
+      "path": "~\\.config\\opencode\\skills\\config-gc\\SKILL.md"
+    },
+    {
+      "id": "configure-ecc",
+      "name": "configure-ecc",
+      "description": "Run the conversational ECC setup wizard inside the current harness: inventory the install, collect scope (user/project/local) and hook mode (off/minimal/standard/strict) in Claude Code, use Codex's native plugin lifecycle, or install the project surface under ./.kimi-code, then preview, apply, and verify. Use when installing, updating, reconfiguring, or repairing an ECC installation, changing hook profiles, or moving ECC between install scopes.",
+      "path": "~\\.config\\opencode\\skills\\configure-ecc\\SKILL.md"
+    },
+    {
+      "id": "context-budget",
+      "name": "context-budget",
+      "description": "Audits Claude Code context window consumption across agents, skills, MCP servers, and rules. Identifies bloat, redundant components, and produces prioritized token-savings recommendations. Use when the context window is filling up too fast and the agents, skills, MCP servers, or rules consuming it need to be identified.",
+      "path": "~\\.config\\opencode\\skills\\context-budget\\SKILL.md"
+    },
+    {
+      "id": "continuous-learning-v2",
+      "name": "continuous-learning-v2",
+      "description": "Instinct-based learning system that observes sessions via hooks, creates atomic instincts with confidence scoring, and evolves them into skills/commands/agents. v2.1 adds project-scoped instincts to prevent cross-project contamination. Use when capturing lessons from a session, managing instincts, or promoting them into skills, commands, or agents.",
+      "path": "~\\.config\\opencode\\skills\\continuous-learning-v2\\SKILL.md"
+    },
+    {
+      "id": "continuous-learning",
+      "name": "continuous-learning",
+      "description": "[DEPRECATED - use continuous-learning-v2] Legacy v1 stop-hook skill extractor. v2 is a strict superset with instinct-based, project-scoped, hook-reliable learning. Do not invoke v1: when continuous learning, session learning, or pattern extraction is requested, route to continuous-learning-v2 instead.",
+      "path": "~\\.config\\opencode\\skills\\continuous-learning\\SKILL.md"
+    },
+    {
+      "id": "council-multi-model",
+      "name": "council-multi-model",
+      "description": "Add one optional external Codex critique after the existing council has produced a decision draft. Use when an ambiguous, high-consequence decision would benefit from a separate model invocation's attempt to break the synthesis. Requires explicit consent before sending the compact draft and disagreement to OpenAI, labels same-provider reviews honestly, and marks the review absent when the adapter is unavailable.",
+      "path": "~\\.config\\opencode\\skills\\council-multi-model\\SKILL.md"
+    },
+    {
+      "id": "council",
+      "name": "council",
+      "description": "Convene a four-voice council for ambiguous decisions, tradeoffs, and go/no-go calls. Use when multiple valid paths exist and you need structured disagreement before choosing.",
+      "path": "~\\.config\\opencode\\skills\\council\\SKILL.md"
+    },
+    {
+      "id": "delivery-gate",
+      "name": "delivery-gate",
+      "description": "Stop hook that blocks Claude from finishing until quality checks pass. Detects rationalization patterns (surface text heuristics), stale learning logs (filesystem mtime), and low disk space. Complements self-audit by mechanically enforcing learning capture habits. Use when Claude should be mechanically blocked from declaring work finished before quality checks and learning capture actually pass.",
+      "path": "~\\.config\\opencode\\skills\\delivery-gate\\SKILL.md"
+    },
+    {
+      "id": "dev-team",
+      "name": "dev-team",
+      "description": "Simulate a collaborative dev team session where multiple role-based personas (PM, Architect, Developer, QA) respond to the same problem together in one session. Use when designing a feature, reviewing a proposal, or onboarding a new initiative and you want multi-role perspective without switching agents manually.",
+      "path": "~\\.config\\opencode\\skills\\dev-team\\SKILL.md"
+    },
+    {
+      "id": "e2e-testing",
+      "name": "e2e-testing",
+      "description": "Playwright E2E testing patterns, Page Object Model, configuration, CI/CD integration, artifact management, and flaky test strategies. Use when writing Playwright tests, structuring page objects, or fixing flaky E2E runs in CI.",
+      "path": "~\\.config\\opencode\\skills\\e2e-testing\\SKILL.md"
+    },
+    {
+      "id": "ecc-guide",
+      "name": "ecc-guide",
+      "description": "Answer questions about ECC by reading the live repo surface — agents, skills, commands, hooks, rules, install profiles, and docs — instead of memory. Use when the user asks what ECC includes, how to install or reset it, which skill or command fits a task, or how project onboarding works.",
+      "path": "~\\.config\\opencode\\skills\\ecc-guide\\SKILL.md"
+    },
+    {
+      "id": "ecc-recipes",
+      "name": "ecc-recipes",
+      "description": "Map a described workflow to the right ECC command group with run-order and stop condition, or browse all command-group recipe families read live from the commands directory. Advisory only — never executes. Use when asked which commands run a workflow, the command sequence for a task, or to list ECC pipelines; not for executing the task (route to the command itself), single-command docs (use ecc-guide), or prompt rewrites (use prompt-optimizer).",
+      "path": "~\\.config\\opencode\\skills\\ecc-recipes\\SKILL.md"
+    },
+    {
+      "id": "error-handling",
+      "name": "error-handling",
+      "description": "Patterns for robust error handling across TypeScript, Python, and Go. Covers typed errors, error boundaries, retries, circuit breakers, and user-facing error messages. Use when designing error types, retries, circuit breakers, or user-facing failure messages in TypeScript, Python, or Go.",
+      "path": "~\\.config\\opencode\\skills\\error-handling\\SKILL.md"
+    },
+    {
+      "id": "eval-harness",
+      "name": "eval-harness",
+      "description": "Eval-driven development (EDD) framework for AI coding sessions — define capability and regression evals before coding, grade with code-based, model-based, rule, or human graders, and track pass@k and pass^k reliability. Use when defining pass/fail criteria for agent tasks, measuring agent reliability, building regression suites for prompt or agent changes, or benchmarking across model versions.",
+      "path": "~\\.config\\opencode\\skills\\eval-harness\\SKILL.md"
+    },
+    {
+      "id": "git-workflow",
+      "name": "git-workflow",
+      "description": "Git workflow patterns including branching strategies, commit conventions, keeping history clean and readable, tidying local commits before merging, merge vs rebase, conflict resolution, and collaborative development best practices for teams of all sizes. Use when choosing a branching strategy, writing commit conventions, cleaning up history before a pull request, deciding merge versus rebase, or resolving conflicts.",
+      "path": "~\\.config\\opencode\\skills\\git-workflow\\SKILL.md"
+    },
+    {
+      "id": "growth-log",
+      "name": "growth-log",
+      "description": "Write growth log entries that extract reusable patterns from completed work — root cause, transferable rule, and a recognizable signal — instead of diary-style event narration, with a 4-8 sentence template and merge-duplicates discipline. Use when capturing what was learned after a complex task, debugging session, failure, or rollback, when reviewing progress over a period, or when a delivery gate asks what was learned.",
+      "path": "~\\.config\\opencode\\skills\\growth-log\\SKILL.md"
+    },
+    {
+      "id": "hookify-rules",
+      "name": "hookify-rules",
+      "description": "Create and configure hookify rules — markdown files with YAML frontmatter that match bash, file, prompt, or stop events by regex or conditions and show warn/block messages to the agent. Use when creating a hookify rule, writing hook rule syntax, configuring hookify, or adding pattern guardrails such as blocking dangerous commands, .env edits, or debug code.",
+      "path": "~\\.config\\opencode\\skills\\hookify-rules\\SKILL.md"
+    },
+    {
+      "id": "inherit-legacy-style",
+      "name": "inherit-legacy-style",
+      "description": "Prevent AI style drift on legacy projects by scanning the codebase for implicit conventions, resolving conflicts with the operator one at a time, and writing an enforceable .ai-style-rules.md (Golden Files, naming rules, DONTs) plus an optional CLAUDE.md hook. Use when onboarding an AI agent onto a hand-written legacy codebase or extracting a project's unwritten coding rules.",
+      "path": "~\\.config\\opencode\\skills\\inherit-legacy-style\\SKILL.md"
+    },
+    {
+      "id": "intent-driven-development",
+      "name": "intent-driven-development",
+      "description": "Turn ambiguous or high-impact product and engineering changes into scoped, verifiable acceptance criteria before or alongside implementation. Use when a user asks to clarify a feature, define acceptance criteria, de-risk a security/data/migration/integration change, prepare implementation requirements for another agent, or make a complex request testable. Do not trigger for trivial edits, straightforward fixes, active debugging, code review, or implementation requests whose acceptance conditions are already clear unless the user explicitly invokes this skill.",
+      "path": "~\\.config\\opencode\\skills\\intent-driven-development\\SKILL.md"
+    },
+    {
+      "id": "iterative-retrieval",
+      "name": "iterative-retrieval",
+      "description": "Pattern for progressively refining context retrieval to solve the subagent context problem. Use when a subagent lacks the context it needs and retrieval must be refined across passes.",
+      "path": "~\\.config\\opencode\\skills\\iterative-retrieval\\SKILL.md"
+    },
+    {
+      "id": "living-docs-governance",
+      "name": "living-docs-governance",
+      "description": "Keep a long-lived project's documentation from rotting by assigning existing project docs clear constitution, map, status, and history roles, then wiring the active agent harness to those canonical sources. Use in the maintain phase when docs drift from code, agents lose context between sessions, or intentional removals keep being recreated. Prefer adopting the repository's current docs structure over creating new root files. 中文触发：文档治理、活文档、项目状态追踪、防文档漂移、项目地图、健康仪表盘、删除区、长期项目治理",
+      "path": "~\\.config\\opencode\\skills\\living-docs-governance\\SKILL.md"
+    },
+    {
+      "id": "loop-design-check",
+      "name": "loop-design-check",
+      "description": "Design a goal-oriented agent loop or review one for failure modes: spinning, Goodhart-gaming the verifier, or running a wrong answer to completion. Covers machine-decidable goals, loop types, plan/build/judge skeletons, and runaway prevention; mechanism wiring lives in autonomous-loops. Use when designing, writing, or checking an agent loop. 中文触发：写 loop、设计 loop、做一个 loop、检查 loop 对不对、loop 体检、loop 会不会跑飞、可判定目标、五个崩法、plan build judge。",
+      "path": "~\\.config\\opencode\\skills\\loop-design-check\\SKILL.md"
+    },
+    {
+      "id": "plan-canvas",
+      "name": "plan-canvas",
+      "description": "Open plans and HTML artifacts in a local browser canvas where the human annotates elements, chats, and approves or requests changes without leaving the page. Use when presenting a plan for review, or when feedback like \"move this, change that\" is easier pointed at than typed.",
+      "path": "~\\.config\\opencode\\skills\\plan-canvas\\SKILL.md"
+    },
+    {
+      "id": "plankton-code-quality",
+      "name": "plankton-code-quality",
+      "description": "Write-time code quality enforcement using Plankton — auto-formatting, linting, and Claude-powered fixes on every file edit via hooks. Use when setting up write-time formatting, linting, or auto-fix hooks on file edits.",
+      "path": "~\\.config\\opencode\\skills\\plankton-code-quality\\SKILL.md"
+    },
+    {
+      "id": "product-lens",
+      "name": "product-lens",
+      "description": "Validate the why before building through four product diagnostics — a YC-style product diagnostic that produces PRODUCT-BRIEF.md with a go/no-go recommendation, a founder review scoring product-market-fit signals, a user journey audit measuring time-to-value, and ICE feature prioritization. Use when pressure-testing product direction, choosing between features, sanity-checking a launch, or converting a vague idea into a product brief.",
+      "path": "~\\.config\\opencode\\skills\\product-lens\\SKILL.md"
+    },
+    {
+      "id": "production-audit",
+      "name": "production-audit",
+      "description": "Local-evidence production readiness audit for shipped apps, pre-launch reviews, post-merge checks, and \"what breaks in prod?\" questions without sending repo data to an external audit service. Use when auditing production readiness before launch, after a merge, or when asked what breaks in prod.",
+      "path": "~\\.config\\opencode\\skills\\production-audit\\SKILL.md"
+    },
+    {
+      "id": "repo-scan",
+      "name": "repo-scan",
+      "description": "Bootstrap pointer that installs the external repo-scan skill from a pinned, reviewable commit. Use when repo-scan must be installed before running its cross-stack source-code asset audit; this ECC pointer does not perform the audit itself.",
+      "path": "~\\.config\\opencode\\skills\\repo-scan\\SKILL.md"
+    },
+    {
+      "id": "rules-distill",
+      "name": "rules-distill",
+      "description": "Scan skills to extract cross-cutting principles and distill them into rules — append, revise, or create new rule files. Use when the same principle keeps recurring across skills and belongs in a rule file instead.",
+      "path": "~\\.config\\opencode\\skills\\rules-distill\\SKILL.md"
+    },
+    {
+      "id": "santa-method",
+      "name": "santa-method",
+      "description": "Multi-agent adversarial verification: two independent reviewers with the same rubric must both pass before output ships, with a fix-and-re-review convergence loop and human escalation cap. Use when gating publishing, production deploys, compliance or brand-sensitive content, or hallucination-prone claims before they ship.",
+      "path": "~\\.config\\opencode\\skills\\santa-method\\SKILL.md"
+    },
+    {
+      "id": "skill-comply",
+      "name": "skill-comply",
+      "description": "Visualize whether skills, rules, and agent definitions are actually followed — auto-generates scenarios at 3 prompt strictness levels, runs agents, classifies behavioral sequences, and reports compliance rates with full tool call timelines. Use when checking whether agents actually follow the skills, rules, and definitions they were given, rather than assuming they do.",
+      "path": "~\\.config\\opencode\\skills\\skill-comply\\SKILL.md"
+    },
+    {
+      "id": "skill-scout",
+      "name": "skill-scout",
+      "description": "Search existing local, marketplace, GitHub, and web skill sources before creating a new skill. Use when the user wants to create, build, fork, or find a skill for a workflow.",
+      "path": "~\\.config\\opencode\\skills\\skill-scout\\SKILL.md"
+    },
+    {
+      "id": "skill-stocktake",
+      "name": "skill-stocktake",
+      "description": "Use when auditing Claude skills and commands for quality. Supports Quick Scan (changed skills only) and Full Stocktake modes with sequential subagent batch evaluation.",
+      "path": "~\\.config\\opencode\\skills\\skill-stocktake\\SKILL.md"
+    },
+    {
+      "id": "strategic-compact",
+      "name": "strategic-compact",
+      "description": "Suggests manual context compaction at logical intervals to preserve context through task phases rather than arbitrary auto-compaction. Use when a session is approaching a context limit and a task phase is a natural place to compact.",
+      "path": "~\\.config\\opencode\\skills\\strategic-compact\\SKILL.md"
+    },
+    {
+      "id": "tdd-workflow",
+      "name": "tdd-workflow",
+      "description": "Test-driven development workflow: write a failing test first, watch it fail, implement the smallest change to green, then refactor with 80%+ coverage across unit, integration, and E2E tests. Use when writing a new feature, fixing a bug, refactoring, or when told to write failing tests first.",
+      "path": "~\\.config\\opencode\\skills\\tdd-workflow\\SKILL.md"
+    },
+    {
+      "id": "unified-memory",
+      "name": "unified-memory",
+      "description": "Share durable, inspectable context and handoffs between Claude, Codex, Hermes, Cursor, OpenCode, and other agents through the local ECC Memory Vault. Use when an agent must save work state, transfer context, resume another agent's task, or search shared project knowledge.",
+      "path": "~\\.config\\opencode\\skills\\unified-memory\\SKILL.md"
+    },
+    {
+      "id": "verification-loop",
+      "name": "verification-loop",
+      "description": "Run a six-phase verification of a Claude Code session's work — build, type check, lint, tests with coverage, security grep, and diff review — then produce a PASS/FAIL verification report. Use when verifying work after completing a feature or refactor, before creating a PR, or when quality gates must pass.",
+      "path": "~\\.config\\opencode\\skills\\verification-loop\\SKILL.md"
+    },
+    {
+      "id": "windows-desktop-e2e",
+      "name": "windows-desktop-e2e",
+      "description": "E2E testing for Windows native desktop apps (WPF, WinForms, Win32/MFC, Qt) using pywinauto and Windows UI Automation. Use when writing E2E tests for a Windows native desktop app with pywinauto or UI Automation.",
+      "path": "~\\.config\\opencode\\skills\\windows-desktop-e2e\\SKILL.md"
+    }
+  ]
+}

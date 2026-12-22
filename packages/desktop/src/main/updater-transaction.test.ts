@@ -258,6 +258,21 @@ describe("update transaction markers and apply log", () => {
     })
   })
 
+  test("discards an applying marker whose target is older than the running version", async () => {
+    const root = await tempRoot()
+    await beginUpdateApply({
+      userDataPath: root,
+      targetVersion: "1.2.4",
+      previousVersion: "2.0.0",
+      strategy: "installer",
+    })
+
+    expect(await reconcileUpdateTransaction({ userDataPath: root, currentVersion: "2.6.7" })).toEqual({
+      status: "discarded",
+    })
+    expect(await readUpdateMarker(root)).toBeUndefined()
+  })
+
   test("appends and reads JSON lines in the apply log", async () => {
     const root = await tempRoot()
     await appendApplyLog(root, { event: "download.verified", version: "2.1.0" })

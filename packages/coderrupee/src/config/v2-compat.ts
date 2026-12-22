@@ -3,6 +3,7 @@ export * as ConfigV2Compat from "./v2-compat"
 import { isDeepStrictEqual } from "node:util"
 import { Option, Schema } from "effect"
 import { NonNegativeInt, PositiveInt } from "@coderrupee/core/schema"
+import { Config } from "@coderrupee/core/config"
 import { ConfigAttachmentV1 } from "@coderrupee/core/v1/config/attachment"
 import { ConfigLSPV1 } from "@coderrupee/core/v1/config/lsp"
 import { InvalidError } from "@coderrupee/core/v1/config/error"
@@ -114,8 +115,15 @@ export function lower(input: unknown, source = "configuration"): Result {
 
   const result: Record<string, unknown> = { ...parsed.value }
   const diagnostics: Diagnostic[] = []
-  for (const key of ["plugins", "providers", "websearch", "warming"])
+  for (const key of ["plugins", "websearch", "warming"])
     if (Object.hasOwn(parsed.value, key)) unsupported([key], diagnostics)
+  if (Object.hasOwn(parsed.value, "providers")) {
+    const converted = providersToV1(parsed.value.providers)
+    const usable = converted
+      ? Object.values(converted).some((provider) => provider !== null && Object.keys(provider).length > 0)
+      : false
+    if (!usable) unsupported(["providers"], diagnostics)
+  }
 
   normalizeSettings(parsed.value, result, diagnostics)
   normalizeModel(parsed.value, result, diagnostics)
@@ -146,114 +154,33 @@ function normalizeSettings(input: Record<string, unknown>, result: Record<string
   }
 }
 
-export function providersToV1(input: unknown): Record<string, Record<string, unknown>> | undefined {
-  if (!isRecord(input)) return undefined
-  const result: Record<string, Record<string, unknown>> = {}
-  for (const [id, value] of Object.entries(input)) {
-    if (!isRecord(value)) continue
-    const api = isRecord(value.api) ? value.api : undefined
-    const request = isRecord(value.request) ? value.request : undefined
-    const options: Record<string, unknown> = {}
-    if (api && isRecord(api.settings)) Object.assign(options, api.settings)
-    if (api && typeof api.url === "string") options.baseURL = api.url
-    if (request && isRecord(request.headers)) options.headers = { ...request.headers }
-    if (request && isRecord(request.body)) options.body = { ...request.body }
-    const provider: Record<string, unknown> = {}
-    if (typeof value.name === "string") provider.name = value.name
-    if (Array.isArray(value.env)) {
-      provider.env = value.env.filter((item): item is string => typeof item === "string")
-    }
-    if (api && api.type === "aisdk" && typeof api.package === "string") provider.npm = api.package
-    if (Object.keys(options).length) provider.options = options
-    if (isRecord(value.models)) {
-      provider.models = Object.fromEntries(
-        Object.entries(value.models).flatMap(([modelID, model]) =>
-          isRecord(model) ? [[modelID, modelToV1(model)]] : [],
-        ),
-      )
-    }
-    result[id] = provider
-  }
-  return result
-}
+export const providersToV1 = Config.providersToV1
 
-function modelToV1(model: Record<string, unknown>): Record<string, unknown> {
-  const result: Record<string, unknown> = {}
-  if (typeof model.name === "string") result.name = model.name
-  if (typeof model.family === "string") result.family = model.family
-  const api = isRecord(model.api) ? model.api : undefined
-  if (api && api.type === "aisdk" && typeof api.package === "string") {
-    result.provider = {
-      npm: api.package,
-      ...(typeof api.url === "string" ? { api: api.url } : {}),
-    }
-  }
-  const capabilities = isRecord(model.capabilities) ? model.capabilities : undefined
-  if (capabilities) {
-    if (typeof capabilities.tools === "boolean") result.tool_call = capabilities.tools
-    if (typeof capabilities.temperature === "boolean") result.temperature = capabilities.temperature
-    const modalities: Record<string, unknown> = {}
-    if (Array.isArray(capabilities.input)) modalities.input = capabilities.input
-    if (Array.isArray(capabilities.output)) modalities.output = capabilities.output
-    if (Object.keys(modalities).length) result.modalities = modalities
-  }
-  const request = isRecord(model.request) ? model.request : undefined
-  if (request && isRecord(request.headers)) result.headers = { ...request.headers }
-  if (request && isRecord(request.body)) result.options = { ...request.body }
-  if (isRecord(model.cost)) {
-    const cache = isRecord(model.cost.cache) ? model.cost.cache : undefined
-    if (typeof model.cost.input === "number" && typeof model.cost.output === "number") {
-      result.cost = {
-        input: model.cost.input,
-        output: model.cost.output,
-        ...(typeof cache?.read === "number" ? { cache_read: cache.read } : {}),
-        ...(typeof cache?.write === "number" ? { cache_write: cache.write } : {}),
-      }
-    }
-  }
-  if (Array.isArray(model.cost)) {
-    const base = model.cost.find((item) => isRecord(item) && !isRecord(item.tier)) ?? model.cost[0]
-    const context = model.cost.find(
-      (item) => isRecord(item) && isRecord(item.tier) && item.tier.size === 200_000,
-    )
-    if (isRecord(base) && typeof base.input === "number" && typeof base.output === "number") {
-      const baseCache = isRecord(base.cache) ? base.cache : undefined
-      const cost: Record<string, unknown> = {
-        input: base.input,
-        output: base.output,
-        ...(typeof baseCache?.read === "number" ? { cache_read: baseCache.read } : {}),
-        ...(typeof baseCache?.write === "number" ? { cache_write: baseCache.write } : {}),
-      }
-      if (isRecord(context) && typeof context.input === "number" && typeof context.output === "number") {
-        const contextCache = isRecord(context.cache) ? context.cache : undefined
-        cost.context_over_200k = {
-          input: context.input,
-          output: context.output,
-          ...(typeof contextCache?.read === "number" ? { cache_read: contextCache.read } : {}),
-          ...(typeof contextCache?.write === "number" ? { cache_write: contextCache.write } : {}),
-        }
-      }
-      result.cost = cost
-    }
-  }
-  const limit = isRecord(model.limit) ? model.limit : undefined
-  if (limit && typeof limit.context === "number" && typeof limit.output === "number") {
-    result.limit = {
-      context: limit.context,
-      output: limit.output,
-      ...(typeof limit.input === "number" ? { input: limit.input } : {}),
-    }
-  }
-  if (Array.isArray(model.variants)) {
-    const variants: Record<string, unknown> = {}
-    for (const variant of model.variants) {
-      if (!isRecord(variant) || typeof variant.id !== "string") continue
-      variants[variant.id] = isRecord(variant.body) ? { ...variant.body } : {}
-    }
-    if (Object.keys(variants).length) result.variants = variants
-  }
-  if (model.disabled === true) result.status = "deprecated"
-  return result
+// V1 runtime compatibility for native V2 `providers`: convert them into the legacy
+// `provider` map (legacy entries win) and fold provider-level disabled flags into
+// `disabled_providers` so V2 provider config is usable from the V1 Config service.
+export function applyProviders(value: unknown, input: unknown): unknown {
+  if (!isRecord(input) || !isRecord(input.providers) || !isRecord(value)) return value
+  const converted = providersToV1(input.providers)
+  if (!converted) return value
+  const usable = Object.fromEntries(
+    Object.entries(converted).filter(
+      (entry): entry is [string, Record<string, unknown>] =>
+        entry[1] !== null && Object.keys(entry[1]).length > 0,
+    ),
+  )
+  if (Object.keys(usable).length === 0) return value
+  const legacy = isRecord(value.provider) ? value.provider : {}
+  const disabled = Object.entries(input.providers).flatMap(([id, item]) =>
+    isRecord(item) && item.disabled === true ? [id] : [],
+  )
+  const previous = Array.isArray(value.disabled_providers)
+    ? value.disabled_providers.filter((item): item is string => typeof item === "string")
+    : []
+  const next: Record<string, unknown> = { ...value, provider: { ...usable, ...legacy } }
+  delete next.providers
+  if (disabled.length > 0) next.disabled_providers = [...new Set([...previous, ...disabled])]
+  return next
 }
 
 function isRecord(input: unknown): input is Record<string, unknown> {

@@ -4,29 +4,15 @@ import { Global } from "@coderrupee/core/global"
 import { Location } from "@coderrupee/core/location"
 import { LocationServiceMap } from "@coderrupee/core/location-services"
 import { Shell } from "@coderrupee/core/shell"
-import { ConfigV1 } from "@coderrupee/core/v1/config/config"
-import { ConfigMigrateV1 } from "@coderrupee/core/v1/config/migrate"
 import { ConfigSchema } from "@coderrupee/protocol/schema"
 import { InvalidRequestError, ServiceUnavailableError } from "@coderrupee/protocol/errors"
-import { Effect, Option, RcMap, Schema } from "effect"
+import { Effect, RcMap } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { existsSync } from "node:fs"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { Api } from "../api"
-
-const decodeOptions = { errors: "all", onExcessProperty: "ignore" } as const
-const decodeV1 = Schema.decodeUnknownOption(ConfigV1.Info, decodeOptions)
-const decodeV2 = Schema.decodeUnknownOption(Config.Info, decodeOptions)
-
-function validateConfig(value: unknown) {
-  if (ConfigMigrateV1.isV1(value)) {
-    const v1 = decodeV1(value)
-    if (Option.isNone(v1)) return false
-    return Option.isSome(decodeV2(ConfigMigrateV1.migrate(v1.value)))
-  }
-  return Option.isSome(decodeV2(value))
-}
+import { redactConfig, stripPreservedSecrets } from "./redact"
 
 export const ConfigHandler = HttpApiBuilder.group(Api, "server.config", (handlers) =>
   Effect.gen(function* () {
@@ -52,7 +38,7 @@ export const ConfigHandler = HttpApiBuilder.group(Api, "server.config", (handler
           const entries = yield* config.entries()
           return entries.map((entry) =>
             entry.type === "document"
-              ? { type: "document" as const, path: entry.path, info: entry.info }
+              ? { type: "document" as const, path: entry.path, info: redactConfig(entry.info) }
               : { type: "directory" as const, directory: entry.path, info: {} },
           )
         }),
@@ -80,12 +66,18 @@ export const ConfigHandler = HttpApiBuilder.group(Api, "server.config", (handler
               field: "config",
             })
           }
-          const updated = Config.patchJsonc(before, ctx.payload)
+          const patch = Config.canonicalizePatch(stripPreservedSecrets(ctx.payload), parsed)
+          let base = before
+          if (Object.hasOwn(patch, "provider")) {
+            const migration = Config.migrateProvidersPatch(parsed)
+            if (migration) base = Config.patchJsonc(before, migration)
+          }
+          const updated = Config.patchJsonc(base, patch)
           const merged = yield* Effect.try({
             try: () => Config.parseJsonc(updated),
             catch: () => new InvalidRequestError({ message: "Config patch produced invalid JSONC", field: "config" }),
           })
-          if (!validateConfig(merged)) {
+          if (!Config.validateConfig(merged)) {
             return yield* new InvalidRequestError({ message: "Invalid configuration", field: "config" })
           }
           yield* Effect.tryPromise({

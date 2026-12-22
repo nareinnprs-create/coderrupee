@@ -176,6 +176,7 @@ const loaders: Record<Exclude<Locale, "en">, () => Promise<Dictionary>> = {
   tg: () => merge(import("@/runtime/i18n/tg"), import("@coderrupee/ui/i18n/tg")),
   tk: () => merge(import("@/runtime/i18n/tk"), import("@coderrupee/ui/i18n/tk")),
   uz: () => merge(import("@/runtime/i18n/uz"), import("@coderrupee/ui/i18n/uz")),
+  kab: () => merge(import("@/runtime/i18n/kab"), import("@coderrupee/ui/i18n/kab")),
 }
 
 function loadDict(locale: Locale) {

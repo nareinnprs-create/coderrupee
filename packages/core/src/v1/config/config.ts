@@ -344,7 +344,8 @@ export const Info = Schema.Struct({
     }),
   ),
   experimental: Schema.optional(
-    Schema.Struct({
+    Schema.StructWithRest(
+      Schema.Struct({
       disable_paste_summary: Schema.optional(Schema.Boolean),
       batch_tool: Schema.optional(Schema.Boolean).annotate({ description: "Enable the batch tool" }),
       openTelemetry: Schema.optional(Schema.Boolean).annotate({
@@ -381,13 +382,13 @@ export const Info = Schema.Struct({
         description: "Upload crash and session error reports to the control plane (default: off)",
       }),
       opencode_event_aliases: Schema.optional(Schema.Boolean).annotate({
-        description: "Dual-emit opt-in OpenCode-compatible session.* aliases alongside session.next.* events (default: off)",
+        description: "Dual-emit OpenCode-compatible session.* aliases alongside session.next.* events (default: on)",
       }),
       mcp_apps: Schema.optional(Schema.Boolean).annotate({
         description: "Enable interactive MCP Apps (default: off)",
       }),
-      env_secrets: Schema.optional(Schema.Boolean).annotate({
-        description: "Enable the encrypted environment secret vault",
+      litellm_gateways: Schema.optional(Schema.Boolean).annotate({
+        description: "Enable LiteLLM gateway provider discovery and enrichment",
       }),
       sidebar_multi_select: Schema.optional(Schema.Boolean).annotate({
         description: "Enable multi-select actions in the session sidebar",
@@ -395,7 +396,9 @@ export const Info = Schema.Struct({
       no_project: Schema.optional(Schema.Boolean).annotate({
         description: "Enable sessions and scratch locations without a project",
       }),
-    }),
+      }),
+      [Schema.Record(Schema.String, Schema.Unknown)],
+    ),
   ),
 }).annotate({ identifier: "Config" })
 

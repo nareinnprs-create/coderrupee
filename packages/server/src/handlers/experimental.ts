@@ -19,8 +19,6 @@ import { Global } from "@coderrupee/core/global"
 import { Integration } from "@coderrupee/core/integration"
 import { Location } from "@coderrupee/core/location"
 import { LocationServiceMap } from "@coderrupee/core/location-services"
-import { ConfigV1 } from "@coderrupee/core/v1/config/config"
-import { ConfigMigrateV1 } from "@coderrupee/core/v1/config/migrate"
 import { AbsolutePath } from "@coderrupee/core/schema"
 import { SessionAsset, SessionMedia } from "@coderrupee/core/session/media"
 import { SessionV2 } from "@coderrupee/core/session"
@@ -37,7 +35,7 @@ import {
   SessionNotFoundError,
   UnknownError,
 } from "@coderrupee/protocol/errors"
-import { DateTime, Effect, Option, RcMap, Schema } from "effect"
+import { DateTime, Effect, RcMap, Schema } from "effect"
 import { createHash } from "node:crypto"
 import { HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
@@ -49,6 +47,7 @@ import os from "node:os"
 import path from "node:path"
 import { Api } from "../api"
 import { response } from "../location"
+import { stripPreservedSecrets } from "./redact"
 import { sessionLog } from "./session-log"
 
 const sessionNotFound = (error: { sessionID: string }) =>
@@ -56,17 +55,12 @@ const sessionNotFound = (error: { sessionID: string }) =>
     new SessionNotFoundError({ sessionID: error.sessionID, message: `Session not found: ${error.sessionID}` }),
   )
 
-const decodeOptions = { errors: "all", onExcessProperty: "ignore" } as const
-const decodeV1 = Schema.decodeUnknownOption(ConfigV1.Info, decodeOptions)
-const decodeV2 = Schema.decodeUnknownOption(Config.Info, decodeOptions)
-
 function validateConfig(value: unknown) {
-  if (ConfigMigrateV1.isV1(value)) {
-    const v1 = decodeV1(value)
-    if (Option.isNone(v1)) return false
-    return Option.isSome(decodeV2(ConfigMigrateV1.migrate(v1.value)))
-  }
-  return Option.isSome(decodeV2(value))
+  return Config.validateConfig(value)
+}
+
+function canonicalPatch(input: unknown, existing?: unknown) {
+  return Config.canonicalizePatch(stripPreservedSecrets(input), existing)
 }
 
 const WellKnown = Schema.Struct({
@@ -422,7 +416,13 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
               field: "config",
             })
           }
-          const updated = Config.patchJsonc(before, ctx.payload)
+          const patch = canonicalPatch(ctx.payload, parsed)
+          let base = before
+          if (Object.hasOwn(patch, "provider")) {
+            const migration = Config.migrateProvidersPatch(parsed)
+            if (migration) base = Config.patchJsonc(before, migration)
+          }
+          const updated = Config.patchJsonc(base, patch)
           const merged = yield* Effect.try({
             try: () => Config.parseJsonc(updated),
             catch: () =>

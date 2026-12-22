@@ -5,6 +5,7 @@ import { basename, dirname, join } from "node:path"
 import { Readable } from "node:stream"
 import type { ReadableStream } from "node:stream/web"
 import { pipeline } from "node:stream/promises"
+import { isNewerVersion } from "./version"
 
 export type UpdateStrategy = "installer" | "swap" | "manual"
 
@@ -248,7 +249,7 @@ export async function reconcileUpdateTransaction(input: { userDataPath: string; 
     return { status: "applied", version: input.currentVersion } satisfies ReconcileResult
   }
 
-  if (marker.state === "staged") {
+  if (marker.state === "staged" || !isNewerVersion(marker.targetVersion, input.currentVersion)) {
     await appendApplyLog(input.userDataPath, { event: "apply.discarded", to: marker.targetVersion })
     await clearUpdateMarker(input.userDataPath)
     return { status: "discarded" } satisfies ReconcileResult

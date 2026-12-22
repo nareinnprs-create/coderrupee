@@ -289,6 +289,71 @@ describe("ModelsDevPlugin", () => {
     }),
   )
 
+  it.effect("falls back to provider-level npm and api when a model omits them", () =>
+    Effect.gen(function* () {
+      const integrations = yield* Integration.Service
+      const catalog = yield* Catalog.Service
+      const models = ModelsDev.Service.of({
+        get: () =>
+          Effect.succeed({
+            opencode: {
+              id: "opencode",
+              name: "OpenCode",
+              env: ["OPENCODE_API_KEY"],
+              npm: "@ai-sdk/openai-compatible",
+              api: "https://opencode.ai/inference/openai/v1",
+              models: {
+                "deepseek-v4.1-flash-free": {
+                  id: "deepseek-v4.1-flash-free",
+                  name: "DeepSeek V4.1 Flash Free",
+                  release_date: "2026-01-01",
+                  attachment: false,
+                  reasoning: true,
+                  temperature: true,
+                  tool_call: true,
+                  provider: { api: "https://opencode.ai/inference/openai/v1" },
+                  limit: { context: 200_000, output: 32_000 },
+                },
+                "override-model": {
+                  id: "override-model",
+                  name: "Override",
+                  release_date: "2026-01-01",
+                  attachment: false,
+                  reasoning: false,
+                  temperature: true,
+                  tool_call: true,
+                  provider: { npm: "@ai-sdk/anthropic", api: "https://override.example/v1" },
+                  limit: { context: 100_000, output: 8_000 },
+                },
+              },
+            },
+          } satisfies Record<string, ModelsDev.Provider>),
+        refresh: () => Effect.void,
+      })
+
+      yield* ModelsDevPlugin.effect(
+        host({ catalog: catalogHost(catalog), integration: integrationHost(integrations) }),
+      ).pipe(Effect.provideService(ModelsDev.Service, models))
+
+      const providerID = ProviderV2.ID.make("opencode")
+      expect(yield* catalog.model.get(providerID, ModelV2.ID.make("deepseek-v4.1-flash-free"))).toMatchObject({
+        api: {
+          id: "deepseek-v4.1-flash-free",
+          type: "aisdk",
+          package: "@ai-sdk/openai-compatible",
+          url: "https://opencode.ai/inference/openai/v1",
+        },
+      })
+      expect(yield* catalog.model.get(providerID, ModelV2.ID.make("override-model"))).toMatchObject({
+        api: {
+          type: "aisdk",
+          package: "@ai-sdk/anthropic",
+          url: "https://override.example/v1",
+        },
+      })
+    }),
+  )
+
   it.effect("registers key methods for providers with environment variables", () =>
     Effect.acquireUseRelease(
       Effect.sync(() => {

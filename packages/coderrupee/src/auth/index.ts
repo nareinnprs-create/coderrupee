@@ -1,9 +1,10 @@
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
 import path from "path"
-import { Effect, Layer, Record, Result, Schema, Context } from "effect"
+import { Effect, Layer, Record, Result, Schema, Context, Option } from "effect"
 import { parse } from "jsonc-parser"
 import { NonNegativeInt } from "@coderrupee/core/schema"
 import { Credential } from "@coderrupee/core/credential"
+import { Integration as CoreIntegration } from "@coderrupee/core/integration"
 import { Integration } from "@coderrupee/schema/integration"
 import { Global } from "@coderrupee/core/global"
 import { FSUtil } from "@coderrupee/core/fs-util"
@@ -70,8 +71,7 @@ const globalConfigCandidates = ["coderrupee.jsonc", "coderrupee.json", "config.j
   path.join(Global.Path.config, name),
 )
 
-const layer = Layer.effect(
-  Service,
+const services = Layer.effectContext(
   Effect.gen(function* () {
     const fsys = yield* FSUtil.Service
     const keyring = yield* Keyring.Service
@@ -262,31 +262,48 @@ const layer = Layer.effect(
       }
     }
 
-    const toCoreValue = (info: Info): Credential.Value | undefined => {
-      if (info.type === "wellknown") return undefined
-      if (info.type === "api") {
-        return Credential.Key.make({
-          type: "key",
-          key: info.key,
-          ...(info.metadata ? { metadata: info.metadata } : {}),
-        })
-      }
-      const metadata: Record<string, unknown> = {}
-      if (info.accountId) metadata.accountId = info.accountId
-      if (info.enterpriseUrl) metadata.enterpriseUrl = info.enterpriseUrl
-      return Credential.OAuth.make({
-        type: "oauth",
-        methodID: Integration.MethodID.make("oauth"),
-        access: info.access,
-        refresh: info.refresh,
-        expires: info.expires,
-        ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+    const resolveOAuthMethodID = (integrationID: string) =>
+      Effect.gen(function* () {
+        const core = yield* Effect.serviceOption(CoreIntegration.Service)
+        if (Option.isSome(core)) {
+          const info = yield* core.value
+            .get(CoreIntegration.ID.make(integrationID))
+            .pipe(Effect.catchCause(() => Effect.succeed(undefined)))
+          const oauth = info?.methods.filter((method) => method.type === "oauth") ?? []
+          if (oauth.length > 0) return oauth[0]!.id
+        }
+        // Fallback when the integration registry is not in context (for example CLI reads).
+        if (integrationID === "coderrupee" || integrationID === "opencode") return Integration.MethodID.make("device")
+        if (integrationID === "openai") return Integration.MethodID.make("chatgpt-browser")
+        return Integration.MethodID.make("oauth")
       })
-    }
+
+    const toCoreValue = (key: string, info: Info): Effect.Effect<Credential.Value | undefined> =>
+      Effect.gen(function* () {
+        if (info.type === "wellknown") return undefined
+        if (info.type === "api") {
+          return Credential.Key.make({
+            type: "key",
+            key: info.key,
+            ...(info.metadata ? { metadata: info.metadata } : {}),
+          })
+        }
+        const metadata: Record<string, unknown> = {}
+        if (info.accountId) metadata.accountId = info.accountId
+        if (info.enterpriseUrl) metadata.enterpriseUrl = info.enterpriseUrl
+        return Credential.OAuth.make({
+          type: "oauth",
+          methodID: yield* resolveOAuthMethodID(key),
+          access: info.access,
+          refresh: info.refresh,
+          expires: info.expires,
+          ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+        })
+      })
 
     const mirror = (key: string, info: Info) =>
       Effect.gen(function* () {
-        const value = toCoreValue(info)
+        const value = yield* toCoreValue(key, info)
         if (!value) return
         yield* credentials.create({ integrationID: Integration.ID.make(key), value })
       }).pipe(
@@ -295,29 +312,37 @@ const layer = Layer.effect(
         ),
       )
 
-    // Existing keyring/plaintext credentials predate the core store; copy them
-    // once so v2 Catalog/Integration can see them. This runs lazily on the first
-    // read so it does not resolve the storage mode before callers configure it.
-    const migrateLegacy = yield* Effect.cached(
-      Effect.gen(function* () {
-        const legacy = yield* legacyAll()
-        const existing = new Set((yield* credentials.all()).map((credential) => credential.integrationID as string))
-        for (const [key, info] of Object.entries(legacy)) {
-          if (info.type === "wellknown" || existing.has(key)) continue
-          const value = toCoreValue(info)
-          if (!value) continue
-          yield* credentials.create({ integrationID: Integration.ID.make(key), value })
-          existing.add(key)
+    // Existing keyring/plaintext credentials predate the core store. Core Credential
+    // reads call this bridge to copy them once; it must not call Credential methods.
+    const readLegacy = Effect.fn("Auth.readLegacy")(function* () {
+      const legacy = yield* legacyAll()
+      const entries: Credential.LegacyEntry[] = []
+      for (const [key, info] of Object.entries(legacy)) {
+        if (info.type === "wellknown") continue
+        const value = yield* toCoreValue(key, info)
+        if (!value) continue
+        entries.push({ integrationID: Integration.ID.make(key), value })
+      }
+      return entries
+    })
+
+    const removeLegacy = Effect.fn("Auth.removeLegacy")(function* (key: string) {
+      const norm = key.replace(/\/+$/, "")
+      const storage = yield* storageOnce
+      if (storage.kind === "keyring") {
+        if (norm !== key) {
+          yield* keyring.delete(key).pipe(Effect.mapError(fail("Failed to write auth data")))
         }
-      }).pipe(
-        Effect.catch((cause) =>
-          Effect.logWarning("failed to migrate legacy auth credentials to core credential store", { cause }),
-        ),
-      ),
-    )
+        yield* keyring.delete(norm).pipe(Effect.mapError(fail("Failed to write auth data")))
+      } else {
+        const data = yield* legacyAll()
+        delete data[key]
+        delete data[norm]
+        yield* fsys.writeJson(file, data, 0o600).pipe(Effect.mapError(fail("Failed to write auth data")))
+      }
+    })
 
     const all = Effect.fn("Auth.all")(function* () {
-      yield* migrateLegacy
       const legacy = yield* legacyAll()
       const stored = yield* credentials.all().pipe(
         Effect.catch((cause) =>
@@ -362,18 +387,7 @@ const layer = Layer.effect(
 
     const remove = Effect.fn("Auth.remove")(function* (key: string) {
       const norm = key.replace(/\/+$/, "")
-      const storage = yield* storageOnce
-      if (storage.kind === "keyring") {
-        if (norm !== key) {
-          yield* keyring.delete(key).pipe(Effect.mapError(fail("Failed to write auth data")))
-        }
-        yield* keyring.delete(norm).pipe(Effect.mapError(fail("Failed to write auth data")))
-      } else {
-        const data = yield* legacyAll()
-        delete data[key]
-        delete data[norm]
-        yield* fsys.writeJson(file, data, 0o600).pipe(Effect.mapError(fail("Failed to write auth data")))
-      }
+      yield* removeLegacy(key)
       const stored = yield* credentials.list(Integration.ID.make(norm)).pipe(
         Effect.catch((cause) =>
           Effect.logWarning("failed to read core credentials", { cause }).pipe(Effect.as([] as Credential.Info[])),
@@ -384,9 +398,26 @@ const layer = Layer.effect(
       )
     })
 
-    return Service.of({ get, all, set, remove })
+    const legacy = Credential.Legacy.of({
+      read: () => readLegacy(),
+      remove: (integrationID) =>
+        removeLegacy(integrationID as string).pipe(
+          Effect.catch((cause) =>
+            Effect.logWarning("failed to remove legacy auth entry", { integrationID, cause }),
+          ),
+        ),
+    })
+
+    return Context.merge(
+      Context.make(Service, Service.of({ get, all, set, remove })),
+      Context.make(Credential.Legacy, legacy),
+    )
   }),
 )
+
+// The layer also provides Credential.Legacy at runtime; keep the node's public type
+// as Auth.Service so existing Auth.node replacements and consumers stay unchanged.
+const layer = services as unknown as Layer.Layer<Service, never, FSUtil.Service | Keyring.Service | Credential.Service>
 
 export const node = LayerNode.make({
   service: Service,

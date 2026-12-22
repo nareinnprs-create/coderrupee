@@ -101,13 +101,13 @@ function createServerSyncContextInner(serverSDK: ServerSDK, data: Data) {
     },
   })
 
-  const refreshCatalog = () => {
-    void queryClient.invalidateQueries({ queryKey: [serverSDK.scope, "config"] })
+  const refreshCatalog = async () => {
     data.location.config.invalidate()
     data.location.provider.invalidate()
     data.location.model.invalidate()
     data.location.integration.invalidate()
-    void Promise.all([
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: [serverSDK.scope, "config"] }),
       data.location.config.sync(),
       data.location.provider.sync(),
       data.location.model.sync(),
@@ -176,7 +176,7 @@ function createServerSyncContextInner(serverSDK: ServerSDK, data: Data) {
 
     if (!event.location && (event.type === "config.updated" || event.type === "agent.updated")) {
       void bootstrap.refetch()
-      if (event.type === "config.updated") refreshCatalog()
+      if (event.type === "config.updated") void refreshCatalog()
     }
   })
 
@@ -198,11 +198,8 @@ function createServerSyncContextInner(serverSDK: ServerSDK, data: Data) {
         config: { update: (input: Record<string, unknown>) => Promise<unknown> }
       }
       await api.config.update(config as Record<string, unknown>)
+      await Promise.all([bootstrap.refetch(), refreshCatalog()])
       return {}
-    },
-    onSuccess: () => {
-      void bootstrap.refetch()
-      refreshCatalog()
     },
   }))
 

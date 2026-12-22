@@ -23,6 +23,7 @@ import { getLogger } from "./logging"
 import { getStore } from "./store"
 import { notificationIconPath, setAppQuitting } from "./windows"
 import { nativeT } from "./native-translations"
+import { isNewerVersion } from "./version"
 
 const { autoUpdater } = pkg
 const key = "ready"
@@ -45,12 +46,15 @@ async function fetchLatestRelease(logger: ReturnType<typeof getLogger>) {
   return (await response.json()) as LatestRelease
 }
 
-async function fetchLatestVersion(logger: ReturnType<typeof getLogger>) {
+// Returns undefined when the latest release is not a newer semver than the running app, so a
+// stale feed (for example v1.2.4 while running 2.6.7) can never offer or install a downgrade.
+async function fetchLatestVersion(logger: ReturnType<typeof getLogger>, currentVersion: string) {
   const release = await fetchLatestRelease(logger)
   const version = release.tag_name?.replace(/^v/, "")
   if (!version) throw new Error("GitHub releases missing tag_name")
-  logger.log("manual update check", { version })
-  return version
+  const newer = isNewerVersion(version, currentVersion)
+  logger.log("manual update check", { version, currentVersion, newer })
+  return newer ? version : undefined
 }
 
 function showUpdateNotification(title: string, body: string, onClick?: () => void) {
@@ -75,6 +79,9 @@ async function stageReleaseAsset(
   const release = await fetchLatestRelease(logger)
   const version = release.tag_name?.replace(/^v/, "")
   if (!version) throw new Error("GitHub releases missing tag_name")
+  if (!isNewerVersion(version, app.getVersion())) {
+    throw new Error(`Release ${version} is not newer than installed version ${app.getVersion()}`)
+  }
   const asset = release.assets?.find((candidate) => candidate.name === assetName)
   if (!asset?.browser_download_url) throw new Error(`GitHub release missing asset ${assetName}`)
 
@@ -218,7 +225,7 @@ function attachUpdateNotifications(
     if (state.status === "downloading") {
       if (
         UNSIGNED_BUILD ||
-        state.version === currentVersion ||
+        !isNewerVersion(state.version, currentVersion) ||
         state.version === lastNotifiedVersion() ||
         downloadingShown.has(state.version)
       ) {
@@ -232,7 +239,7 @@ function attachUpdateNotifications(
       return
     }
     if (state.status !== "ready") return
-    if (state.version === currentVersion || state.version === lastNotifiedVersion()) return
+    if (!isNewerVersion(state.version, currentVersion) || state.version === lastNotifiedVersion()) return
     store.set(notifiedKey, state.version)
     showUpdateNotification(
       nativeT("desktop.updater.notification.available.title"),
@@ -266,10 +273,10 @@ export function setupAutoUpdater(stop: () => Promise<void>, options?: { installO
       currentVersion: app.getVersion(),
       backend: {
         checkForUpdates: async () => {
-          const version = await fetchLatestVersion(logger)
+          const version = await fetchLatestVersion(logger, app.getVersion())
           return {
-            isUpdateAvailable: version !== app.getVersion(),
-            updateInfo: { version },
+            isUpdateAvailable: Boolean(version),
+            updateInfo: version ? { version } : undefined,
           }
         },
         downloadUpdate: async () => {
@@ -292,7 +299,7 @@ export function setupAutoUpdater(stop: () => Promise<void>, options?: { installO
   autoUpdater.logger = logger
   autoUpdater.channel = "latest"
   autoUpdater.allowPrerelease = false
-  autoUpdater.allowDowngrade = true
+  autoUpdater.allowDowngrade = false
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = options?.installOnQuit === true
   logger.log("auto updater configured", {
@@ -417,8 +424,8 @@ export async function showUpdaterDialog(controller: ReturnType<typeof setupAutoU
 async function showManualUpdaterDialog(alertOnFail: boolean) {
   const logger = getLogger()
   try {
-    const version = await fetchLatestVersion(logger)
-    if (version === app.getVersion()) {
+    const version = await fetchLatestVersion(logger, app.getVersion())
+    if (!version) {
       if (!alertOnFail) return
       await dialog.showMessageBox({
         type: "info",

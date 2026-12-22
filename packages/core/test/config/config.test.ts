@@ -75,6 +75,112 @@ describe("Config", () => {
     }),
   )
 
+  it.effect("does not treat V2 config with shared keys as V1", () =>
+    Effect.sync(() => {
+      expect(
+        ConfigMigrateV1.isV1({
+          providers: { custom: {} },
+          disabled_providers: ["disabled"],
+          enabled_providers: ["custom"],
+          small_model: "custom/small",
+        }),
+      ).toBe(false)
+      expect(ConfigMigrateV1.isV1({ providers: {}, disabled_providers: [] })).toBe(false)
+      expect(ConfigMigrateV1.isMixed({ provider: {}, providers: {} })).toBe(true)
+      expect(ConfigMigrateV1.isMixed({ providers: {}, disabled_providers: [] })).toBe(false)
+    }),
+  )
+
+  it.effect("deletes fields with null and $delete tombstones while preserving siblings", () =>
+    Effect.sync(() => {
+      const input = `{
+  // keep
+  "provider": {
+    "custom": {
+      "options": { "apiKey": "secret", "baseURL": "https://example.com" },
+      "models": { "one": { "name": "One" }, "two": { "name": "Two" } }
+    }
+  }
+}`
+      const updated = Config.patchJsonc(input, {
+        provider: {
+          custom: {
+            options: { apiKey: null },
+            models: { two: { $delete: true } },
+          },
+        },
+      })
+      expect(updated).toContain("// keep")
+      const parsed = Config.parseJsonc(updated) as {
+        provider: { custom: { options: Record<string, unknown>; models: Record<string, unknown> } }
+      }
+      expect(parsed.provider.custom.options).toEqual({ baseURL: "https://example.com" })
+      expect(Object.keys(parsed.provider.custom.models)).toEqual(["one"])
+      expect(Config.parseJsonc(Config.patchJsonc(updated, { provider: { custom: null } }))).toEqual({})
+      expect(Config.patchJsonc(input, {})).toBe(input)
+    }),
+  )
+
+  it.effect("converts V2 providers to V1 providers and keeps delete tombstones", () =>
+    Effect.sync(() => {
+      const converted = Config.providersToV1({
+        custom: {
+          name: "Custom",
+          api: { type: "aisdk", package: "@ai-sdk/openai-compatible", url: "https://custom.test/v1", settings: { apiKey: "k" } },
+          request: { headers: { "x-test": "1", Authorization: null } },
+          models: {
+            chat: { name: "Chat", limit: { context: 1000, output: 100 } },
+            gone: null,
+          },
+        },
+        removed: null,
+      })
+      expect(converted?.custom).toMatchObject({
+        name: "Custom",
+        npm: "@ai-sdk/openai-compatible",
+        options: { apiKey: "k", baseURL: "https://custom.test/v1", headers: { "x-test": "1", Authorization: null } },
+        models: { chat: { name: "Chat", limit: { context: 1000, output: 100 } }, gone: null },
+      })
+      expect(converted?.removed).toBeNull()
+      const patch = Config.canonicalizePatch({
+        providers: { custom: { name: "New", disabled: true }, old: null },
+        shell: "",
+      })
+      expect(patch.shell).toBeNull()
+      expect(patch.providers).toBeUndefined()
+      expect(patch.provider).toMatchObject({ custom: { name: "New" }, old: null })
+      expect(patch.disabled_providers).toEqual(["custom"])
+
+      const enabled = Config.canonicalizePatch(
+        { providers: { custom: { disabled: false } } },
+        { disabled_providers: ["custom", "other"] },
+      )
+      expect(enabled.disabled_providers).toEqual(["other"])
+
+      const migrated = Config.migrateProvidersPatch({
+        providers: {
+          custom: {
+            name: "Existing",
+            api: { type: "aisdk", package: "@ai-sdk/openai-compatible", url: "https://old.test/v1" },
+            models: { one: { name: "One" }, two: { name: "Two" } },
+          },
+        },
+        provider: {
+          custom: { models: { two: { name: "Patched" } } },
+        },
+      })
+      expect(migrated?.provider).toMatchObject({
+        custom: {
+          name: "Existing",
+          npm: "@ai-sdk/openai-compatible",
+          options: { baseURL: "https://old.test/v1" },
+          models: { one: { name: "One" }, two: { name: "Patched" } },
+        },
+      })
+      expect(migrated?.providers).toBeNull()
+    }),
+  )
+
   // shortcut: property-based variant removed - 4.1.0 dropped FastCheck/Schema.toArbitrary; re-add via fast-check + hand-rolled arbitraries if fuzzing is needed again
 
   it.effect("migrates v1 provider setup options into AISDK settings", () =>
@@ -175,6 +281,35 @@ describe("Config", () => {
           expect(entries).toEqual([
             new Config.Directory({ type: "directory", path: AbsolutePath.make(path.join(tmp.path, "global")) }),
           ])
+        }).pipe(Effect.provide(testLayer(tmp.path))),
+      ),
+    ),
+  )
+
+  it.live("keeps V2 providers when shared V1 keys are also present", () =>
+    Effect.acquireRelease(
+      Effect.promise(async () => {
+        const tmp = await tmpdir()
+        await fs.writeFile(
+          path.join(tmp.path, "coderrupee.json"),
+          JSON.stringify({
+            providers: { custom: provider },
+            disabled_providers: ["disabled"],
+            small_model: "custom/small",
+          }),
+        )
+        return tmp
+      }),
+      (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]()),
+    ).pipe(
+      Effect.flatMap((tmp) =>
+        Effect.gen(function* () {
+          const config = yield* Config.Service
+          const entries = yield* config.entries()
+          const info = entries.find((entry): entry is Config.Document => entry.type === "document")?.info
+          expect(info?.providers?.custom).toBeDefined()
+          expect(info?.disabled_providers).toEqual(["disabled"])
+          expect(info?.small_model).toBe("custom/small")
         }).pipe(Effect.provide(testLayer(tmp.path))),
       ),
     ),

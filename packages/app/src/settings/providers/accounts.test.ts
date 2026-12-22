@@ -27,3 +27,13 @@ test("provider accounts keep the server's active-first credential order and igno
   expect(activeProviderAccount(env)).toBeUndefined()
   expect(providerAccounts(undefined)).toEqual([])
 })
+
+test("explicit active flags pick the active account even when connections are unordered", () => {
+  const value = integration([
+    { type: "credential", id: "cred_personal", label: "Personal", method: "key" },
+    { type: "credential", id: "cred_work", label: "Work", method: "key", active: true } as never,
+  ])
+
+  expect(providerAccounts(value).map((account) => account.id)).toEqual(["cred_work", "cred_personal"])
+  expect(activeProviderAccount(value)?.id).toBe("cred_work")
+})

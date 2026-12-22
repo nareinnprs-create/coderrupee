@@ -4,7 +4,7 @@ import fs from "fs/promises"
 import path from "path"
 import { Process } from "@/util/process"
 import { UI } from "../ui"
-import { effectCmd, fail } from "../effect-cmd"
+import { CliError, effectCmd, fail } from "../effect-cmd"
 
 type Target = { command: string[]; kind: "workers" | "pages" }
 
@@ -54,15 +54,19 @@ export const DeployCommand = effectCmd({
     } else if (!args.yes) {
       return yield* fail("pass --yes to deploy from a non-interactive shell")
     }
-    const code = yield* Effect.promise(
-      () =>
+    const code = yield* Effect.tryPromise({
+      try: () =>
         Process.spawn(target.command, {
           stdin: "inherit",
           stdout: "inherit",
           stderr: "inherit",
           cwd: args.dir,
         }).exited,
-    )
+      catch: (error) =>
+        new CliError({
+          message: `Could not run ${target.command[0]}: ${error instanceof Error ? error.message : String(error)}. Install wrangler or ensure bunx is on PATH.`,
+        }),
+    })
     if (code !== 0) return yield* fail(`wrangler exited with code ${code}`)
     UI.println(`Deployed ${args.prod ? "to production" : "preview"}.`)
   }),

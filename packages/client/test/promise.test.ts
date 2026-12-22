@@ -34,7 +34,6 @@ test("exposes every standard HTTP API group", () => {
     "plugin",
     "websearch",
     "automation",
-    "secret",
     "push",
     "generate",
     "config",

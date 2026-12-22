@@ -7,7 +7,6 @@ import { and, asc, eq, isNull, or } from "drizzle-orm"
 import { Context, DateTime, Effect, Layer, Schema } from "effect"
 import { EnvSecret as EnvSecretSchema } from "@coderrupee/schema/secret"
 import { Database } from "./database/database"
-import { EventV2 } from "./event"
 import { Global } from "./global"
 import { makeGlobalNode } from "./effect/app-node"
 import { EnvSecretTable } from "./secret/sql"
@@ -99,7 +98,6 @@ const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const { db } = yield* Database.Service
-    const events = yield* EventV2.Service
 
     const toSummary = (row: typeof EnvSecretTable.$inferSelect): Summary => ({
       id: row.id,
@@ -194,15 +192,6 @@ const layer = Layer.effect(
           .run()
           .pipe(Effect.orDie)
       }
-      yield* events
-        .publish(EnvSecretSchema.Event.Updated, {
-          id,
-          name: input.name,
-          scope,
-          ...(projectID === null ? {} : { projectID }),
-          removed: false,
-        })
-        .pipe(Effect.ignore)
       return toSummary(yield* find(id).pipe(Effect.orDie))
     })
 
@@ -210,15 +199,6 @@ const layer = Layer.effect(
       const row = yield* db.select().from(EnvSecretTable).where(eq(EnvSecretTable.id, id)).get().pipe(Effect.orDie)
       if (!row) return false
       yield* db.delete(EnvSecretTable).where(eq(EnvSecretTable.id, id)).run().pipe(Effect.orDie)
-      yield* events
-        .publish(EnvSecretSchema.Event.Updated, {
-          id: row.id,
-          name: row.name,
-          scope: row.scope,
-          ...(row.project_id === null ? {} : { projectID: row.project_id }),
-          removed: true,
-        })
-        .pipe(Effect.ignore)
       return true
     })
 
@@ -263,4 +243,4 @@ const layer = Layer.effect(
   }),
 )
 
-export const node = makeGlobalNode({ service: Service, layer, deps: [Database.node, EventV2.node] })
+export const node = makeGlobalNode({ service: Service, layer, deps: [Database.node] })

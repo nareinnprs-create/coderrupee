@@ -42,10 +42,6 @@ import type {
   CredentialListResponses,
   DebugLocationEvictErrors,
   DebugLocationEvictResponses,
-  EnvSecretId,
-  EnvSecretName,
-  EnvSecretScope,
-  EnvSecretSetInput,
   EventId,
   EventSubscribeResponses,
   EventTuiCommandExecute2,
@@ -135,8 +131,6 @@ import type {
   ExperimentalPushGetResponses,
   ExperimentalResourceListErrors,
   ExperimentalResourceListResponses,
-  ExperimentalSecretRemoveErrors,
-  ExperimentalSecretRemoveResponses,
   ExperimentalSessionBackgroundErrors,
   ExperimentalSessionBackgroundResponses,
   ExperimentalSessionContextRawErrors,
@@ -419,14 +413,6 @@ import type {
   ServerPushPushSessionSetResponses,
   ServerPushPushSettingsSetErrors,
   ServerPushPushSettingsSetResponses,
-  ServerSecretSecretExperimentalGetErrors,
-  ServerSecretSecretExperimentalGetResponses,
-  ServerSecretSecretExperimentalListErrors,
-  ServerSecretSecretExperimentalListResponses,
-  ServerSecretSecretExperimentalRemoveErrors,
-  ServerSecretSecretExperimentalRemoveResponses,
-  ServerSecretSecretExperimentalSetErrors,
-  ServerSecretSecretExperimentalSetResponses,
   ServerWorktreeCreateErrors,
   ServerWorktreeCreateResponses,
   ServerWorktreeListErrors,
@@ -696,14 +682,6 @@ import type {
   V2QuestionRequestListResponses,
   V2ReferenceListErrors,
   V2ReferenceListResponses,
-  V2SecretGetErrors,
-  V2SecretGetResponses,
-  V2SecretListErrors,
-  V2SecretListResponses,
-  V2SecretRemoveErrors,
-  V2SecretRemoveResponses,
-  V2SecretSetErrors,
-  V2SecretSetResponses,
   V2SessionActiveErrors,
   V2SessionActiveResponses,
   V2SessionCheckpointListErrors,
@@ -2280,44 +2258,6 @@ export class Media extends HeyApiClient {
   }
 }
 
-export class Secret extends HeyApiClient {
-  /**
-   * Remove environment secret
-   *
-   * Delete a stored environment secret by name and scope.
-   */
-  public remove<ThrowOnError extends boolean = false>(
-    parameters: {
-      name: EnvSecretName
-      scope: EnvSecretScope
-      projectID?: string
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams(
-      [parameters],
-      [
-        {
-          args: [
-            { in: "query", key: "name" },
-            { in: "query", key: "scope" },
-            { in: "query", key: "projectID" },
-          ],
-        },
-      ],
-    )
-    return (options?.client ?? this.client).delete<
-      ExperimentalSecretRemoveResponses,
-      ExperimentalSecretRemoveErrors,
-      ThrowOnError
-    >({
-      url: "/api/experimental/secret",
-      ...options,
-      ...params,
-    })
-  }
-}
-
 export class Device extends HeyApiClient {
   /**
    * Register push device
@@ -3430,11 +3370,6 @@ export class Experimental extends HeyApiClient {
   private _media?: Media
   get media(): Media {
     return (this._media ??= new Media({ client: this.client }))
-  }
-
-  private _secret?: Secret
-  get secret(): Secret {
-    return (this._secret ??= new Secret({ client: this.client }))
   }
 
   private _push?: Push
@@ -7913,12 +7848,19 @@ export class Debug extends HeyApiClient {
   /**
    * Write a heap snapshot
    *
-   * Write a JavaScript heap snapshot of the server process into its log directory and return the server-local path once the file is complete. Pauses the server while the heap serializes and can temporarily increase its memory use. The snapshot can contain credentials, prompts, and file contents.
+   * Write a JavaScript heap snapshot of the server process into its log directory, or the requested directory, and return the server-local path once the file is complete. Pauses the server while the heap serializes and can temporarily increase its memory use. The snapshot can contain credentials, prompts, and file contents.
    */
-  public heapDump<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+  public heapDump<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "directory" }] }])
     return (options?.client ?? this.client).post<V2DebugHeapDumpResponses, V2DebugHeapDumpErrors, ThrowOnError>({
       url: "/api/debug/heap-dump",
       ...options,
+      ...params,
     })
   }
 
@@ -11351,100 +11293,6 @@ export class Automation extends HeyApiClient {
   }
 }
 
-export class Secret2 extends HeyApiClient {
-  /**
-   * List environment secrets
-   *
-   * List secret metadata summaries. Secret values are write-only and never returned.
-   */
-  public list<ThrowOnError extends boolean = false>(
-    parameters?: {
-      scope?: EnvSecretScope
-      projectID?: string
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams(
-      [parameters],
-      [
-        {
-          args: [
-            { in: "query", key: "scope" },
-            { in: "query", key: "projectID" },
-          ],
-        },
-      ],
-    )
-    return (options?.client ?? this.client).get<V2SecretListResponses, V2SecretListErrors, ThrowOnError>({
-      url: "/api/secret",
-      ...options,
-      ...params,
-    })
-  }
-
-  /**
-   * Set environment secret
-   *
-   * Create or replace an encrypted environment secret in global or project scope.
-   */
-  public set<ThrowOnError extends boolean = false>(
-    parameters: {
-      envSecretSetInput: EnvSecretSetInput
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ key: "envSecretSetInput", map: "body" }] }])
-    return (options?.client ?? this.client).put<V2SecretSetResponses, V2SecretSetErrors, ThrowOnError>({
-      url: "/api/secret",
-      ...options,
-      ...params,
-      headers: {
-        "Content-Type": "application/json",
-        ...options?.headers,
-        ...params.headers,
-      },
-    })
-  }
-
-  /**
-   * Remove environment secret
-   *
-   * Delete an environment secret.
-   */
-  public remove<ThrowOnError extends boolean = false>(
-    parameters: {
-      secretID: EnvSecretId
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "secretID" }] }])
-    return (options?.client ?? this.client).delete<V2SecretRemoveResponses, V2SecretRemoveErrors, ThrowOnError>({
-      url: "/api/secret/{secretID}",
-      ...options,
-      ...params,
-    })
-  }
-
-  /**
-   * Get environment secret metadata
-   *
-   * Get metadata for one environment secret without its value.
-   */
-  public get<ThrowOnError extends boolean = false>(
-    parameters: {
-      secretID: EnvSecretId
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "secretID" }] }])
-    return (options?.client ?? this.client).get<V2SecretGetResponses, V2SecretGetErrors, ThrowOnError>({
-      url: "/api/secret/{secretID}",
-      ...options,
-      ...params,
-    })
-  }
-}
-
 export class Config4 extends HeyApiClient {
   /**
    * Get config
@@ -12326,11 +12174,6 @@ export class V2 extends HeyApiClient {
     return (this._automation ??= new Automation({ client: this.client }))
   }
 
-  private _secret?: Secret2
-  get secret(): Secret2 {
-    return (this._secret ??= new Secret2({ client: this.client }))
-  }
-
   private _config?: Config4
   get config(): Config4 {
     return (this._config ??= new Config4({ client: this.client }))
@@ -12797,105 +12640,6 @@ export class Automation3 extends HeyApiClient {
   }
 }
 
-export class Secret3 extends HeyApiClient {
-  public experimentalList<ThrowOnError extends boolean = false>(
-    parameters?: {
-      scope?: EnvSecretScope
-      projectID?: string
-      directory?: string
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams(
-      [parameters],
-      [
-        {
-          args: [
-            { in: "query", key: "scope" },
-            { in: "query", key: "projectID" },
-            { in: "query", key: "directory" },
-          ],
-        },
-      ],
-    )
-    return (options?.client ?? this.client).get<
-      ServerSecretSecretExperimentalListResponses,
-      ServerSecretSecretExperimentalListErrors,
-      ThrowOnError
-    >({
-      url: "/api/experimental/secret",
-      ...options,
-      ...params,
-    })
-  }
-
-  public experimentalSet<ThrowOnError extends boolean = false>(
-    parameters: {
-      envSecretSetInput: EnvSecretSetInput
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ key: "envSecretSetInput", map: "body" }] }])
-    return (options?.client ?? this.client).put<
-      ServerSecretSecretExperimentalSetResponses,
-      ServerSecretSecretExperimentalSetErrors,
-      ThrowOnError
-    >({
-      url: "/api/experimental/secret",
-      ...options,
-      ...params,
-      headers: {
-        "Content-Type": "application/json",
-        ...options?.headers,
-        ...params.headers,
-      },
-    })
-  }
-
-  public experimentalRemove<ThrowOnError extends boolean = false>(
-    parameters: {
-      secretID: EnvSecretId
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "secretID" }] }])
-    return (options?.client ?? this.client).delete<
-      ServerSecretSecretExperimentalRemoveResponses,
-      ServerSecretSecretExperimentalRemoveErrors,
-      ThrowOnError
-    >({
-      url: "/api/experimental/secret/{secretID}",
-      ...options,
-      ...params,
-    })
-  }
-
-  public experimentalGet<ThrowOnError extends boolean = false>(
-    parameters: {
-      secretID: EnvSecretId
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "path", key: "secretID" }] }])
-    return (options?.client ?? this.client).get<
-      ServerSecretSecretExperimentalGetResponses,
-      ServerSecretSecretExperimentalGetErrors,
-      ThrowOnError
-    >({
-      url: "/api/experimental/secret/{secretID}",
-      ...options,
-      ...params,
-    })
-  }
-}
-
-export class Secret4 extends HeyApiClient {
-  private _secret?: Secret3
-  get secret(): Secret3 {
-    return (this._secret ??= new Secret3({ client: this.client }))
-  }
-}
-
 export class Push2 extends HeyApiClient {
   public deviceRemove<ThrowOnError extends boolean = false>(
     parameters: {
@@ -13246,11 +12990,6 @@ export class Server extends HeyApiClient {
   private _automation?: Automation3
   get automation(): Automation3 {
     return (this._automation ??= new Automation3({ client: this.client }))
-  }
-
-  private _secret?: Secret4
-  get secret(): Secret4 {
-    return (this._secret ??= new Secret4({ client: this.client }))
   }
 
   private _push?: Push3

@@ -2,6 +2,7 @@ import { AISDK } from "@coderrupee/core/aisdk"
 import { describe, expect } from "bun:test"
 import { Effect } from "effect"
 import { Catalog } from "@coderrupee/core/catalog"
+import { Integration } from "@coderrupee/core/integration"
 import { ModelV2 } from "@coderrupee/core/model"
 import { PluginV2 } from "@coderrupee/core/plugin"
 import { PluginHost } from "@coderrupee/core/plugin/host"
@@ -254,6 +255,21 @@ describe("GithubCopilotPlugin", () => {
         required(yield* catalog.model.get(ProviderV2.ID.make("custom-copilot"), ModelV2.ID.make("gpt-5-chat-latest")))
           .enabled,
       ).toBe(true)
+    }),
+  )
+
+  it.effect("registers the OAuth device flow instead of an API key method", () =>
+    Effect.gen(function* () {
+      const integrations = yield* Integration.Service
+      yield* addPlugin()
+      const integration = yield* integrations.get(Integration.ID.make("github-copilot"))
+      expect(integration?.name).toBe("GitHub Copilot")
+      expect(integration?.methods.map((method) => method.type)).toEqual(["oauth"])
+      expect(integration?.methods[0]).toMatchObject({
+        id: "github-copilot",
+        type: "oauth",
+        label: "Login with GitHub Copilot",
+      })
     }),
   )
 

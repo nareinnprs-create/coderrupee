@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process"
 import { existsSync } from "node:fs"
-import { chmod, copyFile, mkdir, rename, rm } from "node:fs/promises"
+import { chmod, copyFile, mkdir, rename, rm, stat } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
@@ -76,15 +76,18 @@ export async function startBackgroundCli(logger: Logger, shellStateHome?: string
 async function installCli(source: string, version: string, logger: Logger) {
   const directory = join(app.getPath("userData"), "cli", version.replace(/[^a-zA-Z0-9._-]/g, "-"))
   const destination = join(directory, executableName())
-  if (existsSync(destination)) {
+  const existing = await stat(destination).catch(() => undefined)
+  const sourceInfo = await stat(source)
+  if (existing?.isFile() && existing.size === sourceInfo.size) {
     logger.log("v2 CLI staged executable reused", { path: destination, version })
     return destination
   }
 
-  const temp = destination + `.${process.pid}.tmp`
   await mkdir(directory, { recursive: true })
+  const temp = destination + `.${process.pid}.tmp`
   await copyFile(source, temp)
   if (process.platform !== "win32") await chmod(temp, 0o755)
+  await rm(destination, { force: true })
   await rename(temp, destination).catch(async (error) => {
     await rm(temp, { force: true })
     throw error

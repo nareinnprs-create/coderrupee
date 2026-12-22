@@ -26,15 +26,25 @@ const rpmNoBuildIdLinksFpm = "--rpm-rpmbuild-define=_build_id_links none"
 const metainfoFpm = (appId: string) =>
   `${path.join(packageDir, "resources", `${appId}.metainfo.xml`)}=/usr/share/metainfo/${appId}.metainfo.xml`
 
+const optionalDependencies = JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf8"))
+  .optionalDependencies as Record<string, string>
+
 // Every @lydell/node-pty-* optional dependency bun installed; only the one
 // electron-vite externalized for this build host (`@lydell/node-pty-` +
 // `${process.platform}-${process.arch}`, the same expression as in
 // electron.vite.config.ts) is imported by out/main — the rest are dead weight.
-const nodePtyVariants = Object.keys(
-  JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf8")).optionalDependencies as Record<string, string>,
-).filter((name) => name.startsWith("@lydell/node-pty-"))
+const nodePtyVariants = Object.keys(optionalDependencies).filter((name) => name.startsWith("@lydell/node-pty-"))
 const nodePtyExcludes = nodePtyVariants
   .filter((name) => name !== `@lydell/node-pty-${process.platform}-${process.arch}`)
+  .map((name) => `!**/node_modules/${name}{,/**/*}`)
+
+// Same pruning for @parcel/watcher-*: keep only the variant this build host can load.
+const hostParcelWatcher =
+  process.platform === "linux"
+    ? `@parcel/watcher-linux-${process.arch}-glibc`
+    : `@parcel/watcher-${process.platform}-${process.arch}`
+const parcelWatcherExcludes = Object.keys(optionalDependencies)
+  .filter((name) => name.startsWith("@parcel/watcher-") && name !== hostParcelWatcher)
   .map((name) => `!**/node_modules/${name}{,/**/*}`)
 
 const env = (...names: string[]) =>
@@ -112,6 +122,10 @@ const getBase = (appId: string): Configuration => ({
     "!resources/rtk*",
     "!resources/skills/**",
     ...nodePtyExcludes,
+    ...parcelWatcherExcludes,
+    // Source maps are build artifacts only: they bloat the asar and leak source layout.
+    "!out/**/*.map",
+    "!**/*.map",
     // Log export imports Zip.js as ESM. Keep index.js and lib, including its inline worker.
     "!**/node_modules/@zip.js/zip.js/dist{,/**/*}",
     "!**/node_modules/@zip.js/zip.js/{index.cjs,index.min.js,index-fflate.js,deno.json,eslint.config.mjs}",
@@ -133,7 +147,8 @@ const getBase = (appId: string): Configuration => ({
     {
       from: "resources/icons",
       to: "icons",
-      filter: ["**/*"],
+      // Desktop targets only: Android/iOS launcher icons are never read at runtime.
+      filter: ["**/*", "!android{,/**/*}", "!ios{,/**/*}"],
     },
     ...(cliInResources
       ? [
@@ -156,6 +171,17 @@ const getBase = (appId: string): Configuration => ({
       filter: ["skills/**"],
     },
   ],
+  // Version identity beside the executable (upstream ships opencode-cli.version at the install
+  // root). install.json is written by the NSIS installer and refreshed by the app on launch.
+  extraFiles: existsSync(path.join(packageDir, "resources", "coderrupee-cli.version"))
+    ? [
+        {
+          from: "resources/",
+          to: "",
+          filter: ["coderrupee-cli.version"],
+        },
+      ]
+    : [],
   mac: {
     category: "public.app-category.developer-tools",
     icon: `resources/icons/icon.icns`,
@@ -187,7 +213,7 @@ const getBase = (appId: string): Configuration => ({
   win: {
     icon: `resources/icons/icon.ico`,
     ...(unsigned
-      ? // Skip signing only: rcedit still stamps the icon, product name and 2.0.0 version
+      ? // Skip signing only: rcedit still stamps the icon, product name and package version
         // metadata onto the exe. `signAndEditExecutable: false` also skipped that, which left
         // the binary reporting Electron's own name and version in Windows properties.
         { signExecutable: false }

@@ -32,7 +32,6 @@ import { PluginGroup } from "./groups/plugin"
 import { WebSearchGroup } from "./groups/websearch"
 import { makeConfigGroup } from "./groups/config"
 import { makeExperimentalGroup } from "./groups/experimental"
-import { SecretGroup } from "./groups/secret"
 import { AutomationGroup } from "./groups/automation"
 import { PushGroup } from "./groups/push"
 import { GenerateGroup } from "./groups/generate"
@@ -79,7 +78,6 @@ const makeApiFromGroup = <
     .add(PluginGroup.middleware(locationMiddleware))
     .add(WebSearchGroup.middleware(locationMiddleware))
     .add(AutomationGroup.middleware(locationMiddleware))
-    .add(SecretGroup)
     .add(PushGroup)
     .add(GenerateGroup)
     .add(makeConfigGroup(locationMiddleware))

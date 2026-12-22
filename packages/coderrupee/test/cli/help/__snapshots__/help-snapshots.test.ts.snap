@@ -9,13 +9,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --port         port to listen on                                         [number] [default: 0]
       --hostname     hostname to listen on                           [string] [default: "127.0.0.1"]
       --mdns         enable mDNS service discovery (defaults hostname to 0.0.0.0)
@@ -43,13 +44,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee attach --help 1`] = `
@@ -64,13 +66,14 @@ Options:
   -h, --help          show help                                                            [boolean]
   -v, --version       show version number                                                  [boolean]
       --print-logs    print logs to stderr                                                 [boolean]
-      --log-level     log level                 [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level     log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure          run without external plugins                                         [boolean]
       --server        connect to a server URL instead of the background service             [string]
       --standalone    run with a private server instead of the background service          [boolean]
       --completions   print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard        print a guided setup checklist                                       [boolean]
+      --wizard        start wizard mode for a command                                      [boolean]
       --dir           directory to run in                                                   [string]
   -c, --continue      continue the last session                                            [boolean]
   -s, --session       session id to continue                                                [string]
@@ -97,13 +100,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --command      the command to run, use message for args                               [string]
   -c, --continue     continue the last session                                             [boolean]
   -s, --session      session id to continue                                                 [string]
@@ -142,7 +146,7 @@ exports[`coderrupee CLI help-text snapshots every documented command emits stabl
 debugging and troubleshooting tools
 
 Commands:
-  coderrupee debug config        show resolved configuration
+  coderrupee debug config        list configuration sources
   coderrupee debug lsp           LSP debugging utilities
   coderrupee debug rg            ripgrep debugging utilities
   coderrupee debug file          file system debugging utilities
@@ -162,13 +166,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee providers --help 1`] = `
@@ -177,24 +182,28 @@ exports[`coderrupee CLI help-text snapshots every documented command emits stabl
 manage AI providers and credentials
 
 Commands:
-  coderrupee providers list               list providers and credentials               [aliases: ls]
-  coderrupee providers login [url]        log in to a provider
-  coderrupee providers logout [provider]  log out from a configured provider
-  coderrupee providers export [provider]  export stored credentials as JSON (includes secrets)
-  coderrupee providers import [file]      import credentials exported by auth export
-  coderrupee providers switch [provider]  switch the active account for a provider
+  coderrupee providers list                           list providers and credentials   [aliases: ls]
+  coderrupee providers login [url]                    log in to a provider
+  coderrupee providers logout [provider]              log out from a configured provider
+  [credential]
+  coderrupee providers export [provider]              export stored credentials as JSON (includes
+                                                      secrets)
+  coderrupee providers import [file]                  import credentials exported by auth export
+  coderrupee providers switch [provider]              switch the active account for a provider
+  [credential]
 
 Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee agent --help 1`] = `
@@ -210,13 +219,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee upgrade --help 1`] = `
@@ -231,13 +241,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
   -m, --method       installation method to use
   [string] [choices: "curl", "npm", "pnpm", "bun", "yarn", "vp", "brew", "winget", "choco", "scoop"]
       --rollback     reinstall the version that was installed before the last update       [boolean]
@@ -260,13 +271,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --json         print the report as JSON                                              [boolean]
       --strict       exit with code 1 when any check warns or fails                        [boolean]"
 `;
@@ -280,13 +292,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --purge        also remove session data, configuration, and state   [boolean] [default: false]
   -c, --keep-config  keep configuration files (default unless --purge)    [boolean] [default: false]
   -d, --keep-data    keep session data and snapshots (default unless --purge)
@@ -304,13 +317,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --port         port to listen on                                         [number] [default: 0]
       --hostname     hostname to listen on                           [string] [default: "127.0.0.1"]
       --mdns         enable mDNS service discovery (defaults hostname to 0.0.0.0)
@@ -334,13 +348,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --port         port to listen on                                         [number] [default: 0]
       --hostname     hostname to listen on                           [string] [default: "127.0.0.1"]
       --mdns         enable mDNS service discovery (defaults hostname to 0.0.0.0)
@@ -362,13 +377,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --verbose      use more verbose model output (includes metadata like costs)          [boolean]
       --refresh      refresh the models cache from models.dev                              [boolean]"
 `;
@@ -382,13 +398,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --days         show the last N days; 0 means today                                    [number]
       --year         show a calendar year                                                   [number]
       --all          show lifetime statistics                             [boolean] [default: false]
@@ -418,13 +435,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --owner        who the key belongs to (default: CODERRUPEE_OWNER)                     [string]
       --label        a note, such as the machine name                                       [string]
       --ttl          attach token lifetime in hours (default 12, max 24)                    [number]"
@@ -442,13 +460,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --token        per-user attach token (team servers)                                   [string]
   -p, --password     basic auth password                                                    [string]
   -u, --username     basic auth username                                                    [string]"
@@ -467,13 +486,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --title        what the inbox shows                                                   [string]
       --project      project the session belongs to                                         [string]
       --owner        who shared it (default: CODERRUPEE_OWNER)                              [string]
@@ -493,13 +513,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee verify --help 1`] = `
@@ -511,13 +532,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --timeout      milliseconds per command                                               [number]
       --keep-going   run every command even after one fails                                [boolean]"
 `;
@@ -531,13 +553,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --from         rescue ref, such as cr/ada@team/ses_123                     [string] [required]
       --path         where to put the restored worktree                                     [string]"
 `;
@@ -554,13 +577,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --head         ref to merge into (default: HEAD)                                      [string]
       --apply        fast-forward your branch to the rehearsed merge after a clean gate    [boolean]
       --discard      remove the scratch worktree and do nothing                            [boolean]"
@@ -578,14 +602,15 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       attach to a running coderrupee server (http://localhost:4096) instead of the
                      local instance                                                         [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --sanitize     redact sensitive transcript and file data                             [boolean]"
 `;
 
@@ -601,13 +626,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --out          write the markdown to this file instead of stdout                      [string]"
 `;
 
@@ -623,14 +649,15 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       attach to a running coderrupee server (http://localhost:4096) instead of the
                      local instance                                                         [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --directory    directory in which to import the session                               [string]"
 `;
 
@@ -647,13 +674,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee pr --help 1`] = `
@@ -668,13 +696,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
   -s, --session      session whose work to open a PR for (defaults to the latest session)   [string]
       --title        PR and commit title (defaults to the session title)                    [string]
       --base         base branch (defaults to the repository default branch)                [string]
@@ -695,13 +724,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee coverage --help 1`] = `
@@ -713,13 +743,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --threshold    line-coverage percentage below which a file is listed    [number] [default: 80]
       --uncovered    list uncovered line numbers (needs lcov.info)        [boolean] [default: false]"
 `;
@@ -742,13 +773,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --model        whisper.cpp ggml model path          [string] [default: "models/ggml-base.bin"]
       --language     ISO language code, or auto to detect                 [string] [default: "auto"]"
 `;
@@ -768,13 +800,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee plugin --help 1`] = `
@@ -784,6 +817,7 @@ install plugin and update config
 
 Commands:
   coderrupee plugin list              list configured plugins                          [aliases: ls]
+  coderrupee plugin add <package>     install a plugin package and update config
   coderrupee plugin check [target]    check package plugins for updates
   coderrupee plugin update [target]   update package plugins
   coderrupee plugin remove <package>  remove a plugin from configuration
@@ -795,13 +829,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
   -g, --global       install in global config                             [boolean] [default: false]
   -f, --force        replace existing plugin version                      [boolean] [default: false]"
 `;
@@ -822,13 +857,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --format       Output format                [string] [choices: "json", "tsv"] [default: "tsv"]"
 `;
 
@@ -841,13 +877,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee mcp add --help 1`] = `
@@ -862,13 +899,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --url          URL for a remote MCP server                                            [string]
       --env          environment variable for a local MCP server (KEY=VALUE)                 [array]
       --header       HTTP header for a remote MCP server (KEY=VALUE)                         [array]
@@ -891,13 +929,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee mcp logout --help 1`] = `
@@ -912,13 +951,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee providers list --help 1`] = `
@@ -930,13 +970,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --format       output format        [string] [choices: "default", "json"] [default: "default"]"
 `;
 
@@ -946,42 +987,46 @@ exports[`coderrupee CLI help-text snapshots every documented command emits stabl
 log in to a provider
 
 Positionals:
-  url  coderrupee auth provider                                                             [string]
+  url  provider id/name or well-known auth provider URL                                     [string]
 
 Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
   -p, --provider     provider id or name to log in to (skips provider selection)            [string]
-  -m, --method       login method label (skips method selection)                            [string]"
+  -m, --method       login method label (skips method selection)                            [string]
+      --answer       pre-fill a login form field as key=value (repeatable)                   [array]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee providers logout --help 1`] = `
-"coderrupee providers logout [provider]
+"coderrupee providers logout [provider] [credential]
 
 log out from a configured provider
 
 Positionals:
-  provider  provider id or name to log out from                                             [string]
+  provider    provider id or name to log out from                                           [string]
+  credential  credential label or id to log out from                                        [string]
 
 Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee agent create --help 1`] = `
@@ -993,14 +1038,15 @@ Options:
   -h, --help                  show help                                                    [boolean]
   -v, --version               show version number                                          [boolean]
       --print-logs            print logs to stderr                                         [boolean]
-      --log-level             log level         [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level             log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure                  run without external plugins                                 [boolean]
       --server                connect to a server URL instead of the background service     [string]
       --standalone            run with a private server instead of the background service  [boolean]
       --completions           print a shell completion script (bash, zsh, fish, powershell, sh,
                               pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard                print a guided setup checklist                               [boolean]
+      --wizard                start wizard mode for a command                              [boolean]
       --path                  directory path to generate the agent file                     [string]
       --description           what the agent should do                                      [string]
       --mode                  agent mode            [string] [choices: "all", "primary", "subagent"]
@@ -1019,13 +1065,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee session list --help 1`] = `
@@ -1037,14 +1084,15 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       attach to a running coderrupee server (http://localhost:4096) instead of the
                      local instance                                                         [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
   -n, --max-count    limit to N most recent sessions                                        [number]
       --format       output format            [string] [choices: "table", "json"] [default: "table"]"
 `;
@@ -1061,14 +1109,15 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       attach to a running coderrupee server (http://localhost:4096) instead of the
                      local instance                                                         [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee account-keys attach --help 1`] = `
@@ -1083,13 +1132,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --owner        who the key belongs to (default: CODERRUPEE_OWNER)                     [string]
       --label        a note, such as the machine name                                       [string]
       --ttl          attach token lifetime in hours (default 12, max 24)                    [number]"
@@ -1108,13 +1158,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --title        what the inbox shows                                                   [string]
       --project      project the session belongs to                                         [string]
       --owner        who shared it (default: CODERRUPEE_OWNER)                              [string]
@@ -1134,13 +1185,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee github install --help 1`] = `
@@ -1152,13 +1204,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;
 
 exports[`coderrupee CLI help-text snapshots every documented command emits stable help text: coderrupee github run --help 1`] = `
@@ -1170,13 +1223,14 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]
+      --wizard       start wizard mode for a command                                       [boolean]
       --event        GitHub mock event to run the agent for                                 [string]
       --token        GitHub personal access token (github_pat_********)                     [string]"
 `;
@@ -1190,11 +1244,12 @@ Options:
   -h, --help         show help                                                             [boolean]
   -v, --version      show version number                                                   [boolean]
       --print-logs   print logs to stderr                                                  [boolean]
-      --log-level    log level                  [string] [choices: "DEBUG", "INFO", "WARN", "ERROR"]
+      --log-level    log level
+    [string] [choices: "all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
       --pure         run without external plugins                                          [boolean]
       --server       connect to a server URL instead of the background service              [string]
       --standalone   run with a private server instead of the background service           [boolean]
       --completions  print a shell completion script (bash, zsh, fish, powershell, sh, pwsh)
                                [string] [choices: "bash", "zsh", "fish", "powershell", "sh", "pwsh"]
-      --wizard       print a guided setup checklist                                        [boolean]"
+      --wizard       start wizard mode for a command                                       [boolean]"
 `;

@@ -2,7 +2,13 @@ import { describe, expect, test } from "bun:test"
 import type { SessionInfo, SessionMessageInfo } from "@coderrupee/client/promise"
 import type { ServerApi, ServerRequestOptions } from "@/runtime/server/api"
 import type { Platform } from "@/runtime/platform/platform"
-import { fetchSessionExport, saveSessionExport, sessionExportFilename } from "./export"
+import {
+  fetchSessionExport,
+  saveSessionExport,
+  sessionExportContent,
+  sessionExportFilename,
+  type SessionExportData,
+} from "./export"
 
 /* oxlint-disable anti-slop/require-safety-comment-for-type-assertion, anti-slop/no-chained-type-assertions -- partial fixtures stand in for API records the export only passes through */
 
@@ -85,7 +91,55 @@ describe("fetchSessionExport", () => {
   })
 })
 
+describe("Markdown session export", () => {
+  test("uses the shared formatter and the .md extension", () => {
+    const data = {
+      info: {
+        id: "ses_1",
+        title: "Demo",
+        time: { created: 0, updated: 0 },
+        model: { providerID: "provider", id: "model" },
+      } as SessionInfo,
+      messages: [
+        { id: "msg_1", type: "user", time: { created: 0 }, text: "Hello" },
+        {
+          id: "msg_2",
+          type: "assistant",
+          time: { created: 1 },
+          agent: "build",
+          model: { providerID: "provider", id: "model" },
+          content: [{ type: "text", text: "Hi **there**" }],
+        },
+      ] as unknown as SessionExportData["messages"],
+    }
+
+    const markdown = sessionExportContent(data, "markdown")
+
+    expect(markdown).toContain("# Demo")
+    expect(markdown).toContain("Hello")
+    expect(markdown).toContain("Hi **there**")
+    expect(sessionExportFilename({ id: "ses_1", title: "Demo" }, "markdown")).toBe("demo.md")
+    expect(sessionExportFilename({ id: "ses_1", title: "Demo" })).toBe("demo.json")
+  })
+})
+
 describe("saveSessionExport", () => {
+  test("writes Markdown to the native save dialog with the requested extension", async () => {
+    const writes: string[][] = []
+    const platform: Pick<Platform, "saveFile"> = {
+      saveFile: async (options, content) => {
+        writes.push([options.defaultPath ?? "", content])
+
+        return true
+      },
+    }
+    const data = { info: { id: "ses_1", title: "Demo" } as SessionInfo, messages: [] }
+
+    expect(await saveSessionExport("demo.md", data, platform, "markdown")).toBe(true)
+    expect(writes[0]?.[0]).toBe("demo.md")
+    expect(writes[0]?.[1]).toContain("# Demo")
+  })
+
   test.each([true, false])("writes pretty JSON to the native save dialog and returns %p", async (saved) => {
     const writes: string[][] = []
 

@@ -20,7 +20,7 @@ import {
 export type Locale = DesktopNativeLocale
 export type Direction = "ltr" | "rtl"
 
-const RTL_LOCALES: ReadonlySet<Locale> = new Set(["ar", "ur", "pa", "fa", "dv"])
+const RTL_LOCALES: ReadonlySet<Locale> = new Set(["ar", "he", "ur", "pa", "fa", "dv"])
 
 function localeDirection(locale: Locale): Direction {
   return RTL_LOCALES.has(locale) ? "rtl" : "ltr"
@@ -62,6 +62,7 @@ const loaders: Record<Exclude<Locale, "en">, () => Promise<Dictionary>> = {
   ru: () => merge(import("@/i18n/ru"), import("@coderrupee/ui/i18n/ru")),
   uk: () => merge(import("@/i18n/uk"), import("@coderrupee/ui/i18n/uk")),
   ar: () => merge(import("@/i18n/ar"), import("@coderrupee/ui/i18n/ar")),
+  he: () => merge(import("@/i18n/he"), import("@coderrupee/ui/i18n/he")),
   no: () => merge(import("@/i18n/no"), import("@coderrupee/ui/i18n/no")),
   br: () => merge(import("@/i18n/br"), import("@coderrupee/ui/i18n/br")),
   th: () => merge(import("@/i18n/th"), import("@coderrupee/ui/i18n/th")),
@@ -111,6 +112,7 @@ const loaders: Record<Exclude<Locale, "en">, () => Promise<Dictionary>> = {
   tg: () => merge(import("@/i18n/tg"), import("@coderrupee/ui/i18n/tg")),
   tk: () => merge(import("@/i18n/tk"), import("@coderrupee/ui/i18n/tk")),
   uz: () => merge(import("@/i18n/uz"), import("@coderrupee/ui/i18n/uz")),
+  kab: () => merge(import("@/i18n/kab"), import("@coderrupee/ui/i18n/kab")),
 }
 
 function loadDict(locale: Locale) {

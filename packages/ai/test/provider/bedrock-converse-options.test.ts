@@ -21,6 +21,7 @@ const fields = (model: ReturnType<typeof bedrock>) =>
 
 const binding = { prefix_mismatch_behavior: "drop_block" }
 const beta = ["thinking-binding-controls-2026-08-01"]
+const titlesBeta = "thinking-display-titles-2026-12-01"
 
 describe("Bedrock Converse options", () => {
   it.effect("maps effort to each model family's field", () =>
@@ -65,6 +66,38 @@ describe("Bedrock Converse options", () => {
       ).toEqual({ thinking: { type: "adaptive", display: "summarized" }, output_config: { effort: "low" } })
       expect(yield* fields(bedrock("global.anthropic.claude-opus-5-5", { thinking: { type: "disabled" } }))).toEqual({
         thinking: { type: "disabled" },
+      })
+    }),
+  )
+
+  it.effect("accepts titles and updates Claude thinking display and adds the titles beta only for titles", () =>
+    Effect.gen(function* () {
+      expect(
+        yield* fields(
+          bedrock("us.anthropic.claude-sonnet-4-6", {
+            thinking: { type: "adaptive", display: "titles" },
+          }),
+        ),
+      ).toEqual({
+        thinking: { type: "adaptive", display: "titles" },
+        anthropic_beta: [titlesBeta],
+      })
+      expect(
+        yield* fields(
+          bedrock("us.anthropic.claude-sonnet-4-6", {
+            thinking: { type: "adaptive", display: "updates" },
+          }),
+        ),
+      ).toEqual({ thinking: { type: "adaptive", display: "updates" } })
+      expect(
+        yield* fields(
+          bedrock("global.anthropic.claude-opus-5-5", {
+            thinking: { type: "adaptive", display: "titles" },
+          }),
+        ),
+      ).toEqual({
+        thinking: { type: "adaptive", display: "titles", block_binding: binding },
+        anthropic_beta: [...beta, titlesBeta],
       })
     }),
   )

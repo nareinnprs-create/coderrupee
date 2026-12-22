@@ -43,6 +43,32 @@ describe("VariantPlugin", () => {
     }),
   )
 
+  it.effect("adds the persistent variant to OpenAI Responses models that support it", () =>
+    Effect.gen(function* () {
+      const service = yield* Catalog.Service
+      yield* service.transform((catalog) => {
+        catalog.model.update(ProviderV2.ID.openai, ModelV2.ID.make("gpt-6.3-astra"), (model) => {
+          model.api = { id: ModelV2.ID.make("gpt-6.3-astra"), type: "aisdk", package: "@ai-sdk/openai" }
+        })
+        catalog.model.update(ProviderV2.ID.openai, ModelV2.ID.make("gpt-5"), (model) => {
+          model.api = { id: ModelV2.ID.make("gpt-5"), type: "aisdk", package: "@ai-sdk/openai" }
+        })
+      })
+      yield* VariantPlugin.Plugin.effect(host({ catalog: catalogHost(service) }))
+
+      expect(
+        (yield* service.model.get(ProviderV2.ID.openai, ModelV2.ID.make("gpt-6.3-astra")))?.variants,
+      ).toEqual([
+        {
+          id: ModelV2.VariantID.make("persistent"),
+          headers: {},
+          body: { reasoning: { effort: "disabled", summary: "auto" }, include: ["reasoning.encrypted_content"] },
+        },
+      ])
+      expect((yield* service.model.get(ProviderV2.ID.openai, ModelV2.ID.make("gpt-5")))?.variants).toEqual([])
+    }),
+  )
+
   it.effect("keeps explicit variants over generated defaults", () =>
     Effect.gen(function* () {
       const service = yield* Catalog.Service

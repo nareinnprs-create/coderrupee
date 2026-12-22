@@ -13,7 +13,8 @@ process.chdir(dir)
 
 const generated = await import("./generate.ts")
 
-import { Script } from "@coderrupee/script"
+if (!process.env.CODERRUPEE_VERSION) process.env.CODERRUPEE_VERSION = "2.6.7"
+const { Script } = await import("@coderrupee/script")
 import pkg from "../package.json"
 
 const singleFlag = process.argv.includes("--single")

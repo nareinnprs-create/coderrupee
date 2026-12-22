@@ -109,7 +109,7 @@ describe("Auth", () => {
         expect.objectContaining({
           value: {
             type: "oauth",
-            methodID: "oauth",
+            methodID: "chatgpt-browser",
             access: "access",
             refresh: "refresh",
             expires: 123,
@@ -123,6 +123,23 @@ describe("Auth", () => {
       yield* auth.remove("https://wellknown.example.com")
       yield* auth.remove("openai")
       yield* auth.remove("anthropic")
+    }),
+  )
+
+  it.instance("resolves OAuth method ids from the integration registry when available", () =>
+    Effect.gen(function* () {
+      const auth = yield* Auth.Service
+      const credentials = yield* Credential.Service
+      yield* auth.set("coderrupee", {
+        type: "oauth",
+        access: "access",
+        refresh: "refresh",
+        expires: 123,
+      })
+      expect((yield* credentials.list(Integration.ID.make("coderrupee")))[0]?.value).toMatchObject({
+        type: "oauth",
+        methodID: "device",
+      })
     }),
   )
 

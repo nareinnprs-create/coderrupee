@@ -13,7 +13,8 @@ export class Policy extends Schema.Class<Policy>("ConfigV2.Experimental.Policy")
   action: PolicyAction,
 }) {}
 
-export class Experimental extends Schema.Class<Experimental>("ConfigV2.Experimental")({
+export const Experimental = Schema.StructWithRest(
+  Schema.Struct({
   policies: Policy.pipe(Schema.Array, Schema.optional),
   model_speeds: Schema.Boolean.pipe(Schema.optional).annotate({
     description:
@@ -39,13 +40,13 @@ export class Experimental extends Schema.Class<Experimental>("ConfigV2.Experimen
     description: "Upload crash and session error reports to the control plane (default: off)",
   }),
   opencode_event_aliases: Schema.Boolean.pipe(Schema.optional).annotate({
-    description: "Dual-emit opt-in OpenCode-compatible session.* aliases alongside session.next.* events (default: off)",
+    description: "Dual-emit OpenCode-compatible session.* aliases alongside session.next.* events (default: on)",
   }),
   mcp_apps: Schema.Boolean.pipe(Schema.optional).annotate({
     description: "Enable interactive MCP Apps (default: off)",
   }),
-  env_secrets: Schema.Boolean.pipe(Schema.optional).annotate({
-    description: "Enable the encrypted environment secret vault",
+  litellm_gateways: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Enable LiteLLM gateway provider discovery and enrichment",
   }),
   sidebar_multi_select: Schema.Boolean.pipe(Schema.optional).annotate({
     description: "Enable multi-select actions in the session sidebar",
@@ -53,4 +54,7 @@ export class Experimental extends Schema.Class<Experimental>("ConfigV2.Experimen
   no_project: Schema.Boolean.pipe(Schema.optional).annotate({
     description: "Enable sessions and scratch locations without a project",
   }),
-}) {}
+  }),
+  [Schema.Record(Schema.String, Schema.Unknown)],
+).annotate({ identifier: "ConfigV2.Experimental" })
+export type Experimental = Schema.Schema.Type<typeof Experimental>

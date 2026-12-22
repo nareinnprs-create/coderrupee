@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onCleanup, Show, type Accessor, type JSX } from "solid-js"
+import { createEffect, createMemo, createSignal, on, onCleanup, Show, type Accessor, type JSX } from "solid-js"
 import { Predicate } from "effect"
 import { abort } from "@coderrupee/util/abort"
 import { createAnimatedPresence } from "@/runtime/animated-presence"
@@ -15,6 +15,7 @@ import type { BackgroundTask, MountedSession, SessionScreen } from "@coderrupee/
 import { PluginSlot } from "@/runtime/plugin/render"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSettings } from "@/settings/model"
+import { announcer, chatCue, type ChatStatus } from "@/settings/screen-reader"
 import { prefersReducedMotion } from "@coderrupee/ui/motion"
 import { useServer } from "@/runtime/server/current"
 import { useWorkspaceLocation } from "@/workspaces/location"
@@ -525,6 +526,37 @@ function MessageTimelineView(
 
     return !!status && (status !== "working" || !liveThought())
   }
+
+  const chatStatus = createMemo<ChatStatus>(() => {
+    if (sessionStatus().type !== "busy") {
+      const last = props.session.history.messages().at(-1)
+
+      return last?.type === "idle" && last.outcome === "interrupted" ? "stopped" : "idle"
+    }
+    const id = sessionID()
+
+    if (id && data.session.permission.list(id)?.length) return "waitingApproval"
+    if (id && data.session.form.list(id)?.length) return "waitingAnswer"
+    if (projection.rows().some((row) => Predicate.isTagged(row, "Thinking"))) return "thinking"
+    if (props.next ? working() : showWorking()) return "working"
+
+    return "streaming"
+  })
+
+  createEffect(
+    on(
+      chatStatus,
+      (next, previous) => {
+        if (!settings.appearance.screenReaderEnabled()) return
+        const cue = chatCue(previous, next)
+
+        if (!cue) return
+        const urgent = next === "waitingApproval" || next === "waitingAnswer" || next === "error"
+        announcer.announce(language.t(cue), urgent ? "assertive" : "polite")
+      },
+      { defer: true },
+    ),
+  )
 
   // Undelivered input waits below the work the model has seen, so live status moves into the row above it.
   const activityRow = createMemo(() => projection.rows().some((row) => Predicate.isTagged(row, "Activity")))

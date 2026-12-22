@@ -1,9 +1,10 @@
 import type { ServerConnection } from "@/runtime/server/registry"
-import type { SessionExportData } from "./export"
+import type { SessionExportData, SessionExportFormat } from "./export"
 
 export type SessionExportTarget = {
   readonly server: ServerConnection.Key
   readonly sessionID: string
+  readonly format?: SessionExportFormat
 }
 
 /**
@@ -48,6 +49,7 @@ export type SessionExportEffect =
       readonly attempt: number
       readonly target: SessionExportTarget
       readonly data: SessionExportData
+      readonly format: SessionExportFormat
     }
   | { readonly type: "export.abort"; readonly attempt: number }
   | { readonly type: "toast.exported"; readonly filename: string }
@@ -93,7 +95,15 @@ export function transitionSessionExport(state: SessionExportState, event: Sessio
   if (event.type === "export.fetched")
     return {
       state,
-      effects: [{ type: "export.save", attempt: event.attempt, target: event.target, data: event.data }],
+      effects: [
+        {
+          type: "export.save",
+          attempt: event.attempt,
+          target: event.target,
+          data: event.data,
+          format: event.target.format ?? "json",
+        },
+      ],
     }
 
   const next: SessionExportState = {
@@ -113,5 +123,5 @@ export function selectSessionExporting(state: SessionExportState, target: Sessio
 }
 
 function sessionExportKey(target: SessionExportTarget) {
-  return `${target.server}\0${target.sessionID}`
+  return `${target.server}\0${target.sessionID}\0${target.format ?? "json"}`
 }

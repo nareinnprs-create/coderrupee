@@ -20,12 +20,12 @@ import {
 
 const FORMATS: SessionExportFormat[] = ["json", "markdown", "html"]
 
-export function DialogExportSession(props: { sessionID: string }) {
+export function DialogExportSession(props: { sessionID: string; initialFormat?: SessionExportFormat }) {
   const dialog = useDialog()
   const language = useLanguage()
   const sdk = useSDK()
   const settings = useSettings()
-  const [format, setFormat] = createSignal<SessionExportFormat>("json")
+  const [format, setFormat] = createSignal<SessionExportFormat>(props.initialFormat ?? "json")
   const [pending, setPending] = createSignal(false)
 
   const exportSession = async () => {

@@ -8,6 +8,7 @@ import {
   LeaderTimeoutDefault,
   PluginSpec,
   resolve,
+  resolveTerminalCopy,
   TuiConfigProvider,
   type Info as TuiConfigInfo,
   useTuiConfig,
@@ -61,6 +62,7 @@ test("resolves host-neutral defaults", () => {
   })
   expect(config.leader_timeout).toBe(LeaderTimeoutDefault)
   expect(config.mouse).toBe(true)
+  expect(["manual", "select", "primary", "both"]).toContain(config.terminal.copy)
   expect(config.keybinds.has("terminal.suspend")).toBe(true)
   expect(config.keybinds.has("session.list")).toBe(true)
   expect(config.cursor).toBeUndefined()
@@ -93,6 +95,17 @@ test("resolves overrides without mutating input", () => {
   })
   expect(config.keybinds.get("session.list")).toHaveLength(1)
   expect(input.keybinds).toEqual({ session_list: "ctrl+l" })
+})
+
+test("resolves terminal copy modes and migrates legacy copy_on_select", () => {
+  expect(resolve({ terminal: { copy: "both" } }, { terminalSuspend: true }).terminal.copy).toBe("both")
+  expect(resolve({ terminal: { copy: "primary" } }, { terminalSuspend: true }).terminal.copy).toBe("primary")
+  expect(resolve({ terminal: { copy_on_select: true } }, { terminalSuspend: true }).terminal.copy).toBe("select")
+  expect(resolve({ terminal: { copy_on_select: false } }, { terminalSuspend: true }).terminal.copy).toBe("manual")
+  expect(resolveTerminalCopy(undefined, "linux")).toBe("primary")
+  expect(resolveTerminalCopy(undefined, "win32")).toBe("manual")
+  expect(resolveTerminalCopy({ copy: "manual" }, "linux")).toBe("manual")
+  expect(() => decodeInfo({ terminal: { copy: "invalid" } })).toThrow()
 })
 
 test("resolves a session move keybind", () => {

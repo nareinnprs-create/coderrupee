@@ -2,7 +2,7 @@ import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
 import { normalizeProviderList } from "@/runtime/server/global-sync/utils"
 import { Iterable, pipe } from "effect"
-import { createEffect, createMemo, type Accessor } from "solid-js"
+import { createEffect, createMemo, createSignal, onCleanup, type Accessor } from "solid-js"
 import type { ProviderListResponse } from "@/runtime/server/types"
 import { useIntegrations } from "./integrations"
 import { popularProviders } from "./order"
@@ -38,6 +38,30 @@ export function useProviders(directory: Accessor<string | undefined>) {
     })().catch(() => undefined)
   })
   const integrations = useIntegrations(directory)
+  const [serverDefault, setServerDefault] = createSignal<{ providerID: string; id: string } | null>(null)
+
+  createEffect(() => {
+    if (sdk.connection.status() !== "connected") return
+    const ref = location()
+    const provider = data.location.provider.list(ref)
+    const model = data.location.model.list(ref)
+    if (!provider || !model) return
+
+    let cancelled = false
+    onCleanup(() => {
+      cancelled = true
+    })
+    void sdk.api.model
+      .default(ref ? { location: ref } : undefined)
+      .then((response) => {
+        if (cancelled) return
+        const data = response.data
+        setServerDefault(data ? { providerID: data.providerID, id: data.id } : null)
+      })
+      .catch(() => {
+        if (!cancelled) setServerDefault(null)
+      })
+  })
 
   const providers = createMemo(() => {
     const ref = location()
@@ -46,7 +70,7 @@ export function useProviders(directory: Accessor<string | undefined>) {
 
     if (!provider || !model) return emptyProviderCatalog
 
-    return normalizeProviderList(provider, model)
+    return normalizeProviderList(provider, model, serverDefault() ?? undefined)
   })
 
   const ready = () => {
@@ -59,6 +83,10 @@ export function useProviders(directory: Accessor<string | undefined>) {
     ready,
     all: () => providers().all,
     default: () => providers().default,
+    defaultModel: () => {
+      const value = providers().defaultModel
+      return value ? { providerID: value.providerID, modelID: value.modelID } : undefined
+    },
     // V2 servers list only available providers, so the connectable catalog
     // comes from the integration list, with the provider catalog as fallback.
     popular: () => {

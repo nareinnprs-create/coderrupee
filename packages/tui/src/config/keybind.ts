@@ -224,6 +224,7 @@ export const Definitions = {
   "dialog.plugins.install": keybind("shift+i", "Install plugin from plugin dialog"),
 
   terminal_suspend: keybind("ctrl+z", "Suspend terminal"),
+  terminal_copy: keybind("ctrl+shift+c,super+c", "Copy selection"),
   terminal_title_toggle: keybind("none", "Toggle terminal title"),
   tips_toggle: keybind("<leader>h", "Toggle tips on home screen"),
   plugin_manager: keybind("none", "Open plugin manager dialog"),
@@ -408,6 +409,7 @@ export const CommandMap = {
   history_previous: "prompt.history.previous",
   history_next: "prompt.history.next",
   terminal_suspend: "terminal.suspend",
+  terminal_copy: "terminal.copy",
   terminal_title_toggle: "terminal.title.toggle",
   tips_toggle: "tips.toggle",
   plugin_manager: "plugins.list",

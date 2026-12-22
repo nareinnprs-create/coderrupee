@@ -31,7 +31,19 @@ export async function call(path: string, init: { method?: string; body?: unknown
   } catch (error) {
     throw new Error(`Could not reach ${base}${path}: ${error instanceof Error ? error.message : String(error)}`)
   }
-  const body = await response.json().catch(() => ({}))
+  const text = await response.text()
+  let body: unknown
+  try {
+    body = text ? JSON.parse(text) : {}
+  } catch {
+    const preview = text.replace(/\s+/g, " ").slice(0, 120)
+    throw new Error(
+      `${path}: expected JSON from ${base}, got HTTP ${response.status} ${response.headers.get("content-type") ?? "unknown content-type"}${preview ? `: ${preview}` : ""}`,
+    )
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new Error(`${path}: expected a JSON object from ${base}`)
+  }
 
   if (!response.ok) throw new Error(`${path}: ${response.status} ${JSON.stringify(body)}`)
 

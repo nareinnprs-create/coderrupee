@@ -55,11 +55,22 @@ export const HeapDumpCommand = cmd<{}, Args>({
       return
     }
     if (!response.ok) {
-      UI.error(`Heap dump failed: HTTP ${response.status} from ${connection.url}`)
+      const body = await response.text().catch(() => "")
+      UI.error(`Heap dump failed: HTTP ${response.status} from ${connection.url}${body ? `: ${body}` : ""}`)
       process.exitCode = 1
       return
     }
-    const snapshot = (await response.json()) as { path?: unknown }
+    const snapshot = (await response.json()) as {
+      path?: unknown
+      pid?: unknown
+      memory?: {
+        rss?: number
+        heapTotal?: number
+        heapUsed?: number
+        external?: number
+        arrayBuffers?: number
+      }
+    }
     if (typeof snapshot.path !== "string") {
       UI.error(`Unexpected response from ${connection.url}: missing snapshot path`)
       process.exitCode = 1

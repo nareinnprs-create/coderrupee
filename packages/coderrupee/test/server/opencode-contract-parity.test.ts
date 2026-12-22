@@ -4,16 +4,16 @@ import { OpenApi } from "effect/http-api"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { EventManifest } from "@coderrupee/schema/event-manifest"
+import { SessionDurable } from "@coderrupee/schema/durable-event-manifest"
 import { PublicApi } from "../../src/server/routes/instance/httpapi/public"
 import { HttpApiApp } from "../../src/server/routes/instance/httpapi/server"
 import { resetDatabase } from "../fixture/db"
 import { disposeAllInstances, tmpdir } from "../fixture/fixture"
 
 const fixture = (name: string) =>
-  JSON.parse(readFileSync(path.resolve(import.meta.dir, "../../../../specs/opencode-2.6.6", name), "utf8"))
+  JSON.parse(readFileSync(path.resolve(import.meta.dir, "../../../../specs/opencode-2.6.7", name), "utf8"))
 
-// Hosted/architecture-only plus deferred non-hosted surfaces documented in
-// specs/opencode-2.6.6/parity-skip-list.md.
+// Hosted/architecture-only surfaces documented in specs/opencode-2.6.7/parity-skip-list.md.
 const SKIP_ROUTE_PATTERNS: RegExp[] = [
   /^[A-Z]+ \/api\/experimental\/machine/,
   /^[A-Z]+ \/api\/experimental\/space\//,
@@ -22,48 +22,6 @@ const SKIP_ROUTE_PATTERNS: RegExp[] = [
   /^[A-Z]+ \/api\/experimental\/browser\/tunnel$/,
   /^[A-Z]+ \/api\/integration\/[^/]+\/connect\/(oauth|external)/,
 ]
-
-const EVENT_ALIASES: Record<string, string> = {
-  "session.agent.selected": "session.next.agent.switched",
-  "session.model.selected": "session.next.model.switched",
-  "session.moved": "session.next.moved",
-  "session.renamed": "session.next.renamed",
-  "session.metadata.updated": "session.next.metadata.updated",
-  "session.permissions": "session.next.permissions",
-  "session.viewed": "session.next.viewed",
-  "session.archived": "session.next.archived",
-  "session.unarchived": "session.next.unarchived",
-  "session.forked": "session.next.forked",
-  "session.inbox.enqueued": "session.next.inbox.enqueued",
-  "session.inbox.cancelled": "session.next.inbox.cancelled",
-  "session.inbox.delivery.changed": "session.next.inbox.delivery.changed",
-  "session.synthetic": "session.next.synthetic",
-  "session.shell.started": "session.next.shell.started",
-  "session.shell.ended": "session.next.shell.ended",
-  "session.step.started": "session.next.step.started",
-  "session.step.streamed": "session.next.step.streamed",
-  "session.step.ended": "session.next.step.ended",
-  "session.step.failed": "session.next.step.failed",
-  "session.text.started": "session.next.text.started",
-  "session.text.delta": "session.next.text.delta",
-  "session.text.ended": "session.next.text.ended",
-  "session.reasoning.started": "session.next.reasoning.started",
-  "session.reasoning.delta": "session.next.reasoning.delta",
-  "session.reasoning.ended": "session.next.reasoning.ended",
-  "session.tool.input.started": "session.next.tool.input.started",
-  "session.tool.input.delta": "session.next.tool.input.delta",
-  "session.tool.input.ended": "session.next.tool.input.ended",
-  "session.tool.called": "session.next.tool.called",
-  "session.tool.progress": "session.next.tool.progress",
-  "session.tool.success": "session.next.tool.success",
-  "session.tool.failed": "session.next.tool.failed",
-  "session.compaction.started": "session.next.compaction.started",
-  "session.compaction.delta": "session.next.compaction.delta",
-  "session.compaction.ended": "session.next.compaction.ended",
-  "session.revert.staged": "session.next.revert.staged",
-  "session.revert.cleared": "session.next.revert.cleared",
-  "session.revert.committed": "session.next.revert.committed",
-}
 
 const SKIP_EVENTS = new Set([
   "experimental.space.resync",
@@ -74,10 +32,11 @@ const SKIP_EVENTS = new Set([
 
 const context = Context.empty() as Context.Context<unknown>
 
-function request(route: string, directory: string) {
-  const headers = new Headers()
+function request(route: string, directory: string, init: RequestInit = {}) {
+  const headers = new Headers(init.headers)
   headers.set("x-coderrupee-directory", directory)
-  return HttpApiApp.webHandler().handler(new Request(`http://localhost${route}`, { headers }), context)
+  if (init.body !== undefined && !headers.has("content-type")) headers.set("content-type", "application/json")
+  return HttpApiApp.webHandler().handler(new Request(`http://localhost${route}`, { ...init, headers }), context)
 }
 
 const json = async <T>(response: Response) => (await response.json()) as T
@@ -87,10 +46,13 @@ afterEach(async () => {
   await resetDatabase()
 })
 
-describe("OpenCode 2.6.6 contract parity", () => {
-  test("serves every non-skipped upstream route", () => {
+describe("OpenCode 2.6.7 contract parity", () => {
+  test("serves every non-skipped upstream route and omits removed secret routes", () => {
     const upstream = fixture("openapi.json") as { paths: Record<string, Record<string, unknown>> }
-    const cr = OpenApi.fromApi(PublicApi as never) as { paths: Record<string, Record<string, unknown>> }
+    const cr = OpenApi.fromApi(PublicApi as never) as {
+      paths: Record<string, Record<string, unknown>>
+      components: { schemas: Record<string, unknown> }
+    }
     const normalize = (spec: { paths: Record<string, Record<string, unknown>> }) =>
       new Set(
         Object.entries(spec.paths).flatMap(([route, item]) =>
@@ -105,16 +67,30 @@ describe("OpenCode 2.6.6 contract parity", () => {
       .filter((route) => !SKIP_ROUTE_PATTERNS.some((pattern) => pattern.test(route)))
       .sort()
     expect(missing).toEqual([])
+
+    for (const route of [
+      "GET /api/secret",
+      "GET /api/experimental/secret",
+      "PUT /api/secret",
+      "PUT /api/experimental/secret",
+      "DELETE /api/secret",
+      "DELETE /api/experimental/secret",
+    ]) {
+      expect(server.has(route)).toBe(false)
+    }
+    expect(Object.keys(cr.components.schemas).some((name) => name.startsWith("EnvSecret."))).toBe(false)
+    expect(cr.components.schemas["env_secret.updated"]).toBeUndefined()
   }, 120_000)
 
-  test("covers upstream event catalog (with documented session.next alias mapping)", () => {
+  test("covers upstream 2.6.7 event catalog directly", () => {
     const events = fixture("events.json") as { eventTypes: Array<{ eventType: string }> }
     const available = new Set(EventManifest.Latest.keys())
     const missing = events.eventTypes
       .map((item) => item.eventType)
       .filter((type) => !SKIP_EVENTS.has(type))
-      .filter((type) => !available.has(EVENT_ALIASES[type] ?? type))
+      .filter((type) => !available.has(type))
     expect(missing).toEqual([])
+    expect(available.has("env_secret.updated")).toBe(false)
     for (const event of [
       "credential.updated",
       "credential.switched",
@@ -131,23 +107,41 @@ describe("OpenCode 2.6.6 contract parity", () => {
       "session.asset.added",
       "session.asset.updated",
       "session.asset.removed",
+      "session.agent.selected",
+      "session.text.delta",
+      "session.tool.called",
     ]) {
       expect(available.has(event)).toBe(true)
     }
+    for (const type of [
+      "session.tool.durable",
+      "session.instructions.updated",
+      "session.skill.activated",
+      "session.retry.scheduled",
+    ]) {
+      expect([...SessionDurable.definitions.values()].some((definition) => definition.type === type)).toBe(true)
+    }
   })
 
-  test("reports the upstream builtin plugin capability set and websearch adapters", async () => {
+  test("reports the upstream 2.6.7 builtin plugin capability set and websearch adapters", async () => {
     await using tmp = await tmpdir({ git: true })
-    const inventory = fixture("plugin-inventory.json") as { builtin: Array<{ id: string }> }
+    const inventory = fixture("plugin-inventory.json") as {
+      builtin: Array<{ id: string }>
+      builtinCount: number
+    }
     const listed = await request("/api/plugin", tmp.path)
     expect(listed.status).toBe(200)
     const ids = new Set(
       (await json<{ data: Array<{ id?: string }> }>(listed)).data.flatMap((item) => (item.id ? [item.id] : [])),
     )
+    expect(inventory.builtinCount).toBe(116)
+    expect(ids.size).toBe(inventory.builtinCount)
     const missing = inventory.builtin
       .map((item) => `coderrupee.${item.id.replace(/^opencode\./, "")}`)
       .filter((id) => !ids.has(id))
     expect(missing).toEqual([])
+    expect(ids.has("coderrupee.tool.env-secret")).toBe(false)
+    expect(ids.has("coderrupee.tool.wait")).toBe(false)
 
     const websearch = fixture("websearch-providers.json") as { providers: Array<{ id: string }> }
     const providers = await request("/api/websearch/provider", tmp.path)
@@ -155,5 +149,19 @@ describe("OpenCode 2.6.6 contract parity", () => {
     const providerIds = (await json<{ data: Array<{ id: string }> }>(providers)).data.map((item) => item.id)
     for (const provider of websearch.providers) expect(providerIds).toContain(provider.id)
     expect(providerIds).toContain("perplexity")
+  }, 120_000)
+
+  test("matches the 2.6.7 feature flag response shape", async () => {
+    await using tmp = await tmpdir({ git: true })
+    const flags = fixture("flags.json") as { flags: Record<string, boolean> }
+    const response = await request("/api/experimental/flag", tmp.path)
+    expect(response.status).toBe(200)
+    const body = await json<{ data: Record<string, boolean> }>(response)
+    expect(Object.keys(body.data).sort()).toEqual(Object.keys(flags.flags).sort())
+    expect(body.data.env_secrets).toBeUndefined()
+    expect(body.data.full_codemode).toBe(false)
+    expect(body.data.mcp_apps).toBe(false)
+    expect(body.data.sidebar_multi_select).toBe(false)
+    expect(body.data.no_project).toBe(false)
   }, 120_000)
 })

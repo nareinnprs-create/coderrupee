@@ -116,6 +116,7 @@ function modelSpeedsEnabled(entries: readonly Config.Entry[]) {
 function applyModel(
   draft: ModelV2Info,
   model: ModelsDev.Model,
+  provider: Pick<ModelsDev.Provider, "npm" | "api">,
   input: {
     readonly name?: string
     readonly cost?: ModelV2Info["cost"]
@@ -127,17 +128,19 @@ function applyModel(
   if (input.speed) draft.experimental = { speed: input.speed }
   else delete draft.experimental
   draft.family = model.family
-  draft.api = model.provider?.npm
+  const pkg = model.provider?.npm ?? provider.npm
+  const url = model.provider?.api ?? provider.api
+  draft.api = pkg
     ? {
         id: model.id,
         type: "aisdk",
-        package: model.provider.npm,
-        url: model.provider.api,
+        package: pkg,
+        url,
       }
     : {
         id: model.id,
         type: "native",
-        url: model.provider?.api,
+        url,
         settings: {},
       }
   draft.capabilities = {
@@ -172,14 +175,18 @@ export const ModelsDevPlugin = define({
           integrations.update(integrationID, (integration) => {
             integration.name = integrationID === "coderrupee" ? "CoderRupee" : item.name
           })
-          integrations.method.update({
-            integrationID,
-            method: { type: "key" },
-          })
-          if (item.env.length > 0) {
+          // GitHub Copilot authenticates through its OAuth device flow; a bare API key cannot work.
+          if (item.id !== "github-copilot") {
             integrations.method.update({
               integrationID,
-              method: { type: "env", names: [...item.env] },
+              method: { type: "key" },
+            })
+          }
+          const env = item.id === "github-copilot" ? ["COPILOT_GITHUB_TOKEN"] : [...item.env]
+          if (env.length > 0) {
+            integrations.method.update({
+              integrationID,
+              method: { type: "env", names: env },
             })
           }
         }
@@ -212,7 +219,9 @@ export const ModelsDevPlugin = define({
           for (const model of Object.values(item.models)) {
             const baseCost = cost(model.cost)
             const baseID = ModelV2.ID.make(model.id)
-            catalog.model.update(providerID, model.id, (draft) => applyModel(draft as unknown as ModelV2Info, model, { cost: baseCost }))
+            catalog.model.update(providerID, model.id, (draft) =>
+              applyModel(draft as unknown as ModelV2Info, model, item, { cost: baseCost }),
+            )
             const modes = Object.entries(model.experimental?.modes ?? {})
             const tiers = speeds
               ? [...new Set(model.capabilities?.service_tier ?? [])].sort(
@@ -226,7 +235,7 @@ export const ModelsDevPlugin = define({
               if (ids.has(speedID)) continue
               const mode = modes.find(([key, options]) => (options.service_tier ?? key) === tier)?.[1]
               catalog.model.update(providerID, speedID, (draft) =>
-                applyModel(draft as unknown as ModelV2Info, model, {
+                applyModel(draft as unknown as ModelV2Info, model, item, {
                   name: modeName(model, name),
                   cost: mergeCost(baseCost, mode?.cost),
                   request: tierRequest(model.provider?.npm ?? item.npm, tier),
@@ -238,7 +247,7 @@ export const ModelsDevPlugin = define({
               if (tiers.includes(options.service_tier ?? mode)) continue
               const speed = speeds ? ModelV2.speedForMode(baseID, mode) : undefined
               catalog.model.update(providerID, `${model.id}-${mode}`, (draft) =>
-                applyModel(draft as unknown as ModelV2Info, model, {
+                applyModel(draft as unknown as ModelV2Info, model, item, {
                   name: modeName(model, mode),
                   cost: mergeCost(baseCost, options.cost),
                   request: modeRequest(options),

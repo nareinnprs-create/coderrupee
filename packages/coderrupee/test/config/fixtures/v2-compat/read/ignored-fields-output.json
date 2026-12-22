@@ -1,4 +1,6 @@
 {
   "warming": true,
-  "experimental": {}
+  "experimental": {
+    "portable_shell_scanner": true
+  }
 }

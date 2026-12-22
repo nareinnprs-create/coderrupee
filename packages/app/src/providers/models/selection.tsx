@@ -393,16 +393,18 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
 
     const defaultModel = () => {
       for (const provider of providers.connected()) {
-        const first = Object.values(provider.models)[0]
+        const modelID = providers.default()[provider.id] ?? Object.values(provider.models)[0]?.id
 
-        if (!first) continue
-        const model = { providerID: provider.id, modelID: first.id }
+        if (!modelID) continue
+        const model = { providerID: provider.id, modelID }
 
         if (validModel(model)) return model
       }
     }
 
-    const fallback = createMemo(() => firstModel(configuredModel, recentModel, defaultModel))
+    const fallback = createMemo(() =>
+      firstModel(configuredModel, () => providers.defaultModel(), recentModel, defaultModel),
+    )
 
     const durable = () => {
       const session = id()

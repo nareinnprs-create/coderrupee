@@ -5,7 +5,7 @@ import path from "path"
 import { Process } from "@/util/process"
 import { UI } from "../ui"
 import { cmd } from "./cmd"
-import { effectCmd, fail } from "../effect-cmd"
+import { CliError, effectCmd, fail } from "../effect-cmd"
 import { Voice } from "@/voice/voice"
 
 const transcribeArgs = (yargs: Argv) =>
@@ -25,6 +25,11 @@ const transcribe = Effect.fn("Cli.transcribe")(function* (args: {
 }) {
   if (!(yield* Effect.promise(() => fs.access(args.file).then(() => true, () => false)))) {
     return yield* fail(`file not found: ${args.file}`)
+  }
+  if (!(yield* Effect.promise(() => fs.access(args.model).then(() => true, () => false)))) {
+    return yield* fail(
+      `whisper model not found: ${args.model}. Download a whisper.cpp ggml model and pass --model, or set CODERRUPEE_WHISPER_MODEL.`,
+    )
   }
   const command = Voice.transcribeCommand(args)
   const code = yield* Effect.promise(() =>
@@ -79,7 +84,13 @@ export const SayCommand = effectCmd({
   }) {
     const provider = args.provider ? Voice.providers[args.provider] : Voice.defaultProvider()
     if (!provider) return yield* fail(`unknown provider "${args.provider}". Available: ${Object.keys(Voice.providers).join(", ")}`)
-    yield* Effect.promise(() => provider.speak({ text: args.text.join(" "), language: args.language, voice: args.voice, out: args.out }))
+    yield* Effect.tryPromise({
+      try: () => provider.speak({ text: args.text.join(" "), language: args.language, voice: args.voice, out: args.out }),
+      catch: (error) =>
+        new CliError({
+          message: `${provider.name} could not speak: ${error instanceof Error ? error.message : String(error)}`,
+        }),
+    })
   }),
 })
 

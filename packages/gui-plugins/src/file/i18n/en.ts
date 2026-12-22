@@ -18,6 +18,7 @@ export default {
   "view.openInBrowser": "Open in browser",
   "view.fullscreen": "Enter full screen",
   "view.binary": "Binary file · {{size}}",
+  "view.html.tooLarge": "Inline HTML exceeds maximum size of {{size}} bytes",
   "view.loadFailed": "Couldn't load this file.",
   "view.table.rows.one": "{{count}} row",
   "view.table.rows.other": "{{count}} rows",

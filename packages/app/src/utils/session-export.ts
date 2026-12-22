@@ -9,6 +9,34 @@ export type SessionExportData = {
   }[]
 }
 
+export type SessionExportMarkdownPart = {
+  type: string
+  text?: string
+  synthetic?: boolean
+  ignored?: boolean
+  tool?: string
+  state?: { status: string; title?: string; output?: string; error?: string }
+  filename?: string
+  url?: string
+  description?: string
+  agent?: string
+}
+
+export type SessionExportMarkdownData = {
+  info: {
+    id: string
+    title?: string
+    time?: { created?: number; updated?: number }
+    model?: { providerID: string; id: string }
+    agent?: string
+    cost?: number
+  }
+  messages: {
+    info: { role: string; time?: { created?: number } }
+    parts: readonly SessionExportMarkdownPart[]
+  }[]
+}
+
 export type SessionExportClient = {
   session: {
     get: (input: { sessionID: string }) => Promise<{ data?: Session | null }>
@@ -114,7 +142,7 @@ function fence(content: string) {
   return `${marker}text\n${content}\n${marker}`
 }
 
-export function buildSessionExportMarkdown(data: SessionExportData) {
+export function buildSessionExportMarkdown(data: SessionExportMarkdownData) {
   const info = data.info
   const meta = [
     `- Session: \`${info.id}\``,
@@ -134,7 +162,7 @@ export function buildSessionExportMarkdown(data: SessionExportData) {
   return [`# ${info.title || info.id}`, "", ...meta, "", "---", "", messages.join("\n\n"), ""].join("\n")
 }
 
-function markdownPart(part: Part): string | undefined {
+function markdownPart(part: SessionExportMarkdownPart): string | undefined {
   if (part.type === "text") {
     if (part.synthetic || part.ignored) return undefined
     return part.text
@@ -143,19 +171,20 @@ function markdownPart(part: Part): string | undefined {
     return `<details>\n<summary>Reasoning</summary>\n\n${part.text}\n\n</details>`
   }
   if (part.type === "tool") {
+    if (!part.state) return undefined
     const lines = [`### Tool: ${part.tool}`, "", `- Status: ${part.state.status}`]
     if (part.state.status === "completed") {
       lines.push(`- Summary: ${part.state.title}`)
       lines.push("")
       lines.push("Output:")
       lines.push("")
-      lines.push(fence(truncate(part.state.output)))
+      lines.push(fence(truncate(part.state.output ?? "")))
     }
     if (part.state.status === "error") {
       lines.push("")
       lines.push("Error:")
       lines.push("")
-      lines.push(fence(truncate(part.state.error)))
+      lines.push(fence(truncate(part.state.error ?? "")))
     }
     return lines.join("\n")
   }

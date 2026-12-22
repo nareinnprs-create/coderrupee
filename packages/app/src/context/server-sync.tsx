@@ -664,15 +664,15 @@ export function createServerSyncContextInner(serverSDK: ServerSDK) {
         config: { update: (input: Record<string, unknown>) => Promise<unknown> }
       }
       await api.config.update(config as Record<string, unknown>)
+      await Promise.all([
+        bootstrap.refetch(),
+        queryClient.invalidateQueries({ queryKey: [serverSDK.scope, "config"] }),
+        // Invalidate all provider queries so newly configured custom providers
+        // appear immediately in the available provider list across all directories.
+        queryClient.invalidateQueries({ queryKey: [serverSDK.scope, null, "providers"] }),
+        refreshProviders(),
+      ])
       return {}
-    },
-    onSuccess: () => {
-      bootstrap.refetch()
-      void queryClient.invalidateQueries({ queryKey: [serverSDK.scope, "config"] })
-      // Invalidate all provider queries so newly configured custom providers
-      // appear immediately in the available provider list across all directories.
-      void queryClient.invalidateQueries({ queryKey: [serverSDK.scope, null, "providers"] })
-      void refreshProviders()
     },
   }))
 

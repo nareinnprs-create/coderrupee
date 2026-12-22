@@ -62,11 +62,19 @@ class Model extends Schema.Class<Model>("ConfigV2.Model")({
   limit: Limit.pipe(Schema.optional),
 }) {}
 
+export const Discovery = Schema.Struct({
+  format: Schema.Literals(["openai", "openrouter", "litellm"]),
+  path: Schema.String.pipe(Schema.optional),
+}).annotate({ identifier: "ConfigV2.Provider.Discovery" })
+export type Discovery = Schema.Schema.Type<typeof Discovery>
+
 export class Info extends Schema.Class<Info>("ConfigV2.Provider")({
   name: Schema.String.pipe(Schema.optional),
+  canonical: ProviderV2.ID.pipe(Schema.optional),
   env: Schema.String.pipe(Schema.Array, Schema.optional),
   api: ProviderV2.Api.pipe(Schema.optional),
   request: Request.pipe(Schema.optional),
+  discovery: Discovery.pipe(Schema.optional),
   models: Schema.Record(Schema.String, Model).pipe(Schema.optional),
   disabled: Schema.Boolean.pipe(Schema.optional),
 }) {}

@@ -1,7 +1,7 @@
 import { Effect } from "effect"
 import { ai, DecisionClient, DecisionModel, type DecisionModelRoute, type DecisionRequestInput } from "../src/effect.js"
 import type { Service } from "../src/decision-client.js"
-import { Baseten, OpenAI, OpenCode, OpenRouter, TypeSafeAI } from "../src/providers.js"
+import { Azure, Baseten, GoogleVertex, OpenAI, OpenCode, OpenRouter, TypeSafeAI } from "../src/providers.js"
 
 type Requirements<T> = T extends Effect.Effect<infer _A, infer _E, infer R> ? R : never
 type Success<T> = T extends Effect.Effect<infer A, infer _E, infer _R> ? A : never
@@ -115,3 +115,36 @@ const baseten = Baseten.decision("decision-models/baseten-elephant-9b-latest")
   // @ts-expect-error Baseten max_len is a number.
   providerOptions: { max_len: "512" },
 }) satisfies DecisionRequestInput<typeof baseten>
+
+ai.decision.generate({
+  model: Azure.configure({ resourceName: "fixture", apiKey: "test" }).decision("gpt-6-luna"),
+  input: { text: "hello" },
+  questions: [{ name: "ok", type: "predicate", instructions: "OK?" }],
+  providerOptions: { promptCacheKey: "support-v1" },
+})
+const azure = Azure.decisionModel("gpt-6-luna", { resourceName: "fixture", apiKey: "test" })
+;({
+  model: azure,
+  input: { text: "hello" },
+  questions: [{ name: "ok", type: "predicate", instructions: "OK?" }],
+  // @ts-expect-error Azure decision safety identifiers are strings.
+  providerOptions: { safetyIdentifier: 1 },
+}) satisfies DecisionRequestInput<typeof azure>
+
+ai.decision.generate({
+  model: GoogleVertex.configure({ project: "vertex-project", accessToken: "test" }).decision("gemini-3.5-flash"),
+  input: { text: "hello" },
+  questions: [{ name: "ok", type: "predicate", instructions: "OK?" }],
+  providerOptions: { mediaResolution: "high" },
+})
+const vertex = GoogleVertex.decisionModel("gemini-3.5-flash", {
+  project: "vertex-project",
+  accessToken: "test",
+})
+;({
+  model: vertex,
+  input: { text: "hello" },
+  questions: [{ name: "ok", type: "predicate", instructions: "OK?" }],
+  // @ts-expect-error Google decision media resolution is a string.
+  providerOptions: { mediaResolution: 1 },
+}) satisfies DecisionRequestInput<typeof vertex>

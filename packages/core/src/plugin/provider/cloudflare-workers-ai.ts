@@ -15,10 +15,22 @@ export const CloudflareWorkersAIPlugin = define({
         if (!item) return
         evt.provider.update(item.provider.id, (provider) => {
           if (provider.api.type !== "aisdk") return
-          if (provider.api.url) return
           const accountId = resolveAccountId(provider.request.body)
+          if (provider.api.url) {
+            provider.api.url = expandAccountId(provider.api.url, accountId) ?? provider.api.url
+            return
+          }
           if (accountId) provider.api.url = workersEndpoint(accountId)
         })
+        for (const model of item.models.values()) {
+          if (model.api.type !== "aisdk" || !model.api.url) continue
+          const accountId = resolveAccountId(model.request.body)
+          const expanded = expandAccountId(model.api.url, accountId)
+          if (!expanded || expanded === model.api.url) continue
+          evt.model.update(item.provider.id, model.id, (draft) => {
+            if (draft.api.type === "aisdk") draft.api.url = expanded
+          })
+        }
       }),
     )
     yield* ctx.aisdk.sdk(
@@ -30,10 +42,13 @@ export const CloudflareWorkersAIPlugin = define({
         if (!hasWorkersEndpoint(evt.model.api) && !accountId) return
         const mod = yield* Effect.promise(() => import("@ai-sdk/openai-compatible"))
         evt.sdk = mod.createOpenAICompatible(
-          sdkOptions({
-            ...evt.options,
-            baseURL: evt.options.baseURL ?? (accountId ? workersEndpoint(accountId) : undefined),
-          }) as any,
+          sdkOptions(
+            {
+              ...evt.options,
+              baseURL: evt.options.baseURL ?? (accountId ? workersEndpoint(accountId) : undefined),
+            },
+            accountId,
+          ) as any,
         )
       }),
     )
@@ -58,10 +73,10 @@ function hasWorkersEndpoint(api: ProviderV2.Api) {
   return api.type === "aisdk" && Boolean(api.url)
 }
 
-function sdkOptions(options: Record<string, any>) {
+function sdkOptions(options: Record<string, any>, accountId = resolveAccountId(options)) {
   return {
     ...options,
-    baseURL: expandAccountId(options.baseURL),
+    baseURL: expandAccountId(options.baseURL, accountId),
     apiKey: process.env.CLOUDFLARE_API_KEY ?? options.apiKey,
     headers: {
       "User-Agent": `coderrupee/${InstallationVersion} cloudflare-workers-ai (${os.platform()} ${os.release()}; ${os.arch()})`,
@@ -71,9 +86,9 @@ function sdkOptions(options: Record<string, any>) {
   }
 }
 
-function expandAccountId(baseURL: unknown) {
-  if (typeof baseURL !== "string") return baseURL
-  return baseURL.replaceAll("${CLOUDFLARE_ACCOUNT_ID}", process.env.CLOUDFLARE_ACCOUNT_ID ?? "${CLOUDFLARE_ACCOUNT_ID}")
+function expandAccountId(baseURL: unknown, accountId = resolveAccountId({})): string | undefined {
+  if (typeof baseURL !== "string") return undefined
+  return baseURL.replaceAll("${CLOUDFLARE_ACCOUNT_ID}", accountId ?? "${CLOUDFLARE_ACCOUNT_ID}")
 }
 
 function stringOption(options: Record<string, unknown>, key: string) {

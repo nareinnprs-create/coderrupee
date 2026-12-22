@@ -10,7 +10,7 @@ import fsNode from "fs/promises"
 import { Flag } from "@coderrupee/core/flag/flag"
 import { Auth } from "../auth"
 import { Env } from "../env"
-import { patchJsonc } from "@coderrupee/core/config"
+import { Config as CoreConfig, patchJsonc } from "@coderrupee/core/config"
 import { InstallationLocal, InstallationVersion } from "@coderrupee/core/installation/version"
 import { existsSync } from "fs"
 import { Account } from "@/account/account"
@@ -172,7 +172,8 @@ const layer = Layer.effect(
     const readConfigFile = (filepath: string) => fs.readFileStringSafe(filepath).pipe(Effect.orDie)
 
     const decodeConfig = Effect.fnUntraced(function* (input: unknown, source: string) {
-      const result = ConfigV2Compat.lower(normalizeLoadedConfig(input), source)
+      const normalized = normalizeLoadedConfig(input)
+      const result = ConfigV2Compat.lower(normalized, source)
       yield* Effect.forEach(result.diagnostics, (diagnostic) =>
         Effect.logWarning("configuration compatibility diagnostic", {
           source,
@@ -181,7 +182,7 @@ const layer = Layer.effect(
           action: diagnostic.message,
         }),
       )
-      return ConfigParse.schema(ConfigV1.Info, result.value, source)
+      return ConfigParse.schema(ConfigV1.Info, ConfigV2Compat.applyProviders(result.value, normalized), source)
     })
 
     const fetchRemoteJson = Effect.fnUntraced(function* <S extends Schema.Top>(
@@ -653,28 +654,26 @@ const layer = Layer.effect(
       yield* invalidateGlobal
     })
 
-    const updateGlobal = Effect.fn("Config.updateGlobal")(function* (config: Info) {
+    const updateGlobal = Effect.fn("Config.updateGlobal")(function* (config: Info | Record<string, unknown>) {
       const file = globalConfigFile()
       const before = (yield* readConfigFile(file)) ?? "{}"
-      const patch = writableGlobal(config)
+      const initial = ConfigParse.jsonc(before, file)
+      const patch = writableGlobal(CoreConfig.canonicalizePatch(config, initial) as Info)
 
-      let next: Info
-      let changed: boolean
-      if (!file.endsWith(".jsonc")) {
-        const existing = ConfigParse.jsonc(before, file)
-        ConfigParse.schema(ConfigV1.Info, ConfigV2Compat.lower(normalizeLoadedConfig(existing), file).value, file)
-        const merged = mergeDeep(isRecord(existing) ? existing : {}, patch)
-        const serialized = JSON.stringify(merged, null, 2)
-        next = yield* decodeConfig(merged, file)
-        changed = serialized !== before
-        if (changed) yield* fs.writeFileString(file, serialized).pipe(Effect.orDie)
-      } else {
-        const updated = patchJsonc(before, patch)
-        next = yield* decodeConfig(ConfigParse.jsonc(updated, file), file)
-        changed = updated !== before
-        if (changed) yield* fs.writeFileString(file, updated).pipe(Effect.orDie)
-      }
-
+      // When the patch touches providers, fold any existing V2 `providers` into the
+      // canonical V1 `provider` map first so tombstones and overrides target one shape.
+      const base =
+        isRecord(patch) && Object.hasOwn(patch, "provider")
+          ? (() => {
+              const migration = CoreConfig.migrateProvidersPatch(initial)
+              return migration ? patchJsonc(before, migration) : before
+            })()
+          : before
+      const updated = patchJsonc(base, patch)
+      const merged = ConfigParse.jsonc(updated, file)
+      const next = yield* decodeConfig(merged, file)
+      const changed = updated !== before
+      if (changed) yield* fs.writeFileString(file, updated).pipe(Effect.orDie)
       if (changed) yield* invalidate()
       return { info: next, changed }
     })

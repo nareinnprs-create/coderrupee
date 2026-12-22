@@ -43,6 +43,7 @@ import type {
   WebSearchProvider,
 } from "../promise"
 import { Worktree } from "@coderrupee/schema/worktree"
+import { SessionEventAlias } from "@coderrupee/schema/session-event-alias"
 import { SessionID } from "@coderrupee/schema/session-id"
 import { SessionMessage } from "@coderrupee/schema/session-message"
 import {
@@ -2353,8 +2354,13 @@ export function createData(config: CreateDataInput) {
     sync.invalidate()
   })
 
+  const aliasedCanonical = new Set<string>(Object.keys(SessionEventAlias.aliases))
   onCleanup(
     config.event.listen(({ details }) => {
+      // The server dual-emits upstream session.* aliases alongside canonical session.next.* events. Ignore the
+      // canonical event when an alias exists and let the alias drive the reducer, so both the fork server and an
+      // upstream server (which only sends session.*) apply each event once.
+      if (aliasedCanonical.has(details.type)) return
       // The re-based server speaks `session.next.*`; this layer still matches the fork-era `session.*` names, and the
       // event payloads are the same.
       handleEvent(

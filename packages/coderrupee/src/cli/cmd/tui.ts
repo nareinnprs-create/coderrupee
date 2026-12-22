@@ -192,6 +192,7 @@ export const TuiThreadCommand = cmd({
         describe: "fork the session when continuing (use with --continue or --session)",
       })
       .option("prompt", {
+        alias: ["p"],
         type: "string",
         describe: "prompt to use",
       })
@@ -296,7 +297,12 @@ export const TuiThreadCommand = cmd({
       try {
         process.chdir(next)
       } catch {
-        UI.error("Failed to change directory to " + next)
+        UI.error(
+          args.project
+            ? `Unknown command or directory: ${args.project}`
+            : "Failed to change directory to " + next,
+        )
+        process.exitCode = 1
         return
       }
       const cwd = Filesystem.resolve(process.cwd())
@@ -433,6 +439,7 @@ export const MiniCommand = cmd({
         describe: "agent to use",
       })
       .option("prompt", {
+        alias: ["p"],
         type: "string",
         describe: "prompt to use",
       })

@@ -16,6 +16,12 @@ const reduceMotionOptions = [
   { value: "off" as const, label: "settings.appearance.row.reduceMotion.off" as const },
 ]
 
+const screenReaderOptions = [
+  { value: "auto" as const, label: "settings.appearance.row.screenReader.auto" as const },
+  { value: "on" as const, label: "settings.appearance.row.screenReader.on" as const },
+  { value: "off" as const, label: "settings.appearance.row.screenReader.off" as const },
+]
+
 const fontSettings = {
   ui: {
     action: "settings-ui-font",
@@ -166,6 +172,22 @@ export const SettingsAppearance: Component = () => {
                 value={(option) => option.value}
                 label={(option) => language.t(option.label)}
                 onSelect={(option) => option && appearance.reduceMotion.select(option.value)}
+              />
+            </SettingsRow>
+
+            <SettingsRow
+              title={language.t("settings.appearance.row.screenReader.title")}
+              description={language.t("settings.appearance.row.screenReader.description")}
+            >
+              <Select
+                data-action="settings-screen-reader"
+                options={screenReaderOptions}
+                current={screenReaderOptions.find((option) => option.value === appearance.screenReader.current())}
+                placement="bottom-end"
+                gutter={6}
+                value={(option) => option.value}
+                label={(option) => language.t(option.label)}
+                onSelect={(option) => option && appearance.screenReader.select(option.value)}
               />
             </SettingsRow>
           </SettingsList>

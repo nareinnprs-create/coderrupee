@@ -20,8 +20,11 @@ import { Effect, Option, Schema } from "effect"
 import { confirm, isCancel } from "@clack/prompts"
 import { EOL } from "node:os"
 import { parseCredentialsImport, serializeCredentials } from "../auth-transfer"
+import { credentialLabel, matchCredential, parseAuthAnswers } from "../auth-accounts"
+import { Credential } from "@coderrupee/core/credential"
 
 export { parseCredentialsImport, serializeCredentials } from "../auth-transfer"
+export { parseAuthAnswers } from "../auth-accounts"
 
 type PluginAuth = NonNullable<Hooks["auth"]>
 
@@ -45,6 +48,7 @@ const handlePluginAuth = Effect.fn("Cli.providers.pluginAuth")(function* (
   plugin: { auth: PluginAuth },
   provider: string,
   methodName?: string,
+  answers: Record<string, string> = {},
 ) {
   const index = yield* Effect.gen(function* () {
     if (!methodName) {
@@ -80,6 +84,10 @@ const handlePluginAuth = Effect.fn("Cli.providers.pluginAuth")(function* (
         if (!matches) continue
       }
       if (prompt.condition && !prompt.condition(inputs)) continue
+      if (answers[prompt.key] !== undefined) {
+        inputs[prompt.key] = answers[prompt.key]
+        continue
+      }
       if (prompt.type === "select") {
         const value = yield* Prompt.select({
           message: prompt.message,
@@ -416,16 +424,89 @@ export const ProvidersImportCommand = effectCmd({
   }),
 })
 
+const credentialsFor = Effect.fn("Cli.providers.credentialsFor")(function* (provider: string) {
+  const credentials = yield* Credential.Service
+  const all = yield* credentials.all().pipe(Effect.orDie)
+  return all.filter((item) => String(item.integrationID) === provider)
+})
+
+const resolveProvider = Effect.fn("Cli.providers.resolveProvider")(function* (input: string) {
+  const authSvc = yield* Auth.Service
+  const modelsDev = yield* ModelsDev.Service
+  const configured = Object.keys(yield* Effect.orDie(authSvc.all()))
+  if (configured.includes(input)) return input
+  const database = yield* modelsDev.get()
+  const byName = configured.find((id) => database[id]?.name?.toLowerCase() === input.toLowerCase())
+  return byName
+})
+
 export const ProvidersSwitchCommand = effectCmd({
-  command: "switch [provider]",
+  command: "switch [provider] [credential]",
   describe: "switch the active account for a provider",
   instance: false,
   builder: (yargs) =>
-    yargs.positional("provider", { type: "string", describe: "provider id to switch" }),
-  handler: Effect.fn("Cli.providers.switch")(function* (_args) {
-    return yield* fail(
-      "Provider credential switching is not supported: this credential store holds one active credential per provider. Run `coderrupee auth login` to replace a provider credential, or use `coderrupee console switch` for console org accounts.",
-    )
+    yargs
+      .positional("provider", { type: "string", describe: "provider id or name to switch" })
+      .positional("credential", { type: "string", describe: "credential label or id" }),
+  handler: Effect.fn("Cli.providers.switch")(function* (args) {
+    const credentials = yield* Credential.Service
+    const provider = args.provider ? yield* resolveProvider(args.provider) : undefined
+    if (args.provider && !provider) return yield* fail(`Unknown configured provider "${args.provider}"`)
+    if (!provider) {
+      if (!process.stdin.isTTY) {
+        return yield* fail("Pass a provider and credential: coderrupee auth switch <provider> <credential>")
+      }
+      const all = yield* credentials.all().pipe(Effect.orDie)
+      if (!all.length) return yield* fail("No stored credentials found")
+      const selectedProvider = yield* promptValue(
+        yield* Prompt.autocomplete({
+          message: "Select provider",
+          maxItems: 8,
+          options: [...new Set(all.map((item) => String(item.integrationID)))].map((id) => ({ label: id, value: id })),
+        }),
+      )
+      const items = all.filter((item) => String(item.integrationID) === selectedProvider)
+      const selected = yield* promptValue(
+        yield* Prompt.select({
+          message: "Select credential",
+          options: items.map((item) => ({ label: credentialLabel(item), value: item })),
+        }),
+      )
+      yield* credentials.activate(selected.id).pipe(Effect.orDie)
+      yield* Prompt.outro(`Switched ${selectedProvider} to ${selected.label}`)
+      return
+    }
+    const items = yield* credentialsFor(provider)
+    if (!items.length) {
+      return yield* fail(
+        `No stored credentials found for "${provider}". Run \`coderrupee auth login\` to add one; legacy single-credential auth entries cannot be switched.`,
+      )
+    }
+    const target = args.credential
+      ? matchCredential(items, args.credential)
+      : items.length === 1
+        ? items[0]
+        : process.stdin.isTTY
+          ? yield* promptValue(
+              yield* Prompt.select({
+                message: "Select credential",
+                options: items.map((item) => ({ label: credentialLabel(item), value: item })),
+              }),
+            )
+          : undefined
+    if (!target) {
+      if (args.credential) {
+        return yield* fail(
+          `Unknown credential "${args.credential}" for "${provider}". Available: ${items.map((item) => item.label).join(", ")}`,
+        )
+      }
+      return yield* fail(
+        `Provider "${provider}" has multiple credentials. Pass a credential label or id: ${items.map((item) => item.label).join(", ")}`,
+      )
+    }
+    const activated = yield* credentials.activate(target.id).pipe(Effect.orDie)
+    if (!activated) return yield* fail(`Could not activate credential "${target.label}" for "${provider}"`)
+    process.stdout.write(`Switched ${provider} to ${target.label}${EOL}`)
   }),
 })
 
@@ -433,11 +514,11 @@ export const ProvidersLoginCommand = effectCmd({
   command: "login [url]",
   describe: "log in to a provider",
   // URL login skips instance bootstrap, which would load remote config with the stale token and crash before re-auth.
-  instance: (args) => !args.url,
+  instance: (args) => !(args.url && /^https?:\/\//i.test(args.url)),
   builder: (yargs: Argv) =>
     yargs
       .positional("url", {
-        describe: "coderrupee auth provider",
+        describe: "provider id/name or well-known auth provider URL",
         type: "string",
       })
       .option("provider", {
@@ -449,14 +530,25 @@ export const ProvidersLoginCommand = effectCmd({
         alias: ["m"],
         describe: "login method label (skips method selection)",
         type: "string",
+      })
+      .option("answer", {
+        type: "string",
+        array: true,
+        describe: "pre-fill a login form field as key=value (repeatable)",
       }),
   handler: Effect.fn("Cli.providers.login")(function* (args) {
     const authSvc = yield* Auth.Service
+    const answers = yield* Effect.try({
+      try: () => parseAuthAnswers(args.answer as string[] | undefined),
+      catch: (error) => new CliError({ message: errorMessage(error) }),
+    })
+    const target = args.url
+    const providerArg = args.provider ?? (target && !/^https?:\/\//i.test(target) ? target : undefined)
 
     UI.empty()
     yield* Prompt.intro("Add credential")
-    if (args.url) {
-      const url = args.url.replace(/\/+$/, "")
+    if (target && /^https?:\/\//i.test(target)) {
+      const url = target.replace(/\/+$/, "")
       const wellknown = (yield* cliTry(`Failed to load auth provider metadata from ${url}: `, () =>
         fetch(`${url}/.well-known/coderrupee`).then((x) => x.json()),
       )) as {
@@ -542,8 +634,8 @@ export const ProvidersLoginCommand = effectCmd({
     ]
 
     let provider: string
-    if (args.provider) {
-      const input = args.provider
+    if (providerArg) {
+      const input = providerArg
       const byID = options.find((x) => x.value === input)
       const byName = options.find((x) => x.label.toLowerCase() === input.toLowerCase())
       const match = byID ?? byName
@@ -563,7 +655,7 @@ export const ProvidersLoginCommand = effectCmd({
 
     const plugin = hooks.findLast((x) => x.auth?.provider === provider)
     if (plugin && plugin.auth) {
-      const handled = yield* handlePluginAuth({ auth: plugin.auth! }, provider, args.method)
+      const handled = yield* handlePluginAuth({ auth: plugin.auth! }, provider, args.method, answers)
       if (handled) return
     }
 
@@ -577,7 +669,7 @@ export const ProvidersLoginCommand = effectCmd({
 
       const customPlugin = hooks.findLast((x) => x.auth?.provider === provider)
       if (customPlugin && customPlugin.auth) {
-        const handled = yield* handlePluginAuth({ auth: customPlugin.auth! }, provider, args.method)
+        const handled = yield* handlePluginAuth({ auth: customPlugin.auth! }, provider, args.method, answers)
         if (handled) return
       }
 
@@ -622,37 +714,39 @@ export const ProvidersLoginCommand = effectCmd({
 })
 
 export const ProvidersLogoutCommand = effectCmd({
-  command: "logout [provider]",
+  command: "logout [provider] [credential]",
   describe: "log out from a configured provider",
   builder: (yargs) =>
-    yargs.positional("provider", {
-      describe: "provider id or name to log out from",
-      type: "string",
-    }),
+    yargs
+      .positional("provider", {
+        describe: "provider id or name to log out from",
+        type: "string",
+      })
+      .positional("credential", {
+        describe: "credential label or id to log out from",
+        type: "string",
+      }),
   // Removes a global auth credential; no project instance needed.
   instance: false,
   handler: Effect.fn("Cli.providers.logout")(function* (args) {
     const authSvc = yield* Auth.Service
     const modelsDev = yield* ModelsDev.Service
+    const credentialSvc = yield* Credential.Service
 
     UI.empty()
-    const credentials: Array<[string, Auth.Info]> = Object.entries(yield* Effect.orDie(authSvc.all()))
+    const all: Array<[string, Auth.Info]> = Object.entries(yield* Effect.orDie(authSvc.all()))
     yield* Prompt.intro("Remove credential")
-    if (credentials.length === 0) {
+    if (all.length === 0) {
       yield* Prompt.log.error("No credentials found")
       return
     }
     const database = yield* modelsDev.get()
-    const options = credentials.map(([key, value]) => ({
+    const options = all.map(([key, value]) => ({
       label: (database[key]?.name || key) + UI.Style.TEXT_DIM + " (" + value.type + ")",
       value: key,
     }))
     const provider = args.provider
-      ? options.find(
-          (option) =>
-            option.value === args.provider ||
-            database[option.value]?.name?.toLowerCase() === args.provider?.toLowerCase(),
-        )?.value
+      ? yield* resolveProvider(args.provider)
       : yield* promptValue(
           yield* Prompt.autocomplete({
             message: "Select provider",
@@ -661,6 +755,44 @@ export const ProvidersLogoutCommand = effectCmd({
           }),
         )
     if (!provider) return yield* fail(`Unknown configured provider "${args.provider}"`)
+    const items = yield* credentialsFor(provider)
+    if (args.credential) {
+      const target = matchCredential(items, args.credential)
+      if (!target) {
+        return yield* fail(
+          items.length
+            ? `Unknown credential "${args.credential}" for "${provider}". Available: ${items.map((item) => item.label).join(", ")}`
+            : `Provider "${provider}" has no stored credentials matching "${args.credential}"`,
+        )
+      }
+      yield* credentialSvc.remove(target.id).pipe(Effect.orDie)
+      const remaining = (yield* credentialSvc.all().pipe(Effect.orDie)).filter(
+        (item) => String(item.integrationID) === provider,
+      )
+      if (!remaining.length) yield* Effect.orDie(authSvc.remove(provider))
+      yield* Prompt.outro(`Logged out ${provider} (${target.label})`)
+      return
+    }
+    if (items.length > 1) {
+      if (!process.stdin.isTTY) {
+        return yield* fail(
+          `Provider "${provider}" has multiple credentials. Pass a credential label or id: ${items.map((item) => item.label).join(", ")}`,
+        )
+      }
+      const target = yield* promptValue(
+        yield* Prompt.select({
+          message: "Select credential",
+          options: items.map((item) => ({ label: credentialLabel(item), value: item })),
+        }),
+      )
+      yield* credentialSvc.remove(target.id).pipe(Effect.orDie)
+      const remaining = (yield* credentialSvc.all().pipe(Effect.orDie)).filter(
+        (item) => String(item.integrationID) === provider,
+      )
+      if (!remaining.length) yield* Effect.orDie(authSvc.remove(provider))
+      yield* Prompt.outro(`Logged out ${provider} (${target.label})`)
+      return
+    }
     yield* Effect.orDie(authSvc.remove(provider))
     yield* Prompt.outro("Logout successful")
   }),

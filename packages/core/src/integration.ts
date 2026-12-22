@@ -376,14 +376,14 @@ export const locationLayer = Layer.effect(
     })
 
     const resolveConnections = (entry: Entry | undefined, saved: readonly Credential.Info[]) => {
-      const credentials = saved
-        .map((credential) => ({
-          type: "credential" as const,
-          id: credential.id,
-          label: credential.label,
-          method: credential.value.type,
-        }))
-        .toReversed()
+      // Credential.list/all already return the active credential first; keep that order
+      // so connections[0] and connection.active are deterministic.
+      const credentials = saved.map((credential) => ({
+        type: "credential" as const,
+        id: credential.id,
+        label: credential.label,
+        method: credential.value.type,
+      }))
       const env = (entry?.methods ?? [])
         .filter((method) => method.type === "env")
         .flatMap((method) => method.names.filter((name) => process.env[name]))
@@ -541,10 +541,12 @@ export const locationLayer = Layer.effect(
           const credential = yield* credentials.get(connection.id)
           if (!credential) return undefined
           if (credential.value.type === "key") return credential.value
-          const implementation = state
-            .get()
-            .integrations.get(credential.integrationID)
-            ?.implementations.get(credential.value.methodID)
+          const implementations = state.get().integrations.get(credential.integrationID)?.implementations
+          // Legacy v1 OAuth credentials may carry a placeholder method id ("oauth");
+          // fall back to the first OAuth implementation that can refresh them.
+          const implementation =
+            implementations?.get(credential.value.methodID) ??
+            Array.from(implementations?.values() ?? []).find((candidate) => candidate.refresh !== undefined)
           if (!implementation?.refresh) return credential.value
           const now = yield* Clock.currentTimeMillis
           if (credential.value.expires > now + Duration.toMillis(Duration.minutes(5))) return credential.value

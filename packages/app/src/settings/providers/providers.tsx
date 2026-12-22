@@ -18,6 +18,16 @@ import { formatServerError } from "@/runtime/server/errors"
 import { CONSOLE_INTEGRATION } from "@/providers/connect/dialog-machine"
 import { DialogConnectProvider, useProviderConnectController } from "@/providers/connect/dialog"
 import { DialogCustomProvider } from "@/components/dialog-custom-provider"
+import {
+  buildCustomProviderDeletePatch,
+  buildProviderEnabledPatch,
+  customProviderConfigEntries,
+  hasInlineCredential,
+  inlineCredentialPatch,
+  isCustomProvider,
+  isProviderDisabled,
+} from "@/components/dialog-custom-provider-form"
+import { mergeConfiguredProviders } from "./list"
 import { ProviderModelIcon } from "@/providers/models/provider-group"
 import { SettingsList } from "@/settings/list"
 import { activeProviderAccount, providerAccounts, type ProviderAccount } from "./accounts"
@@ -60,14 +70,16 @@ export const SettingsProviders: Component<{
   const serverSdk = useServerSDK()
   const server = useServer()
   const config = () => server.ctx.sync.data.config
-  const configuredProvider = (providerID: string) =>
-    config().provider?.[providerID] ?? config().providers?.[providerID]
+  const configuredEntries = createMemo(() => customProviderConfigEntries(config()))
+  const configuredEntry = (providerID: string) => configuredEntries().find((item) => item.id === providerID)
+  const configuredProvider = (providerID: string) => configuredEntry(providerID)?.entry
   const isCustomConfig = (providerID: string) => {
     const entry = configuredProvider(providerID)
-    if (!entry) return false
-    const pkg = entry.npm ?? entry.package ?? entry.api?.package
-    return pkg === "@ai-sdk/openai-compatible"
+    return !!entry && isCustomProvider(entry)
   }
+  const isDisabled = (providerID: string) =>
+    isProviderDisabled(providerID, configuredProvider(providerID), config())
+  const isLocalConfig = (providerID: string) => Object.hasOwn(config().localModels ?? {}, providerID)
   const providers = useProviders(() => props.directory)
   const integrations = useIntegrations(() => props.directory)
   const providerConnect = useProviderConnectController()
@@ -130,25 +142,44 @@ export const SettingsProviders: Component<{
     }
 
     if (effect.type === "disconnect.run") {
+      const configured = configuredEntry(effect.integrationID)
+      const inline = configured
+        ? inlineCredentialPatch(effect.integrationID, configured.entry, configured.sourceKey)
+        : undefined
+      const finish = async (
+        credentials: ReadonlyArray<{ id: Parameters<typeof serverSdk.api.credential.remove>[0]["credentialID"] }>,
+      ) => {
+        if (credentials.length === 0 && !inline) {
+          dispatch({ type: "disconnect.failed", attempt: effect.attempt, reason: { kind: "no-credentials" } })
+
+          return
+        }
+
+        await Promise.all(
+          credentials.map((credential) => serverSdk.api.credential.remove({ credentialID: credential.id })),
+        )
+        if (inline) await server.ctx.sync.updateConfig(inline)
+        dispatch({ type: "disconnect.succeeded", attempt: effect.attempt })
+      }
       void serverSdk.api.integration
         .get({
           integrationID: effect.integrationID,
           location: props.directory ? { directory: props.directory } : undefined,
         })
-        .then(async (integration) => {
-          const credentials = integration.data?.connections.filter((item) => item.type === "credential") ?? []
-
-          if (credentials.length === 0) {
-            dispatch({ type: "disconnect.failed", attempt: effect.attempt, reason: { kind: "no-credentials" } })
-
-            return
-          }
-
-          await Promise.all(
-            credentials.map((credential) => serverSdk.api.credential.remove({ credentialID: credential.id })),
-          )
-          dispatch({ type: "disconnect.succeeded", attempt: effect.attempt })
-        })
+        .then(
+          (integration) =>
+            finish(
+              integration.data?.connections.flatMap((item) =>
+                item.type === "credential" ? [{ id: item.id }] : [],
+              ) ?? [],
+            ),
+          (error) =>
+            inline
+              ? finish([]).catch((cause: unknown) =>
+                  dispatch({ type: "disconnect.failed", attempt: effect.attempt, reason: { kind: "request", error: cause } }),
+                )
+              : dispatch({ type: "disconnect.failed", attempt: effect.attempt, reason: { kind: "request", error } }),
+        )
         .catch((error) =>
           dispatch({ type: "disconnect.failed", attempt: effect.attempt, reason: { kind: "request", error } }),
         )
@@ -203,9 +234,10 @@ export const SettingsProviders: Component<{
       .find((item) => item.id === CONSOLE_INTEGRATION)
       ?.connections.some((connection) => connection.type === "credential" || connection.type === "env")
 
-    return connected
+    return mergeConfiguredProviders(connected, config())
       .filter(
         (provider) =>
+          configuredEntry(provider.id) !== undefined ||
           (provider.id !== "opencode" && provider.id !== "coderrupee") ||
           managedConsole !== undefined ||
           consoleConnected ||
@@ -266,6 +298,8 @@ export const SettingsProviders: Component<{
   // connections mean an API key or an account login, env connections mean detected
   // environment variables, and a connectionless integration is config-provided.
   const source = (item: ProviderItem): ProviderSource | undefined => {
+    // A custom provider keeps its custom source even after a key is stored on its integration.
+    if (isCustomConfig(item.id)) return "custom"
     const current = integration(item)
     const credential = current?.connections.find((connection) => connection.type === "credential")
 
@@ -273,8 +307,7 @@ export const SettingsProviders: Component<{
 
     if (current?.connections.some((connection) => connection.type === "env")) return "env"
 
-    if (isCustomConfig(item.id)) return "custom"
-    if (configuredProvider(item.id)) return "config"
+    if (configuredProvider(item.id) || isLocalConfig(item.id)) return "config"
     if (current) return "config"
 
     if (!("source" in item)) return
@@ -301,11 +334,55 @@ export const SettingsProviders: Component<{
     return language.t("settings.providers.tag.other")
   }
 
-  const canDisconnect = (item: ProviderItem) =>
-    integration(item)?.connections.some((connection) => connection.type === "credential") ?? false
+  const canDisconnect = (item: ProviderItem) => {
+    if (integration(item)?.connections.some((connection) => connection.type === "credential")) return true
+    const entry = configuredEntry(item.id)
+    return entry ? hasInlineCredential(entry.entry, entry.sourceKey) : false
+  }
 
-  const openCustomProvider = () => {
-    void dialog.show(() => <DialogCustomProvider onBack={dialog.close} />)
+  const openCustomProvider = (providerID?: string) => {
+    void dialog.show(() => <DialogCustomProvider onBack={dialog.close} providerID={providerID} />)
+  }
+
+  const setProviderEnabled = (
+    item: ProviderItem,
+    entry: NonNullable<ReturnType<typeof configuredEntry>>,
+    enabled: boolean,
+  ) => {
+    void server.ctx.sync
+      .updateConfig(buildProviderEnabledPatch(item.id, enabled, config(), entry.entry, entry.sourceKey))
+      .catch((error: unknown) =>
+        showToast({ title: language.t("common.requestFailed"), description: formatServerError(error, language.t) }),
+      )
+  }
+
+  const removeProvider = (item: ProviderItem, entry: NonNullable<ReturnType<typeof configuredEntry>>) => {
+    const name = typeof entry.entry.name === "string" ? entry.entry.name : item.name
+    void dialog.push(() => (
+      <DialogConfirmProviderRemoval
+        title={language.t("workspace.delete.confirm", { name })}
+        description={language.t("settings.providers.disconnect.description")}
+        action={language.t("common.delete")}
+        onConfirm={() => {
+          void server.ctx.sync
+            .updateConfig(buildCustomProviderDeletePatch(item.id, entry.sourceKey, config()))
+            .then(() =>
+              showToast({
+                variant: "success",
+                icon: "circle-check",
+                title: language.t("provider.disconnect.toast.disconnected.title", { provider: name }),
+                description: language.t("provider.disconnect.toast.disconnected.description", { provider: name }),
+              }),
+            )
+            .catch((error: unknown) =>
+              showToast({
+                title: language.t("common.requestFailed"),
+                description: formatServerError(error, language.t),
+              }),
+            )
+        }}
+      />
+    ))
   }
 
   const canManageAccounts = (item: ProviderItem) => providerAccounts(integration(item)).length > 0
@@ -445,7 +522,10 @@ export const SettingsProviders: Component<{
                 </Menu.RadioGroup>
               </Menu.Group>
               <Menu.Separator />
-              <Menu.Item disabled={accountView().busy} onSelect={() => connect(menuProps.provider.id)}>
+              <Menu.Item
+                disabled={accountView().busy}
+                onSelect={() => connect(menuProps.provider.integrationID ?? menuProps.provider.id)}
+              >
                 <Icon name="plus" class="shrink-0" />
                 {language.t("settings.providers.account.add")}
               </Menu.Item>
@@ -511,6 +591,7 @@ export const SettingsProviders: Component<{
               <For each={displayed()}>
                 {(item) => {
                   const managedGroup = () => (consoleGroup()?.root.id === item.id ? consoleGroup() : undefined)
+                  const configured = () => configuredEntry(item.id)
 
                   return (
                     <Show
@@ -523,42 +604,87 @@ export const SettingsProviders: Component<{
                             <div class="settings-provider-main">
                               <span class="settings-provider-name truncate">{item.name}</span>
                               <Badge>{type(item)}</Badge>
+                              <Show when={isDisabled(item.id)}>
+                                <Badge>{language.t("mcp.status.disabled")}</Badge>
+                              </Show>
                             </div>
                           </div>
-                          <Show
-                            when={canManageAccounts(item)}
-                            fallback={
-                              <Show
-                                when={canDisconnect(item)}
-                                fallback={
-                                  <Show when={source(item) === "env"}>
-                                    <span class="settings-provider-env-hint">
-                                      {language.t("settings.providers.connected.environmentDescription")}
-                                    </span>
+                          <div class="flex items-center gap-1.5">
+                            <Show when={configured()}>
+                              {(entry) => (
+                                <>
+                                  <Show when={isDisabled(item.id)}>
+                                    <Button
+                                      size="normal"
+                                      variant="ghost-muted"
+                                      onClick={() => setProviderEnabled(item, entry(), true)}
+                                    >
+                                      {language.t("session.websearch.enable")}
+                                    </Button>
                                   </Show>
-                                }
-                              >
-                                <Button size="normal" variant="ghost-muted" onClick={() => disconnect(item, item.name)}>
-                                  {language.t("common.disconnect")}
-                                </Button>
-                              </Show>
-                            }
-                          >
-                            <Show when={activeProviderAccount(integration(item))?.status}>
-                              {(status) => (
-                                <Button
-                                  size="normal"
-                                  variant="ghost-muted"
-                                  class="text-[var(--v2-state-fg-warning)]"
-                                  title={status().message}
-                                  onClick={() => connect(item.id)}
-                                >
-                                  {language.t("dialog.provider.needsSignIn")}
-                                </Button>
+                                  <Show when={!isDisabled(item.id)}>
+                                    <Button
+                                      size="normal"
+                                      variant="ghost-muted"
+                                      onClick={() => setProviderEnabled(item, entry(), false)}
+                                    >
+                                      {language.t("dialog.mcp.error.disable")}
+                                    </Button>
+                                  </Show>
+                                  <Show when={isCustomConfig(item.id)}>
+                                    <Button
+                                      size="normal"
+                                      variant="ghost-muted"
+                                      onClick={() => openCustomProvider(item.id)}
+                                    >
+                                      {language.t("common.edit")}
+                                    </Button>
+                                  </Show>
+                                  <Button
+                                    size="normal"
+                                    variant="ghost-muted"
+                                    onClick={() => removeProvider(item, entry())}
+                                  >
+                                    {language.t("common.delete")}
+                                  </Button>
+                                </>
                               )}
                             </Show>
-                            <AccountMenu provider={item} />
-                          </Show>
+                            <Show
+                              when={canManageAccounts(item)}
+                              fallback={
+                                <Show
+                                  when={canDisconnect(item)}
+                                  fallback={
+                                    <Show when={source(item) === "env"}>
+                                      <span class="settings-provider-env-hint">
+                                        {language.t("settings.providers.connected.environmentDescription")}
+                                      </span>
+                                    </Show>
+                                  }
+                                >
+                                  <Button size="normal" variant="ghost-muted" onClick={() => disconnect(item, item.name)}>
+                                    {language.t("common.disconnect")}
+                                  </Button>
+                                </Show>
+                              }
+                            >
+                              <Show when={activeProviderAccount(integration(item))?.status}>
+                                {(status) => (
+                                  <Button
+                                    size="normal"
+                                    variant="ghost-muted"
+                                    class="text-[var(--v2-state-fg-warning)]"
+                                    title={status().message}
+                                    onClick={() => connect(item.integrationID ?? item.id)}
+                                  >
+                                    {language.t("dialog.provider.needsSignIn")}
+                                  </Button>
+                                )}
+                              </Show>
+                              <AccountMenu provider={item} />
+                            </Show>
+                          </div>
                         </div>
                       }
                     >

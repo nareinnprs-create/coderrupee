@@ -14,7 +14,13 @@ type Renderer = {
   getSelection: () => { getSelectedText: () => string; selectedRenderables: FocusableSelectionTarget[] } | null
   clearSelection: () => void
   currentFocusedRenderable?: FocusableSelectionTarget | null
+  copyToClipboardOSC52?: (text: string, target?: number) => boolean
 }
+
+export type CopyMode = "manual" | "select" | "primary" | "both"
+
+// Matches ClipboardTarget.Primary from @opentui/core without loading the native renderer.
+const PRIMARY_SELECTION = 1
 
 type SelectionKeyEvent = {
   ctrl?: boolean
@@ -23,21 +29,52 @@ type SelectionKeyEvent = {
   stopPropagation: () => void
 }
 
-export function copy(renderer: Renderer, toast: Toast, clipboard: ClipboardService): boolean {
+function selectedText(renderer: Renderer) {
   const selection = renderer.getSelection()
-  if (!selection) return false
+  if (!selection) return undefined
 
   const text = selection.getSelectedText()
-  if (!text) return false
+  if (!text) return undefined
 
   const focus = renderer.currentFocusedRenderable
-  const clipboardText =
+  const value =
     focus?.getClipboardText && selection.selectedRenderables.includes(focus) ? focus.getClipboardText(text) : text
 
+  return value
+}
+
+export function copy(renderer: Renderer, toast: Toast, clipboard: ClipboardService): boolean {
+  const text = selectedText(renderer)
+  if (text === undefined) return false
+
   clipboard
-    ?.write?.(clipboardText)
+    ?.write?.(text)
     .then(() => toast.show({ message: "Copied to clipboard", variant: "info" }))
     .catch(toast.error)
+
+  renderer.clearSelection()
+  return true
+}
+
+/** Copies a finished selection according to `terminal.copy`; manual mode leaves copying to explicit commands. */
+export function copySelection(
+  renderer: Renderer,
+  toast: Toast,
+  clipboard: ClipboardService,
+  mode: CopyMode,
+): boolean {
+  if (mode === "manual") return false
+  const text = selectedText(renderer)
+  if (text === undefined) return false
+
+  if (mode === "select" || mode === "both") {
+    clipboard
+      ?.write?.(text)
+      .then(() => toast.show({ message: "Copied to clipboard", variant: "info" }))
+      .catch(toast.error)
+  }
+
+  if (mode === "primary" || mode === "both") renderer.copyToClipboardOSC52?.(text, PRIMARY_SELECTION)
 
   renderer.clearSelection()
   return true

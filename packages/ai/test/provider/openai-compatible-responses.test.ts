@@ -1055,6 +1055,19 @@ describe("Open Responses-compatible route", () => {
     }),
   )
 
+  it.effect("sends disabled reasoning effort for Persistent variants", () =>
+    Effect.gen(function* () {
+      const model = configure({
+        apiKey: "test-key",
+        baseURL: "https://responses.example.test/v1",
+        providerOptions: { reasoningEffort: "disabled", reasoningSummary: "auto" },
+      }).model("example-model")
+      const prepared = yield* compileRequest(ai.request({ model, prompt: "Think." }))
+
+      expect(prepared.body.reasoning).toEqual({ effort: "disabled", summary: "auto" })
+    }),
+  )
+
   it.effect("reads standard Open Responses options", () =>
     Effect.gen(function* () {
       const model = configure({

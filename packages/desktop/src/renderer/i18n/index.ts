@@ -18,6 +18,7 @@ import { dict as desktopPl } from "./pl"
 import { dict as desktopRu } from "./ru"
 import { dict as desktopUk } from "./uk"
 import { dict as desktopAr } from "./ar"
+import { dict as desktopHe } from "./he"
 import { dict as desktopNo } from "./no"
 import { dict as desktopBr } from "./br"
 import { dict as desktopBs } from "./bs"
@@ -68,6 +69,7 @@ import { dict as desktopSr } from "./sr"
 import { dict as desktopTg } from "./tg"
 import { dict as desktopTk } from "./tk"
 import { dict as desktopUz } from "./uz"
+import { dict as desktopKab } from "./kab"
 
 export type Locale = DesktopNativeLocale
 
@@ -126,6 +128,7 @@ function build(locale: Locale): Dictionary {
   if (locale === "ru") return { ...base, ...i18n.flatten(desktopRu) }
   if (locale === "uk") return { ...base, ...i18n.flatten(desktopUk) }
   if (locale === "ar") return { ...base, ...i18n.flatten(desktopAr) }
+  if (locale === "he") return { ...base, ...i18n.flatten(desktopHe) }
   if (locale === "no") return { ...base, ...i18n.flatten(desktopNo) }
   if (locale === "br") return { ...base, ...i18n.flatten(desktopBr) }
   if (locale === "bs") return { ...base, ...i18n.flatten(desktopBs) }
@@ -175,6 +178,7 @@ function build(locale: Locale): Dictionary {
   if (locale === "tg") return { ...base, ...i18n.flatten(desktopTg) }
   if (locale === "tk") return { ...base, ...i18n.flatten(desktopTk) }
   if (locale === "uz") return { ...base, ...i18n.flatten(desktopUz) }
+  if (locale === "kab") return { ...base, ...i18n.flatten(desktopKab) }
   return { ...base, ...i18n.flatten(desktopKo) }
 }
 

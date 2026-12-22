@@ -38,6 +38,7 @@ async function runRollback() {
 
 export const UpgradeCommand = {
   command: "upgrade [target]",
+  aliases: ["update"],
   describe: "upgrade coderrupee to the latest or a specific version",
   builder: (yargs: Argv) => {
     return yargs

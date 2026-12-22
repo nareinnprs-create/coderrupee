@@ -27,16 +27,25 @@ describe("debug config redaction", () => {
     Effect.gen(function* () {
       const content = JSON.stringify({ provider: config.provider })
       const env = { CODERRUPEE_CONFIG_CONTENT: content }
-      const result = yield* coderrupee.spawn(["debug", "config"], { env })
+      const result = yield* coderrupee.spawn(["debug", "config"], { env, timeoutMs: 180_000 })
       coderrupee.expectExit(result, 0, "debug config")
-      expect(JSON.parse(result.stdout).provider.example.options).toMatchObject({
+      const sources = JSON.parse(result.stdout) as Array<{
+        type: string
+        path?: string
+        info?: { provider?: { example?: { options?: Record<string, unknown> } } }
+      }>
+      expect(Array.isArray(sources)).toBe(true)
+      const document = sources.find((item) => item.type === "document" && item.info?.provider?.example)
+      expect(document?.info?.provider?.example?.options).toMatchObject({
         apiKey: "***",
         timeout: 1200,
         headers: { Authorization: "***", "X-API-Key": "***" },
       })
+      expect(sources.some((item) => item.type === "directory" && typeof item.path === "string")).toBe(true)
       expect(result.stdout).not.toContain("sk-example")
       expect(result.stdout).not.toContain("Bearer example")
     }),
+    240_000,
   )
 
   cliIt.live("does not mutate the input and preserves unrelated settings", () =>

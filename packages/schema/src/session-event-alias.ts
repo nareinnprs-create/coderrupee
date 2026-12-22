@@ -1,11 +1,12 @@
 export * as SessionEventAlias from "./session-event-alias"
 
-import type { Definition } from "./event.js"
+import type { Schema } from "effect"
 import { define, inventory } from "./event.js"
 import { SessionEvent } from "./session-event.js"
 
-// CoderRupee publishes durable session events under session.next.*. Upstream OpenCode 2.6.6
-// uses session.* names; this opt-in alias layer mirrors those live names for compatibility.
+// CoderRupee stores durable session events under session.next.*. Upstream OpenCode 2.6.7
+// publishes session.* names; this alias layer mirrors those live names on the wire by default
+// (disable with experimental.opencode_event_aliases=false or CODERRUPEE_OPENCODE_EVENT_ALIASES=0).
 export const aliases: Readonly<Record<string, string>> = {
   "session.next.agent.switched": "session.agent.selected",
   "session.next.model.switched": "session.model.selected",
@@ -48,18 +49,21 @@ export const aliases: Readonly<Record<string, string>> = {
   "session.next.revert.committed": "session.revert.committed",
 }
 
-const cache = new Map<string, Definition>()
+type AliasFields = Readonly<Record<PropertyKey, Schema.Codec<unknown, unknown>>>
+const makeAlias = (alias: string, fields: AliasFields) => define({ type: alias, schema: fields })
+type AliasDefinition = ReturnType<typeof makeAlias>
+const cache = new Map<string, AliasDefinition>()
 
-export const aliasFor = (type: string): Definition | undefined => {
+export const aliasFor = (type: string): AliasDefinition | undefined => {
   const alias = aliases[type]
   if (!alias) return undefined
   const cached = cache.get(type)
   if (cached) return cached
   const source = SessionEvent.Definitions.find((definition) => definition.type === type)
   if (!source) return undefined
-  const fields = (source.data as { fields?: Record<string, unknown> }).fields
+  const fields = (source.data as { fields?: AliasFields }).fields
   if (!fields) return undefined
-  const definition = define({ type: alias, schema: fields as never })
+  const definition = makeAlias(alias, fields)
   cache.set(type, definition)
   return definition
 }

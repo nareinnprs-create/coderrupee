@@ -1,8 +1,22 @@
 import { describe, expect, test } from "bun:test"
-import { bytesFromContent, contentBytes, parseDelimited, resolveArtifactPath, splitFrontmatter } from "./artifact"
+import {
+  bytesFromContent,
+  contentBytes,
+  inlineHtmlTooLarge,
+  MAX_INLINE_HTML_BYTES,
+  parseDelimited,
+  resolveArtifactPath,
+  splitFrontmatter,
+} from "./artifact"
 
 describe("binary content helpers", () => {
-  test("reads size and independent byte copies from raw bytes", () => {
+  test("caps inline HTML previews at the documented byte limit", () => {
+  const html = (size: number) => ({ type: "text" as const, content: "<p>x</p>", size })
+  expect(inlineHtmlTooLarge(html(MAX_INLINE_HTML_BYTES))).toBe(false)
+  expect(inlineHtmlTooLarge(html(MAX_INLINE_HTML_BYTES + 1))).toBe(true)
+})
+
+test("reads size and independent byte copies from raw bytes", () => {
     const bytes = new Uint8Array([0, 1, 2, 3])
     const content = { type: "binary" as const, content: "", bytes, mimeType: "video/mp4" }
 

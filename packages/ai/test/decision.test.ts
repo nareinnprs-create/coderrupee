@@ -3,8 +3,10 @@ import { Effect, Layer } from "effect"
 import { HttpClientRequest } from "effect/http"
 import { ai, DecisionClient, DecisionUsage, Media } from "../src/effect.js"
 import {
+  Azure,
   Baseten,
   CloudflareWorkersAI,
+  GoogleVertex,
   OpenAI,
   OpenCode,
   OpenRouter,
@@ -469,6 +471,210 @@ describe("Decision", () => {
               }),
             ),
           ),
+        ),
+      ),
+  )
+
+  it.effect("decides through Azure OpenAI Decisions", () =>
+    ai.decision
+      .generate({
+        model: Azure.configure({ resourceName: "fixture", apiKey: "azure-key", apiVersion: "v1" }).decision(
+          "gpt-6-luna",
+        ),
+        input: [{ type: "text", text: "refund" }],
+        questions: [{ name: "refund", type: "predicate", instructions: "Is a refund requested?" }],
+      })
+      .pipe(
+        Effect.tap((response) =>
+          Effect.sync(() => {
+            expect(response.answers).toEqual([{ name: "refund", type: "predicate", probability: 0.97 }])
+            expect(response.providerMetadata).toEqual({
+              azure: { model: "gpt-6-luna", usage: { input_tokens: 10, output_tokens: 0 } },
+            })
+          }),
+        ),
+        Effect.provide(
+          client((input) => {
+            expect(input.request.url).toBe("https://fixture.openai.azure.com/openai/v1/decisions?api-version=v1")
+            expect(input.request.headers["api-key"]).toBe("azure-key")
+            expect(input.request.headers.authorization).toBeUndefined()
+            expect(JSON.parse(input.text)).toEqual({
+              model: "gpt-6-luna",
+              input: [{ role: "user", content: [{ type: "input_text", text: "refund" }] }],
+              questions: [{ name: "refund", type: "predicate", instructions: "Is a refund requested?" }],
+            })
+            return Effect.succeed(
+              json(input, {
+                model: "gpt-6-luna",
+                answers: [{ type: "predicate", name: "refund", probability: 0.97 }],
+                usage: { input_tokens: 10, output_tokens: 0 },
+              }),
+            )
+          }),
+        ),
+      ),
+  )
+
+  it.effect("uses Azure deployment-based URLs for decisions", () =>
+    ai.decision
+      .generate({
+        model: Azure.configure({
+          resourceName: "fixture",
+          apiKey: "azure-key",
+          apiVersion: "2024-10-21",
+          useDeploymentBasedUrls: true,
+        }).decision("gpt-6-luna"),
+        input: [{ type: "text", text: "refund" }],
+        questions: [{ name: "refund", type: "predicate", instructions: "Is a refund requested?" }],
+      })
+      .pipe(
+        Effect.provide(
+          client((input) => {
+            expect(input.request.url).toBe(
+              "https://fixture.openai.azure.com/openai/deployments/gpt-6-luna/decisions?api-version=2024-10-21",
+            )
+            return Effect.succeed(
+              json(input, {
+                model: "gpt-6-luna",
+                answers: [{ type: "predicate", name: "refund", probability: 0.97 }],
+              }),
+            )
+          }),
+        ),
+      ),
+  )
+
+  it.effect("decides through Google Vertex Decisions with project credentials", () =>
+    ai.decision
+      .generate({
+        model: GoogleVertex.configure({
+          accessToken: "vertex-token",
+          project: "vertex-project",
+          location: "global",
+        }).decision("gemini-3.5-flash"),
+        input: [
+          { type: "text", text: "Ticket:" },
+          { type: "json", value: { ticket: "refund" } },
+          { type: "text", text: "After" },
+          { type: "media", media: png },
+          { type: "media", media: Media.url("https://assets.test/receipt.png", { mediaType: "image/png" }) },
+        ],
+        questions: [
+          {
+            name: "refund",
+            type: "predicate",
+            instructions: "Refund?",
+            criteria: { true: "Asked for refund", false: "Not asked" },
+          },
+          {
+            name: "team",
+            type: "choice",
+            instructions: "Team?",
+            choices: [{ value: "billing", description: "Payments" }, { value: "other" }],
+          },
+        ],
+        providerOptions: { mediaResolution: "high" },
+      })
+      .pipe(
+        Effect.tap((response) =>
+          Effect.sync(() => {
+            expect(response.answers).toEqual([
+              { name: "refund", type: "predicate", probability: 0.91 },
+              {
+                name: "team",
+                type: "choice",
+                choice: "billing",
+                probabilities: [
+                  { value: "billing", probability: 0.8 },
+                  { value: "other", probability: 0.2 },
+                ],
+                confidence: 0.7,
+              },
+            ])
+            expect(response.usage?.totalTokens).toBe(12)
+            expect(response.providerMetadata).toEqual({
+              vertex: {
+                usage: { total_input_tokens: 10, total_output_tokens: 2, total_tokens: 12 },
+              },
+            })
+          }),
+        ),
+        Effect.provide(
+          client((input) => {
+            expect(input.request.url).toBe(
+              "https://aiplatform.googleapis.com/v1beta1/projects/vertex-project/locations/global/decisions",
+            )
+            expect(input.request.headers.authorization).toBe("Bearer vertex-token")
+            expect(JSON.parse(input.text)).toEqual({
+              model: "gemini-3.5-flash",
+              input: [
+                { type: "text", text: "Ticket:" },
+                { type: "text", text: '\n{"ticket":"refund"}' },
+                { type: "text", text: "\nAfter" },
+                { type: "image", mime_type: "image/png", resolution: "high", data: "AQID" },
+                {
+                  type: "image",
+                  mime_type: "image/png",
+                  resolution: "high",
+                  uri: "https://assets.test/receipt.png",
+                },
+              ],
+              questions: {
+                refund: {
+                  type: "noul",
+                  instructions: "Refund?",
+                  criteria: { true_description: "Asked for refund", false_description: "Not asked" },
+                },
+                team: {
+                  type: "choice",
+                  instructions: "Team?",
+                  criteria: { billing: "Payments", other: null },
+                },
+              },
+            })
+            return Effect.succeed(
+              json(input, {
+                answers: {
+                  refund: { type: "noul", noul: 0.91 },
+                  team: {
+                    type: "choice",
+                    choice: "billing",
+                    probabilities: { billing: 0.8, other: 0.2 },
+                    confidence: 0.7,
+                  },
+                },
+                usage: { total_input_tokens: 10, total_output_tokens: 2, total_tokens: 12 },
+              }),
+            )
+          }),
+        ),
+      ),
+  )
+
+  it.effect("uses Google Vertex Express Mode API keys for decisions", () =>
+    ai.decision
+      .generate({
+        model: GoogleVertex.configure({ apiKey: "express-key", location: "us-central1" }).decision(
+          "gemini-3.5-flash",
+        ),
+        input: [{ type: "text", text: "refund" }],
+        questions: [{ name: "refund", type: "predicate", instructions: "Is a refund requested?" }],
+      })
+      .pipe(
+        Effect.provide(
+          client((input) => {
+            expect(input.request.url).toBe(
+              "https://us-central1-aiplatform.googleapis.com/v1beta1/locations/us-central1/decisions",
+            )
+            expect(input.request.headers["x-goog-api-key"]).toBe("express-key")
+            expect(input.request.headers.authorization).toBeUndefined()
+            return Effect.succeed(
+              json(input, {
+                answers: { refund: { type: "noul", noul: 0.97 } },
+                usage: { total_input_tokens: 4, total_output_tokens: 1 },
+              }),
+            )
+          }),
         ),
       ),
   )

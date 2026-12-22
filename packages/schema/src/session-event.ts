@@ -20,6 +20,7 @@ import { Project } from "./project.js"
 import { Money } from "./money.js"
 import { TokenUsage } from "./token-usage.js"
 import { SessionError } from "./session-error.js"
+import { SessionExtraEvent } from "./session-extra-event.js"
 
 export { FileAttachment }
 
@@ -719,9 +720,14 @@ export const Definitions = Event.inventory(
   Usage.Recorded,
 )
 
-export const Durable = Schema.Union(DurableDefinitions, { mode: "oneOf" })
-  .pipe(Schema.toTaggedUnion("type"))
-  .annotate({ identifier: "SessionDurableEvent" })
+const CoreDurable = Schema.Union(DurableDefinitions, { mode: "oneOf" }).pipe(Schema.toTaggedUnion("type"))
+const ExtraDurable = Schema.Union(SessionExtraEvent.Event.DurableDefinitions, { mode: "oneOf" }).pipe(
+  Schema.toTaggedUnion("type"),
+)
+
+export const Durable = Schema.Union([CoreDurable, ExtraDurable], { mode: "oneOf" }).annotate({
+  identifier: "SessionDurableEvent",
+})
 export type DurableEvent = typeof Durable.Type
 
 const Live = Schema.Union(

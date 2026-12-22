@@ -1,17 +1,18 @@
 {
   "snapshot": false,
+  "subagent_depth": 1,
+  "mcp": {},
   "attachment": {
     "image": {
       "max_width": 640
     }
   },
-  "subagent_depth": 1,
-  "experimental": {
-    "mcp_timeout": 4000
-  },
   "compaction": {
     "preserve_recent_tokens": 100,
     "reserved": 300
   },
-  "mcp": {}
+  "experimental": {
+    "mcp_timeout": 4000,
+    "subagent_depth": 3
+  }
 }

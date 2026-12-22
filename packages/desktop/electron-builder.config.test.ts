@@ -7,9 +7,14 @@ const installerNsh = "resources/windows/installer.nsh"
 const rpmNoBuildIdLinksFpm = "--rpm-rpmbuild-define=_build_id_links none"
 const hostNodePtyPackage = `@lydell/node-pty-${process.platform}-${process.arch}`
 
-const nodePtyPackages = Object.keys(
-  (await Bun.file("package.json").json()).optionalDependencies as Record<string, string>,
-).filter((name) => name.startsWith("@lydell/node-pty-"))
+const packageJson = await Bun.file("package.json").json()
+const optionalDependencies = packageJson.optionalDependencies as Record<string, string>
+const nodePtyPackages = Object.keys(optionalDependencies).filter((name) => name.startsWith("@lydell/node-pty-"))
+const parcelWatcherPackages = Object.keys(optionalDependencies).filter((name) => name.startsWith("@parcel/watcher-"))
+const hostParcelWatcher =
+  process.platform === "linux"
+    ? `@parcel/watcher-linux-${process.arch}-glibc`
+    : `@parcel/watcher-${process.platform}-${process.arch}`
 
 const channels = [
   { channel: "dev", appId: "ai.coderrupee.desktop.dev" },
@@ -118,7 +123,7 @@ test("keeps a hidden prod launcher for old Linux pins", async () => {
   expect(desktop).toContain("NoDisplay=true")
 })
 
-test("prunes declarations, maps, and browser bundles from the asar", async () => {
+test("prunes declarations, maps, platform binaries, and browser bundles from the asar", async () => {
   const config = await load("dev")
 
   // One exclusion per node-pty variant except the one electron-vite externalized
@@ -129,7 +134,16 @@ test("prunes declarations, maps, and browser bundles from the asar", async () =>
   expect(nodePtyExcludes).toHaveLength(nodePtyPackages.length - 1)
   expect(nodePtyExcludes).not.toContain(`!**/node_modules/${hostNodePtyPackage}{,/**/*}`)
 
+  // Same for @parcel/watcher platform variants: keep only the host build.
+  const parcelExcludes = config.files?.filter(
+    (pattern) => typeof pattern === "string" && pattern.startsWith("!**/node_modules/@parcel/watcher-"),
+  )
+  expect(parcelExcludes).toHaveLength(parcelWatcherPackages.length - 1)
+  expect(parcelExcludes).not.toContain(`!**/node_modules/${hostParcelWatcher}{,/**/*}`)
+
   for (const pattern of [
+    "!out/**/*.map",
+    "!**/*.map",
     "!**/node_modules/@zip.js/zip.js/dist{,/**/*}",
     "!**/node_modules/**/*.d.{ts,cts,mts}",
     "!**/node_modules/**/*.{js,cjs,mjs}.map",
@@ -157,7 +171,7 @@ test("copies the CoderRupee icons beside the packaged app for tray, badge, and n
   expect(config.extraResources).toContainEqual({
     from: "resources/icons",
     to: "icons",
-    filter: ["**/*"],
+    filter: ["**/*", "!android{,/**/*}", "!ios{,/**/*}"],
   })
   expect(config.win?.icon).toBe("resources/icons/icon.ico")
   expect(config.nsis?.installerIcon).toBe("resources/icons/icon.ico")
@@ -181,6 +195,40 @@ test("wires the Windows installer hook", async () => {
   expect(hook).toContain("coderrupee-cli.exe")
   expect(hook).toContain("customInit")
   expect(hook).toContain("customUnInit")
+  // Install manifest in the real install root.
+  expect(hook).toContain("customInstall")
+  expect(hook).toContain("installer-helper.ps1")
+  expect(hook).toContain('-Action manifest -Root "$INSTDIR"')
+  // Uninstall cleanup: appdata, updater cache, and PATH shim, but only for real uninstalls.
+  expect(hook).toContain("customUnInstall")
+  expect(hook).toContain("${ifNot} ${isUpdated}")
+  expect(hook).toContain('RMDir /r "$APPDATA\\${APP_ID}"')
+  expect(hook).toContain('RMDir /r "$APPDATA\\ai.coderrupee.desktop.dev"')
+  expect(hook).toContain('RMDir /r "$LOCALAPPDATA\\@coderrupeedesktop-updater"')
+  expect(hook).toContain("-Action cleanup")
+  // Session/config directories stay untouched.
+  expect(hook).not.toContain(".config\\coderrupee")
+  expect(hook).not.toContain(".local\\share\\coderrupee")
+
+  const helper = await Bun.file("resources/windows/installer-helper.ps1").text()
+  expect(helper).toContain('Join-Path $Root "install.json"')
+  expect(helper).toContain("root     = $Root")
+  expect(helper).toContain("DoNotExpandEnvironmentNames")
+  expect(helper).toContain("$DevBinDir")
+  expect(hook).toContain('-DevBinDir "$APPDATA\\ai.coderrupee.desktop.dev\\bin"')
+})
+
+test("aligns the desktop package version with OpenCode Desktop 2.6.7", () => {
+  expect(packageJson.version).toBe("2.6.7")
+})
+
+test("puts coderrupee-cli.version beside the executable when present", async () => {
+  const config = await load("prod")
+  const hasVersionFile = existsSync("resources/coderrupee-cli.version")
+  const entry = { from: "resources/", to: "", filter: ["coderrupee-cli.version"] }
+
+  if (hasVersionFile) expect(config.extraFiles).toContainEqual(entry)
+  else expect(config.extraFiles ?? []).not.toContainEqual(entry)
 })
 
 test("declares macOS TCC usage strings", async () => {

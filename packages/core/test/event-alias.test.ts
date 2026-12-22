@@ -12,7 +12,7 @@ import { testEffect } from "./lib/effect"
 const it = testEffect(AppNodeBuilder.build(LayerNode.group([Database.node, EventV2.node])))
 
 describe("OpenCode session event aliases", () => {
-  it.effect("dual-emits session.* aliases only when opted in", () =>
+  it.effect("dual-emits session.* aliases by default and allows opt-out", () =>
     Effect.gen(function* () {
       const events = yield* EventV2.Service
       const collected: Array<{ type: string; data: unknown }> = []
@@ -43,7 +43,7 @@ describe("OpenCode session event aliases", () => {
       collected.length = 0
       setOpenCodeEventAliases(undefined)
       yield* events.publish(SessionEvent.AgentSwitched, input)
-      expect(collected.map((event) => event.type)).toEqual(["session.next.agent.switched"])
+      expect(collected.map((event) => event.type)).toEqual(["session.next.agent.switched", "session.agent.selected"])
     }),
   )
 })

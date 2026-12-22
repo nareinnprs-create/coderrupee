@@ -36,7 +36,7 @@ export const PairCommand = effectCmd({
         alias: ["y"],
         type: "boolean",
         default: false,
-        hidden: true,
+        describe: "skip confirmation prompts",
       }),
   handler: (args) =>
     Effect.gen(function* () {

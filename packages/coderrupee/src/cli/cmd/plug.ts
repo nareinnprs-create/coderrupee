@@ -323,6 +323,66 @@ const PluginRemoveCommand = effectCmd({
   }),
 })
 
+const installPluginEffect = Effect.fn("Cli.plug.install")(function* (args: {
+  module: string
+  global?: boolean
+  force?: boolean
+}) {
+  const mod = String(args.module ?? "").trim()
+  if (!mod) {
+    UI.error("module is required")
+    process.exitCode = 1
+    return
+  }
+
+  UI.empty()
+  intro(`Install plugin ${mod}`)
+
+  const run = createPlugTask({
+    mod,
+    global: Boolean(args.global),
+    force: Boolean(args.force),
+  })
+
+  const ctx = yield* InstanceRef
+  if (!ctx) return
+  const ok = yield* Effect.promise(() =>
+    run({
+      vcs: ctx.project.vcs,
+      worktree: ctx.worktree,
+      directory: ctx.directory,
+    }),
+  )
+
+  outro("Done")
+  if (!ok) process.exitCode = 1
+})
+
+const PluginAddCommand = effectCmd({
+  command: "add <package>",
+  describe: "install a plugin package and update config",
+  builder: (yargs) =>
+    yargs
+      .positional("package", {
+        type: "string",
+        demandOption: true,
+        describe: "npm module name",
+      })
+      .option("global", {
+        alias: ["g"],
+        type: "boolean",
+        default: false,
+        describe: "install in global config",
+      })
+      .option("force", {
+        alias: ["f"],
+        type: "boolean",
+        default: false,
+        describe: "replace existing plugin version",
+      }),
+  handler: (args) => installPluginEffect({ module: args.package, global: args.global, force: args.force }),
+})
+
 export const PluginCommand = effectCmd({
   command: "plugin [module]",
   aliases: ["plug"],
@@ -330,6 +390,7 @@ export const PluginCommand = effectCmd({
   builder: (yargs) =>
     yargs
       .command(PluginListCommand)
+      .command(PluginAddCommand)
       .command(PluginCheckCommand)
       .command(PluginUpdateCommand)
       .command(PluginRemoveCommand)
@@ -352,32 +413,6 @@ export const PluginCommand = effectCmd({
   handler: Effect.fn("Cli.plug")(function* (args) {
     const mod = String(args.module ?? "").trim()
     if (mod === "list" || mod === "ls") return yield* listPlugins({})
-    if (!mod) {
-      UI.error("module is required")
-      process.exitCode = 1
-      return
-    }
-
-    UI.empty()
-    intro(`Install plugin ${mod}`)
-
-    const run = createPlugTask({
-      mod,
-      global: Boolean(args.global),
-      force: Boolean(args.force),
-    })
-
-    const ctx = yield* InstanceRef
-    if (!ctx) return
-    const ok = yield* Effect.promise(() =>
-      run({
-        vcs: ctx.project.vcs,
-        worktree: ctx.worktree,
-        directory: ctx.directory,
-      }),
-    )
-
-    outro("Done")
-    if (!ok) process.exitCode = 1
+    return yield* installPluginEffect({ module: mod, global: args.global, force: args.force })
   }),
 })

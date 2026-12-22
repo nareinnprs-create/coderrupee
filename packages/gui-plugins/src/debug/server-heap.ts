@@ -1,5 +1,4 @@
-import { ClientError, OpenCode } from "@coderrupee/client/promise"
-import { Predicate } from "effect"
+import { OpenCode } from "@coderrupee/client/promise"
 import path from "node:path"
 import type { ServerEndpoint } from "@coderrupee/plugin/gui/main"
 
@@ -52,12 +51,15 @@ export async function captureServer(
     )
 }
 
-// Servers released before the endpoint answer 404.
+// Servers released before the endpoint answer 404. The generated and promise
+// clients each carry their own ClientError class, so inspect the shared shape.
 function unsupported(error: Error) {
+  const reason = (error as { reason?: unknown }).reason
+  const cause = (error as { cause?: unknown }).cause
   return (
-    error instanceof ClientError &&
-    error.reason === "UnexpectedStatus" &&
-    Predicate.hasProperty(error.cause, "status") &&
-    error.cause.status === 404
+    reason === "UnexpectedStatus" &&
+    typeof cause === "object" &&
+    cause !== null &&
+    (cause as { status?: unknown }).status === 404
   )
 }

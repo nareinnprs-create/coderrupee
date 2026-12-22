@@ -15,6 +15,8 @@ type WireProvider = {
   canonical?: string
   integrationID?: string
   name: string
+  source?: string
+  env?: string[]
   disabled?: boolean
   api?: { type?: string; package?: string; url?: string; settings?: Record<string, unknown> }
   request?: { headers?: Record<string, string>; body?: Record<string, unknown> }
@@ -24,6 +26,14 @@ type WireProvider = {
   settings?: Record<string, unknown>
   headers?: Record<string, string>
   body?: Record<string, unknown>
+}
+
+const PROVIDER_SOURCES = new Set(["env", "config", "custom", "api"])
+
+function providerSource(provider: WireProvider): Provider["source"] {
+  if (provider.source && PROVIDER_SOURCES.has(provider.source)) return provider.source as Provider["source"]
+  if (provider.activation && PROVIDER_SOURCES.has(provider.activation)) return provider.activation as Provider["source"]
+  return "custom"
 }
 
 type WireModel = {
@@ -101,13 +111,14 @@ export function normalizeAgentList(input: AgentListOutput["data"] | Agent[]): Ag
 export function normalizeProviderList(
   input: ProviderListOutput["data"] | ProviderListResponse,
   catalog?: ModelListOutput["data"],
+  defaultModel?: { providerID: string; id: string } | null,
 ): ProviderListResponse {
   if (!Array.isArray(input)) return input
   // Client sync replaces whole catalog lists. Track those reads at the caller,
   // not every model field, and share conversions without retaining old lists.
   const providers = unwrap(input) as unknown as readonly WireProvider[]
   const models = unwrap(catalog) as unknown as readonly WireModel[] | undefined
-  const cached = models && providerCatalogs.get(providers)?.get(models)
+  const cached = !defaultModel && models ? providerCatalogs.get(providers)?.get(models) : undefined
 
   if (cached) return cached
   const all = new Map<string, Provider>()
@@ -120,8 +131,9 @@ export function normalizeProviderList(
       canonical: provider.canonical,
       integrationID: provider.integrationID,
       name: provider.name,
-      source: "custom",
-      env: [],
+      source: providerSource(provider),
+      env: Array.isArray(provider.env) ? provider.env.filter((name): name is string => typeof name === "string") : [],
+      ...(provider.disabled === undefined ? {} : { disabled: provider.disabled }),
       options: provider.api?.settings ?? provider.settings ?? {},
       models: {},
     })
@@ -207,19 +219,28 @@ export function normalizeProviderList(
     }
   }
 
+  const defaultModelID = (providerID: string) => {
+    if (defaultModel?.providerID === providerID) {
+      const selected = all.get(providerID)?.models[defaultModel.id]
+      if (selected) return defaultModel.id
+    }
+    return Object.values(all.get(providerID)?.models ?? {})[0]?.id
+  }
+
   const result = {
     all,
-    connected: providers.map((provider) => provider.id),
+    connected: providers.filter((provider) => !provider.disabled).map((provider) => provider.id),
+    defaultModel: defaultModel ? { providerID: defaultModel.providerID, modelID: defaultModel.id } : null,
     default: Object.fromEntries(
       providers.flatMap((provider) => {
-        const model = models?.find((item) => item.providerID === provider.id && item.status !== "deprecated")
+        const modelID = defaultModelID(provider.id)
 
-        return model ? [[provider.id, model.id]] : []
+        return modelID ? [[provider.id, modelID]] : []
       }),
     ),
   }
 
-  if (models) {
+  if (!defaultModel && models) {
     const cache = providerCatalogs.get(providers) ?? new WeakMap<readonly unknown[], ProviderListResponse>()
     cache.set(models, result)
     providerCatalogs.set(providers, cache)

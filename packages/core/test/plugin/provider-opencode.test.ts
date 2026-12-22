@@ -94,7 +94,7 @@ describe("OpencodePlugin", () => {
             Response.json({
               device_code: "device",
               user_code: "user",
-              verification_uri_complete: "/console/device?user_code=user&client_id=coderrupee-cli",
+              verification_uri_complete: "/console/device?user_code=user&client_id=coderrupee-desktop",
               expires_in: 60,
               interval: 60,
             }),
@@ -108,7 +108,7 @@ describe("OpencodePlugin", () => {
         methodID: Integration.MethodID.make("device"),
         inputs: {},
       })
-      expect(attempt.url).toBe("https://coderrupee.opraiz.com/console/device?user_code=user&client_id=coderrupee-cli")
+      expect(attempt.url).toBe("https://coderrupee.opraiz.com/console/device?user_code=user&client_id=coderrupee-desktop")
     }),
   )
 

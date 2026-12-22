@@ -293,6 +293,13 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
   },
   {
     tab: "experimental",
+    label: "settings.experimental.row.unifiedSearch.title",
+    target: "settings-unified-search",
+    description: "settings.experimental.row.unifiedSearch.description",
+    keywords: "unified search sessions projects commands tabs dialog narrow project",
+  },
+  {
+    tab: "experimental",
     label: "settings.experimental.row.newTimeline.title",
     target: "settings-new-timeline",
     description: "settings.experimental.row.newTimeline.description",
@@ -354,6 +361,13 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
     keywords: "dark mode light mode system",
   },
   { tab: "appearance", label: "settings.general.row.theme.title", target: "settings-theme" },
+  {
+    tab: "appearance",
+    label: "settings.appearance.row.screenReader.title",
+    target: "settings-screen-reader",
+    description: "settings.appearance.row.screenReader.description",
+    keywords: "screen reader accessibility announce chat status voiceover nvda jaws",
+  },
   {
     tab: "appearance",
     label: "settings.general.row.uiFont.title",

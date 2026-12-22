@@ -113,13 +113,13 @@ describe("coderrupee CLI help-text snapshots", () => {
     "every documented command emits stable help text",
     ({ coderrupee }) =>
       Effect.gen(function* () {
-        const topLevel = yield* coderrupee.spawn(["--help"], { env: SNAPSHOT_ENV })
+        const topLevel = yield* coderrupee.spawn(["--help"], { env: SNAPSHOT_ENV, timeoutMs: 180_000 })
         expect(topLevel.exitCode).toBe(0)
-        expect(topLevel.stderr.endsWith("\n")).toBe(true)
-        expect(topLevel.stderr).toContain("--mini")
-        expect(topLevel.stderr).not.toContain("--thinking")
-        expect(topLevel.stderr).not.toContain("--variant")
-        expect(topLevel.stderr).not.toContain("--demo")
+        expect(topLevel.stdout.endsWith("\n")).toBe(true)
+        expect(topLevel.stdout).toContain("--mini")
+        expect(topLevel.stdout).not.toContain("--thinking")
+        expect(topLevel.stdout).not.toContain("--variant")
+        expect(topLevel.stdout).not.toContain("--demo")
 
         const argvs: Array<readonly string[]> = [...TOP_LEVEL.map((c) => [c] as const), ...SUBCOMMANDS]
 
@@ -132,7 +132,7 @@ describe("coderrupee CLI help-text snapshots", () => {
           argvs,
           (argv) =>
             Effect.gen(function* () {
-              const result = yield* coderrupee.spawn([...argv, "--help"], { env: SNAPSHOT_ENV })
+              const result = yield* coderrupee.spawn([...argv, "--help"], { env: SNAPSHOT_ENV, timeoutMs: 180_000 })
               if (result.exitCode !== 0) {
                 return yield* Effect.fail(`coderrupee ${argv.join(" ")}: exit ${result.exitCode}`)
               }
@@ -142,15 +142,14 @@ describe("coderrupee CLI help-text snapshots", () => {
         )
 
         for (const { argv, result } of results) {
-          // yargs writes --help to stderr, not stdout. Snapshotting stderr
-          // means our test catches the help body; stdout for these commands
-          // is expected to be empty.
-          expect(normalize(result.stderr)).toMatchSnapshot(`coderrupee ${argv.join(" ")} --help`)
+          // Help writes to stdout, matching upstream; stderr stays empty.
+          expect(result.stderr).toBe("")
+          expect(normalize(result.stdout)).toMatchSnapshot(`coderrupee ${argv.join(" ")} --help`)
         }
         if (failures.length > 0) {
           throw new Error(`Help text failed for:\n  ${failures.join("\n  ")}`)
         }
       }),
-    180_000,
+    600_000,
   )
 })

@@ -162,6 +162,7 @@ export const StatsCommand = effectCmd({
           }),
         )
 
+        if (typeof body.rows !== "number") return yield* fail(`Control API did not confirm the pushed rows: ${JSON.stringify(body)}`)
         console.log(`Pushed ${body.rows} row(s) as ${owner(args.owner)}.`)
         return
       }

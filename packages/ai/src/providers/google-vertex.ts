@@ -1,6 +1,7 @@
 import { Effect } from "effect"
 import type { ProviderPackage } from "../provider-package.js"
 import { Gemini } from "../protocols/gemini.js"
+import { GoogleDecisions, type OptionsInput as GoogleDecisionsOptionsInput } from "../protocols/google-decisions.js"
 import { GoogleEmbedContent, type VertexOptionsInput } from "../protocols/google-embed-content.js"
 import { GoogleImages } from "../protocols/google-images.js"
 import {
@@ -91,6 +92,7 @@ export const routes = [route]
 
 export type { VertexOptionsInput as GoogleVertexEmbeddingOptions } from "../protocols/google-embed-content.js"
 export type { OptionsInput as GoogleVertexPredictEmbeddingOptions } from "../protocols/google-vertex-predict-embeddings.js"
+export type { GoogleDecisionsOptionsInput }
 
 const embedContentRoute = EmbeddingRoute.make({
   id: "google-vertex-embed-content",
@@ -160,11 +162,39 @@ const connection = (input: Config, modelID: string | ModelID) => {
   }
 }
 
+const decisionConnection = (input: Config) => {
+  const apiKey = GoogleVertexShared.apiKey(input)
+  const location = GoogleVertexShared.location(input.location)
+  const project = GoogleVertexShared.project(input.project)
+  const baseURL =
+    input.baseURL ??
+    (apiKey !== undefined
+      ? `https://${GoogleVertexShared.host(location)}/v1beta1/locations/${location}`
+      : `https://${GoogleVertexShared.host(location)}/v1beta1/projects/${GoogleVertexShared.requireProject(project)}/locations/${location}`)
+  return {
+    endpoint: { baseURL },
+    auth: apiKey === undefined ? GoogleVertexShared.oauth(input, project) : Auth.header("x-goog-api-key", apiKey),
+  }
+}
+
 export const configure = (input: Config = {}) => {
   return {
     id,
     model: (modelID: string | ModelID) =>
       configuredRoute(input, modelID).model<GeminiProviderOptionsInput>({ id: modelID }),
+    decision: (modelID: string | ModelID, providerOptions?: ProviderOptions) => {
+      const target = decisionConnection(input)
+      return GoogleDecisions.route
+        .with({
+          provider: id,
+          providerMetadataKey: "vertex",
+          endpoint: target.endpoint,
+          auth: target.auth,
+          headers: input.headers,
+          http: input.http,
+        })
+        .model<GoogleDecisionsOptionsInput>({ id: modelID, providerOptions })
+    },
     image: (modelID: string | ModelID, providerOptions?: ProviderOptions) => {
       const target = connection(input, modelID)
       return GoogleImages.model({
@@ -203,6 +233,10 @@ export const imageModel = (modelID: string, settings?: Settings) => {
 export const embeddingModel = (modelID: string, settings?: Settings) => {
   const input = config(settings)
   return configure(input).embedding(modelID, input.providerOptions)
+}
+export const decisionModel = (modelID: string, settings?: Settings) => {
+  const input = config(settings)
+  return configure(input).decision(modelID, input.providerOptions)
 }
 
 function config({ accessToken, apiKey, baseURL, body, headers, location, project, ...providerOptions }: Settings = {}) {

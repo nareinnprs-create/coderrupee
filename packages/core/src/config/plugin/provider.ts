@@ -6,7 +6,7 @@ import { Config } from "../../config"
 import { ModelV2 } from "../../model"
 import { ModelsDev } from "../../models-dev"
 
-const LOCAL_DISCOVERY_TIMEOUT_MS = 1_500
+const LOCAL_DISCOVERY_TIMEOUT_MS = 5_000
 const DEFAULT_LIMIT = { context: 128_000, output: 8_192 } as const
 
 export const Plugin = define({
@@ -47,6 +47,12 @@ export const Plugin = define({
         if (configuredDefault !== undefined) {
           const model = ModelV2.parse(configuredDefault)
           catalog.model.default.set(model.providerID, model.modelID)
+        } else {
+          const freeModel = Config.latest(entries, "freeModel")
+          if (typeof freeModel === "object") {
+            const model = ModelV2.parse(`${freeModel.provider}/${freeModel.model}`)
+            catalog.model.default.set(model.providerID, model.modelID)
+          }
         }
 
         const disabled = new Set(Config.latest(entries, "disabled_providers") ?? [])
@@ -57,20 +63,30 @@ export const Plugin = define({
 
         // Local model presets come first so explicit `providers` config with the same id wins.
         const local = Config.latest(entries, "localModels")
-        for (const [id, rawURL, name] of [
-          ["ollama", local?.ollama?.url, "Ollama (local)"],
-          ["lmstudio", local?.lmstudio?.url, "LM Studio (local)"],
-        ] as const) {
-          if (!rawURL || configuredProviders.has(id)) continue
-          const url = openAiBaseURL(rawURL)
-          catalog.provider.update(id, (provider) => {
-            provider.name = name
+        const presets = (
+          [
+            ["ollama", local?.ollama?.url, "Ollama (local)", process.env.OLLAMA_API_KEY],
+            ["lmstudio", local?.lmstudio?.url, "LM Studio (local)", process.env.LMSTUDIO_API_KEY],
+          ] as const
+        ).flatMap(([id, rawURL, name, apiKey]) => (rawURL && !configuredProviders.has(id) ? [{ id, rawURL, name, apiKey }] : []))
+        const discovered = yield* Effect.forEach(
+          presets,
+          (preset) =>
+            discoverLocalModels(openAiBaseURL(preset.rawURL), preset.apiKey).pipe(
+              Effect.map((models) => ({ preset, models })),
+            ),
+          { concurrency: "unbounded" },
+        )
+        for (const { preset, models } of discovered) {
+          const url = openAiBaseURL(preset.rawURL)
+          catalog.provider.update(preset.id, (provider) => {
+            provider.name = preset.name
             provider.api = { type: "aisdk", package: "@ai-sdk/openai-compatible", url, settings: {} }
             provider.integrationID = undefined
-            if (blocked(id)) provider.disabled = true
+            if (blocked(preset.id)) provider.disabled = true
           })
-          for (const modelID of yield* discoverLocalModels(url)) {
-            catalog.model.update(id, modelID, (model) => {
+          for (const modelID of models) {
+            catalog.model.update(preset.id, modelID, (model) => {
               model.name = modelID
               applyModelDefaults(model)
             })
@@ -183,16 +199,21 @@ function openAiBaseURL(url: string) {
   return trimmed.endsWith("/v1") ? trimmed : `${trimmed}/v1`
 }
 
-function discoverLocalModels(baseURL: string) {
+function discoverLocalModels(baseURL: string, apiKey?: string) {
   return Effect.promise(async () => {
     // Race an explicit timer: AbortSignal.timeout does not reliably abort in-flight Bun fetches on Windows.
-    const timeout = new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), LOCAL_DISCOVERY_TIMEOUT_MS))
-    const response = await Promise.race([
-      fetch(`${baseURL.replace(/\/+$/, "")}/models`).catch(() => undefined),
-      timeout,
-    ])
-    if (!response?.ok) return [] as string[]
-    const body = (await response.json().catch(() => undefined)) as { data?: { id?: unknown }[] } | undefined
-    return (body?.data ?? []).flatMap((model) => (typeof model?.id === "string" ? [model.id] : []))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), LOCAL_DISCOVERY_TIMEOUT_MS)
+    })
+    const work = (async () => {
+      const headers: Record<string, string> = apiKey ? { Authorization: `Bearer ${apiKey}` } : {}
+      const response = await fetch(`${baseURL.replace(/\/+$/, "")}/models`, { headers }).catch(() => undefined)
+      if (!response?.ok) return [] as string[]
+      const body = (await response.json().catch(() => undefined)) as { data?: { id?: unknown }[] } | undefined
+      return (body?.data ?? []).flatMap((model) => (typeof model?.id === "string" ? [model.id] : []))
+    })().catch(() => [] as string[])
+    const result = await Promise.race([work, timeout]).finally(() => clearTimeout(timer))
+    return result ?? ([] as string[])
   }).pipe(Effect.catch(() => Effect.succeed([] as string[])))
 }

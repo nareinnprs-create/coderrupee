@@ -77,7 +77,8 @@ function prepareOptions(model: ModelV2.Info, pkg: string) {
     ...(model.api.type === "aisdk" ? (model.api.settings ?? {}) : {}),
     ...model.request.body,
   }
-  if (model.api.type === "aisdk" && model.api.url) options.baseURL = model.api.url
+  if (model.api.type === "aisdk" && model.api.url)
+    options.baseURL = model.api.url.replace(/\$\{([^}]+)\}/g, (item, key) => process.env[String(key)] ?? item)
 
   const customFetch = options.fetch
   const chunkTimeout = options.chunkTimeout

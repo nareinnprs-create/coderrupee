@@ -17,7 +17,7 @@ export class Info extends Schema.Class<Info>("ConfigExperimental.Info")({
     description:
       "Enable all flags except opt-in-only flags on any build channel, like OPENCODE_FLAGS=all. Per-flag config settings take precedence over all_flags; false leaves the build defaults in effect.",
   }),
-  ...Record.map(ConfigFlag.registry, (description, key) =>
+  ...Record.map(ConfigFlag.all, (description, key) =>
     Schema.Boolean.pipe(optional).annotate({
       description:
         ConfigFlag.optInOnly.has(key) || ConfigFlag.localOnly.has(key)

@@ -13,6 +13,7 @@ export const DESKTOP_NATIVE_LOCALES = [
   "uk",
   "bs",
   "ar",
+  "he",
   "no",
   "br",
   "th",
@@ -61,6 +62,7 @@ export const DESKTOP_NATIVE_LOCALES = [
   "tg",
   "tk",
   "uz",
+  "kab",
 ] as const
 
 export type DesktopNativeLocale = (typeof DESKTOP_NATIVE_LOCALES)[number]
@@ -80,6 +82,7 @@ export const DESKTOP_NATIVE_LABELS: Record<DesktopNativeLocale, string> = {
   uk: "Українська",
   bs: "Bosanski",
   ar: "العربية",
+  he: "עברית",
   no: "Norsk",
   br: "Português (Brasil)",
   th: "ไทย",
@@ -128,6 +131,7 @@ export const DESKTOP_NATIVE_LABELS: Record<DesktopNativeLocale, string> = {
   tg: "Тоҷикӣ",
   tk: "Türkmençe",
   uz: "Oʻzbekcha",
+  kab: "Taqbaylit",
 }
 
 export const DESKTOP_NATIVE_LOCALE_TAGS: Record<DesktopNativeLocale, string> = {
@@ -145,6 +149,7 @@ export const DESKTOP_NATIVE_LOCALE_TAGS: Record<DesktopNativeLocale, string> = {
   uk: "uk",
   bs: "bs",
   ar: "ar",
+  he: "he-IL",
   no: "nb-NO",
   br: "pt-BR",
   th: "th",
@@ -193,6 +198,7 @@ export const DESKTOP_NATIVE_LOCALE_TAGS: Record<DesktopNativeLocale, string> = {
   tg: "tg-Cyrl-TJ",
   tk: "tk-Latn-TM",
   uz: "uz-Latn-UZ",
+  kab: "kab",
 }
 
 export function detectDesktopNativeLocale(languages: readonly string[]): DesktopNativeLocale {

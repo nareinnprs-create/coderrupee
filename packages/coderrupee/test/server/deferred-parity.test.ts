@@ -145,7 +145,7 @@ describe("deferred non-hosted parity surfaces", () => {
     expect((await request(`/api/experimental/artifacts/${info.id}`, tmp.path)).status).toBe(404)
   }, 60_000)
 
-  test("toggles per-file watch and emits filesystem.changed; manages credentials and secrets", async () => {
+  test("toggles per-file watch and emits filesystem.changed; manages credentials", async () => {
     await using tmp = await tmpdir({ git: true })
     await Bun.write(path.join(tmp.path, "watch.txt"), "one")
     const stream = await request("/api/event", tmp.path)
@@ -228,18 +228,6 @@ describe("deferred non-hosted parity surfaces", () => {
 
     expect((await request(`/api/credential/${first.id}`, tmp.path, { method: "DELETE" })).status).toBe(204)
     expect((await request(`/api/credential/${second.id}`, tmp.path, { method: "DELETE" })).status).toBe(204)
-
-    const secretSet = await request("/api/experimental/secret", tmp.path, {
-      method: "PUT",
-      body: JSON.stringify({ name: "COLLECTION_SECRET", value: "secret", scope: "global" }),
-    })
-    expect(secretSet.status).toBe(200)
-    const secretRemove = await request("/api/experimental/secret?name=COLLECTION_SECRET&scope=global", tmp.path, {
-      method: "DELETE",
-    })
-    expect(secretRemove.status).toBe(204)
-    const secrets = await json<Array<{ name: string }>>(await request("/api/experimental/secret", tmp.path))
-    expect(secrets.some((item) => item.name === "COLLECTION_SECRET")).toBe(false)
   }, 60_000)
 
   test("supports experimental session aliases, environment, permission update, scratch location and vcs init", async () => {
@@ -457,7 +445,7 @@ describe("deferred non-hosted parity surfaces", () => {
     expect(unsupported.status).toBe(503)
   }, 60_000)
 
-  test("dual-emits OpenCode session.* aliases only when enabled through config", async () => {
+  test("dual-emits OpenCode session.* aliases by default and disables them through config", async () => {
     await using tmp = await tmpdir({ git: true })
     const created = await request("/api/session", tmp.path, {
       method: "POST",
@@ -477,15 +465,17 @@ describe("deferred non-hosted parity surfaces", () => {
     ).toBe(204)
     const original = await readEventType(reader, "session.next.agent.switched")
     expect(original.data).toMatchObject({ agent: "general", sessionID })
+    const alias = await readEventType(reader, "session.agent.selected")
+    expect(alias.data).toMatchObject({ agent: "general", sessionID })
 
     const previousConfigDir = Global.Path.config
     ;(Global.Path as { config: string }).config = tmp.path
     try {
-      const enabled = await request("/api/experimental/config", tmp.path, {
+      const disabled = await request("/api/experimental/config", tmp.path, {
         method: "PATCH",
-        body: JSON.stringify({ experimental: { opencode_event_aliases: true } }),
+        body: JSON.stringify({ experimental: { opencode_event_aliases: false } }),
       })
-      expect(enabled.status).toBe(204)
+      expect(disabled.status).toBe(204)
       expect(
         (await request(`/api/session/${sessionID}/agent`, tmp.path, {
           method: "POST",
@@ -493,13 +483,17 @@ describe("deferred non-hosted parity surfaces", () => {
         })).status,
       ).toBe(204)
       expect((await readEventType(reader, "session.next.agent.switched")).type).toBe("session.next.agent.switched")
-      const alias = await readEventType(reader, "session.agent.selected")
-      expect(alias.data).toMatchObject({ agent: "build", sessionID })
-      const disabled = await request("/api/experimental/config", tmp.path, {
-        method: "PATCH",
-        body: JSON.stringify({ experimental: { opencode_event_aliases: false } }),
-      })
-      expect(disabled.status).toBe(204)
+      const seen: string[] = []
+      const deadline = Date.now() + 300
+      while (Date.now() < deadline) {
+        const next = await Promise.race([
+          reader.next().then((value) => (value.done ? "done" : value.value.type)),
+          Bun.sleep(deadline - Date.now()).then(() => "timeout"),
+        ])
+        if (next === "timeout" || next === "done") break
+        seen.push(next)
+      }
+      expect(seen).not.toContain("session.agent.selected")
     } finally {
       ;(Global.Path as { config: string }).config = previousConfigDir
     }

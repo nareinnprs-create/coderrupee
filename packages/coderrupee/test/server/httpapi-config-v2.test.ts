@@ -4,6 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { Context } from "effect"
 import { Global } from "@coderrupee/core/global"
+import { GlobalBus } from "@/bus/global"
 import { resetDatabase } from "../fixture/db"
 import { disposeAllInstances, tmpdir } from "../fixture/fixture"
 
@@ -164,6 +165,269 @@ describe("v2 config and provider HttpApi", () => {
         }),
       })
       expect(invalid.status).toBe(400)
+    },
+    60_000,
+  )
+
+  test(
+    "experimental config rejects v2-only permissions, strips empty shell and preserves JSONC",
+    async () => {
+      await using project = await tmpdir({ git: true })
+      const globalFile = path.join(globalDir, "coderrupee.jsonc")
+      const original = ["{", "  // keep comment", '  "username": "before",', '  "shell": "bash",', "}", ""].join("\n")
+      await writeFile(globalFile, original)
+
+      const rejected = await request("/api/experimental/config", project.path, {
+        method: "PATCH",
+        ...json,
+        body: JSON.stringify({ permissions: [] }),
+      })
+      expect(rejected.status).toBe(400)
+      expect(await readFile(globalFile, "utf8")).toBe(original)
+
+      const disposed = new Promise<void>((resolve) => {
+        const handler = (event: { payload: { type: string } }) => {
+          if (event.payload.type !== "global.disposed") return
+          GlobalBus.off("event", handler)
+          resolve()
+        }
+        GlobalBus.on("event", handler)
+      })
+      const cleared = await request("/api/experimental/config", project.path, {
+        method: "PATCH",
+        ...json,
+        body: JSON.stringify({ shell: "" }),
+      })
+      expect(cleared.status).toBe(204)
+      await disposed
+      const written = await readFile(globalFile, "utf8")
+      expect(written).toContain("// keep comment")
+      expect(written).not.toContain('"shell"')
+
+      const mixed = await request("/api/experimental/config", project.path, {
+        method: "PATCH",
+        ...json,
+        body: JSON.stringify({ agents: { reviewer: { system: "x" } } }),
+      })
+      expect(mixed.status).toBe(204)
+    },
+    60_000,
+  )
+
+  test(
+    "experimental config migrates raw v2 providers with partial patches intact",
+    async () => {
+      await using project = await tmpdir({ git: true })
+      const globalFile = path.join(globalDir, "coderrupee.jsonc")
+      await writeFile(
+        globalFile,
+        JSON.stringify(
+          {
+            providers: {
+              plural: {
+                name: "Plural",
+                api: {
+                  type: "aisdk",
+                  package: "@ai-sdk/openai-compatible",
+                  url: "https://plural.test/v1",
+                  settings: { apiKey: "secret" },
+                },
+                models: { one: { name: "One" }, two: { name: "Two" } },
+              },
+            },
+            disabled_providers: ["other"],
+          },
+          null,
+          2,
+        ),
+      )
+
+      const patched = await request("/api/experimental/config", project.path, {
+        method: "PATCH",
+        ...json,
+        body: JSON.stringify({ provider: { plural: { models: { two: null } } } }),
+      })
+      expect(patched.status).toBe(204)
+      const written = JSON.parse(await readFile(globalFile, "utf8")) as {
+        providers?: unknown
+        provider?: { plural?: { name?: string; options?: Record<string, unknown>; models?: Record<string, unknown> } }
+      }
+      expect(written.providers).toBeUndefined()
+      expect(written.provider?.plural?.name).toBe("Plural")
+      expect(written.provider?.plural?.options?.apiKey).toBe("secret")
+      expect(Object.keys(written.provider?.plural?.models ?? {})).toEqual(["one"])
+    },
+    60_000,
+  )
+
+  test(
+    "config redacts secrets, preserves them on redacted patches and supports tombstones",
+    async () => {
+      await using project = await tmpdir({ git: true })
+      const globalFile = path.join(globalDir, "coderrupee.jsonc")
+      await writeFile(
+        globalFile,
+        [
+          "{",
+          '  "provider": {',
+          '    "custom": {',
+          '      "npm": "@ai-sdk/openai-compatible",',
+          '      "name": "Custom",',
+          '      "options": { "apiKey": "secret-key", "baseURL": "https://old.test/v1", "headers": { "Authorization": "Bearer secret" } },',
+          '      "models": { "one": { "name": "One" }, "two": { "name": "Two" } }',
+          "    }",
+          "  }",
+          "}",
+          "",
+        ].join("\n"),
+      )
+
+      const before = (await (await request("/api/config", project.path)).json()) as {
+        info: { provider: { custom: { options: { apiKey: string; baseURL: string; headers: { Authorization: string } } } } }
+      }[]
+      expect(before[0]?.info.provider.custom.options.apiKey).toBe("[redacted]")
+      expect(before[0]?.info.provider.custom.options.headers.Authorization).toBe("[redacted]")
+
+      const preserved = await request("/api/config", project.path, {
+        method: "PATCH",
+        ...json,
+        body: JSON.stringify({
+          provider: {
+            custom: {
+              options: { apiKey: "[redacted]", baseURL: "https://new.test/v1" },
+              models: { two: null },
+            },
+          },
+        }),
+      })
+      expect(preserved.status).toBe(204)
+      const afterPreserve = JSON.parse(await readFile(globalFile, "utf8")) as {
+        provider: { custom: { options: { apiKey: string; baseURL: string }; models: Record<string, unknown> } }
+      }
+      expect(afterPreserve.provider.custom.options.apiKey).toBe("secret-key")
+      expect(afterPreserve.provider.custom.options.baseURL).toBe("https://new.test/v1")
+      expect(Object.keys(afterPreserve.provider.custom.models)).toEqual(["one"])
+
+      const removedKey = await request("/api/config", project.path, {
+        method: "PATCH",
+        ...json,
+        body: JSON.stringify({ provider: { custom: { options: { apiKey: null } } } }),
+      })
+      expect(removedKey.status).toBe(204)
+      const afterKey = JSON.parse(await readFile(globalFile, "utf8")) as {
+        provider: { custom: { options: Record<string, unknown> } }
+      }
+      expect(afterKey.provider.custom.options).not.toHaveProperty("apiKey")
+      expect(afterKey.provider.custom.options.baseURL).toBe("https://new.test/v1")
+
+      const removedProvider = await request("/api/config", project.path, {
+        method: "PATCH",
+        ...json,
+        body: JSON.stringify({ provider: { custom: { $delete: true } } }),
+      })
+      expect(removedProvider.status).toBe(204)
+      const afterProvider = JSON.parse(await readFile(globalFile, "utf8")) as { provider?: Record<string, unknown> }
+      expect(afterProvider.provider ?? {}).not.toHaveProperty("custom")
+    },
+    60_000,
+  )
+
+  test(
+    "reads and writes V2 providers through the V1 runtime without mixed config corruption",
+    async () => {
+      await using project = await tmpdir({ git: true })
+      const globalFile = path.join(globalDir, "coderrupee.jsonc")
+      await writeFile(
+        globalFile,
+        [
+          "{",
+          '  "providers": {',
+          '    "plural": {',
+          '      "name": "Plural",',
+          '      "api": { "type": "aisdk", "package": "@ai-sdk/openai-compatible", "url": "https://plural.test/v1", "settings": { "apiKey": "secret" } },',
+          '      "models": { "one": { "name": "One" }, "two": { "name": "Two" } }',
+          "    }",
+          "  },",
+          '  "disabled_providers": ["other"]',
+          "}",
+          "",
+        ].join("\n"),
+      )
+
+      const read = (await (await request("/api/config", project.path)).json()) as {
+        info: { provider?: Record<string, { name?: string; models?: Record<string, unknown> }> }
+      }[]
+      expect(read[0]?.info.provider?.plural).toMatchObject({
+        name: "Plural",
+        models: { one: { name: "One" }, two: { name: "Two" } },
+      })
+
+      const patched = await request("/api/config", project.path, {
+        method: "PATCH",
+        ...json,
+        body: JSON.stringify({ providers: { plural: { models: { two: null } } } }),
+      })
+      expect(patched.status).toBe(204)
+      const written = JSON.parse(await readFile(globalFile, "utf8")) as {
+        providers?: unknown
+        provider?: { plural?: { name?: string; models?: Record<string, unknown> } }
+      }
+      expect(written.providers).toBeUndefined()
+      expect(written.provider?.plural?.name).toBe("Plural")
+      expect(Object.keys(written.provider?.plural?.models ?? {})).toEqual(["one"])
+    },
+    60_000,
+  )
+
+  test(
+    "global config redacts secrets and preserves them on redacted patches",
+    async () => {
+      await using project = await tmpdir({ git: true })
+      const globalFile = path.join(globalDir, "coderrupee.jsonc")
+      await writeFile(
+        globalFile,
+        JSON.stringify(
+          {
+            provider: {
+              custom: {
+                npm: "@ai-sdk/openai-compatible",
+                name: "Custom",
+                options: { apiKey: "global-secret", baseURL: "https://custom.test/v1" },
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      )
+
+      const read = await request("/global/config", project.path)
+      expect(read.status).toBe(200)
+      const body = (await read.json()) as {
+        provider: { custom: { options: { apiKey: string; baseURL: string } } }
+      }
+      expect(body.provider.custom.options.apiKey).toBe("[redacted]")
+      expect(body.provider.custom.options.baseURL).toBe("https://custom.test/v1")
+
+      const patched = await request("/global/config", project.path, {
+        method: "PATCH",
+        ...json,
+        body: JSON.stringify({
+          provider: {
+            custom: {
+              npm: "@ai-sdk/openai-compatible",
+              name: "Custom 2",
+              options: { apiKey: "[redacted]", baseURL: "https://custom.test/v1" },
+            },
+          },
+        }),
+      })
+      expect(patched.status).toBe(200)
+      const written = JSON.parse(await readFile(globalFile, "utf8")) as {
+        provider: { custom: { name: string; options: { apiKey: string } } }
+      }
+      expect(written.provider.custom.name).toBe("Custom 2")
+      expect(written.provider.custom.options.apiKey).toBe("global-secret")
     },
     60_000,
   )

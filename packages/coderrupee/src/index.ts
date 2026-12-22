@@ -50,8 +50,18 @@ import { ReloadCommand } from "./cli/cmd/reload"
 import { PairCommand } from "./cli/cmd/pair"
 import { ServiceCommand } from "./cli/cmd/service"
 import { MigrateCommand } from "./cli/cmd/migrate"
-import { CompletionCommand, SHELLS, extractCompletionsArg, renderCompletions } from "./cli/cmd/completions"
+import { MachineCommand } from "./cli/cmd/machine"
+import {
+  CompletionCommand,
+  SHELLS,
+  TOP_LEVEL_COMMANDS,
+  extractCompletionsArg,
+  renderCompletions,
+} from "./cli/cmd/completions"
 import { MiniCommand } from "./cli/cmd/tui"
+import { LOG_LEVELS, internalLogLevel, normalizeLogLevel } from "./cli/log-level"
+import { formatVersion } from "./cli/version"
+import { existsSync } from "node:fs"
 
 const rawArgs = hideBin(process.argv)
 const completionShell = (() => {
@@ -70,7 +80,7 @@ if (completionShell !== undefined) {
 // Like git's `--color[=when]`, `--worktree`/`-w` takes its optional name with
 // `=`: the next argument is never consumed, so `run -w "fix it"` keeps the
 // message positional.
-const args = rawArgs.map((arg) =>
+let args = rawArgs.map((arg) =>
   arg === "--worktree" || arg === "-w"
     ? "--worktree=true"
     : arg.startsWith("-w=")
@@ -78,14 +88,62 @@ const args = rawArgs.map((arg) =>
       : arg,
 )
 
+const helpRequested = args.includes("-h") || args.includes("--help")
+const versionRequested = args.includes("-v") || args.includes("--version")
+if (args.includes("--wizard") && !helpRequested && !versionRequested) {
+  const { applyWizard } = await import("./cli/wizard")
+  const next = await applyWizard(args)
+  if (!next) process.exit(process.exitCode ?? 0)
+  args = next
+}
+
+const KNOWN_COMMANDS = new Set<string>([...TOP_LEVEL_COMMANDS, "console"])
+const ROOT_VALUE_FLAGS = new Set([
+  "--log-level",
+  "--server",
+  "--completions",
+  "--model",
+  "-m",
+  "--session",
+  "-s",
+  "--prompt",
+  "-p",
+  "--agent",
+  "--replay-limit",
+  "--port",
+  "--hostname",
+  "--mdns-domain",
+  "--cors",
+])
+const unknownCommand = (() => {
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index]!
+    if (arg === "--") break
+    if (arg.startsWith("-")) {
+      if (!arg.includes("=") && ROOT_VALUE_FLAGS.has(arg)) index++
+      continue
+    }
+    if (KNOWN_COMMANDS.has(arg)) return undefined
+    if (arg.startsWith(".") || arg.includes("/") || arg.includes("\\") || existsSync(arg)) return undefined
+    return arg
+  }
+  return undefined
+})()
+if (unknownCommand) {
+  process.stderr.write(
+    `Unknown command: ${unknownCommand}. Run \`coderrupee --help\` to see available commands.${EOL}`,
+  )
+  process.exit(1)
+}
+
 function show(out: string) {
   const text = out.trimStart()
   if (!text.startsWith("coderrupee ")) {
-    process.stderr.write(UI.logo() + EOL + EOL)
-    process.stderr.write(text + EOL)
+    process.stdout.write(UI.logo() + EOL + EOL)
+    process.stdout.write(text + EOL)
     return
   }
-  process.stderr.write(out)
+  process.stdout.write(out)
 }
 
 const cli = yargs(args)
@@ -94,7 +152,7 @@ const cli = yargs(args)
   .wrap(100)
   .help("help", "show help")
   .alias("help", "h")
-  .version("version", "show version number", InstallationVersion)
+  .version("version", "show version number", formatVersion(InstallationVersion))
   .alias("version", "v")
   .option("print-logs", {
     describe: "print logs to stderr",
@@ -103,7 +161,8 @@ const cli = yargs(args)
   .option("log-level", {
     describe: "log level",
     type: "string",
-    choices: ["DEBUG", "INFO", "WARN", "ERROR"],
+    choices: [...LOG_LEVELS],
+    coerce: (value: string) => value.toLowerCase(),
   })
   .option("pure", {
     describe: "run without external plugins",
@@ -123,31 +182,23 @@ const cli = yargs(args)
     choices: [...SHELLS],
   })
   .option("wizard", {
-    describe: "print a guided setup checklist",
+    describe: "start wizard mode for a command",
     type: "boolean",
   })
   .middleware(async (opts) => {
     if (opts.printLogs) process.env.CODERRUPEE_PRINT_LOGS = "1"
-    if (opts.logLevel) process.env.CODERRUPEE_LOG_LEVEL = opts.logLevel
+    if (opts.logLevel) {
+      const level = normalizeLogLevel(String(opts.logLevel))
+      if (!level) {
+        throw new Error(`Invalid --log-level "${opts.logLevel}". Expected one of: ${LOG_LEVELS.join(", ")}`)
+      }
+      process.env.CODERRUPEE_LOG_LEVEL = internalLogLevel(level)
+    }
     if (opts.pure) {
       process.env.CODERRUPEE_PURE = "1"
     }
     if (opts.server) process.env.CODERRUPEE_CLI_SERVER = opts.server
     if (opts.standalone) process.env.CODERRUPEE_CLI_STANDALONE = "1"
-    if (opts.wizard && (!opts._ || opts._.length === 0)) {
-      process.stderr.write(
-        [
-          "CoderRupee setup wizard",
-          "",
-          "  1. coderrupee auth login     connect a provider",
-          "  2. coderrupee models         verify available models",
-          "  3. coderrupee doctor         check installation health",
-          "  4. coderrupee                start the TUI",
-          "",
-        ].join(EOL),
-      )
-      process.exit(0)
-    }
 
     Heap.start()
 
@@ -200,9 +251,11 @@ const cli = yargs(args)
   .command(ReloadCommand)
   .command(PairCommand)
   .command(ServiceCommand)
+  .command(MachineCommand)
   .command(MigrateCommand)
   .command(MiniCommand)
   .fail((msg, err) => {
+    if (msg) process.stderr.write(msg + EOL)
     if (
       msg?.startsWith("Unknown argument") ||
       msg?.startsWith("Not enough non-option arguments") ||

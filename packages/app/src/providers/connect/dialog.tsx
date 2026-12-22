@@ -23,17 +23,16 @@ import { SettingsList } from "@/settings/list"
 import { Persist, persisted } from "@/runtime/persistence/storage"
 import { Persistence } from "@/runtime/persistence/schema"
 import { Schema } from "effect"
-import type { IntegrationInfo } from "@coderrupee/client/promise"
 import { createProviderDialogController, modelKey } from "./controller"
 import { CustomProviderForm } from "@/components/dialog-custom-provider"
 import { CONSOLE_INTEGRATION, type ProviderDialogBody } from "./dialog-machine"
-import { connectMethods, selectProviderConnectView, type ProviderConnectMethod } from "./machine"
+import { selectProviderConnectView, type ProviderConnectMethod } from "./machine"
+import { isEnvironmentOnlyIntegration, providerPickerGroups } from "./picker"
 import type { ProviderFormInput } from "./form-machine"
 import { ConsoleAuthorization } from "./console"
 import { StepActions, WaitingButton } from "./step-actions"
 import { DialogChatGPTPlanWelcome } from "./chatgpt-welcome"
 import { authServerName } from "./remote"
-import { providerAccounts } from "@/settings/providers/accounts"
 import { AccountNameInput } from "@/settings/providers/account-name"
 import { IconButton } from "@coderrupee/ui/icon-button"
 import { Menu } from "@coderrupee/ui/menu"
@@ -314,10 +313,6 @@ const METHOD_ICON = {
   command: "terminal",
 } as const satisfies Record<ProviderConnectMethod["type"], string>
 
-// The TUI's integration groups, with connected integrations pulled up into their own group first. Unlike the TUI,
-// Go comes before Console here.
-const POPULAR = ["opencode-go", "opencode", "openai", "github-copilot", "anthropic", "google"]
-
 const providerNote = (id: string) => {
   if (id === "opencode-go") return "dialog.provider.opencodeGo.tagline" as const
 }
@@ -338,37 +333,13 @@ function ProviderPicker(props: {
     filter: "",
   })
 
-  // MCP servers are connected and managed from the MCP dialog, not here. CoderRupee Go connects through CoderRupee, so
-  // it's only listed for people who already saved a Go key.
-  const all = createMemo(() => {
-    const query = store.filter.trim().toLowerCase()
-
-    return integrations
-      .list()
-      .filter((row) => row.metadata?.source !== "mcp")
-      .filter((row) => row.id !== "opencode-go" || row.connections.some((item) => item.type === "credential"))
-      .filter((row) => !query || `${row.id} ${row.name}`.toLowerCase().includes(query))
-  })
-
-  const connected = createMemo(() =>
-    all()
-      .filter((row) => row.connections.length > 0)
-      .toSorted((a, b) => a.name.localeCompare(b.name)),
-  )
-
-  const unconnected = createMemo(() => all().filter((row) => row.connections.length === 0))
-
-  const popular = createMemo(() =>
-    unconnected()
-      .filter((row) => POPULAR.includes(row.id))
-      .toSorted((a, b) => POPULAR.indexOf(a.id) - POPULAR.indexOf(b.id)),
-  )
-
-  const services = createMemo(() =>
-    unconnected()
-      .filter((row) => !POPULAR.includes(row.id))
-      .toSorted((a, b) => a.name.localeCompare(b.name)),
-  )
+  // MCP servers are connected and managed from the MCP dialog, not here. Environment-only integrations stay listed
+  // with their environment-only label, and CoderRupee Go is reachable on a first run before any key exists.
+  const pickerData = createMemo(() => providerPickerGroups(integrations.list(), store.filter))
+  const all = () => pickerData().all
+  const connected = () => pickerData().connected
+  const popular = () => pickerData().popular
+  const services = () => pickerData().services
 
   const groups = () => [
     { title: language.t("dialog.provider.connected"), items: connected },
@@ -377,7 +348,7 @@ function ProviderPicker(props: {
   ]
 
   // An integration that only reads environment variables has nothing to connect from here.
-  const disabled = (row: IntegrationInfo) => connectMethods(row).length === 0 && providerAccounts(row).length === 0
+  const disabled = isEnvironmentOnlyIntegration
 
   const rows = createMemo(() => [...connected(), ...popular(), ...services()].filter((row) => !disabled(row)))
 

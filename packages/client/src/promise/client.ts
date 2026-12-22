@@ -368,7 +368,7 @@ function createLegacyClient(raw: Raw, compat: Requester): Omit<LegacyClient, "ev
     },
     config: {
       update: (input, requestOptions) =>
-        raw.experimental.configUpdate(
+        raw.config.update(
           { ...input, shell: typeof input.shell === "string" ? input.shell : undefined } as never,
           requestOptions,
         ),
@@ -842,7 +842,7 @@ function createLegacyClient(raw: Raw, compat: Requester): Omit<LegacyClient, "ev
         ),
     },
     debug: {
-      heapDump: (input, requestOptions) => raw.debug.heapDump(requestOptions) as never,
+      heapDump: (input, requestOptions) => raw.debug.heapDump(input as never, requestOptions) as never,
       location: {
         list: (requestOptions) => raw.debug.locationList(requestOptions) as never,
         evict: (input, requestOptions) => raw.debug.locationDelete(input as never, requestOptions),

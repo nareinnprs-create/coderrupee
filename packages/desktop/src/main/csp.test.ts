@@ -21,10 +21,16 @@ describe("cspPolicy", () => {
   test("keeps the strict prod baseline", () => {
     expect(prod).toBe(
       "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data: blob:; " +
+        "img-src 'self' data: blob:; media-src 'self' data: blob:; " +
         "connect-src 'self' http://127.0.0.1:* http://localhost:* https: ws://127.0.0.1:* ws://localhost:* wss:; " +
         "font-src 'self' data:; frame-ancestors 'none'",
     )
+  })
+
+  test("allows inline data and blob audio/media such as dictation clips", () => {
+    for (const policy of [prod, dev]) {
+      expect(policy).toContain("media-src 'self' data: blob:")
+    }
   })
 
   test("dev branch widens script-src for the vite dev server without touching prod", () => {

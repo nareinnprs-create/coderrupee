@@ -24,6 +24,7 @@ import { useServerCtx } from "@/runtime/server/runtime"
 import { useLanguage } from "@/runtime/i18n/language"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
+import type { ScreenReaderMode } from "@/settings/screen-reader"
 import {
   createOptimisticSettingState,
   selectSettingMeta,
@@ -173,6 +174,10 @@ export function createAppearanceSettingsController() {
     reduceMotion: {
       current: settings.appearance.reduceMotion,
       select: (value: ReduceMotion) => settings.appearance.setReduceMotion(value),
+    },
+    screenReader: {
+      current: settings.appearance.screenReader,
+      select: (value: ScreenReaderMode) => settings.appearance.setScreenReader(value),
     },
     fonts: {
       ui: createMemo(() => ({

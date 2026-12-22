@@ -368,6 +368,42 @@ describe("V2 configuration loading", () => {
     }),
   )
 
+  it.instance("loads native V2 providers into the V1 provider map", () =>
+    Effect.gen(function* () {
+      const instance = yield* TestInstance
+      const fs = yield* FSUtil.Service
+      yield* fs.writeWithDirs(
+        path.join(instance.directory, "coderrupee.json"),
+        JSON.stringify({
+          providers: {
+            plural: {
+              name: "Plural",
+              api: {
+                type: "aisdk",
+                package: "@ai-sdk/openai-compatible",
+                url: "https://plural.test/v1",
+                settings: { apiKey: "secret" },
+              },
+              models: { chat: { name: "Chat", limit: { context: 16000, output: 2048 } } },
+            },
+          },
+          disabled_providers: ["disabled"],
+          small_model: "plural/chat",
+        }),
+      )
+
+      const config = yield* Config.use.get()
+      expect(config.provider?.plural).toMatchObject({
+        name: "Plural",
+        npm: "@ai-sdk/openai-compatible",
+        options: { apiKey: "secret", baseURL: "https://plural.test/v1" },
+        models: { chat: { name: "Chat", limit: { context: 16000, output: 2048 } } },
+      })
+      expect(config.disabled_providers).toEqual(["disabled"])
+      expect(config.small_model).toBe("plural/chat")
+    }),
+  )
+
   it.instance("keeps legacy TUI normalization when loading a mixed V1 and V2 document", () =>
     Effect.gen(function* () {
       const instance = yield* TestInstance

@@ -1,3 +1,4 @@
+import { Badge } from "@coderrupee/ui/badge"
 import { Button } from "@coderrupee/ui/button"
 import { useDialog } from "@coderrupee/ui/context/dialog"
 import { Dialog } from "@coderrupee/ui/dialog-compat"
@@ -6,18 +7,30 @@ import { ProviderIcon } from "@coderrupee/ui/provider-icon"
 import { useMutation } from "@tanstack/solid-query"
 import { TextField } from "@coderrupee/ui/text-field"
 import { showToast } from "@/shell/notifications/toast"
-import { batch, createMemo, createSignal, For, Show } from "solid-js"
+import { batch, createEffect, createMemo, createSignal, For, Show } from "solid-js"
 import { createStore, produce } from "solid-js/store"
 import { ExternalLink } from "@/components/external-link"
 import { useData, useServer } from "@/runtime/server/current"
 import { useLanguage } from "@/runtime/i18n/language"
-import type { ConfigProvider } from "@/runtime/server/types"
-import { type FormState, headerRow, modelRow, validateCustomProvider } from "./dialog-custom-provider-form"
-
-const OPENAI_COMPATIBLE = "@ai-sdk/openai-compatible"
+import {
+  buildCustomProviderDeletePatch,
+  buildCustomProviderPatch,
+  buildProviderEnabledPatch,
+  customProviderConfigEntries,
+  customProviderFormValues,
+  headerRow,
+  isCustomProvider,
+  isProviderDisabled,
+  modelRow,
+  validateCustomProvider,
+  type FormState,
+  type ProviderConfigKey,
+  type ProviderConfigMap,
+} from "./dialog-custom-provider-form"
 
 type Props = {
   onBack: () => void
+  providerID?: string
 }
 
 export function DialogCustomProvider(props: Props) {
@@ -37,32 +50,42 @@ export function DialogCustomProvider(props: Props) {
       }
       transition
     >
-      <CustomProviderForm />
+      <CustomProviderForm initialProviderID={props.providerID} />
     </Dialog>
   )
 }
 
-export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
+type EditingProvider = {
+  id: string
+  entry: ProviderConfigMap
+  sourceKey: ProviderConfigKey
+}
+
+export function CustomProviderForm(props: { autofocus?: boolean; initialProviderID?: string } = {}) {
   const dialog = useDialog()
   const language = useLanguage()
   const server = useServer()
   const data = useData()
   const serverSync = () => server.ctx.sync
   const config = () => serverSync().data.config
-  const [editingID, setEditingID] = createSignal<string | undefined>()
+  const [editing, setEditing] = createSignal<EditingProvider | undefined>()
+  const [deleteTarget, setDeleteTarget] = createSignal<EditingProvider | undefined>()
+  const editingID = () => editing()?.id
 
   const [form, setForm] = createStore<FormState>({
     providerID: "",
     name: "",
     baseURL: "",
     apiKey: "",
+    apiKeyPresent: false,
+    apiKeyClear: false,
     models: [modelRow()],
     headers: [headerRow()],
     err: {},
   })
 
   const customProviders = createMemo(() =>
-    Object.entries(config().provider ?? {}).filter(([, entry]) => isCustomProvider(entry)),
+    customProviderConfigEntries(config()).filter(({ entry }) => isCustomProvider(entry)),
   )
 
   const existingProviderIDs = createMemo(
@@ -75,34 +98,35 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
       ]),
   )
 
-  const edit = (id: string, entry: ConfigProvider) => {
-    const options = isRecord(entry.options) ? entry.options : {}
-    const headers = isRecord(options.headers)
-      ? Object.entries(options.headers)
-          .filter((pair): pair is [string, string] => typeof pair[1] === "string")
-          .map(([key, value]) => ({ ...headerRow(), key, value }))
-      : []
-    const models = isRecord(entry.models)
-      ? Object.entries(entry.models).map(([modelID, value]) => ({
-          ...modelRow(),
-          id: modelID,
-          name: isRecord(value) && typeof value.name === "string" ? value.name : modelID,
-        }))
-      : []
+  const edit = (id: string, entry: ProviderConfigMap, sourceKey: ProviderConfigKey) => {
+    const values = customProviderFormValues(entry, sourceKey)
 
-    setEditingID(id)
+    setDeleteTarget(undefined)
+    setEditing({ id, entry, sourceKey })
     batch(() => {
       setForm({
         providerID: id,
-        name: typeof entry.name === "string" ? entry.name : id,
-        baseURL: typeof options.baseURL === "string" ? options.baseURL : "",
-        apiKey: typeof options.apiKey === "string" ? options.apiKey : "",
-        models: models.length ? models : [modelRow()],
-        headers: headers.length ? headers : [headerRow()],
+        name: values.name || id,
+        baseURL: values.baseURL,
+        apiKey: values.apiKey,
+        apiKeyPresent: values.apiKeyPresent,
+        apiKeyClear: false,
+        models: values.models,
+        headers: values.headers,
         err: {},
       })
     })
   }
+
+  let appliedInitial = false
+  createEffect(() => {
+    const id = props.initialProviderID
+    if (!id || appliedInitial) return
+    const found = customProviderConfigEntries(config()).find((item) => item.id === id)
+    if (!found) return
+    appliedInitial = true
+    edit(found.id, found.entry, found.sourceKey)
+  })
 
   const addModel = () => {
     setForm(
@@ -114,7 +138,6 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
   }
 
   const removeModel = (index: number) => {
-    if (form.models.length <= 1) return
     setForm(
       "models",
       produce((rows) => {
@@ -133,7 +156,6 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
   }
 
   const removeHeader = (index: number) => {
-    if (form.headers.length <= 1) return
     setForm(
       "headers",
       produce((rows) => {
@@ -143,12 +165,19 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
   }
 
   const setField = (key: "providerID" | "name" | "baseURL" | "apiKey", value: string) => {
-    setForm(key, value)
-    if (key === "apiKey") return
-    setForm("err", key, undefined)
+    if (key === "providerID" && editingID()) return
+    batch(() => {
+      setForm(key, value)
+      if (key === "apiKey") {
+        if (value.trim()) setForm("apiKeyClear", false)
+        return
+      }
+      setForm("err", key, undefined)
+    })
   }
 
   const setModel = (index: number, key: "id" | "name", value: string) => {
+    if (key === "id" && form.models[index]?.originalID) return
     batch(() => {
       setForm("models", index, key, value)
       setForm("models", index, "err", key, undefined)
@@ -158,17 +187,20 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
   const setHeader = (index: number, key: "key" | "value", value: string) => {
     batch(() => {
       setForm("headers", index, key, value)
+      if (key === "key" || value.trim()) setForm("headers", index, "redacted", false)
       setForm("headers", index, "err", key, undefined)
     })
   }
 
   const validate = () => {
+    const current = editing()
     const output = validateCustomProvider({
       form,
       t: language.t,
       disabledProviders: config().disabled_providers ?? [],
       existingProviderIDs: existingProviderIDs(),
-      editingID: editingID(),
+      editingID: current?.id,
+      existing: current?.entry,
     })
     batch(() => {
       setForm("err", output.err)
@@ -179,28 +211,17 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
   }
 
   const saveMutation = useMutation(() => ({
-    mutationFn: async (result: NonNullable<ReturnType<typeof validate>>) => {
-      const current = config()
-      const disabledProviders = current.disabled_providers ?? []
-      const nextDisabled = disabledProviders.filter((id) => id !== result.providerID)
-      const providers = { ...(current.provider ?? {}) }
-      const existing = providers[result.providerID]
-      const existingOptions = existing && isRecord(existing.options) ? existing.options : {}
-      const next = {
-        ...result.config,
-        ...(existing
-          ? {
-              options: { ...existingOptions, ...result.config.options },
-              ...(Array.isArray(existing.env) && !result.config.env ? { env: existing.env } : {}),
-            }
-          : {}),
-      }
-
-      await serverSync().updateConfig({
-        provider: { ...providers, [result.providerID]: next },
-        disabled_providers: nextDisabled,
+    mutationFn: async () => {
+      const current = editing()
+      const output = buildCustomProviderPatch({
+        form,
+        existing: current?.entry,
+        sourceKey: current?.sourceKey ?? "provider",
+        disabledProviders: config().disabled_providers ?? [],
+        editingID: current?.id,
       })
-      return result
+      await serverSync().updateConfig(output.patch)
+      return output
     },
     onSuccess: (result) => {
       dialog.close()
@@ -223,7 +244,51 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
 
     const result = validate()
     if (!result) return
-    saveMutation.mutate(result)
+    saveMutation.mutate()
+  }
+
+  const deleteProvider = (target: EditingProvider) => {
+    const name = typeof target.entry.name === "string" ? target.entry.name : target.id
+    void serverSync()
+      .updateConfig(buildCustomProviderDeletePatch(target.id, target.sourceKey, config()))
+      .then(() => {
+        setDeleteTarget(undefined)
+        if (editing()?.id === target.id) {
+          setEditing(undefined)
+          batch(() => {
+            setForm({
+              providerID: "",
+              name: "",
+              baseURL: "",
+              apiKey: "",
+              apiKeyPresent: false,
+              apiKeyClear: false,
+              models: [modelRow()],
+              headers: [headerRow()],
+              err: {},
+            })
+          })
+        }
+        showToast({
+          variant: "success",
+          icon: "circle-check",
+          title: language.t("provider.disconnect.toast.disconnected.title", { provider: name }),
+          description: language.t("provider.disconnect.toast.disconnected.description", { provider: name }),
+        })
+      })
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err)
+        showToast({ title: language.t("common.requestFailed"), description: message })
+      })
+  }
+
+  const setEnabled = (target: EditingProvider, enabled: boolean) => {
+    void serverSync()
+      .updateConfig(buildProviderEnabledPatch(target.id, enabled, config(), target.entry, target.sourceKey))
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err)
+        showToast({ title: language.t("common.requestFailed"), description: message })
+      })
   }
 
   return (
@@ -237,14 +302,52 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
         <div data-component="custom-provider-existing" class="px-2.5 flex flex-col gap-2">
           <div class="text-12-medium text-text-weak">{language.t("settings.providers.tag.custom")}</div>
           <For each={customProviders()}>
-            {([id, entry]) => (
-              <div class="flex items-center gap-2">
-                <span class="min-w-0 flex-1 truncate text-14-regular text-text-base">
-                  {typeof entry.name === "string" ? entry.name : id}
-                </span>
-                <Button type="button" size="small" variant="ghost" onClick={() => edit(id, entry)}>
-                  {language.t("common.edit")}
-                </Button>
+            {(item) => (
+              <div class="flex flex-col gap-1" data-provider-id={item.id}>
+                <div class="flex items-center gap-2">
+                  <span class="min-w-0 flex-1 truncate text-14-regular text-text-base">
+                    {typeof item.entry.name === "string" ? item.entry.name : item.id}
+                  </span>
+                  <Show when={isProviderDisabled(item.id, item.entry, config())}>
+                    <Badge>{language.t("mcp.status.disabled")}</Badge>
+                  </Show>
+                  <Show when={deleteTarget()?.id === item.id} fallback={
+                    <>
+                      <Show when={isProviderDisabled(item.id, item.entry, config())}>
+                        <Button type="button" size="small" variant="ghost" onClick={() => setEnabled(item, true)}>
+                          {language.t("session.websearch.enable")}
+                        </Button>
+                      </Show>
+                      <Button
+                        type="button"
+                        size="small"
+                        variant="ghost"
+                        onClick={() => edit(item.id, item.entry, item.sourceKey)}
+                      >
+                        {language.t("common.edit")}
+                      </Button>
+                      <IconButton
+                        type="button"
+                        icon="trash"
+                        variant="ghost"
+                        onClick={() => setDeleteTarget(item)}
+                        aria-label={language.t("common.delete")}
+                      />
+                    </>
+                  }>
+                    <span class="text-12-regular text-text-weak">
+                      {language.t("workspace.delete.confirm", {
+                        name: typeof item.entry.name === "string" ? item.entry.name : item.id,
+                      })}
+                    </span>
+                    <Button type="button" size="small" variant="ghost" onClick={() => setDeleteTarget(undefined)}>
+                      {language.t("common.cancel")}
+                    </Button>
+                    <Button type="button" size="small" variant="danger" onClick={() => deleteProvider(item)}>
+                      {language.t("common.delete")}
+                    </Button>
+                  </Show>
+                </div>
               </div>
             )}
           </For>
@@ -267,6 +370,7 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
             placeholder={language.t("provider.custom.field.providerID.placeholder")}
             description={language.t("provider.custom.field.providerID.description")}
             value={form.providerID}
+            readOnly={!!editingID()}
             onChange={(v) => setField("providerID", v)}
             validationState={form.err.providerID ? "invalid" : undefined}
             error={form.err.providerID}
@@ -287,13 +391,31 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
             validationState={form.err.baseURL ? "invalid" : undefined}
             error={form.err.baseURL}
           />
-          <TextField
-            label={language.t("provider.custom.field.apiKey.label")}
-            placeholder={language.t("provider.custom.field.apiKey.placeholder")}
-            description={language.t("provider.custom.field.apiKey.description")}
-            value={form.apiKey}
-            onChange={(v) => setField("apiKey", v)}
-          />
+          <div class="flex flex-col gap-2">
+            <TextField
+              label={language.t("provider.custom.field.apiKey.label")}
+              placeholder={language.t("provider.custom.field.apiKey.placeholder")}
+              description={language.t("provider.custom.field.apiKey.description")}
+              value={form.apiKey}
+              onChange={(v) => setField("apiKey", v)}
+            />
+            <Show when={editingID() && form.apiKeyPresent && !form.apiKeyClear}>
+              <Button
+                type="button"
+                size="small"
+                variant="ghost"
+                class="self-start"
+                onClick={() =>
+                  batch(() => {
+                    setForm("apiKey", "")
+                    setForm("apiKeyClear", true)
+                  })
+                }
+              >
+                {language.t("common.delete")}
+              </Button>
+            </Show>
+          </div>
         </div>
 
         <div class="flex flex-col gap-3">
@@ -307,6 +429,7 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
                     hideLabel
                     placeholder={language.t("provider.custom.models.id.placeholder")}
                     value={m.id}
+                    readOnly={!!m.originalID}
                     onChange={(v) => setModel(i(), "id", v)}
                     validationState={m.err.id ? "invalid" : undefined}
                     error={m.err.id}
@@ -329,7 +452,6 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
                   variant="ghost"
                   class="mt-1.5"
                   onClick={() => removeModel(i())}
-                  disabled={form.models.length <= 1}
                   aria-label={language.t("provider.custom.models.remove")}
                 />
               </div>
@@ -373,7 +495,6 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
                   variant="ghost"
                   class="mt-1.5"
                   onClick={() => removeHeader(i())}
-                  disabled={form.headers.length <= 1}
                   aria-label={language.t("provider.custom.headers.remove")}
                 />
               </div>
@@ -384,26 +505,31 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
           </Button>
         </div>
 
-        <Button
-          class="w-auto self-start"
-          type="submit"
-          size="large"
-          variant="primary"
-          disabled={saveMutation.isPending}
-        >
-          {saveMutation.isPending ? language.t("common.saving") : language.t("common.submit")}
-        </Button>
+        <div class="flex items-center gap-2">
+          <Button
+            class="w-auto self-start"
+            type="submit"
+            size="large"
+            variant="primary"
+            disabled={saveMutation.isPending}
+          >
+            {saveMutation.isPending ? language.t("common.saving") : language.t("common.submit")}
+          </Button>
+          <Show when={editing()}>
+            {(current) => (
+              <Button
+                type="button"
+                class="w-auto self-start"
+                size="large"
+                variant="ghost"
+                onClick={() => setDeleteTarget(current())}
+              >
+                {language.t("common.delete")}
+              </Button>
+            )}
+          </Show>
+        </div>
       </form>
     </div>
-  )
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-}
-
-function isCustomProvider(entry: ConfigProvider) {
-  return (
-    entry.npm === OPENAI_COMPATIBLE || entry.package === OPENAI_COMPATIBLE || entry.api?.package === OPENAI_COMPATIBLE
   )
 }

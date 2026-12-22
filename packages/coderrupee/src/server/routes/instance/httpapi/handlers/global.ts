@@ -2,12 +2,15 @@ import { Config } from "@/config/config"
 import { GlobalBus, type GlobalEvent as GlobalBusEvent } from "@/bus/global"
 import { EffectBridge } from "@/effect/bridge"
 import { EventV2 } from "@coderrupee/core/event"
+import { LocationServiceMap } from "@coderrupee/core/location-services"
+import { ConfigSchema } from "@coderrupee/protocol/schema"
 import { Installation } from "@/installation"
 import { disposeAllInstancesAndEmitGlobalDisposed } from "@/server/global-lifecycle"
+import { redactConfig, stripPreservedSecrets } from "@coderrupee/server/handlers/redact"
 import { InstallationVersion } from "@coderrupee/core/installation/version"
 import { UpdateHistory } from "@/installation/update-history"
 import { Doctor } from "@/doctor"
-import { Effect, Queue } from "effect"
+import { Effect, Queue, RcMap } from "effect"
 import * as Stream from "effect/Stream"
 import { HttpServerResponse } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
@@ -74,13 +77,24 @@ export const globalHandlers = HttpApiBuilder.group(RootHttpApi, "global", (handl
     })
 
     const configGet = Effect.fn("GlobalHttpApi.configGet")(function* () {
-      return yield* config.getGlobal()
+      return redactConfig(yield* config.getGlobal())
     })
 
     const configUpdate = Effect.fn("GlobalHttpApi.configUpdate")(function* (ctx) {
-      const result = yield* config.updateGlobal(ctx.payload)
-      if (result.changed) bridge.fork(disposeAllInstancesAndEmitGlobalDisposed({ swallowErrors: true }))
-      return result.info
+      const result = yield* config.updateGlobal(stripPreservedSecrets(ctx.payload) as never)
+      if (result.changed) {
+        bridge.fork(disposeAllInstancesAndEmitGlobalDisposed({ swallowErrors: true }))
+        const locations = yield* Effect.serviceOption(LocationServiceMap.Service)
+        if (locations._tag === "Some") {
+          const refs = Array.from(yield* RcMap.keys(locations.value.rcMap).pipe(Effect.orDie))
+          yield* Effect.forEach(refs, (ref) => locations.value.invalidate(ref), { discard: true })
+        }
+        const events = yield* Effect.serviceOption(EventV2.Service)
+        if (events._tag === "Some") {
+          yield* events.value.publish(ConfigSchema.Event.Updated, {}).pipe(Effect.ignore)
+        }
+      }
+      return redactConfig(result.info)
     })
 
     const dispose = Effect.fn("GlobalHttpApi.dispose")(function* () {

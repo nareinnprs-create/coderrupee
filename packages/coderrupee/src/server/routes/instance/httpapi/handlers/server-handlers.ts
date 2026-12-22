@@ -24,7 +24,6 @@ import { WebSearchHandler } from "@coderrupee/server/handlers/websearch"
 import { ExperimentalHandler } from "@coderrupee/server/handlers/experimental"
 import { ModelHandler } from "@coderrupee/server/handlers/model"
 import { ProviderHandler } from "@coderrupee/server/handlers/provider"
-import { SecretHandler } from "@coderrupee/server/handlers/secret"
 import { PushHandler } from "@coderrupee/server/handlers/push"
 import { GenerateHandler } from "@coderrupee/server/handlers/generate"
 import { agentV2Handlers } from "./agent-v2"
@@ -56,7 +55,6 @@ export const handlers = Layer.mergeAll(
   PersistentPtySessionHandler,
   PersistentPtyHandler,
   WebSearchHandler,
-  SecretHandler,
   PushHandler,
   GenerateHandler,
   ExperimentalHandler,

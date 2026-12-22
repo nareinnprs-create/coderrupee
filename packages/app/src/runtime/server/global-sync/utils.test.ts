@@ -185,6 +185,111 @@ describe("normalizeProviderList", () => {
   })
 })
 
+describe("normalizeProviderList metadata and default model", () => {
+  test("preserves wire source, canonical, env and disabled metadata", () => {
+    const providers = [
+      {
+        id: "ollama",
+        name: "Ollama (local)",
+        source: "config",
+        env: [],
+        api: { type: "aisdk", package: "@ai-sdk/openai-compatible", url: "http://localhost:11434/v1" },
+        request: { headers: {}, body: {} },
+      },
+      {
+        id: "console-openai",
+        name: "Acme / OpenAI",
+        source: "api",
+        env: ["OPENAI_API_KEY"],
+        canonical: "openai",
+        integrationID: "coderrupee",
+        api: { type: "aisdk", package: "@ai-sdk/openai-compatible" },
+        request: { headers: {}, body: {} },
+      },
+      {
+        id: "disabled-provider",
+        name: "Disabled",
+        disabled: true,
+        api: { type: "aisdk", package: "@ai-sdk/openai-compatible" },
+        request: { headers: {}, body: {} },
+      },
+    ] as unknown as ProviderListOutput["data"]
+
+    const models = [
+      {
+        id: "llama",
+        providerID: "ollama",
+        name: "Llama",
+        capabilities: { tools: true, input: ["text"], output: ["text"] },
+        request: { headers: {}, body: {} },
+        variants: [],
+        time: { released: 1 },
+        cost: [],
+        status: "active",
+        enabled: true,
+        limit: { context: 1000, output: 100 },
+      },
+      {
+        id: "m",
+        providerID: "disabled-provider",
+        name: "M",
+        capabilities: { tools: true, input: ["text"], output: ["text"] },
+        request: { headers: {}, body: {} },
+        variants: [],
+        time: { released: 1 },
+        cost: [],
+        status: "active",
+        enabled: true,
+        limit: { context: 1000, output: 100 },
+      },
+    ] as unknown as ModelListOutput["data"]
+
+    const result = normalizeProviderList(providers, models)
+
+    expect(result.all.get("ollama")).toMatchObject({ source: "config", env: [] })
+    expect(result.all.get("console-openai")).toMatchObject({
+      source: "api",
+      canonical: "openai",
+      integrationID: "coderrupee",
+      env: ["OPENAI_API_KEY"],
+    })
+    expect(result.all.get("disabled-provider")?.disabled).toBe(true)
+    expect(result.connected).not.toContain("disabled-provider")
+  })
+
+  test("uses the server default model and falls back to the first enabled model per provider", () => {
+    const providers = [
+      { id: "a", name: "A", api: { type: "aisdk", package: "x" }, request: { headers: {}, body: {} } },
+      { id: "b", name: "B", api: { type: "aisdk", package: "x" }, request: { headers: {}, body: {} } },
+    ] as unknown as ProviderListOutput["data"]
+    const model = (providerID: string, id: string, enabled = true) =>
+      ({
+        id,
+        providerID,
+        name: id,
+        capabilities: { tools: true, input: ["text"], output: ["text"] },
+        request: { headers: {}, body: {} },
+        variants: [],
+        time: { released: 1 },
+        cost: [],
+        status: "active",
+        enabled,
+        limit: { context: 1000, output: 100 },
+      }) as unknown as ModelListOutput["data"][number]
+    const models = [
+      model("a", "a-first", false),
+      model("a", "a-enabled"),
+      model("b", "b-first"),
+      model("b", "b-second"),
+    ] as unknown as ModelListOutput["data"]
+
+    const result = normalizeProviderList(providers, models, { providerID: "b", id: "b-second" } as never)
+
+    expect(result.defaultModel).toEqual({ providerID: "b", modelID: "b-second" })
+    expect(result.default).toEqual({ a: "a-enabled", b: "b-second" })
+  })
+})
+
 describe("normalizeProjectInfo", () => {
   test("keeps the project VCS backend", () => {
     const project: Project = {

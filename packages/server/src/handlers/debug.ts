@@ -2,9 +2,10 @@ import { Crash } from "@coderrupee/core/crash"
 import { Global } from "@coderrupee/core/global"
 import { LocationServiceMap } from "@coderrupee/core/location-service-map"
 import { HeapSnapshot } from "@coderrupee/core/util/heap-snapshot"
-import { UnknownError } from "@coderrupee/protocol/errors"
+import { InvalidRequestError, UnknownError } from "@coderrupee/protocol/errors"
 import { Effect, RcMap } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
+import path from "node:path"
 import { Api } from "../api"
 
 export const DebugHandler = HttpApiBuilder.group(Api, "server.debug", (handlers) =>
@@ -51,8 +52,24 @@ export const DebugHandler = HttpApiBuilder.group(Api, "server.debug", (handlers)
     )
     .handle(
       "debug.heapDump",
-      Effect.fn("server.debug.heapDump")(function* () {
-        return yield* HeapSnapshot.write(Global.Path.log).pipe(
+      Effect.fn("server.debug.heapDump")(function* (ctx) {
+        const directory = ctx.query.directory
+        if (directory !== undefined && !path.isAbsolute(directory)) {
+          return yield* new InvalidRequestError({
+            message: "directory must be an absolute server-local path",
+            kind: "invalid_directory",
+            field: "directory",
+          })
+        }
+        const usage = process.memoryUsage()
+        const memory = {
+          rss: usage.rss,
+          heapTotal: usage.heapTotal,
+          heapUsed: usage.heapUsed,
+          external: usage.external,
+          arrayBuffers: usage.arrayBuffers,
+        }
+        const snapshot = yield* HeapSnapshot.write(directory ?? Global.Path.log).pipe(
           Effect.catch((cause) => {
             const ref = `err_${crypto.randomUUID().slice(0, 8)}`
             return Effect.logError("failed to write heap snapshot", { cause }).pipe(
@@ -65,6 +82,7 @@ export const DebugHandler = HttpApiBuilder.group(Api, "server.debug", (handlers)
             )
           }),
         )
+        return { ...snapshot, memory }
       }),
     ),
 )

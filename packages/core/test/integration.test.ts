@@ -323,12 +323,18 @@ describe("Integration", () => {
             value: Credential.Key.make({ type: "key", key: "b" }),
           })
 
-          // Stored credentials and detected env vars appear as connections.
+          // Stored credentials (active first) and detected env vars appear as connections.
           expect((yield* integrations.get(integrationID))?.connections).toEqual([
             {
               type: "credential",
               id: personal.id,
               label: "Personal",
+              method: "key",
+            },
+            {
+              type: "credential",
+              id: work.id,
+              label: "Work",
               method: "key",
             },
             { type: "env", name: "INTEGRATION_TEST_ACME_KEY" },
@@ -348,6 +354,68 @@ describe("Integration", () => {
         }),
     )
   })
+
+  it.effect("preserves existing accounts when connecting multiple keys", () =>
+    Effect.gen(function* () {
+      const integrations = yield* Integration.Service
+      const credentials = yield* Credential.Service
+      const integrationID = Integration.ID.make("cloudflare-2")
+      yield* integrations.transform((editor) =>
+        editor.method.update({ integrationID, method: { type: "key", label: "API key" } }),
+      )
+      yield* integrations.connection.key({ integrationID, key: "one", label: "one" })
+      yield* integrations.connection.key({ integrationID, key: "two", label: "two" })
+
+      expect((yield* credentials.list(integrationID)).map((item) => [item.label, item.active])).toEqual([
+        ["two", true],
+        ["one", false],
+      ])
+      expect((yield* integrations.get(integrationID))?.connections.map((item) => item.type === "credential" && item.label)).toEqual([
+        "two",
+        "one",
+      ])
+    }),
+  )
+
+  it.effect("refreshes legacy OAuth credentials whose method id is a placeholder", () =>
+    Effect.gen(function* () {
+      const integrations = yield* Integration.Service
+      const credentials = yield* Credential.Service
+      const integrationID = Integration.ID.make("openai")
+      const methodID = Integration.MethodID.make("chatgpt-browser")
+      yield* integrations.transform((editor) =>
+        editor.method.update({
+          integrationID,
+          method: { id: methodID, type: "oauth", label: "Browser" },
+          authorize: () => Effect.die("unused"),
+          refresh: (value) =>
+            Effect.succeed(
+              Credential.OAuth.make({
+                ...value,
+                methodID,
+                access: "refreshed",
+                expires: Date.now() + 60 * 60 * 1000,
+              }),
+            ),
+        }),
+      )
+      const legacy = yield* credentials.create({
+        integrationID,
+        value: Credential.OAuth.make({
+          type: "oauth",
+          methodID: Integration.MethodID.make("oauth"),
+          access: "expired",
+          refresh: "refresh",
+          expires: 1,
+        }),
+      })
+      const connection = yield* integrations.connection.active(integrationID)
+      expect(connection).toMatchObject({ type: "credential", id: legacy.id })
+      const resolved = yield* integrations.connection.resolve(connection!)
+      expect(resolved).toMatchObject({ type: "oauth", access: "refreshed", methodID })
+      expect((yield* credentials.get(legacy.id))?.value).toMatchObject({ access: "refreshed", methodID })
+    }),
+  )
 
   it.live("runs command methods and stores their stdout as a key credential", () =>
     Effect.gen(function* () {

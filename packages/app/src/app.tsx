@@ -31,6 +31,7 @@ import { TabsProvider } from "@/shell/tabs/tabs"
 import { ErrorPage } from "@/shell/errors/error"
 import { AppRoutes, File, preloadRoute } from "@/shell/routes/routes"
 import { PluginRoot } from "@/runtime/plugin/root"
+import { ScreenReaderAnnouncer } from "@/components/screen-reader-announcer"
 import { baseRouter } from "@/runtime/platform/base-path-router"
 
 export { preloadRoute }
@@ -75,6 +76,7 @@ export function AppBaseProviders(
   return (
     <MetaProvider>
       <Title>CoderRupee</Title>
+      <ScreenReaderAnnouncer />
       <Font />
       <ThemeProvider onThemeApplied={(mode, scheme) => props.onThemeApplied?.(mode, scheme)}>
         <LanguageProvider locale={props.locale} onNativeTranslations={props.onNativeTranslations}>

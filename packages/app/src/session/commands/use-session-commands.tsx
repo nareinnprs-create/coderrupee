@@ -309,10 +309,10 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
   const openDialog = (kind: SessionDialogKind) =>
     dispatchCommands({ type: "dialog.requested", kind, sessionKey: actions.session.identity.sessionKey() })
 
-  const exportSession = () => {
+  const exportSession = (format: "json" | "markdown" = "json") => {
     const sessionID = actions.session.identity.params.id
 
-    if (sessionID) exporter.export({ server: server.key, sessionID })
+    if (sessionID) exporter.export({ server: server.key, sessionID, format })
   }
 
   const copySessionID = async () => {
@@ -597,7 +597,20 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       disabled:
         !actions.session.identity.params.id ||
         exporter.exporting({ server: server.key, sessionID: actions.session.identity.params.id }),
-      onSelect: exportSession,
+      onSelect: () => exportSession("json"),
+    }),
+    sessionCommand({
+      id: "session.exportMarkdown",
+      title: language.t("command.session.exportMarkdown"),
+      description: language.t("command.session.exportMarkdown.description"),
+      disabled:
+        !actions.session.identity.params.id ||
+        exporter.exporting({
+          server: server.key,
+          sessionID: actions.session.identity.params.id,
+          format: "markdown",
+        }),
+      onSelect: () => exportSession("markdown"),
     }),
     sessionCommand({
       id: "session.copyID",

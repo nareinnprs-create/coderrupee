@@ -95,12 +95,19 @@ export const Model = Schema.Struct({
   ),
 })
 
+export const Discovery = Schema.Struct({
+  format: Schema.Literals(["openai", "openrouter", "litellm"]),
+  path: Schema.optional(Schema.String),
+})
+
 export const Info = Schema.Struct({
   api: Schema.optional(Schema.String),
   name: Schema.optional(Schema.String),
+  canonical: Schema.optional(Schema.String),
   env: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
   id: Schema.optional(Schema.String),
   npm: Schema.optional(Schema.String),
+  discovery: Schema.optional(Discovery),
   whitelist: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
   blacklist: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
   options: Schema.optional(

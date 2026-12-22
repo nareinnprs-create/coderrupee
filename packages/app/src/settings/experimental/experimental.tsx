@@ -157,6 +157,20 @@ export const SettingsExperimental: Component = () => {
               </div>
             </SettingsRow>
             <SettingsRow
+              title={language.t("settings.experimental.row.unifiedSearch.title")}
+              description={language.t("settings.experimental.row.unifiedSearch.description")}
+            >
+              <div data-action="settings-unified-search">
+                <Switch
+                  checked={settings.general.unifiedSearch()}
+                  onChange={(checked) => settings.general.setUnifiedSearch(checked)}
+                  hideLabel
+                >
+                  {language.t("settings.experimental.row.unifiedSearch.title")}
+                </Switch>
+              </div>
+            </SettingsRow>
+            <SettingsRow
               title={language.t("settings.experimental.row.newQuestionUI.title")}
               description={language.t("settings.experimental.row.newQuestionUI.description")}
             >

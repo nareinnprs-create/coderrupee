@@ -98,7 +98,6 @@ export type Event =
   | EventCommandUpdated
   | EventSkillUpdated
   | EventWebsearchUpdated
-  | EventEnvSecretUpdated
   | EventExperimentalPushUpdated
   | EventSessionMessageContentUpdated
   | EventSessionToolDurable
@@ -109,6 +108,45 @@ export type Event =
   | EventSessionSkillActivated
   | EventSessionRetryScheduled
   | EventSessionCompactionFailed
+  | EventSessionAgentSelected
+  | EventSessionModelSelected
+  | EventSessionMoved
+  | EventSessionRenamed
+  | EventSessionMetadataUpdated
+  | EventSessionPermissions
+  | EventSessionViewed
+  | EventSessionArchived
+  | EventSessionUnarchived
+  | EventSessionForked
+  | EventSessionInboxEnqueued
+  | EventSessionInboxCancelled
+  | EventSessionInboxDeliveryChanged
+  | EventSessionSynthetic
+  | EventSessionShellStarted
+  | EventSessionShellEnded
+  | EventSessionStepStarted
+  | EventSessionStepStreamed
+  | EventSessionStepEnded
+  | EventSessionStepFailed
+  | EventSessionTextStarted
+  | EventSessionTextDelta
+  | EventSessionTextEnded
+  | EventSessionReasoningStarted
+  | EventSessionReasoningDelta
+  | EventSessionReasoningEnded
+  | EventSessionToolInputStarted
+  | EventSessionToolInputDelta
+  | EventSessionToolInputEnded
+  | EventSessionToolCalled
+  | EventSessionToolProgress
+  | EventSessionToolSuccess
+  | EventSessionToolFailed
+  | EventSessionCompactionStarted
+  | EventSessionCompactionDelta
+  | EventSessionCompactionEnded
+  | EventSessionRevertStaged
+  | EventSessionRevertCleared
+  | EventSessionRevertCommitted
   | EventCredentialUpdated
   | EventCredentialSwitched
   | EventArtifactUpdated
@@ -1151,6 +1189,10 @@ export type SessionDurableEventStream =
   | SessionExecutionFailed
   | SessionExecutionInterrupted
   | SessionUsageRecorded
+  | SessionToolDurable
+  | SessionInstructionsUpdated
+  | SessionSkillActivated
+  | SessionRetryScheduled
 
 export type SessionHistory = {
   data: Array<SessionDurableEvent>
@@ -1204,6 +1246,10 @@ export type SessionDurableEvent =
   | SessionExecutionFailed
   | SessionExecutionInterrupted
   | SessionUsageRecorded
+  | SessionToolDurable
+  | SessionInstructionsUpdated
+  | SessionSkillActivated
+  | SessionRetryScheduled
 
 export type CheckpointMarker = {
   id: string
@@ -1239,6 +1285,14 @@ export type SessionsResponse = {
 }
 
 export type LocationReloadOutput = unknown
+
+export type HeapDumpMemory = {
+  rss: number | "Infinity" | "-Infinity" | "NaN"
+  heapTotal: number | "Infinity" | "-Infinity" | "NaN"
+  heapUsed: number | "Infinity" | "-Infinity" | "NaN"
+  external: number | "Infinity" | "-Infinity" | "NaN"
+  arrayBuffers: number | "Infinity" | "-Infinity" | "NaN"
+}
 
 export type PairingSession = {
   token: string
@@ -1880,9 +1934,14 @@ export type ConfigStackTools = {
 export type ProviderConfig = {
   api?: string
   name?: string
+  canonical?: string
   env?: Array<string>
   id?: string
   npm?: string
+  discovery?: {
+    format: "openai" | "openrouter" | "litellm"
+    path?: string
+  }
   whitelist?: Array<string>
   blacklist?: Array<string>
   options?: {
@@ -2243,9 +2302,19 @@ export type Config = {
     crash_reports?: boolean
     opencode_event_aliases?: boolean
     mcp_apps?: boolean
-    env_secrets?: boolean
+    litellm_gateways?: boolean
     sidebar_multi_select?: boolean
     no_project?: boolean
+    [key: string]:
+      | unknown
+      | boolean
+      | Array<string>
+      | number
+      | Array<ConfigV2ExperimentalPolicy>
+      | {
+          [key: string]: boolean
+        }
+      | undefined
   }
 }
 
@@ -3133,17 +3202,6 @@ export type GlobalEvent = {
       }
     | {
         id: EventId
-        type: "env_secret.updated"
-        properties: {
-          id: EnvSecretId
-          name: EnvSecretName
-          scope: EnvSecretScope
-          projectID?: string
-          removed: boolean
-        }
-      }
-    | {
-        id: EventId
         type: "experimental.push.updated"
         properties: unknown
       }
@@ -3232,6 +3290,442 @@ export type GlobalEvent = {
           inputID?: string
           cost?: MoneyUsd
           tokens?: TokenUsageInfo
+        }
+      }
+    | {
+        id: EventId
+        type: "session.agent.selected"
+        properties: {
+          timestamp: number
+          sessionID: string
+          messageID: string
+          agent: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.model.selected"
+        properties: {
+          timestamp: number
+          sessionID: string
+          messageID: string
+          model: ModelRef
+        }
+      }
+    | {
+        id: EventId
+        type: "session.moved"
+        properties: {
+          timestamp: number
+          sessionID: string
+          location: LocationRef
+          subdirectory?: string
+          projectID?: string
+          subpath?: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.renamed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          title: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.metadata.updated"
+        properties: {
+          timestamp: number
+          sessionID: string
+          metadata: SessionMetadata
+        }
+      }
+    | {
+        id: EventId
+        type: "session.permissions"
+        properties: {
+          timestamp: number
+          sessionID: string
+          permissions: PermissionV2Ruleset
+        }
+      }
+    | {
+        id: EventId
+        type: "session.viewed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          idle: number
+        }
+      }
+    | {
+        id: EventId
+        type: "session.archived"
+        properties: {
+          timestamp: number
+          sessionID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.unarchived"
+        properties: {
+          timestamp: number
+          sessionID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.forked"
+        properties: {
+          timestamp: number
+          sessionID: string
+          parentID: string
+          boundary: SessionForkBoundary
+        }
+      }
+    | {
+        id: EventId
+        type: "session.inbox.enqueued"
+        properties: {
+          timestamp: number
+          sessionID: string
+          inboxID: string
+          item: SessionInboxItem
+        }
+      }
+    | {
+        id: EventId
+        type: "session.inbox.cancelled"
+        properties: {
+          timestamp: number
+          sessionID: string
+          inboxID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.inbox.delivery.changed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          inboxID: string
+          delivery: "steer" | "queue"
+        }
+      }
+    | {
+        id: EventId
+        type: "session.synthetic"
+        properties: {
+          timestamp: number
+          sessionID: string
+          messageID: string
+          text: string
+          description?: string
+          metadata?: {
+            [key: string]: unknown
+          }
+        }
+      }
+    | {
+        id: EventId
+        type: "session.shell.started"
+        properties: {
+          timestamp: number
+          sessionID: string
+          messageID: string
+          callID: string
+          command: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.shell.ended"
+        properties: {
+          timestamp: number
+          sessionID: string
+          callID: string
+          output: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.step.started"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          agent: string
+          model: ModelRef
+          snapshot?: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.step.streamed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.step.ended"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          finish: string
+          cost: number
+          tokens: {
+            input: number
+            output: number
+            reasoning: number
+            cache: {
+              read: number
+              write: number
+            }
+          }
+          snapshot?: string
+          files?: Array<string>
+        }
+      }
+    | {
+        id: EventId
+        type: "session.step.failed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          error: SessionErrorUnknown
+        }
+      }
+    | {
+        id: EventId
+        type: "session.text.started"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          textID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.text.delta"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          textID: string
+          delta: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.text.ended"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          textID: string
+          text: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.reasoning.started"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          reasoningID: string
+          providerMetadata?: LlmProviderMetadata
+        }
+      }
+    | {
+        id: EventId
+        type: "session.reasoning.delta"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          reasoningID: string
+          delta: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.reasoning.ended"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          reasoningID: string
+          text: string
+          providerMetadata?: LlmProviderMetadata
+        }
+      }
+    | {
+        id: EventId
+        type: "session.tool.input.started"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          callID: string
+          name: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.tool.input.delta"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          callID: string
+          delta: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.tool.input.ended"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          callID: string
+          text: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.tool.called"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          callID: string
+          tool: string
+          input: {
+            [key: string]: unknown
+          }
+          provider: {
+            executed: boolean
+            metadata?: LlmProviderMetadata
+          }
+        }
+      }
+    | {
+        id: EventId
+        type: "session.tool.progress"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          callID: string
+          structured: {
+            [key: string]: unknown
+          }
+          content: Array<LlmToolContent>
+        }
+      }
+    | {
+        id: EventId
+        type: "session.tool.success"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          callID: string
+          structured: {
+            [key: string]: unknown
+          }
+          content: Array<LlmToolContent>
+          outputPaths?: Array<string>
+          result?: unknown
+          provider: {
+            executed: boolean
+            metadata?: LlmProviderMetadata
+          }
+        }
+      }
+    | {
+        id: EventId
+        type: "session.tool.failed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          assistantMessageID: string
+          callID: string
+          error: SessionErrorUnknown
+          result?: unknown
+          provider: {
+            executed: boolean
+            metadata?: LlmProviderMetadata
+          }
+        }
+      }
+    | {
+        id: EventId
+        type: "session.compaction.started"
+        properties: {
+          timestamp: number
+          sessionID: string
+          messageID: string
+          reason: "auto" | "manual"
+        }
+      }
+    | {
+        id: EventId
+        type: "session.compaction.delta"
+        properties: {
+          timestamp: number
+          sessionID: string
+          messageID: string
+          text: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.compaction.ended"
+        properties: {
+          timestamp: number
+          sessionID: string
+          messageID: string
+          reason: "auto" | "manual"
+          text: string
+          recent: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.revert.staged"
+        properties: {
+          timestamp: number
+          sessionID: string
+          revert: RevertState
+        }
+      }
+    | {
+        id: EventId
+        type: "session.revert.cleared"
+        properties: {
+          timestamp: number
+          sessionID: string
+        }
+      }
+    | {
+        id: EventId
+        type: "session.revert.committed"
+        properties: {
+          timestamp: number
+          sessionID: string
+          messageID: string
         }
       }
     | {
@@ -3758,7 +4252,6 @@ export type V2Event =
   | CommandUpdated
   | SkillUpdated
   | WebsearchUpdated
-  | EnvSecretUpdated
   | ExperimentalPushUpdated
   | SessionMessageContentUpdated
   | SessionToolDurable
@@ -3769,6 +4262,45 @@ export type V2Event =
   | SessionSkillActivated
   | SessionRetryScheduled
   | SessionCompactionFailed
+  | SessionAgentSelected
+  | SessionModelSelected
+  | SessionMoved
+  | SessionRenamed
+  | SessionMetadataUpdated
+  | SessionPermissions
+  | SessionViewed
+  | SessionArchived
+  | SessionUnarchived
+  | SessionForked
+  | SessionInboxEnqueued
+  | SessionInboxCancelled
+  | SessionInboxDeliveryChanged
+  | SessionSynthetic
+  | SessionShellStarted
+  | SessionShellEnded
+  | SessionStepStarted
+  | SessionStepStreamed
+  | SessionStepEnded
+  | SessionStepFailed
+  | SessionTextStarted
+  | SessionTextDelta
+  | SessionTextEnded
+  | SessionReasoningStarted
+  | SessionReasoningDelta
+  | SessionReasoningEnded
+  | SessionToolInputStarted
+  | SessionToolInputDelta
+  | SessionToolInputEnded
+  | SessionToolCalled
+  | SessionToolProgress
+  | SessionToolSuccess
+  | SessionToolFailed
+  | SessionCompactionStarted
+  | SessionCompactionDelta
+  | SessionCompactionEnded
+  | SessionRevertStaged
+  | SessionRevertCleared
+  | SessionRevertCommitted
   | CredentialUpdated
   | CredentialSwitched
   | ArtifactUpdated
@@ -4368,6 +4900,643 @@ export type EventCredentialUpdated = {
   }
 }
 
+export type EventSessionRevertCommitted = {
+  id: EventId
+  type: "session.revert.committed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+  }
+}
+
+export type EventSessionRevertCleared = {
+  id: EventId
+  type: "session.revert.cleared"
+  properties: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type EventSessionRevertStaged = {
+  id: EventId
+  type: "session.revert.staged"
+  properties: {
+    timestamp: number
+    sessionID: string
+    revert: RevertState
+  }
+}
+
+export type RevertState = {
+  messageID: string
+  partID?: string
+  snapshot?: string
+  diff?: string
+  files?: Array<FileDiff>
+}
+
+export type FileDiff = {
+  path: string
+  status: "added" | "modified" | "deleted"
+  additions: number
+  deletions: number
+  patch: string
+}
+
+export type EventSessionCompactionEnded = {
+  id: EventId
+  type: "session.compaction.ended"
+  properties: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    reason: "auto" | "manual"
+    text: string
+    recent: string
+  }
+}
+
+export type EventSessionCompactionDelta = {
+  id: EventId
+  type: "session.compaction.delta"
+  properties: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    text: string
+  }
+}
+
+export type EventSessionCompactionStarted = {
+  id: EventId
+  type: "session.compaction.started"
+  properties: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    reason: "auto" | "manual"
+  }
+}
+
+export type EventSessionToolFailed = {
+  id: EventId
+  type: "session.tool.failed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    error: SessionErrorUnknown
+    result?: unknown
+    provider: {
+      executed: boolean
+      metadata?: LlmProviderMetadata
+    }
+  }
+}
+
+export type LlmProviderMetadata = {
+  [key: string]: {
+    [key: string]: unknown
+  }
+}
+
+export type SessionErrorUnknown = {
+  type: "unknown"
+  message: string
+}
+
+export type EventSessionToolSuccess = {
+  id: EventId
+  type: "session.tool.success"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    structured: {
+      [key: string]: unknown
+    }
+    content: Array<LlmToolContent>
+    outputPaths?: Array<string>
+    result?: unknown
+    provider: {
+      executed: boolean
+      metadata?: LlmProviderMetadata
+    }
+  }
+}
+
+export type LlmToolContent = ToolTextContent | ToolFileContent
+
+export type ToolFileContent = {
+  type: "file"
+  uri: string
+  mime: string
+  name?: string
+}
+
+export type ToolTextContent = {
+  type: "text"
+  text: string
+}
+
+export type EventSessionToolProgress = {
+  id: EventId
+  type: "session.tool.progress"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    structured: {
+      [key: string]: unknown
+    }
+    content: Array<LlmToolContent>
+  }
+}
+
+export type EventSessionToolCalled = {
+  id: EventId
+  type: "session.tool.called"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    tool: string
+    input: {
+      [key: string]: unknown
+    }
+    provider: {
+      executed: boolean
+      metadata?: LlmProviderMetadata
+    }
+  }
+}
+
+export type EventSessionToolInputEnded = {
+  id: EventId
+  type: "session.tool.input.ended"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    text: string
+  }
+}
+
+export type EventSessionToolInputDelta = {
+  id: EventId
+  type: "session.tool.input.delta"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    delta: string
+  }
+}
+
+export type EventSessionToolInputStarted = {
+  id: EventId
+  type: "session.tool.input.started"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    name: string
+  }
+}
+
+export type EventSessionReasoningEnded = {
+  id: EventId
+  type: "session.reasoning.ended"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    reasoningID: string
+    text: string
+    providerMetadata?: LlmProviderMetadata
+  }
+}
+
+export type EventSessionReasoningDelta = {
+  id: EventId
+  type: "session.reasoning.delta"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    reasoningID: string
+    delta: string
+  }
+}
+
+export type EventSessionReasoningStarted = {
+  id: EventId
+  type: "session.reasoning.started"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    reasoningID: string
+    providerMetadata?: LlmProviderMetadata
+  }
+}
+
+export type EventSessionTextEnded = {
+  id: EventId
+  type: "session.text.ended"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    textID: string
+    text: string
+  }
+}
+
+export type EventSessionTextDelta = {
+  id: EventId
+  type: "session.text.delta"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    textID: string
+    delta: string
+  }
+}
+
+export type EventSessionTextStarted = {
+  id: EventId
+  type: "session.text.started"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    textID: string
+  }
+}
+
+export type EventSessionStepFailed = {
+  id: EventId
+  type: "session.step.failed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    error: SessionErrorUnknown
+  }
+}
+
+export type EventSessionStepEnded = {
+  id: EventId
+  type: "session.step.ended"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    finish: string
+    cost: number
+    tokens: {
+      input: number
+      output: number
+      reasoning: number
+      cache: {
+        read: number
+        write: number
+      }
+    }
+    snapshot?: string
+    files?: Array<string>
+  }
+}
+
+export type EventSessionStepStreamed = {
+  id: EventId
+  type: "session.step.streamed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+  }
+}
+
+export type EventSessionStepStarted = {
+  id: EventId
+  type: "session.step.started"
+  properties: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    agent: string
+    model: ModelRef
+    snapshot?: string
+  }
+}
+
+export type ModelRef = {
+  id: string
+  providerID: string
+  variant?: string
+}
+
+export type EventSessionShellEnded = {
+  id: EventId
+  type: "session.shell.ended"
+  properties: {
+    timestamp: number
+    sessionID: string
+    callID: string
+    output: string
+  }
+}
+
+export type EventSessionShellStarted = {
+  id: EventId
+  type: "session.shell.started"
+  properties: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    callID: string
+    command: string
+  }
+}
+
+export type EventSessionSynthetic = {
+  id: EventId
+  type: "session.synthetic"
+  properties: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    text: string
+    description?: string
+    metadata?: {
+      [key: string]: unknown
+    }
+  }
+}
+
+export type EventSessionInboxDeliveryChanged = {
+  id: EventId
+  type: "session.inbox.delivery.changed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+    delivery: "steer" | "queue"
+  }
+}
+
+export type EventSessionInboxCancelled = {
+  id: EventId
+  type: "session.inbox.cancelled"
+  properties: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+  }
+}
+
+export type EventSessionInboxEnqueued = {
+  id: EventId
+  type: "session.inbox.enqueued"
+  properties: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+    item: SessionInboxItem
+  }
+}
+
+export type SessionInboxItem =
+  | {
+      type: "user"
+      payload: SessionInboxUserPayload
+      delivery: SessionInboxDelivery
+    }
+  | {
+      type: "synthetic"
+      payload: SessionInboxSyntheticPayload
+      delivery: SessionInboxDelivery
+    }
+  | {
+      type: "compaction"
+      payload: SessionInboxCompactionPayload
+      delivery: SessionInboxDelivery
+    }
+  | {
+      type: "move"
+      payload: SessionInboxMovePayload
+      delivery: SessionInboxDelivery
+    }
+
+export type SessionInboxDelivery = "steer" | "queue"
+
+export type SessionInboxMovePayload = {
+  location: LocationRef
+  projectID: string
+  subpath?: string
+}
+
+export type LocationRef = {
+  directory: string
+  workspaceID?: string
+}
+
+export type SessionInboxCompactionPayload = unknown
+
+export type SessionInboxSyntheticPayload = {
+  text: string
+  description?: string
+  metadata?: {
+    [key: string]: unknown
+  }
+}
+
+export type SessionInboxUserPayload = {
+  text: string
+  files?: Array<PromptFileAttachment>
+  agents?: Array<PromptAgentAttachment>
+  skills?: Array<PromptSkillAttachment>
+  metadata?: {
+    [key: string]: unknown
+  }
+}
+
+export type PromptSkillAttachment = {
+  id: SkillId
+  name: SkillName
+  text?: string
+  mention?: PromptMention
+}
+
+export type PromptMention = {
+  start: number
+  end: number
+  text: string
+}
+
+export type SkillName = string
+
+export type SkillId = string
+
+export type PromptAgentAttachment = {
+  name: string
+  source?: PromptSource
+}
+
+export type PromptSource = {
+  start: number
+  end: number
+  text: string
+}
+
+export type PromptFileAttachment = {
+  uri: string
+  mime: string
+  name?: string
+  description?: string
+  source?: PromptSource
+}
+
+export type EventSessionForked = {
+  id: EventId
+  type: "session.forked"
+  properties: {
+    timestamp: number
+    sessionID: string
+    parentID: string
+    boundary: SessionForkBoundary
+  }
+}
+
+export type SessionForkBoundary =
+  | {
+      type: "before"
+      messageID: string
+    }
+  | {
+      type: "through"
+      messageID: string
+    }
+
+export type EventSessionUnarchived = {
+  id: EventId
+  type: "session.unarchived"
+  properties: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type EventSessionArchived = {
+  id: EventId
+  type: "session.archived"
+  properties: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type EventSessionViewed = {
+  id: EventId
+  type: "session.viewed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    idle: number
+  }
+}
+
+export type EventSessionPermissions = {
+  id: EventId
+  type: "session.permissions"
+  properties: {
+    timestamp: number
+    sessionID: string
+    permissions: PermissionV2Ruleset
+  }
+}
+
+export type PermissionV2Ruleset = Array<PermissionV2Rule>
+
+export type PermissionV2Rule = {
+  action: string
+  resource: string
+  effect: PermissionV2Effect
+}
+
+export type PermissionV2Effect = "allow" | "deny" | "ask"
+
+export type EventSessionMetadataUpdated = {
+  id: EventId
+  type: "session.metadata.updated"
+  properties: {
+    timestamp: number
+    sessionID: string
+    metadata: SessionMetadata
+  }
+}
+
+export type SessionMetadata = {
+  [key: string]: unknown
+}
+
+export type EventSessionRenamed = {
+  id: EventId
+  type: "session.renamed"
+  properties: {
+    timestamp: number
+    sessionID: string
+    title: string
+  }
+}
+
+export type EventSessionMoved = {
+  id: EventId
+  type: "session.moved"
+  properties: {
+    timestamp: number
+    sessionID: string
+    location: LocationRef
+    subdirectory?: string
+    projectID?: string
+    subpath?: string
+  }
+}
+
+export type EventSessionModelSelected = {
+  id: EventId
+  type: "session.model.selected"
+  properties: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    model: ModelRef
+  }
+}
+
+export type EventSessionAgentSelected = {
+  id: EventId
+  type: "session.agent.selected"
+  properties: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    agent: string
+  }
+}
+
 export type EventSessionCompactionFailed = {
   id: EventId
   type: "session.compaction.failed"
@@ -4425,10 +5594,6 @@ export type EventSessionSkillActivated = {
     text: string
   }
 }
-
-export type SkillName = string
-
-export type SkillId = string
 
 export type EventSessionInstructionsUpdated = {
   id: EventId
@@ -4573,25 +5738,6 @@ export type SessionMessageToolStateError = {
   result?: unknown
 }
 
-export type SessionErrorUnknown = {
-  type: "unknown"
-  message: string
-}
-
-export type LlmToolContent = ToolTextContent | ToolFileContent
-
-export type ToolFileContent = {
-  type: "file"
-  uri: string
-  mime: string
-  name?: string
-}
-
-export type ToolTextContent = {
-  type: "text"
-  text: string
-}
-
 export type SessionMessageToolStateCompleted = {
   status: "completed"
   input: {
@@ -4604,20 +5750,6 @@ export type SessionMessageToolStateCompleted = {
     [key: string]: unknown
   }
   result?: unknown
-}
-
-export type PromptFileAttachment = {
-  uri: string
-  mime: string
-  name?: string
-  description?: string
-  source?: PromptSource
-}
-
-export type PromptSource = {
-  start: number
-  end: number
-  text: string
 }
 
 export type SessionMessageToolStateRunning = {
@@ -4634,12 +5766,6 @@ export type SessionMessageToolStateRunning = {
 export type SessionMessageToolStatePending = {
   status: "pending"
   input: string
-}
-
-export type LlmProviderMetadata = {
-  [key: string]: {
-    [key: string]: unknown
-  }
 }
 
 export type SessionMessageAssistantReasoning = {
@@ -4664,24 +5790,6 @@ export type EventExperimentalPushUpdated = {
   type: "experimental.push.updated"
   properties: unknown
 }
-
-export type EventEnvSecretUpdated = {
-  id: EventId
-  type: "env_secret.updated"
-  properties: {
-    id: EnvSecretId
-    name: EnvSecretName
-    scope: EnvSecretScope
-    projectID?: string
-    removed: boolean
-  }
-}
-
-export type EnvSecretScope = "global" | "project"
-
-export type EnvSecretName = string
-
-export type EnvSecretId = string
 
 export type EventWebsearchUpdated = {
   id: EventId
@@ -5274,22 +6382,6 @@ export type EventSessionNextRevertStaged = {
   }
 }
 
-export type RevertState = {
-  messageID: string
-  partID?: string
-  snapshot?: string
-  diff?: string
-  files?: Array<FileDiff>
-}
-
-export type FileDiff = {
-  path: string
-  status: "added" | "modified" | "deleted"
-  additions: number
-  deletions: number
-  patch: string
-}
-
 export type EventSessionNextCompactionEnded = {
   id: EventId
   type: "session.next.compaction.ended"
@@ -5596,12 +6688,6 @@ export type EventSessionNextStepStarted = {
   }
 }
 
-export type ModelRef = {
-  id: string
-  providerID: string
-  variant?: string
-}
-
 export type EventSessionNextShellEnded = {
   id: EventId
   type: "session.next.shell.ended"
@@ -5666,24 +6752,6 @@ export type EventSessionNextPromptAdmitted = {
   }
 }
 
-export type PromptSkillAttachment = {
-  id: SkillId
-  name: SkillName
-  text?: string
-  mention?: PromptMention
-}
-
-export type PromptMention = {
-  start: number
-  end: number
-  text: string
-}
-
-export type PromptAgentAttachment = {
-  name: string
-  source?: PromptSource
-}
-
 export type EventSessionNextPrompted = {
   id: EventId
   type: "session.next.prompted"
@@ -5741,61 +6809,6 @@ export type EventSessionNextInboxEnqueued = {
   }
 }
 
-export type SessionInboxItem =
-  | {
-      type: "user"
-      payload: SessionInboxUserPayload
-      delivery: SessionInboxDelivery
-    }
-  | {
-      type: "synthetic"
-      payload: SessionInboxSyntheticPayload
-      delivery: SessionInboxDelivery
-    }
-  | {
-      type: "compaction"
-      payload: SessionInboxCompactionPayload
-      delivery: SessionInboxDelivery
-    }
-  | {
-      type: "move"
-      payload: SessionInboxMovePayload
-      delivery: SessionInboxDelivery
-    }
-
-export type SessionInboxDelivery = "steer" | "queue"
-
-export type SessionInboxMovePayload = {
-  location: LocationRef
-  projectID: string
-  subpath?: string
-}
-
-export type LocationRef = {
-  directory: string
-  workspaceID?: string
-}
-
-export type SessionInboxCompactionPayload = unknown
-
-export type SessionInboxSyntheticPayload = {
-  text: string
-  description?: string
-  metadata?: {
-    [key: string]: unknown
-  }
-}
-
-export type SessionInboxUserPayload = {
-  text: string
-  files?: Array<PromptFileAttachment>
-  agents?: Array<PromptAgentAttachment>
-  skills?: Array<PromptSkillAttachment>
-  metadata?: {
-    [key: string]: unknown
-  }
-}
-
 export type EventSessionNextForked = {
   id: EventId
   type: "session.next.forked"
@@ -5806,16 +6819,6 @@ export type EventSessionNextForked = {
     boundary: SessionForkBoundary
   }
 }
-
-export type SessionForkBoundary =
-  | {
-      type: "before"
-      messageID: string
-    }
-  | {
-      type: "through"
-      messageID: string
-    }
 
 export type EventSessionNextUnarchived = {
   id: EventId
@@ -5855,16 +6858,6 @@ export type EventSessionNextPermissions = {
   }
 }
 
-export type PermissionV2Ruleset = Array<PermissionV2Rule>
-
-export type PermissionV2Rule = {
-  action: string
-  resource: string
-  effect: PermissionV2Effect
-}
-
-export type PermissionV2Effect = "allow" | "deny" | "ask"
-
 export type EventSessionNextMetadataUpdated = {
   id: EventId
   type: "session.next.metadata.updated"
@@ -5873,10 +6866,6 @@ export type EventSessionNextMetadataUpdated = {
     sessionID: string
     metadata: SessionMetadata
   }
-}
-
-export type SessionMetadata = {
-  [key: string]: unknown
 }
 
 export type EventSessionNextRenamed = {
@@ -7057,39 +8046,6 @@ export type PushSessionBell = {
   until?: number
 }
 
-export type EnvSecretMetadata = {
-  id: EnvSecretId
-  name: EnvSecretName
-  scope: EnvSecretScope
-  projectID?: string
-  masked: string
-  bytes: number
-  time: {
-    created: number
-    updated: number
-  }
-}
-
-export type EnvSecretSetInput = {
-  name: EnvSecretName
-  value: string
-  scope?: EnvSecretScope
-  projectID?: string
-}
-
-export type EnvSecretSummary = {
-  id: EnvSecretId
-  name: EnvSecretName
-  scope: EnvSecretScope
-  projectID?: string
-  masked: string
-  bytes: number
-  time: {
-    created: number
-    updated: number
-  }
-}
-
 export type AutomationInfo = {
   id: ScheduleId
   projectID?: string
@@ -8255,6 +9211,871 @@ export type CredentialUpdated = {
   }
 }
 
+export type SessionRevertCommitted = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.revert.committed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+  }
+}
+
+export type SessionRevertCleared = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.revert.cleared"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type SessionRevertStaged = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.revert.staged"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    revert: RevertState
+  }
+}
+
+export type SessionCompactionEnded = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.compaction.ended"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    reason: "auto" | "manual"
+    text: string
+    recent: string
+  }
+}
+
+export type SessionCompactionDelta = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.compaction.delta"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    text: string
+  }
+}
+
+export type SessionCompactionStarted = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.compaction.started"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    reason: "auto" | "manual"
+  }
+}
+
+export type SessionToolFailed = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.tool.failed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    error: SessionErrorUnknown
+    result?: unknown
+    provider: {
+      executed: boolean
+      metadata?: LlmProviderMetadata
+    }
+  }
+}
+
+export type SessionToolSuccess = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.tool.success"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    structured: {
+      [key: string]: unknown
+    }
+    content: Array<LlmToolContent>
+    outputPaths?: Array<string>
+    result?: unknown
+    provider: {
+      executed: boolean
+      metadata?: LlmProviderMetadata
+    }
+  }
+}
+
+export type SessionToolProgress = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.tool.progress"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    structured: {
+      [key: string]: unknown
+    }
+    content: Array<LlmToolContent>
+  }
+}
+
+export type SessionToolCalled = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.tool.called"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    tool: string
+    input: {
+      [key: string]: unknown
+    }
+    provider: {
+      executed: boolean
+      metadata?: LlmProviderMetadata
+    }
+  }
+}
+
+export type SessionToolInputEnded = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.tool.input.ended"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    text: string
+  }
+}
+
+export type SessionToolInputDelta = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.tool.input.delta"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    delta: string
+  }
+}
+
+export type SessionToolInputStarted = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.tool.input.started"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    callID: string
+    name: string
+  }
+}
+
+export type SessionReasoningEnded = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.reasoning.ended"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    reasoningID: string
+    text: string
+    providerMetadata?: LlmProviderMetadata
+  }
+}
+
+export type SessionReasoningDelta = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.reasoning.delta"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    reasoningID: string
+    delta: string
+  }
+}
+
+export type SessionReasoningStarted = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.reasoning.started"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    reasoningID: string
+    providerMetadata?: LlmProviderMetadata
+  }
+}
+
+export type SessionTextEnded = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.text.ended"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    textID: string
+    text: string
+  }
+}
+
+export type SessionTextDelta = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.text.delta"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    textID: string
+    delta: string
+  }
+}
+
+export type SessionTextStarted = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.text.started"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    textID: string
+  }
+}
+
+export type SessionStepFailed = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.step.failed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    error: SessionErrorUnknown
+  }
+}
+
+export type SessionStepEnded = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.step.ended"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    finish: string
+    cost: number
+    tokens: {
+      input: number
+      output: number
+      reasoning: number
+      cache: {
+        read: number
+        write: number
+      }
+    }
+    snapshot?: string
+    files?: Array<string>
+  }
+}
+
+export type SessionStepStreamed = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.step.streamed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+  }
+}
+
+export type SessionStepStarted = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.step.started"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    assistantMessageID: string
+    agent: string
+    model: ModelRef
+    snapshot?: string
+  }
+}
+
+export type SessionShellEnded = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.shell.ended"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    callID: string
+    output: string
+  }
+}
+
+export type SessionShellStarted = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.shell.started"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    callID: string
+    command: string
+  }
+}
+
+export type SessionSynthetic = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.synthetic"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    text: string
+    description?: string
+    metadata?: {
+      [key: string]: unknown
+    }
+  }
+}
+
+export type SessionInboxDeliveryChanged = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.inbox.delivery.changed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+    delivery: "steer" | "queue"
+  }
+}
+
+export type SessionInboxCancelled = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.inbox.cancelled"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+  }
+}
+
+export type SessionInboxEnqueued = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.inbox.enqueued"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    inboxID: string
+    item: SessionInboxItem
+  }
+}
+
+export type SessionForked = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.forked"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    parentID: string
+    boundary: SessionForkBoundary
+  }
+}
+
+export type SessionUnarchived = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.unarchived"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type SessionArchived = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.archived"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+  }
+}
+
+export type SessionViewed = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.viewed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    idle: number
+  }
+}
+
+export type SessionPermissions = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.permissions"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    permissions: PermissionV2Ruleset
+  }
+}
+
+export type SessionMetadataUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.metadata.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    metadata: SessionMetadata
+  }
+}
+
+export type SessionRenamed = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.renamed"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    title: string
+  }
+}
+
+export type SessionMoved = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.moved"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    location: LocationRef
+    subdirectory?: string
+    projectID?: string
+    subpath?: string
+  }
+}
+
+export type SessionModelSelected = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.model.selected"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    model: ModelRef
+  }
+}
+
+export type SessionAgentSelected = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.agent.selected"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    timestamp: number
+    sessionID: string
+    messageID: string
+    agent: string
+  }
+}
+
 export type SessionCompactionFailed = {
   id: EventId
   created: number
@@ -8275,71 +10096,6 @@ export type SessionCompactionFailed = {
     inputID?: string
     cost?: MoneyUsd
     tokens?: TokenUsageInfo
-  }
-}
-
-export type SessionRetryScheduled = {
-  id: EventId
-  created: number
-  metadata?: {
-    [key: string]: unknown
-  }
-  type: "session.retry.scheduled"
-  durable?: {
-    aggregateID: string
-    seq: number
-    version: number
-  }
-  location?: LocationRef
-  data: {
-    sessionID: string
-    assistantMessageID: string
-    attempt: number
-    at: number
-    error: SessionStructuredError
-  }
-}
-
-export type SessionSkillActivated = {
-  id: EventId
-  created: number
-  metadata?: {
-    [key: string]: unknown
-  }
-  type: "session.skill.activated"
-  durable?: {
-    aggregateID: string
-    seq: number
-    version: number
-  }
-  location?: LocationRef
-  data: {
-    sessionID: string
-    id: SkillId
-    name: SkillName
-    text: string
-  }
-}
-
-export type SessionInstructionsUpdated = {
-  id: EventId
-  created: number
-  metadata?: {
-    [key: string]: unknown
-  }
-  type: "session.instructions.updated"
-  durable?: {
-    aggregateID: string
-    seq: number
-    version: number
-  }
-  location?: LocationRef
-  data: {
-    sessionID: string
-    delta: {
-      [key: string]: InstructionHash | "removed"
-    }
-    text?: string
   }
 }
 
@@ -8422,27 +10178,6 @@ export type SessionAssetAdded = {
   }
 }
 
-export type SessionToolDurable = {
-  id: EventId
-  created: number
-  metadata?: {
-    [key: string]: unknown
-  }
-  type: "session.tool.durable"
-  durable?: {
-    aggregateID: string
-    seq: number
-    version: number
-  }
-  location?: LocationRef
-  data: {
-    sessionID: string
-    assistantMessageID: string
-    id: string
-    data: unknown
-  }
-}
-
 export type SessionMessageContentUpdated = {
   id: EventId
   created: number
@@ -8477,28 +10212,6 @@ export type ExperimentalPushUpdated = {
   }
   location?: LocationRef
   data: unknown
-}
-
-export type EnvSecretUpdated = {
-  id: EventId
-  created: number
-  metadata?: {
-    [key: string]: unknown
-  }
-  type: "env_secret.updated"
-  durable?: {
-    aggregateID: string
-    seq: number
-    version: number
-  }
-  location?: LocationRef
-  data: {
-    id: EnvSecretId
-    name: EnvSecretName
-    scope: EnvSecretScope
-    projectID?: string
-    removed: boolean
-  }
 }
 
 export type WebsearchUpdated = {
@@ -9737,6 +11450,92 @@ export type MessageNotFoundError = {
   sessionID: string
   messageID: string
   message: string
+}
+
+export type SessionRetryScheduled = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.retry.scheduled"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    sessionID: string
+    assistantMessageID: string
+    attempt: number
+    at: number
+    error: SessionStructuredError
+  }
+}
+
+export type SessionSkillActivated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.skill.activated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    sessionID: string
+    id: SkillId
+    name: SkillName
+    text: string
+  }
+}
+
+export type SessionInstructionsUpdated = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.instructions.updated"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    sessionID: string
+    delta: {
+      [key: string]: InstructionHash | "removed"
+    }
+    text?: string
+  }
+}
+
+export type SessionToolDurable = {
+  id: EventId
+  created: number
+  metadata?: {
+    [key: string]: unknown
+  }
+  type: "session.tool.durable"
+  durable?: {
+    aggregateID: string
+    seq: number
+    version: number
+  }
+  location?: LocationRef
+  data: {
+    sessionID: string
+    assistantMessageID: string
+    id: string
+    data: unknown
+  }
 }
 
 export type SessionUsageRecorded = {
@@ -17097,7 +18896,12 @@ export type ServerConnectResponse = ServerConnectResponses[keyof ServerConnectRe
 export type V2DebugHeapDumpData = {
   body?: never
   path?: never
-  query?: never
+  query?: {
+    /**
+     * Absolute server-local directory to write the snapshot into, created when missing. Defaults to the server's log directory.
+     */
+    directory?: string
+  }
   url: "/api/debug/heap-dump"
 }
 
@@ -17125,6 +18929,7 @@ export type V2DebugHeapDumpResponses = {
   200: {
     path: string
     pid: number
+    memory: HeapDumpMemory
   }
 }
 
@@ -22856,311 +24661,6 @@ export type ServerAutomationAutomationExperimentalRunResponses = {
 
 export type ServerAutomationAutomationExperimentalRunResponse =
   ServerAutomationAutomationExperimentalRunResponses[keyof ServerAutomationAutomationExperimentalRunResponses]
-
-export type V2SecretListData = {
-  body?: never
-  path?: never
-  query?: {
-    scope?: EnvSecretScope
-    projectID?: string
-  }
-  url: "/api/secret"
-}
-
-export type V2SecretListErrors = {
-  /**
-   * InvalidRequestError
-   */
-  400: InvalidRequestError
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-}
-
-export type V2SecretListError = V2SecretListErrors[keyof V2SecretListErrors]
-
-export type V2SecretListResponses = {
-  /**
-   * Success
-   */
-  200: Array<EnvSecretSummary>
-}
-
-export type V2SecretListResponse = V2SecretListResponses[keyof V2SecretListResponses]
-
-export type V2SecretSetData = {
-  body: EnvSecretSetInput
-  path?: never
-  query?: never
-  url: "/api/secret"
-}
-
-export type V2SecretSetErrors = {
-  /**
-   * InvalidRequestError
-   */
-  400: InvalidRequestError
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-}
-
-export type V2SecretSetError = V2SecretSetErrors[keyof V2SecretSetErrors]
-
-export type V2SecretSetResponses = {
-  /**
-   * EnvSecret.Metadata
-   */
-  200: EnvSecretMetadata
-}
-
-export type V2SecretSetResponse = V2SecretSetResponses[keyof V2SecretSetResponses]
-
-export type V2SecretRemoveData = {
-  body?: never
-  path: {
-    secretID: EnvSecretId
-  }
-  query?: never
-  url: "/api/secret/{secretID}"
-}
-
-export type V2SecretRemoveErrors = {
-  /**
-   * InvalidRequestError
-   */
-  400: InvalidRequestError
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-  /**
-   * ResourceNotFoundError
-   */
-  404: ResourceNotFoundError
-}
-
-export type V2SecretRemoveError = V2SecretRemoveErrors[keyof V2SecretRemoveErrors]
-
-export type V2SecretRemoveResponses = {
-  /**
-   * <No Content>
-   */
-  204: void
-}
-
-export type V2SecretRemoveResponse = V2SecretRemoveResponses[keyof V2SecretRemoveResponses]
-
-export type V2SecretGetData = {
-  body?: never
-  path: {
-    secretID: EnvSecretId
-  }
-  query?: never
-  url: "/api/secret/{secretID}"
-}
-
-export type V2SecretGetErrors = {
-  /**
-   * InvalidRequestError
-   */
-  400: InvalidRequestError
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-  /**
-   * ResourceNotFoundError
-   */
-  404: ResourceNotFoundError
-}
-
-export type V2SecretGetError = V2SecretGetErrors[keyof V2SecretGetErrors]
-
-export type V2SecretGetResponses = {
-  /**
-   * EnvSecret.Metadata
-   */
-  200: EnvSecretMetadata
-}
-
-export type V2SecretGetResponse = V2SecretGetResponses[keyof V2SecretGetResponses]
-
-export type ExperimentalSecretRemoveData = {
-  body?: never
-  path?: never
-  query: {
-    name: EnvSecretName
-    scope: EnvSecretScope
-    projectID?: string
-  }
-  url: "/api/experimental/secret"
-}
-
-export type ExperimentalSecretRemoveErrors = {
-  /**
-   * InvalidRequestError
-   */
-  400: InvalidRequestError
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-}
-
-export type ExperimentalSecretRemoveError = ExperimentalSecretRemoveErrors[keyof ExperimentalSecretRemoveErrors]
-
-export type ExperimentalSecretRemoveResponses = {
-  /**
-   * <No Content>
-   */
-  204: void
-}
-
-export type ExperimentalSecretRemoveResponse =
-  ExperimentalSecretRemoveResponses[keyof ExperimentalSecretRemoveResponses]
-
-export type ServerSecretSecretExperimentalListData = {
-  body?: never
-  path?: never
-  query?: {
-    scope?: EnvSecretScope
-    projectID?: string
-    directory?: string
-  }
-  url: "/api/experimental/secret"
-}
-
-export type ServerSecretSecretExperimentalListErrors = {
-  /**
-   * InvalidRequestError
-   */
-  400: InvalidRequestError
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-}
-
-export type ServerSecretSecretExperimentalListError =
-  ServerSecretSecretExperimentalListErrors[keyof ServerSecretSecretExperimentalListErrors]
-
-export type ServerSecretSecretExperimentalListResponses = {
-  /**
-   * Success
-   */
-  200: Array<EnvSecretSummary>
-}
-
-export type ServerSecretSecretExperimentalListResponse =
-  ServerSecretSecretExperimentalListResponses[keyof ServerSecretSecretExperimentalListResponses]
-
-export type ServerSecretSecretExperimentalSetData = {
-  body: EnvSecretSetInput
-  path?: never
-  query?: never
-  url: "/api/experimental/secret"
-}
-
-export type ServerSecretSecretExperimentalSetErrors = {
-  /**
-   * InvalidRequestError
-   */
-  400: InvalidRequestError
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-}
-
-export type ServerSecretSecretExperimentalSetError =
-  ServerSecretSecretExperimentalSetErrors[keyof ServerSecretSecretExperimentalSetErrors]
-
-export type ServerSecretSecretExperimentalSetResponses = {
-  /**
-   * EnvSecret.Metadata
-   */
-  200: EnvSecretMetadata
-}
-
-export type ServerSecretSecretExperimentalSetResponse =
-  ServerSecretSecretExperimentalSetResponses[keyof ServerSecretSecretExperimentalSetResponses]
-
-export type ServerSecretSecretExperimentalRemoveData = {
-  body?: never
-  path: {
-    secretID: EnvSecretId
-  }
-  query?: never
-  url: "/api/experimental/secret/{secretID}"
-}
-
-export type ServerSecretSecretExperimentalRemoveErrors = {
-  /**
-   * InvalidRequestError
-   */
-  400: InvalidRequestError
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-  /**
-   * ResourceNotFoundError
-   */
-  404: ResourceNotFoundError
-}
-
-export type ServerSecretSecretExperimentalRemoveError =
-  ServerSecretSecretExperimentalRemoveErrors[keyof ServerSecretSecretExperimentalRemoveErrors]
-
-export type ServerSecretSecretExperimentalRemoveResponses = {
-  /**
-   * <No Content>
-   */
-  204: void
-}
-
-export type ServerSecretSecretExperimentalRemoveResponse =
-  ServerSecretSecretExperimentalRemoveResponses[keyof ServerSecretSecretExperimentalRemoveResponses]
-
-export type ServerSecretSecretExperimentalGetData = {
-  body?: never
-  path: {
-    secretID: EnvSecretId
-  }
-  query?: never
-  url: "/api/experimental/secret/{secretID}"
-}
-
-export type ServerSecretSecretExperimentalGetErrors = {
-  /**
-   * InvalidRequestError
-   */
-  400: InvalidRequestError
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-  /**
-   * ResourceNotFoundError
-   */
-  404: ResourceNotFoundError
-}
-
-export type ServerSecretSecretExperimentalGetError =
-  ServerSecretSecretExperimentalGetErrors[keyof ServerSecretSecretExperimentalGetErrors]
-
-export type ServerSecretSecretExperimentalGetResponses = {
-  /**
-   * EnvSecret.Metadata
-   */
-  200: EnvSecretMetadata
-}
-
-export type ServerSecretSecretExperimentalGetResponse =
-  ServerSecretSecretExperimentalGetResponses[keyof ServerSecretSecretExperimentalGetResponses]
 
 export type ExperimentalPushGetData = {
   body?: never

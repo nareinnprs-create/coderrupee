@@ -1,0 +1,18 @@
+{
+  "documents": [
+    {
+      "type": "document",
+      "keys": [
+        "$schema",
+        "model",
+        "plugins",
+        "policies",
+        "providers"
+      ]
+    },
+    {
+      "type": "directory",
+      "keys": []
+    }
+  ]
+}

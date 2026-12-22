@@ -457,7 +457,7 @@ describe("HttpApi Server.listen", () => {
     }
   })
 
-  test("POST /api/debug/heap-dump writes a heap snapshot and returns its path", async () => {
+  test("POST /api/debug/heap-dump writes a heap snapshot and returns path, pid and memory", async () => {
     const listener = await startListener()
     try {
       const response = await fetch(new URL("/api/debug/heap-dump", listener.url), {
@@ -465,12 +465,56 @@ describe("HttpApi Server.listen", () => {
         headers: { authorization: authorization() },
       })
       expect(response.status).toBe(200)
-      const snapshot = (await response.json()) as { path: string; pid: number }
+      const snapshot = (await response.json()) as {
+        path: string
+        pid: number
+        memory: { rss: number; heapTotal: number; heapUsed: number; external: number; arrayBuffers: number }
+      }
       expect(snapshot.pid).toBe(process.pid)
       expect(snapshot.path).toMatch(/\.heapsnapshot$/)
       expect(await Bun.file(snapshot.path).exists()).toBe(true)
+      expect(snapshot.memory).toEqual({
+        rss: expect.any(Number),
+        heapTotal: expect.any(Number),
+        heapUsed: expect.any(Number),
+        external: expect.any(Number),
+        arrayBuffers: expect.any(Number),
+      })
+      expect(snapshot.memory.rss).toBeGreaterThan(0)
     } finally {
       await stop(listener, "timed out cleaning up heap-dump listener").catch(() => undefined)
+    }
+  }, 60_000)
+
+  test("POST /api/debug/heap-dump honors the directory query and rejects relative directories", async () => {
+    await using tmp = await tmpdir()
+    const listener = await startListener()
+    try {
+      const directory = path.join(tmp.path, "snapshots")
+      const url = new URL("/api/debug/heap-dump", listener.url)
+      url.searchParams.set("directory", directory)
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { authorization: authorization() },
+      })
+      expect(response.status).toBe(200)
+      const snapshot = (await response.json()) as {
+        path: string
+        memory: { heapUsed: number }
+      }
+      expect(path.dirname(snapshot.path)).toBe(directory)
+      expect(snapshot.memory.heapUsed).toBeGreaterThan(0)
+      expect(await Bun.file(snapshot.path).exists()).toBe(true)
+
+      const relative = new URL("/api/debug/heap-dump", listener.url)
+      relative.searchParams.set("directory", "relative/snapshots")
+      const invalid = await fetch(relative, {
+        method: "POST",
+        headers: { authorization: authorization() },
+      })
+      expect(invalid.status).toBe(400)
+    } finally {
+      await stop(listener, "timed out cleaning up heap-dump directory listener").catch(() => undefined)
     }
   }, 60_000)
 

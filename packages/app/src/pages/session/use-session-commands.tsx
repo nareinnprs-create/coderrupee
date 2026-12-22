@@ -236,12 +236,12 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       )
   }
 
-  const exportSession = () => {
+  const exportSession = (initialFormat?: "json" | "markdown") => {
     const sessionID = params.id
     if (!sessionID) return
     void openDialog(
       () => import("@/components/dialog-export-session"),
-      (x) => dialog.show(() => <x.DialogExportSession sessionID={sessionID} />),
+      (x) => dialog.show(() => <x.DialogExportSession sessionID={sessionID} initialFormat={initialFormat} />),
     )
   }
 
@@ -497,7 +497,14 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       description: language.t("command.session.export.description"),
       slash: "export",
       disabled: !params.id,
-      onSelect: exportSession,
+      onSelect: () => exportSession("json"),
+    }),
+    sessionCommand({
+      id: "session.exportMarkdown",
+      title: language.t("command.session.exportMarkdown"),
+      description: language.t("command.session.exportMarkdown.description"),
+      disabled: !params.id,
+      onSelect: () => exportSession("markdown"),
     }),
     sessionCommand({
       id: "session.agents",

@@ -4,6 +4,7 @@ import type {
   HealthPairOutput,
   HealthConnectInput,
   HealthConnectOutput,
+  DebugHeapDumpInput,
   DebugHeapDumpOutput,
   DebugLocationListOutput,
   DebugLocationDeleteInput,
@@ -277,24 +278,6 @@ import type {
   AutomationExperimentalResumeOutput,
   AutomationExperimentalRunInput,
   AutomationExperimentalRunOutput,
-  SecretListInput,
-  SecretListOutput,
-  SecretGetInput,
-  SecretGetOutput,
-  SecretSetInput,
-  SecretSetOutput,
-  SecretRemoveInput,
-  SecretRemoveOutput,
-  SecretExperimentalListInput,
-  SecretExperimentalListOutput,
-  SecretExperimentalGetInput,
-  SecretExperimentalGetOutput,
-  SecretExperimentalSetInput,
-  SecretExperimentalSetOutput,
-  SecretExperimentalRemoveInput,
-  SecretExperimentalRemoveOutput,
-  SecretExperimentalRemoveByNameInput,
-  SecretExperimentalRemoveByNameOutput,
   PushGetOutput,
   PushDeviceRegisterInput,
   PushDeviceRegisterOutput,
@@ -554,13 +537,14 @@ export function make(options: ClientOptions) {
         ),
     },
     debug: {
-      heapDump: (requestOptions?: RequestOptions) =>
+      heapDump: (input?: DebugHeapDumpInput, requestOptions?: RequestOptions) =>
         request<DebugHeapDumpOutput>(
           {
             method: "POST",
             path: `/api/debug/heap-dump`,
+            query: { directory: input?.["directory"] },
             successStatus: 200,
-            declaredStatuses: [500, 401, 400],
+            declaredStatuses: [400, 500, 401],
             empty: false,
           },
           requestOptions,
@@ -2373,112 +2357,6 @@ export function make(options: ClientOptions) {
             successStatus: 200,
             declaredStatuses: [400, 404, 503, 401],
             empty: false,
-          },
-          requestOptions,
-        ),
-    },
-    secret: {
-      list: (input?: SecretListInput, requestOptions?: RequestOptions) =>
-        request<SecretListOutput>(
-          {
-            method: "GET",
-            path: `/api/secret`,
-            query: { scope: input?.["scope"], projectID: input?.["projectID"] },
-            successStatus: 200,
-            declaredStatuses: [401, 400],
-            empty: false,
-          },
-          requestOptions,
-        ),
-      get: (input: SecretGetInput, requestOptions?: RequestOptions) =>
-        request<SecretGetOutput>(
-          {
-            method: "GET",
-            path: `/api/secret/${encodeURIComponent(input.secretID)}`,
-            successStatus: 200,
-            declaredStatuses: [404, 401, 400],
-            empty: false,
-          },
-          requestOptions,
-        ),
-      set: (input: SecretSetInput, requestOptions?: RequestOptions) =>
-        request<SecretSetOutput>(
-          {
-            method: "PUT",
-            path: `/api/secret`,
-            body: { name: input["name"], value: input["value"], scope: input["scope"], projectID: input["projectID"] },
-            successStatus: 200,
-            declaredStatuses: [400, 401],
-            empty: false,
-          },
-          requestOptions,
-        ),
-      remove: (input: SecretRemoveInput, requestOptions?: RequestOptions) =>
-        request<SecretRemoveOutput>(
-          {
-            method: "DELETE",
-            path: `/api/secret/${encodeURIComponent(input.secretID)}`,
-            successStatus: 204,
-            declaredStatuses: [404, 401, 400],
-            empty: true,
-          },
-          requestOptions,
-        ),
-      experimentalList: (input?: SecretExperimentalListInput, requestOptions?: RequestOptions) =>
-        request<SecretExperimentalListOutput>(
-          {
-            method: "GET",
-            path: `/api/experimental/secret`,
-            query: { scope: input?.["scope"], projectID: input?.["projectID"], directory: input?.["directory"] },
-            successStatus: 200,
-            declaredStatuses: [401, 400],
-            empty: false,
-          },
-          requestOptions,
-        ),
-      experimentalGet: (input: SecretExperimentalGetInput, requestOptions?: RequestOptions) =>
-        request<SecretExperimentalGetOutput>(
-          {
-            method: "GET",
-            path: `/api/experimental/secret/${encodeURIComponent(input.secretID)}`,
-            successStatus: 200,
-            declaredStatuses: [404, 401, 400],
-            empty: false,
-          },
-          requestOptions,
-        ),
-      experimentalSet: (input: SecretExperimentalSetInput, requestOptions?: RequestOptions) =>
-        request<SecretExperimentalSetOutput>(
-          {
-            method: "PUT",
-            path: `/api/experimental/secret`,
-            body: { name: input["name"], value: input["value"], scope: input["scope"], projectID: input["projectID"] },
-            successStatus: 200,
-            declaredStatuses: [400, 401],
-            empty: false,
-          },
-          requestOptions,
-        ),
-      experimentalRemove: (input: SecretExperimentalRemoveInput, requestOptions?: RequestOptions) =>
-        request<SecretExperimentalRemoveOutput>(
-          {
-            method: "DELETE",
-            path: `/api/experimental/secret/${encodeURIComponent(input.secretID)}`,
-            successStatus: 204,
-            declaredStatuses: [404, 401, 400],
-            empty: true,
-          },
-          requestOptions,
-        ),
-      experimentalRemoveByName: (input: SecretExperimentalRemoveByNameInput, requestOptions?: RequestOptions) =>
-        request<SecretExperimentalRemoveByNameOutput>(
-          {
-            method: "DELETE",
-            path: `/api/experimental/secret`,
-            query: { name: input["name"], scope: input["scope"], projectID: input["projectID"] },
-            successStatus: 204,
-            declaredStatuses: [400, 401],
-            empty: true,
           },
           requestOptions,
         ),

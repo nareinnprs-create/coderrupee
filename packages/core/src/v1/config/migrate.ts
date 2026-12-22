@@ -7,6 +7,10 @@ import { ConfigPermissionV1 } from "./permission"
 import { ConfigProviderV1 } from "./provider"
 import { ConfigProviderOptionsV1 } from "./provider-options"
 
+// Only V1-exclusive top-level keys identify a V1 document. Shared keys such as
+// `small_model`, `disabled_providers` and `enabled_providers` exist in both formats,
+// so they must not make a V2 document (for example `providers` + `disabled_providers`)
+// look like V1 and get migrated with its V2-only fields dropped.
 const keys = new Set([
   "logLevel",
   "server",
@@ -15,9 +19,6 @@ const keys = new Set([
   "snapshot",
   "plugin",
   "autoshare",
-  "disabled_providers",
-  "enabled_providers",
-  "small_model",
   "mode",
   "agent",
   "provider",
@@ -27,9 +28,34 @@ const keys = new Set([
   "layout",
 ])
 
+const v2Keys = new Set([
+  "permissions",
+  "agents",
+  "snapshots",
+  "attachments",
+  "commands",
+  "references",
+  "plugins",
+  "providers",
+  "default_agent",
+  "subagent_models",
+  "automations",
+  "session",
+  "localModels",
+  "freeModel",
+  "router",
+])
+
 export function isV1(input: unknown) {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return false
   return Object.keys(input).some((key) => keys.has(key))
+}
+
+/** True when a document contains both V1-only and V2-only top-level keys. */
+export function isMixed(input: unknown) {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return false
+  const names = Object.keys(input)
+  return names.some((key) => keys.has(key)) && names.some((key) => v2Keys.has(key))
 }
 
 export function migrate(info: typeof ConfigV1.Info.Type) {
@@ -69,11 +95,7 @@ export function migrate(info: typeof ConfigV1.Info.Type) {
       typeof plugin === "string" ? plugin : { package: plugin[0], options: plugin[1] },
     ),
     experimental:
-      (info.experimental?.policies || info.experimental?.flags || info.experimental?.crash_reports) && {
-        policies: info.experimental.policies,
-        flags: info.experimental.flags,
-        crash_reports: info.experimental.crash_reports,
-      },
+      info.experimental && Object.keys(info.experimental).length > 0 ? { ...info.experimental } : undefined,
     providers: providers(info.provider, info.disabled_providers, info.enabled_providers),
     disabled_providers: info.disabled_providers,
     enabled_providers: info.enabled_providers,
@@ -202,7 +224,9 @@ function migrateProvider(info: ConfigProviderV1.Info) {
   const url = info.api ?? options.url
   return {
     name: info.name,
+    canonical: info.canonical,
     env: info.env,
+    discovery: info.discovery,
     api: {
       type: "aisdk" as const,
       package: npm,

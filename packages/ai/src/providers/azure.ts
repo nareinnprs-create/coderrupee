@@ -12,6 +12,7 @@ import {
   type RequestOptions,
 } from "../schema/index.js"
 import { AnthropicMessages } from "../protocols/anthropic-messages.js"
+import { OpenAIDecisions, type OptionsInput as OpenAIDecisionOptionsInput } from "../protocols/openai-decisions.js"
 import { OpenAIImages } from "../protocols/openai-images.js"
 import { OpenAIEmbeddings } from "../protocols/openai-embeddings.js"
 import * as OpenAIChat from "../protocols/openai-chat.js"
@@ -32,7 +33,10 @@ export type Config = AzureURL &
     readonly apiVersion?: string
     readonly queryParams?: Record<string, string>
     readonly useDeploymentBasedUrls?: boolean
-    readonly providerOptions?: OpenAIProviderOptionsInput | AnthropicMessages.ProviderOptionsInput
+    readonly providerOptions?:
+      | OpenAIProviderOptionsInput
+      | OpenAIDecisionOptionsInput
+      | AnthropicMessages.ProviderOptionsInput
   }
 
 export type Settings<Options = OpenAIProviderOptionsInput> = ProviderPackage.Settings &
@@ -179,6 +183,17 @@ export const configure = (input: Config) => {
       })
       .model({ id: modelID, providerOptions })
 
+  const decision = (modelID: string | ModelID, providerOptions?: ProviderOptions) =>
+    OpenAIDecisions.route
+      .with({
+        provider: id,
+        endpoint: endpoint(input, modelID),
+        auth: auth(input),
+        headers: input.headers,
+        http: input.http,
+      })
+      .model<OpenAIDecisionOptionsInput>({ id: modelID, providerOptions })
+
   return {
     id,
     model: responses,
@@ -187,6 +202,7 @@ export const configure = (input: Config) => {
     messages,
     image,
     embedding,
+    decision,
     configure,
   }
 }
@@ -239,6 +255,10 @@ export const imageModel = (modelID: string, settings: Settings) => {
 export const embeddingModel = (modelID: string, settings: Settings) => {
   const input = config(settings)
   return configure(input).embedding(modelID, input.providerOptions)
+}
+export const decisionModel = (modelID: string, settings: Settings) => {
+  const input = config(settings)
+  return configure(input).decision(modelID, input.providerOptions)
 }
 export const model = responsesModel
 export const responses = responsesModel

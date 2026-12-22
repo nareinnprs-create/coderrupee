@@ -6,7 +6,7 @@ import { SessionExtraEvent } from "./session-extra-event.js"
 import { SessionV1 } from "./session-v1.js"
 
 export const SessionDurable = {
-  definitions: Event.durable(SessionEvent.DurableDefinitions),
+  definitions: Event.durable([...SessionEvent.DurableDefinitions, ...SessionExtraEvent.Event.DurableDefinitions]),
   schema: SessionEvent.Durable,
 } as const
 

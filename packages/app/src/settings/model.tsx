@@ -8,6 +8,7 @@ import { persisted } from "@/runtime/persistence/storage"
 import { Persistence } from "@/runtime/persistence/schema"
 import { usePlatform } from "@/runtime/platform/platform"
 import { ScopedKey, type ServerScope } from "@/runtime/server/scope"
+import { detectScreenReader, resolveScreenReader, type ScreenReaderMode } from "./screen-reader"
 
 export type Settings = typeof settingsSchema.Type
 
@@ -153,6 +154,8 @@ const generalSchema = Persistence.struct({
   newTimeline: Persistence.optional(Schema.Boolean),
   // Browser-style session tab grouping across vertical and horizontal tabs.
   tabGroups: Persistence.optional(Schema.Boolean),
+  // One dialog with tabs for sessions, projects and commands.
+  unifiedSearch: Persistence.optional(Schema.Boolean),
   // One side panel open state for every session tab, instead of one per tab.
   sharedSidePanel: Persistence.optional(Schema.Boolean),
   // "projects" is retired; `resolveSidebarOrganize` moves it to its replacement.
@@ -194,6 +197,7 @@ const appearanceSchema = Persistence.struct({
   tabGrouping: Persistence.optional(Schema.Literals(["none", "project", "server"])),
   sidebarOpen: Persistence.optional(Schema.Boolean),
   reduceMotion: Schema.Literals(["system", "on", "off"]),
+  screenReader: Schema.Literals(["auto", "on", "off"]),
 })
 
 const permissionsSchema = Persistence.struct({
@@ -376,6 +380,7 @@ export const defaultSettings: Settings = {
     foldUserMessages: false,
     wrapCodeBlocks: false,
     newQuestionUI: false,
+    unifiedSearch: false,
     sidebarOrganize: "list",
     mobileTitlebarPosition: "top",
     followUpBehavior: "steer",
@@ -391,7 +396,15 @@ export const defaultSettings: Settings = {
     sidebarKeepRunningAtBottom: false,
     sidebarShowSubagentSessions: false,
   },
-  appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "horizontal", reduceMotion: "system" },
+  appearance: {
+    fontSize: 14,
+    mono: "",
+    sans: "",
+    terminal: "",
+    tabLayout: "horizontal",
+    reduceMotion: "system",
+    screenReader: "auto",
+  },
   keybinds: {},
   permissions: { autoApprove: false, autoApproveProjects: {} },
   workspaces: { defaultDestination: "last-used", lastUsed: {} },
@@ -478,6 +491,17 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
       if (typeof document === "undefined") return
       const reduce = reduceMotion() === "system" ? systemReducedMotion() : reduceMotion() === "on"
       document.documentElement.dataset.motion = reduce ? "reduce" : "full"
+    })
+
+    const screenReader = withFallback(
+      () => store.appearance?.screenReader,
+      defaultSettings.appearance.screenReader,
+    )
+    const screenReaderEnabled = createMemo(() => resolveScreenReader(screenReader(), detectScreenReader()))
+
+    createEffect(() => {
+      if (typeof document === "undefined") return
+      document.documentElement.dataset.screenReader = screenReaderEnabled() ? "on" : "off"
     })
 
     const timelineWidth = withFallback(() => store.general?.timelineWidth, defaultSettings.general.timelineWidth)
@@ -570,6 +594,13 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         newQuestionUI: withFallback(() => store.general?.newQuestionUI, defaultSettings.general.newQuestionUI),
         setNewQuestionUI(value: boolean) {
           setStore("general", "newQuestionUI", value)
+        },
+        unifiedSearch: withFallback(
+          () => store.general?.unifiedSearch,
+          defaultSettings.general.unifiedSearch,
+        ),
+        setUnifiedSearch(value: boolean) {
+          setStore("general", "unifiedSearch", value)
         },
         sidebarOrganizeOptions,
         sidebarOrganize,
@@ -711,6 +742,11 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         reduceMotion,
         setReduceMotion(value: ReduceMotion) {
           setStore("appearance", "reduceMotion", value)
+        },
+        screenReader,
+        screenReaderEnabled,
+        setScreenReader(value: ScreenReaderMode) {
+          setStore("appearance", "screenReader", value)
         },
       },
       keybinds: {

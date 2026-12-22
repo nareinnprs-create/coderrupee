@@ -162,7 +162,19 @@ export type HealthConnectInput = { readonly code: { readonly code: string }["cod
 
 export type HealthConnectOutput = { readonly token: string }
 
-export type DebugHeapDumpOutput = { readonly path: string; readonly pid: number }
+export type DebugHeapDumpInput = { readonly directory?: { readonly directory?: string | undefined }["directory"] }
+
+export type DebugHeapDumpOutput = {
+  readonly path: string
+  readonly pid: number
+  readonly memory: {
+    readonly rss: number
+    readonly heapTotal: number
+    readonly heapUsed: number
+    readonly external: number
+    readonly arrayBuffers: number
+  }
+}
 
 export type DebugLocationListOutput = ReadonlyArray<{
   readonly directory: string
@@ -4021,6 +4033,63 @@ export type SessionsHistoryOutput = {
           }
         }
       }
+    | {
+        readonly id: string
+        readonly created: number
+        readonly metadata?: { readonly [x: string]: JsonValue }
+        readonly type: "session.tool.durable"
+        readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+        readonly location?: { readonly directory: string; readonly workspaceID?: string }
+        readonly data: {
+          readonly sessionID: string
+          readonly assistantMessageID: string
+          readonly id: string
+          readonly data: JsonValue
+        }
+      }
+    | {
+        readonly id: string
+        readonly created: number
+        readonly metadata?: { readonly [x: string]: JsonValue }
+        readonly type: "session.instructions.updated"
+        readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+        readonly location?: { readonly directory: string; readonly workspaceID?: string }
+        readonly data: {
+          readonly sessionID: string
+          readonly delta: { readonly [x: string]: string | "removed" }
+          readonly text?: string
+        }
+      }
+    | {
+        readonly id: string
+        readonly created: number
+        readonly metadata?: { readonly [x: string]: JsonValue }
+        readonly type: "session.skill.activated"
+        readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+        readonly location?: { readonly directory: string; readonly workspaceID?: string }
+        readonly data: { readonly sessionID: string; readonly id: string; readonly name: string; readonly text: string }
+      }
+    | {
+        readonly id: string
+        readonly created: number
+        readonly metadata?: { readonly [x: string]: JsonValue }
+        readonly type: "session.retry.scheduled"
+        readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+        readonly location?: { readonly directory: string; readonly workspaceID?: string }
+        readonly data: {
+          readonly sessionID: string
+          readonly assistantMessageID: string
+          readonly attempt: number
+          readonly at: number
+          readonly error: {
+            readonly type: string
+            readonly message: string
+            readonly status?: number
+            readonly response?: { readonly body: string }
+            readonly retryAfterMs?: number
+          }
+        }
+      }
   >
   readonly hasMore: boolean
 }
@@ -4785,6 +4854,63 @@ export type SessionsEventsOutput =
         }
       }
     }
+  | {
+      readonly id: string
+      readonly created: number
+      readonly metadata?: { readonly [x: string]: unknown }
+      readonly type: "session.tool.durable"
+      readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+      readonly location?: { readonly directory: string; readonly workspaceID?: string }
+      readonly data: {
+        readonly sessionID: string
+        readonly assistantMessageID: string
+        readonly id: string
+        readonly data: unknown
+      }
+    }
+  | {
+      readonly id: string
+      readonly created: number
+      readonly metadata?: { readonly [x: string]: unknown }
+      readonly type: "session.instructions.updated"
+      readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+      readonly location?: { readonly directory: string; readonly workspaceID?: string }
+      readonly data: {
+        readonly sessionID: string
+        readonly delta: { readonly [x: string]: string | "removed" }
+        readonly text?: string
+      }
+    }
+  | {
+      readonly id: string
+      readonly created: number
+      readonly metadata?: { readonly [x: string]: unknown }
+      readonly type: "session.skill.activated"
+      readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+      readonly location?: { readonly directory: string; readonly workspaceID?: string }
+      readonly data: { readonly sessionID: string; readonly id: string; readonly name: string; readonly text: string }
+    }
+  | {
+      readonly id: string
+      readonly created: number
+      readonly metadata?: { readonly [x: string]: unknown }
+      readonly type: "session.retry.scheduled"
+      readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+      readonly location?: { readonly directory: string; readonly workspaceID?: string }
+      readonly data: {
+        readonly sessionID: string
+        readonly assistantMessageID: string
+        readonly attempt: number
+        readonly at: number
+        readonly error: {
+          readonly type: string
+          readonly message: string
+          readonly status?: number
+          readonly response?: { readonly body: string }
+          readonly retryAfterMs?: number
+        }
+      }
+    }
 
 export type SessionsLogInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
@@ -5545,6 +5671,68 @@ export type SessionsLogOutput =
               readonly output: number
               readonly reasoning: number
               readonly cache: { readonly read: number; readonly write: number }
+            }
+          }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.tool.durable"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: {
+            readonly sessionID: string
+            readonly assistantMessageID: string
+            readonly id: string
+            readonly data: unknown
+          }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.instructions.updated"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: {
+            readonly sessionID: string
+            readonly delta: { readonly [x: string]: string | "removed" }
+            readonly text?: string
+          }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.skill.activated"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: {
+            readonly sessionID: string
+            readonly id: string
+            readonly name: string
+            readonly text: string
+          }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.retry.scheduled"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: {
+            readonly sessionID: string
+            readonly assistantMessageID: string
+            readonly attempt: number
+            readonly at: number
+            readonly error: {
+              readonly type: string
+              readonly message: string
+              readonly status?: number
+              readonly response?: { readonly body: string }
+              readonly retryAfterMs?: number
             }
           }
         }
@@ -10374,181 +10562,6 @@ export type AutomationExperimentalRunOutput = {
   readonly time: { readonly created: number; readonly updated: number }
 }
 
-export type SecretListInput = {
-  readonly scope?: {
-    readonly scope?: ("global" | "project") | undefined
-    readonly projectID?: string | undefined
-  }["scope"]
-  readonly projectID?: {
-    readonly scope?: ("global" | "project") | undefined
-    readonly projectID?: string | undefined
-  }["projectID"]
-}
-
-export type SecretListOutput = ReadonlyArray<{
-  readonly id: string
-  readonly name: string
-  readonly scope: "global" | "project"
-  readonly projectID?: string
-  readonly masked: string
-  readonly bytes: number
-  readonly time: { readonly created: number; readonly updated: number }
-}>
-
-export type SecretGetInput = { readonly secretID: { readonly secretID: string }["secretID"] }
-
-export type SecretGetOutput = {
-  readonly id: string
-  readonly name: string
-  readonly scope: "global" | "project"
-  readonly projectID?: string
-  readonly masked: string
-  readonly bytes: number
-  readonly time: { readonly created: number; readonly updated: number }
-}
-
-export type SecretSetInput = {
-  readonly name: {
-    readonly name: string
-    readonly value: string
-    readonly scope?: "global" | "project"
-    readonly projectID?: string
-  }["name"]
-  readonly value: {
-    readonly name: string
-    readonly value: string
-    readonly scope?: "global" | "project"
-    readonly projectID?: string
-  }["value"]
-  readonly scope?: {
-    readonly name: string
-    readonly value: string
-    readonly scope?: "global" | "project"
-    readonly projectID?: string
-  }["scope"]
-  readonly projectID?: {
-    readonly name: string
-    readonly value: string
-    readonly scope?: "global" | "project"
-    readonly projectID?: string
-  }["projectID"]
-}
-
-export type SecretSetOutput = {
-  readonly id: string
-  readonly name: string
-  readonly scope: "global" | "project"
-  readonly projectID?: string
-  readonly masked: string
-  readonly bytes: number
-  readonly time: { readonly created: number; readonly updated: number }
-}
-
-export type SecretRemoveInput = { readonly secretID: { readonly secretID: string }["secretID"] }
-
-export type SecretRemoveOutput = void
-
-export type SecretExperimentalListInput = {
-  readonly scope?: {
-    readonly scope?: ("global" | "project") | undefined
-    readonly projectID?: string | undefined
-    readonly directory?: string | undefined
-  }["scope"]
-  readonly projectID?: {
-    readonly scope?: ("global" | "project") | undefined
-    readonly projectID?: string | undefined
-    readonly directory?: string | undefined
-  }["projectID"]
-  readonly directory?: {
-    readonly scope?: ("global" | "project") | undefined
-    readonly projectID?: string | undefined
-    readonly directory?: string | undefined
-  }["directory"]
-}
-
-export type SecretExperimentalListOutput = ReadonlyArray<{
-  readonly id: string
-  readonly name: string
-  readonly scope: "global" | "project"
-  readonly projectID?: string
-  readonly masked: string
-  readonly bytes: number
-  readonly time: { readonly created: number; readonly updated: number }
-}>
-
-export type SecretExperimentalGetInput = { readonly secretID: { readonly secretID: string }["secretID"] }
-
-export type SecretExperimentalGetOutput = {
-  readonly id: string
-  readonly name: string
-  readonly scope: "global" | "project"
-  readonly projectID?: string
-  readonly masked: string
-  readonly bytes: number
-  readonly time: { readonly created: number; readonly updated: number }
-}
-
-export type SecretExperimentalSetInput = {
-  readonly name: {
-    readonly name: string
-    readonly value: string
-    readonly scope?: "global" | "project"
-    readonly projectID?: string
-  }["name"]
-  readonly value: {
-    readonly name: string
-    readonly value: string
-    readonly scope?: "global" | "project"
-    readonly projectID?: string
-  }["value"]
-  readonly scope?: {
-    readonly name: string
-    readonly value: string
-    readonly scope?: "global" | "project"
-    readonly projectID?: string
-  }["scope"]
-  readonly projectID?: {
-    readonly name: string
-    readonly value: string
-    readonly scope?: "global" | "project"
-    readonly projectID?: string
-  }["projectID"]
-}
-
-export type SecretExperimentalSetOutput = {
-  readonly id: string
-  readonly name: string
-  readonly scope: "global" | "project"
-  readonly projectID?: string
-  readonly masked: string
-  readonly bytes: number
-  readonly time: { readonly created: number; readonly updated: number }
-}
-
-export type SecretExperimentalRemoveInput = { readonly secretID: { readonly secretID: string }["secretID"] }
-
-export type SecretExperimentalRemoveOutput = void
-
-export type SecretExperimentalRemoveByNameInput = {
-  readonly name: {
-    readonly name: string
-    readonly scope: "global" | "project"
-    readonly projectID?: string | undefined
-  }["name"]
-  readonly scope: {
-    readonly name: string
-    readonly scope: "global" | "project"
-    readonly projectID?: string | undefined
-  }["scope"]
-  readonly projectID?: {
-    readonly name: string
-    readonly scope: "global" | "project"
-    readonly projectID?: string | undefined
-  }["projectID"]
-}
-
-export type SecretExperimentalRemoveByNameOutput = void
-
 export type PushGetOutput = {
   readonly devices: ReadonlyArray<{
     readonly id: string
@@ -14520,6 +14533,68 @@ export type ExperimentalSessionLogOutput =
               readonly output: number
               readonly reasoning: number
               readonly cache: { readonly read: number; readonly write: number }
+            }
+          }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.tool.durable"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: {
+            readonly sessionID: string
+            readonly assistantMessageID: string
+            readonly id: string
+            readonly data: unknown
+          }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.instructions.updated"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: {
+            readonly sessionID: string
+            readonly delta: { readonly [x: string]: string | "removed" }
+            readonly text?: string
+          }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.skill.activated"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: {
+            readonly sessionID: string
+            readonly id: string
+            readonly name: string
+            readonly text: string
+          }
+        }
+      | {
+          readonly id: string
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown }
+          readonly type: "session.retry.scheduled"
+          readonly durable?: { readonly aggregateID: string; readonly seq: number; readonly version: number }
+          readonly location?: { readonly directory: string; readonly workspaceID?: string }
+          readonly data: {
+            readonly sessionID: string
+            readonly assistantMessageID: string
+            readonly attempt: number
+            readonly at: number
+            readonly error: {
+              readonly type: string
+              readonly message: string
+              readonly status?: number
+              readonly response?: { readonly body: string }
+              readonly retryAfterMs?: number
             }
           }
         }

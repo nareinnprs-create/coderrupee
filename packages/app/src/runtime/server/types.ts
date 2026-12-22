@@ -115,6 +115,7 @@ export type Provider = {
   name: string
   source: "env" | "config" | "custom" | "api"
   env: string[]
+  disabled?: boolean
   key?: string
   options: Record<string, unknown>
   models: Record<string, Model>
@@ -123,6 +124,7 @@ export type Provider = {
 export type ProviderListResponse = {
   all: Map<string, Provider>
   default: Record<string, string>
+  defaultModel?: { providerID: string; modelID: string } | null
   connected: string[]
 }
 

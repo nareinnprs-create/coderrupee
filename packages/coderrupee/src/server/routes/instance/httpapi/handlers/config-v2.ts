@@ -1,18 +1,17 @@
 import { Shell } from "@coderrupee/core/shell"
 import { Location } from "@coderrupee/core/location"
 import { LocationServiceMap } from "@coderrupee/core/location-services"
-import { ConfigV1 } from "@coderrupee/core/v1/config/config"
 import { EventV2, setOpenCodeEventAliases } from "@coderrupee/core/event"
 import { ConfigSchema } from "@coderrupee/protocol/schema"
 import { InvalidRequestError, ServiceUnavailableError } from "@coderrupee/protocol/errors"
+import { redactConfig, stripPreservedSecrets } from "@coderrupee/server/handlers/redact"
 import { InstanceStore } from "@/project/instance-store"
 import { Config } from "@/config/config"
-import { ConfigParse } from "@/config/parse"
-import { ConfigV2Compat } from "@/config/v2-compat"
 import { disposeAllInstancesAndEmitGlobalDisposed } from "@/server/global-lifecycle"
 import { isRecord } from "@/util/record"
-import { Cause, Effect, Exit, RcMap } from "effect"
+import { Cause, Effect, Exit, RcMap, Scope } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
+import * as Stream from "effect/Stream"
 import { ServerApi as Api } from "../api"
 
 function configErrorMessage(error: unknown) {
@@ -41,79 +40,70 @@ function isConfigError(error: unknown) {
 // Config is listed in the location services but still reads InstanceState, so the handler
 // needs the location (from LocationMiddleware) *and* an instance for that directory.
 export const configV2Handlers = HttpApiBuilder.group(Api, "server.config", (handlers) =>
-  handlers
-    .handle("config.get", () =>
-      Effect.gen(function* () {
-        const location = yield* Location.Service
-        const instances = yield* InstanceStore.Service
-        return yield* instances.provide(
-          { directory: location.directory },
-          Effect.flatMap(Config.Service, (config) =>
-            Effect.map(config.get(), (info) => [{ type: "document" as const, info }]),
-          ),
-        )
-      }),
-    )
-    .handle("config.shells", () => Effect.promise(() => Shell.list()))
-    .handle("config.update", (ctx) =>
-      Effect.gen(function* () {
-        const location = yield* Location.Service
-        const config = yield* Config.Service
-        const events = yield* EventV2.Service
-        const locations = yield* LocationServiceMap.Service
-        const payload: Record<string, unknown> = { ...ctx.payload }
+  Effect.gen(function* () {
+    const events = yield* EventV2.Service
+    const configSvc = yield* Config.Service
+    const scope = yield* Scope.Scope
+    // Any config write that publishes config.updated (including /api/experimental/config)
+    // clears the global config cache and disposes stale V1 instances. V2 location caches
+    // are invalidated by the writers.
+    yield* events
+      .subscribe(ConfigSchema.Event.Updated)
+      .pipe(
+        Stream.runForEach(() =>
+          Effect.gen(function* () {
+            yield* configSvc.invalidate().pipe(Effect.ignore)
+            yield* disposeAllInstancesAndEmitGlobalDisposed({ swallowErrors: true })
+          }),
+        ),
+        Effect.catchCause((cause) => Effect.logWarning("config reload disposal failed", { cause })),
+        Effect.forkScoped,
+      )
+    return handlers
+      .handle("config.get", () =>
+        Effect.gen(function* () {
+          const location = yield* Location.Service
+          const instances = yield* InstanceStore.Service
+          return yield* instances.provide(
+            { directory: location.directory },
+            Effect.flatMap(Config.Service, (config) =>
+              Effect.map(config.get(), (info) => [{ type: "document" as const, info: redactConfig(info) }]),
+            ),
+          )
+        }),
+      )
+      .handle("config.shells", () => Effect.promise(() => Shell.list()))
+      .handle("config.update", (ctx) =>
+        Effect.gen(function* () {
+          const location = yield* Location.Service
+          const config = yield* Config.Service
+          const locations = yield* LocationServiceMap.Service
+          const payload = stripPreservedSecrets(ctx.payload) as Record<string, unknown>
 
-        if (payload.providers !== undefined) {
-          const raw = payload.providers
-          const converted = ConfigV2Compat.providersToV1(raw)
-          delete payload.providers
-          if (converted && Object.keys(converted).length) {
-            const existing = isRecord(payload.provider) ? payload.provider : {}
-            payload.provider = { ...converted, ...existing }
-          }
-          if (isRecord(raw)) {
-            const disabled = Object.entries(raw).flatMap(([id, value]) =>
-              isRecord(value) && value.disabled === true ? [id] : [],
-            )
-            if (disabled.length) {
-              const previous = Array.isArray(payload.disabled_providers)
-                ? payload.disabled_providers.filter((item): item is string => typeof item === "string")
-                : []
-              payload.disabled_providers = [...new Set([...previous, ...disabled])]
+          const exit = yield* Effect.exit(config.updateGlobal(payload))
+          if (Exit.isFailure(exit)) {
+            const error = Cause.squash(exit.cause)
+            if (isConfigError(error)) {
+              return yield* new InvalidRequestError({ message: configErrorMessage(error), field: "config" })
             }
+            return yield* new ServiceUnavailableError({ message: configErrorMessage(error), service: "config" })
           }
-        }
+          if (!exit.value.changed) return HttpApiSchema.NoContent.make()
 
-        const info = yield* Effect.try({
-          try: () => {
-            const lowered = ConfigV2Compat.lower(payload, "config.update")
-            return ConfigParse.schema(ConfigV1.Info, lowered.value, "config.update")
-          },
-          catch: (error) => new InvalidRequestError({ message: configErrorMessage(error), field: "config" }),
-        })
-
-        const exit = yield* Effect.exit(config.updateGlobal(info))
-        if (Exit.isFailure(exit)) {
-          const error = Cause.squash(exit.cause)
-          if (isConfigError(error)) {
-            return yield* new InvalidRequestError({ message: configErrorMessage(error), field: "config" })
+          if (typeof payload.experimental === "object" && payload.experimental !== null && !Array.isArray(payload.experimental)) {
+            const value = (payload.experimental as Record<string, unknown>).opencode_event_aliases
+            if (typeof value === "boolean") setOpenCodeEventAliases(value)
           }
-          return yield* new ServiceUnavailableError({ message: configErrorMessage(error), service: "config" })
-        }
-        if (!exit.value.changed) return HttpApiSchema.NoContent.make()
-
-        if (typeof info.experimental?.opencode_event_aliases === "boolean") {
-          setOpenCodeEventAliases(info.experimental.opencode_event_aliases)
-        }
-        yield* disposeAllInstancesAndEmitGlobalDisposed({ swallowErrors: true })
-        const refs = Array.from(yield* RcMap.keys(locations.rcMap).pipe(Effect.orDie))
-        const current = Location.Ref.make({ directory: location.directory, workspaceID: location.workspaceID })
-        const all = refs.some((ref) => ref.directory === current.directory && ref.workspaceID === current.workspaceID)
-          ? refs
-          : [...refs, current]
-        yield* Effect.forEach(all, (ref) => locations.invalidate(ref), { discard: true })
-        yield* events.publish(ConfigSchema.Event.Updated, {}).pipe(Effect.ignore)
-        return HttpApiSchema.NoContent.make()
-      }),
-    ),
+          yield* disposeAllInstancesAndEmitGlobalDisposed({ swallowErrors: true })
+          const refs = Array.from(yield* RcMap.keys(locations.rcMap).pipe(Effect.orDie))
+          const current = Location.Ref.make({ directory: location.directory, workspaceID: location.workspaceID })
+          const all = refs.some((ref) => ref.directory === current.directory && ref.workspaceID === current.workspaceID)
+            ? refs
+            : [...refs, current]
+          yield* Effect.forEach(all, (ref) => locations.invalidate(ref), { discard: true })
+          yield* events.publish(ConfigSchema.Event.Updated, {}).pipe(Effect.ignore)
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+  }),
 )

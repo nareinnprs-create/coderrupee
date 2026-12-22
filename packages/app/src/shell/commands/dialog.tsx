@@ -9,6 +9,8 @@ import { createMemo, Match, Show, Switch } from "solid-js"
 import { createStore } from "solid-js/store"
 import { formatKeybindParts } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
+import { useSettings } from "@/settings/model"
+import { DialogUnifiedSearch } from "@/components/dialog-unified-search"
 import { useTabs } from "@/shell/tabs/tabs"
 import { ActivityRing } from "@coderrupee/ui/activity-ring"
 import { Loader } from "@coderrupee/ui/loader"
@@ -28,6 +30,16 @@ function groupKey(entry: CommandPaletteEntry) {
 }
 
 export function DialogCommandPalette(props: { onOpenFile?: (path: string) => void }) {
+  const settings = useSettings()
+
+  return (
+    <Show when={settings.general.unifiedSearch()} fallback={<CommandPaletteDialogContent {...props} />}>
+      <DialogUnifiedSearch />
+    </Show>
+  )
+}
+
+function CommandPaletteDialogContent(props: { onOpenFile?: (path: string) => void }) {
   const palette = createCommandPaletteModel(props)
 
   const items = (q: string) => {

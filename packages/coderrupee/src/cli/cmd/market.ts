@@ -6,7 +6,8 @@ import { UI } from "../ui"
 import { cmd } from "./cmd"
 import { CliError, effectCmd, fail } from "../effect-cmd"
 
-export const DEFAULT_REGISTRY = "https://coderrupee.opraiz.com/marketplace.json"
+export const DEFAULT_REGISTRY = "bundled"
+export const REMOTE_REGISTRY = "https://coderrupee.opraiz.com/marketplace.json"
 
 export type Entry = {
   name: string
@@ -17,6 +18,43 @@ export type Entry = {
 
 export type Registry = { skills?: Array<Omit<Entry, "kind">>; mcp?: Array<Omit<Entry, "kind">> }
 
+// Real MCP servers that can be configured without a hosted registry. The
+// marketplace site is not deployed, so the default catalog ships in the CLI.
+export const BUNDLED_REGISTRY: Registry = {
+  mcp: [
+    {
+      name: "filesystem",
+      description: "Read and write files under allowed directories",
+      url: "https://www.npmjs.com/package/@modelcontextprotocol/server-filesystem",
+    },
+    {
+      name: "github",
+      description: "GitHub repositories, issues and pull requests",
+      url: "https://www.npmjs.com/package/@modelcontextprotocol/server-github",
+    },
+    {
+      name: "memory",
+      description: "Knowledge graph persistent memory",
+      url: "https://www.npmjs.com/package/@modelcontextprotocol/server-memory",
+    },
+    {
+      name: "sequential-thinking",
+      description: "Structured step-by-step reasoning",
+      url: "https://www.npmjs.com/package/@modelcontextprotocol/server-sequential-thinking",
+    },
+    {
+      name: "brave-search",
+      description: "Web search through the Brave Search API",
+      url: "https://www.npmjs.com/package/@modelcontextprotocol/server-brave-search",
+    },
+    {
+      name: "everything",
+      description: "Reference MCP server exercising every protocol feature",
+      url: "https://www.npmjs.com/package/@modelcontextprotocol/server-everything",
+    },
+  ],
+}
+
 export function entries(registry: Registry): Entry[] {
   return [
     ...(registry.skills ?? []).map((item) => ({ ...item, kind: "skill" as const })),
@@ -24,16 +62,30 @@ export function entries(registry: Registry): Entry[] {
   ]
 }
 
-async function getJson(url: string): Promise<unknown> {
+export async function readRegistry(url: string): Promise<Registry> {
+  if (!url || url === DEFAULT_REGISTRY) return BUNDLED_REGISTRY
   const response = await fetch(url)
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
-  return response.json()
+  const text = await response.text()
+  try {
+    const parsed = JSON.parse(text) as unknown
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("expected a JSON object with skills/mcp arrays")
+    }
+    return parsed as Registry
+  } catch (error) {
+    throw new Error(
+      `registry ${url} did not return a valid JSON catalog (${error instanceof Error ? error.message : String(error)}). Use --registry bundled for the built-in catalog.`,
+    )
+  }
 }
 
 async function getText(url: string): Promise<string> {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
-  return response.text()
+  const text = await response.text()
+  if (!text.trim()) throw new Error(`registry entry returned an empty document: ${url}`)
+  return text
 }
 
 // Skill installs land in the user-global skills dir, which the skill scanner reads
@@ -46,10 +98,14 @@ export const MarketListCommand = effectCmd({
   describe: "list everything in the registry",
   instance: false,
   builder: (yargs: Argv) =>
-    yargs.option("registry", { type: "string", default: DEFAULT_REGISTRY, describe: "registry JSON url" }),
+    yargs.option("registry", {
+      type: "string",
+      default: DEFAULT_REGISTRY,
+      describe: "registry JSON url, or 'bundled' for the built-in catalog",
+    }),
   handler: Effect.fn("Cli.market.list")(function* (args: { registry: string }) {
     const all = yield* Effect.tryPromise({
-      try: async () => entries((await getJson(args.registry)) as Registry),
+      try: async () => entries(await readRegistry(args.registry)),
       catch: (error) => new CliError({ message: `failed to read registry: ${error instanceof Error ? error.message : String(error)}` }),
     })
     if (all.length === 0) {
@@ -69,10 +125,14 @@ export const MarketInstallCommand = effectCmd({
   builder: (yargs: Argv) =>
     yargs
       .positional("name", { type: "string", demandOption: true })
-      .option("registry", { type: "string", default: DEFAULT_REGISTRY, describe: "registry JSON url" }),
+      .option("registry", {
+        type: "string",
+        default: DEFAULT_REGISTRY,
+        describe: "registry JSON url, or 'bundled' for the built-in catalog",
+      }),
   handler: Effect.fn("Cli.market.install")(function* (args: { name: string; registry: string }) {
     const all = yield* Effect.tryPromise({
-      try: async () => entries((await getJson(args.registry)) as Registry),
+      try: async () => entries(await readRegistry(args.registry)),
       catch: (error) => new CliError({ message: `failed to read registry: ${error instanceof Error ? error.message : String(error)}` }),
     })
     const entry = all.find((item) => item.name === args.name)

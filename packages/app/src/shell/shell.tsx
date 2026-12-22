@@ -178,6 +178,13 @@ export default function Layout(props: ParentProps) {
       onSelect: async () => {
         const conn = servers.visible.find((item) => servers.current(item)) ?? servers.visible[0]
 
+        if (preferences.general.unifiedSearch()) {
+          const { DialogUnifiedSearch } = await import("@/components/dialog-unified-search")
+          void dialog.show(() => <DialogUnifiedSearch server={conn} />)
+
+          return
+        }
+
         if (!conn) return
         const { HomeCommandPalette } = await import("@/home/start/command-palette")
         void dialog.show(() => (
@@ -194,6 +201,18 @@ export default function Layout(props: ParentProps) {
             }}
           />
         ))
+      },
+    },
+  ])
+  command.register("unified-search", () => [
+    {
+      id: "search.unified",
+      title: language.t("unifiedSearch.title"),
+      description: language.t("settings.experimental.row.unifiedSearch.description"),
+      category: language.t("command.category.view"),
+      onSelect: async () => {
+        const { DialogUnifiedSearch } = await import("@/components/dialog-unified-search")
+        void dialog.show(() => <DialogUnifiedSearch />)
       },
     },
   ])

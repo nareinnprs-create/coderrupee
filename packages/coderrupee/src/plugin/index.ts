@@ -95,23 +95,23 @@ export function experimentalWebSocketsEnabled(input: { enabled: boolean; channel
 function internalPlugins(flags: RuntimeFlags.Info): Array<{ id: string; plugin: PluginInstance }> {
   return [
     {
-      id: "openai",
+      id: "coderrupee.provider.openai",
       plugin: (input) =>
         CodexAuthPlugin(input, {
           experimentalWebSockets: experimentalWebSocketsEnabled({ enabled: flags.experimentalWebSockets }),
         }),
     },
-    { id: "github-copilot", plugin: CopilotAuthPlugin },
-    { id: "modal", plugin: ModalPlugin },
-    { id: "gitlab", plugin: gitlabAuthPlugin as unknown as PluginInstance },
-    { id: "poe", plugin: PoeAuthPlugin as unknown as PluginInstance },
-    { id: "cloudflare-workers-ai", plugin: CloudflareWorkersAuthPlugin },
-    { id: "cloudflare-ai-gateway", plugin: CloudflareAIGatewayAuthPlugin },
-    { id: "azure", plugin: AzureAuthPlugin },
-    { id: "digitalocean", plugin: DigitalOceanAuthPlugin },
-    { id: "snowflake-cortex", plugin: SnowflakeCortexAuthPlugin },
-    { id: "xai", plugin: XaiAuthPlugin },
-    { id: "cerebras", plugin: CerebrasPlugin },
+    { id: "coderrupee.provider.github.copilot", plugin: CopilotAuthPlugin },
+    { id: "coderrupee.provider.modal", plugin: ModalPlugin },
+    { id: "coderrupee.provider.gitlab", plugin: gitlabAuthPlugin as unknown as PluginInstance },
+    { id: "coderrupee.provider.poe", plugin: PoeAuthPlugin as unknown as PluginInstance },
+    { id: "coderrupee.provider.cloudflare.workers.ai", plugin: CloudflareWorkersAuthPlugin },
+    { id: "coderrupee.provider.cloudflare.ai.gateway", plugin: CloudflareAIGatewayAuthPlugin },
+    { id: "coderrupee.provider.azure", plugin: AzureAuthPlugin },
+    { id: "coderrupee.provider.digitalocean", plugin: DigitalOceanAuthPlugin },
+    { id: "coderrupee.provider.snowflake.cortex", plugin: SnowflakeCortexAuthPlugin },
+    { id: "coderrupee.provider.xai", plugin: XaiAuthPlugin },
+    { id: "coderrupee.provider.cerebras", plugin: CerebrasPlugin },
     ...builtinPlugins,
   ]
 }

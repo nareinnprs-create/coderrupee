@@ -69,9 +69,23 @@ export function normalizePermissionRequest(
 
 type WireProvider = {
   id: string
+  canonical?: string
+  integrationID?: string
   name: string
+  source?: string
+  env?: string[]
+  disabled?: boolean
   api?: { type?: string; package?: string; url?: string; settings?: Record<string, unknown> }
   settings?: Record<string, unknown>
+  activation?: string
+}
+
+const PROVIDER_SOURCES = new Set(["env", "config", "custom", "api"])
+
+function providerSource(provider: WireProvider): Provider["source"] {
+  if (provider.source && PROVIDER_SOURCES.has(provider.source)) return provider.source as Provider["source"]
+  if (provider.activation && PROVIDER_SOURCES.has(provider.activation)) return provider.activation as Provider["source"]
+  return "custom"
 }
 
 type WireModel = {
@@ -134,12 +148,15 @@ export function normalizeProviderList(
     wireProviders.set(provider.id, provider)
     all.set(provider.id, {
       id: provider.id,
+      canonical: provider.canonical,
+      integrationID: provider.integrationID,
       name: provider.name,
-      source: "custom",
-      env: [],
+      source: providerSource(provider),
+      env: Array.isArray(provider.env) ? provider.env.filter((name): name is string => typeof name === "string") : [],
+      ...(provider.disabled === undefined ? {} : { disabled: provider.disabled }),
       options: provider.api?.settings ?? provider.settings ?? {},
       models: {},
-    })
+    } as Provider)
   }
 
   for (const model of models ?? []) {
@@ -207,17 +224,19 @@ export function normalizeProviderList(
     }
   }
 
+  const defaultModelID = (providerID: string) => {
+    if (defaultModel?.providerID === providerID && all.get(providerID)?.models[defaultModel.id]) return defaultModel.id
+    return Object.values(all.get(providerID)?.models ?? {})[0]?.id
+  }
+
   return {
     all,
-    connected: providers.map((provider) => provider.id),
+    connected: providers.filter((provider) => !provider.disabled).map((provider) => provider.id),
     defaultModel: defaultModel ? { providerID: defaultModel.providerID, modelID: defaultModel.id } : null,
     default: Object.fromEntries(
       providers.flatMap((provider) => {
-        const model =
-          defaultModel?.providerID === provider.id
-            ? defaultModel
-            : models?.find((item) => item.providerID === provider.id && item.status !== "deprecated")
-        return model ? [[provider.id, model.id]] : []
+        const modelID = defaultModelID(provider.id)
+        return modelID ? [[provider.id, modelID]] : []
       }),
     ),
   }

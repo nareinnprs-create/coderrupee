@@ -167,7 +167,7 @@ export function createComposerModelSelection(input: {
 
   const fallback = () =>
     providers.connected().flatMap((provider) => {
-      const modelID = Object.values(provider.models)[0]?.id
+      const modelID = providers.default()[provider.id] ?? Object.values(provider.models)[0]?.id
 
       return modelID ? [{ providerID: provider.id, modelID }] : []
     })[0]
@@ -175,9 +175,14 @@ export function createComposerModelSelection(input: {
   const key = () => {
     if (!configuredModel.ready()) return
 
-    return [prompt.model.current(), input.agent()?.model, configuredModel(), recent(), fallback()].find(
-      (item): item is ModelKey => !!item && valid(item),
-    )
+    return [
+      prompt.model.current(),
+      input.agent()?.model,
+      configuredModel(),
+      providers.defaultModel(),
+      recent(),
+      fallback(),
+    ].find((item): item is ModelKey => !!item && valid(item))
   }
 
   const current = () => {

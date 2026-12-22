@@ -10,7 +10,6 @@ import { Model } from "./model.js"
 import { Provider } from "./provider.js"
 import { Skill } from "./skill.js"
 import { WebSearch } from "./websearch.js"
-import { EnvSecret } from "./secret.js"
 import { Push } from "./push.js"
 import { SessionExtraEvent } from "./session-extra-event.js"
 import { Durable } from "./durable-event-manifest.js"
@@ -38,6 +37,7 @@ import { Reference } from "./reference.js"
 import { ServerEvent } from "./server-event.js"
 import { SessionCompactionEvent } from "./session-compaction-event.js"
 import { SessionEvent } from "./session-event.js"
+import { SessionEventAlias } from "./session-event-alias.js"
 import { SessionStatusEvent } from "./session-status-event.js"
 import { PersistentPty } from "./persistent-pty.js"
 import { SessionTodo } from "./session-todo.js"
@@ -78,9 +78,9 @@ const featureDefinitions = Event.inventory(
   ...Command.Event.Definitions,
   ...Skill.Event.Definitions,
   ...WebSearch.Event.Definitions,
-  ...EnvSecret.Event.Definitions,
   ...Push.Event.Definitions,
   ...SessionExtraEvent.Event.Definitions,
+  ...SessionEventAlias.Definitions,
   ...Credential.Event.Definitions,
   ...Artifact.Event.Definitions,
   ...Config.Event.Definitions,

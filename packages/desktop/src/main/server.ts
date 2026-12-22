@@ -1,9 +1,10 @@
-import { copyFileSync, existsSync, mkdirSync } from "node:fs"
+import { existsSync } from "node:fs"
 import { delimiter, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { app, utilityProcess } from "electron"
 import type { Details } from "electron"
 import { executableName } from "./background-cli"
+import { syncBundledCli } from "./cli-sync"
 import { getLogger } from "./logging"
 import { getUserShell, loadShellEnv } from "./shell-env"
 import { getStore } from "./store"
@@ -67,7 +68,7 @@ export async function spawnLocalServer(
   const sidecar = existsSync(join(moduleDir, "sidecar.js")) ? join(moduleDir, "sidecar.js") : join(moduleDir, "../sidecar.js")
   const child = utilityProcess.fork(sidecar, [], {
     cwd: process.cwd(),
-    env: createSidecarEnv(),
+    env: await createSidecarEnv(),
     serviceName: SIDECAR_SERVICE_NAME,
     stdio: "pipe",
   })
@@ -215,25 +216,28 @@ export async function checkHealth(url: string, password?: string | null): Promis
   return false
 }
 
-function createSidecarEnv(): Record<string, string> {
+async function createSidecarEnv(): Promise<Record<string, string>> {
   const env = Object.fromEntries(
     Object.entries(process.env).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]])),
   )
   delete env.DEBUG
   if (process.platform === "linux") delete env.LD_PRELOAD
   // Command templates call `coderrupee`; expose the bundled CLI under that name on PATH so the
-  // preferred shell resolves it without the user installing the CLI.
+  // preferred shell resolves it without the user installing the CLI. Refresh the copy whenever the
+  // bundled CLI version or size changes so upgraded builds never keep running an old shim.
   const cli = join(process.resourcesPath, executableName())
   if (existsSync(cli)) {
     const bin = join(app.getPath("userData"), "bin")
-    const shim = join(bin, executableName().replace("coderrupee-cli", "coderrupee"))
-    if (!existsSync(shim)) {
-      mkdirSync(bin, { recursive: true })
-      copyFileSync(cli, shim)
+    try {
+      const synced = await syncBundledCli({ cliPath: cli, binDir: bin })
+      if (synced) {
+        // Windows keeps the inherited key's casing (`Path`), so append to whichever one exists.
+        const key = Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH"
+        env[key] = `${bin}${delimiter}${env[key] ?? ""}`
+      }
+    } catch (error) {
+      getLogger().warn("failed to refresh bundled CLI shim", error)
     }
-    // Windows keeps the inherited key's casing (`Path`), so append to whichever one exists.
-    const key = Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH"
-    env[key] = `${bin}${delimiter}${env[key] ?? ""}`
   }
   return env
 }

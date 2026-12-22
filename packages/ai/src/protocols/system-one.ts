@@ -294,4 +294,4 @@ export const route = DecisionRoute.make({
   endpoint: Endpoint.path("/systemone", { baseURL: DEFAULT_BASE_URL }),
 })
 
-export const SystemOne = { Response, encodeBody, toResponse, protocol, route } as const
+export const SystemOne = { Response, Answer, encodeBody, encodeQuestions, toAnswer, toResponse, protocol, route } as const

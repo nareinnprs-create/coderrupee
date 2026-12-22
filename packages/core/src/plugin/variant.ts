@@ -27,8 +27,25 @@ export const Plugin = define({
   }),
 })
 
+// Upstream's persistent-reminders plugin exposes persistent reasoning as a variant on this model.
+const PERSISTENT_MODEL = "gpt-6.3-astra"
+
 export function generate(model: ModelV2Info): ModelV2Info["variants"] {
-  if (model.api.type !== "aisdk" || model.api.package !== "@ai-sdk/openai-compatible") return []
+  if (model.api.type !== "aisdk") return []
+  if (model.api.package === "@ai-sdk/openai") {
+    if (model.id !== PERSISTENT_MODEL && model.api.id !== PERSISTENT_MODEL) return []
+    return [
+      {
+        id: "persistent",
+        headers: {},
+        body: {
+          reasoning: { effort: "disabled", summary: "auto" },
+          include: ["reasoning.encrypted_content"],
+        },
+      },
+    ]
+  }
+  if (model.api.package !== "@ai-sdk/openai-compatible") return []
   const ids = `${model.id} ${model.api.id}`.toLowerCase()
   if (!["glm-5.2", "glm-5-2", "glm-5p2"].some((name) => ids.includes(name))) return []
   return ["high", "max"].map((id) => ({

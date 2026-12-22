@@ -63,6 +63,8 @@ describe("desktop native locale detection", () => {
     [["nn-NO"], "no"],
     [["he"], "he"],
     [["he-IL"], "he"],
+    [["kab"], "kab"],
+    [["kab-DZ"], "kab"],
   ])("uses Unicode likely subtags to map %p to %p", (tags, locale) => {
     expect<string | undefined>(detectDesktopNativeLocale([...tags])).toBe(locale)
   })

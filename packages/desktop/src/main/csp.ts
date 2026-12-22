@@ -15,6 +15,7 @@ export function cspPolicy(dev: boolean) {
     scriptSrc,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
+    "media-src 'self' data: blob:",
     "connect-src 'self' http://127.0.0.1:* http://localhost:* https: ws://127.0.0.1:* ws://localhost:* wss:",
     "font-src 'self' data:",
     "frame-ancestors 'none'",

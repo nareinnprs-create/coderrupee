@@ -30,6 +30,8 @@ import {
   blobUrlFromContent,
   bytesFromContent,
   contentBytes,
+  inlineHtmlTooLarge,
+  MAX_INLINE_HTML_BYTES,
   parseDelimited,
   resolveArtifactPath,
   splitFrontmatter,
@@ -96,10 +98,7 @@ export default function ArtifactView(props: {
 
   // Media the browser could not decode falls back to the binary placeholder.
   const kind = createMemo(() => selectArtifactStageKind(viewerState(), props.path, props.content))
-  // HTML opens in the browser pane on the desktop, so the file tab keeps its source.
-  const sourceOnly = () => !!ctx.desktop && kind() === "html"
-
-  const fixedMode = createMemo(() => (sourceOnly() ? "source" : fixedArtifactMode(props.path, props.content)))
+  const fixedMode = createMemo(() => fixedArtifactMode(props.path, props.content))
 
   const mode = () => fixedMode() ?? selectArtifactMode(viewerState(), props.content)
 
@@ -202,7 +201,16 @@ export default function ArtifactView(props: {
             <ArtifactAudio path={props.path} content={props.content} {...media} />
           </Match>
           <Match when={kind() === "pdf" || kind() === "html"}>
-            <ArtifactFrame path={props.path} content={props.content} kind={kind() === "pdf" ? "pdf" : "html"} />
+            <Show
+              when={kind() !== "html" || !inlineHtmlTooLarge(props.content)}
+              fallback={
+                <div data-slot="artifact-html-too-large" role="status" class="flex min-h-0 flex-1 items-center justify-center p-6 text-13-regular text-text-weak">
+                  {ctx.t("view.html.tooLarge", { size: MAX_INLINE_HTML_BYTES })}
+                </div>
+              }
+            >
+              <ArtifactFrame path={props.path} content={props.content} kind={kind() === "pdf" ? "pdf" : "html"} />
+            </Show>
           </Match>
           <Match when={kind() === "font"}>
             <ArtifactFont path={props.path} content={props.content} />

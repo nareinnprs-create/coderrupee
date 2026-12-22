@@ -334,10 +334,12 @@ Media goes wherever the host reads it, and a kind the host has no place for fail
 
 ```ts
 import {
+  Azure,
   Baseten,
   CloudflareAIGateway,
   CloudflareWorkersAI,
   DigitalOcean,
+  GoogleVertex,
   OpenCode,
   OpenRouter,
   TypeSafeAI,
@@ -345,6 +347,8 @@ import {
 } from "@coderrupee/ai/providers"
 
 TypeSafeAI.configure().decision("jev-latest")
+Azure.configure({ resourceName: "fixture" }).decision("gpt-6-luna")
+GoogleVertex.configure({ project: "vertex-project" }).decision("gemini-3.5-flash")
 OpenCode.configure().decision("jev-1.13")
 OpenRouter.configure().decision("typesafe/jev-1.13")
 VercelAIGateway.configure().decision("typesafe-ai/jev")
@@ -354,7 +358,8 @@ CloudflareWorkersAI.configure({ accountId }).decision("@cf/cloudflare/clef")
 CloudflareAIGateway.configure({ accountId }).decision("typesafe/jev")
 ```
 
-OpenAI and Vercel AI Gateway use OpenAI's `/v1/decisions` API. TypeSafe, OpenCode, OpenRouter, Baseten and
+OpenAI, Azure OpenAI and Vercel AI Gateway use OpenAI's `/v1/decisions` API. Google Vertex AI uses Google's
+`/decisions` API with its existing project or Express Mode auth. TypeSafe, OpenCode, OpenRouter, Baseten and
 DigitalOcean use System One (`/systemone`), and Cloudflare sends the System One body through `/ai/run`.
 
 ## Embeddings

@@ -1,7 +1,9 @@
 import { $ } from "bun"
-import { chmod, cp, copyFile, mkdir, mkdtemp, readdir, rm } from "node:fs/promises"
+import { execFileSync } from "node:child_process"
+import { existsSync, readFileSync } from "node:fs"
+import { chmod, cp, copyFile, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 
 // Pinned dev-channel CLI from npm @coderrupee/cli-*; dev machines can override
 // with CODERRUPEE_CLI_VERSION when the pin has not been published yet.
@@ -99,6 +101,7 @@ export async function downloadCliToResources() {
     await $`pwsh -NoLogo -NoProfile -ExecutionPolicy Bypass -File ../../script/sign-windows.ps1 ${dest}`
   }
   if (process.platform === "darwin") await $`codesign --force --sign - ${dest}`
+  await writeCliVersionFile(dest, version)
 
   console.log(`Copied ${cli.package}@${version} to ${dest}`)
 }
@@ -106,6 +109,86 @@ export async function downloadCliToResources() {
 export function windowsify(path: string) {
   if (path.endsWith(".exe")) return path
   return `${path}${process.platform === "win32" ? ".exe" : ""}`
+}
+
+export const CLI_VERSION_FILE = "resources/coderrupee-cli.version"
+
+export function distCliBinaryPath(platform = process.platform, arch = process.arch) {
+  const os = platform === "win32" ? "windows" : platform
+  const name = `coderrupee-${os}-${arch}`
+  return `../coderrupee/dist/${name}/bin/${platform === "win32" ? "coderrupee.exe" : "coderrupee"}`
+}
+
+export function cliVersionFromBinary(binaryPath: string) {
+  try {
+    const output = execFileSync(binaryPath, ["--version"], { encoding: "utf8", timeout: 30_000 }).trim()
+    const version = output.match(/\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?/)?.[0]
+    if (version) return version
+  } catch {}
+  const distPackage = join(dirname(binaryPath), "..", "package.json")
+  if (existsSync(distPackage)) {
+    try {
+      const version = JSON.parse(readFileSync(distPackage, "utf8")).version
+      if (typeof version === "string" && version) return version
+    } catch {}
+  }
+  return undefined
+}
+
+async function writeCliVersionFile(cliPath: string, fallback?: string) {
+  const version = cliVersionFromBinary(cliPath) ?? fallback
+  if (!version) throw new Error(`Could not determine CLI version for ${cliPath}`)
+  await writeFile(CLI_VERSION_FILE, `${version}\n`, "utf8")
+  return version
+}
+
+/**
+ * Copies the locally built CLI from `packages/coderrupee/dist` into `resources/` and records its
+ * version. Non-dev builds fail instead of silently packaging a stale binary.
+ */
+export async function syncLocalCliToResources(channel: Channel) {
+  const source = distCliBinaryPath()
+  const dest = windowsify("resources/coderrupee-cli")
+  if (!existsSync(source)) {
+    if (channel !== "dev") {
+      throw new Error(
+        `Bundled CLI not found at ${source}. Build it first (cd packages/coderrupee && bun run build) before packaging the ${channel} channel.`,
+      )
+    }
+    return false
+  }
+
+  const version = cliVersionFromBinary(source)
+  if (!version) throw new Error(`Could not determine CLI version from ${source}`)
+  const sourceInfo = await stat(source)
+  const destInfo = await stat(dest).catch(() => undefined)
+  const recorded = await Bun.file(CLI_VERSION_FILE)
+    .text()
+    .catch(() => "")
+  const upToDate = destInfo?.isFile() && destInfo.size === sourceInfo.size && recorded.trim() === version
+  if (!upToDate) {
+    const temp = `${dest}.${process.pid}.tmp`
+    await copyFile(source, temp)
+    if (process.platform !== "win32") await chmod(temp, 0o755)
+    await rm(dest, { force: true })
+    await rename(temp, dest)
+  }
+  await writeFile(CLI_VERSION_FILE, `${version}\n`, "utf8")
+  console.log(`Synced bundled CLI ${version} from ${source} to ${dest}${upToDate ? " (unchanged)" : ""}`)
+  return true
+}
+
+/** Remove installers left in dist/ by old app identities or versions before packaging. */
+export async function cleanStaleDistInstallers(distDir: string) {
+  if (!existsSync(distDir)) return []
+  const removed: string[] = []
+  for (const name of await readdir(distDir)) {
+    if (/^(?:@coderrupeedesktop|CoderRupee(?: Dev| Beta)?) Setup .*\.(?:exe|blockmap)$/i.test(name)) {
+      await rm(join(distDir, name), { force: true })
+      removed.push(name)
+    }
+  }
+  return removed
 }
 
 // rtk-oss is the Apache-2.0 edition: the default `rtk` build links the BUSL-1.1 engine, which we must not ship.

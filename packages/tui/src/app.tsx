@@ -130,6 +130,7 @@ const appBindingCommands = [
   "app.console",
   "app.heap_snapshot",
   "terminal.suspend",
+  "terminal.copy",
   "terminal.title.toggle",
   "app.toggle.animations",
   "app.toggle.file_context",
@@ -409,11 +410,11 @@ function App(props: { onSnapshot?: () => Promise<string[]>; pluginHost: TuiPlugi
       setReady(true)
     })
 
-  // Let selection copy/dismiss win ahead of normal bindings when explicit copy is required.
+  // Let selection copy/dismiss win ahead of normal bindings when a selection is active.
   const offSelectionKeys = keymap.intercept(
     "key",
     ({ event }) => {
-      if (!Flag.CODERRUPEE_EXPERIMENTAL_DISABLE_COPY_ON_SELECT) return
+      if (!Flag.CODERRUPEE_EXPERIMENTAL_DISABLE_COPY_ON_SELECT && !renderer.getSelection()) return
       Selection.handleSelectionKey(renderer, toast, event, clipboard)
     },
     { priority: 1 },
@@ -902,6 +903,15 @@ function App(props: { onSnapshot?: () => Promise<string[]>; pluginHost: TuiPlugi
         },
       },
       {
+        name: "terminal.copy",
+        title: "Copy selection",
+        category: "System",
+        hidden: true,
+        run: () => {
+          Selection.copy(renderer, toast, clipboard)
+        },
+      },
+      {
         name: "terminal.title.toggle",
         title: terminalTitleEnabled() ? "Disable terminal title" : "Enable terminal title",
         category: "System",
@@ -1068,7 +1078,6 @@ function App(props: { onSnapshot?: () => Promise<string[]>; pluginHost: TuiPlugi
       flexDirection="column"
       backgroundColor={theme.background}
       onMouseDown={(evt) => {
-        if (!Flag.CODERRUPEE_EXPERIMENTAL_DISABLE_COPY_ON_SELECT) return
         if (evt.button !== MouseButton.RIGHT) return
 
         if (!Selection.copy(renderer, toast, clipboard)) return
@@ -1076,8 +1085,8 @@ function App(props: { onSnapshot?: () => Promise<string[]>; pluginHost: TuiPlugi
         evt.stopPropagation()
       }}
       onMouseUp={
-        !Flag.CODERRUPEE_EXPERIMENTAL_DISABLE_COPY_ON_SELECT
-          ? () => Selection.copy(renderer, toast, clipboard)
+        tuiConfig.terminal.copy !== "manual"
+          ? () => Selection.copySelection(renderer, toast, clipboard, tuiConfig.terminal.copy)
           : undefined
       }
     >

@@ -58,6 +58,17 @@ export const Prompt = Schema.Struct({
   }),
 }).annotate({ description: "Prompt size settings" })
 
+export const TerminalCopy = Schema.Literals(["manual", "select", "primary", "both"]).annotate({
+  description:
+    "When selecting terminal text copies it: manually, on selection to the clipboard, to the primary selection, or both",
+})
+export type TerminalCopy = Schema.Schema.Type<typeof TerminalCopy>
+
+export const Terminal = Schema.Struct({
+  copy: Schema.optional(TerminalCopy),
+  copy_on_select: Schema.optional(Schema.Boolean),
+}).annotate({ description: "Terminal selection settings" })
+
 export const Info = Schema.Struct({
   $schema: Schema.optional(Schema.String),
   theme: Schema.optional(Schema.String),
@@ -71,11 +82,12 @@ export const Info = Schema.Struct({
   scroll_acceleration: Schema.optional(ScrollAcceleration),
   diff_style: Schema.optional(DiffStyle),
   cursor: Schema.optional(Cursor),
+  terminal: Schema.optional(Terminal),
   mouse: Schema.optional(Schema.Boolean).annotate({ description: "Enable or disable mouse capture (default: true)" }),
 })
 export type Info = Schema.Schema.Type<typeof Info>
 
-export type Resolved = Omit<Info, "attention" | "keybinds" | "leader_timeout" | "mouse" | "cursor"> & {
+export type Resolved = Omit<Info, "attention" | "keybinds" | "leader_timeout" | "mouse" | "cursor" | "terminal"> & {
   attention: {
     enabled: boolean
     notifications: boolean
@@ -87,6 +99,9 @@ export type Resolved = Omit<Info, "attention" | "keybinds" | "leader_timeout" | 
   keybinds: TuiKeybind.BindingLookupView
   leader_timeout: number
   mouse: boolean
+  terminal: {
+    copy: TerminalCopy
+  }
   cursor?: {
     style: "block" | "underline" | "line" | "default"
     blinking: boolean
@@ -126,6 +141,9 @@ export function resolve(input: Info, options: ResolveOptions): Resolved {
     }),
     leader_timeout: input.leader_timeout ?? LeaderTimeoutDefault,
     mouse: input.mouse ?? true,
+    terminal: {
+      copy: resolveTerminalCopy(input.terminal),
+    },
     cursor: input.cursor
       ? {
           style: input.cursor.style ?? "block",
@@ -133,6 +151,16 @@ export function resolve(input: Info, options: ResolveOptions): Resolved {
         }
       : undefined,
   }
+}
+
+/** Explicit `copy` wins; legacy `copy_on_select` maps to select/manual. Linux defaults to primary selection for middle-click paste. */
+export function resolveTerminalCopy(input: Info["terminal"], platform: NodeJS.Platform = process.platform): TerminalCopy {
+  if (input?.copy) return input.copy
+
+  if (input?.copy_on_select === true) return "select"
+  if (input?.copy_on_select === false) return "manual"
+
+  return platform === "linux" ? "primary" : "manual"
 }
 
 const ConfigContext = createContext<Resolved>()

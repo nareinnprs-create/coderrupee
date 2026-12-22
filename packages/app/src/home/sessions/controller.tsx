@@ -18,6 +18,7 @@ import { notifySessionTabsRemoved } from "@/shell/titlebar/session-events"
 import { useCommand } from "@/shell/commands/command"
 import { HOME_SESSION_LIMIT, mergeHomeSessionIndex, retainHomeSessions } from "@/home/sessions/index"
 import { useLanguage } from "@/runtime/i18n/language"
+import { useSettings } from "@/settings/model"
 import { ServerConnection } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
 import { sessionHasOpenTab, useTabs } from "@/shell/tabs/tabs"
@@ -68,6 +69,7 @@ export function createHomeSessionsController(home: HomeController) {
   const command = useCommand()
   const dialog = useDialog()
   const language = useLanguage()
+  const settings = useSettings()
   const platform = usePlatform()
   const queryClient = useQueryClient()
   const global = useGlobal()
@@ -314,6 +316,13 @@ export function createHomeSessionsController(home: HomeController) {
       hidden: true,
       onSelect: async () => {
         const conn = home.server.focused()
+
+        if (settings.general.unifiedSearch()) {
+          const { DialogUnifiedSearch } = await import("@/components/dialog-unified-search")
+          void dialog.show(() => <DialogUnifiedSearch server={conn} />)
+
+          return
+        }
 
         if (!conn) return
         const ctx = home.server.focusedContext()

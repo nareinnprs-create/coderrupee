@@ -26,6 +26,7 @@ export const ShareCommand = effectCmd({
         }),
       )
 
+      if (typeof body.id !== "string") throw new Error(`Control API did not return a share id: ${JSON.stringify(body)}`)
       console.log(`Published ${body.id}`)
       return
     }
@@ -43,6 +44,7 @@ export const ShareCommand = effectCmd({
     if (!args.id) throw new Error("Pass the link id: coderrupee share revoke --id <id>")
 
     const body = yield* Effect.promise(() => call("/api/share/revoke", { method: "POST", body: { id: args.id } }))
+    if (typeof body.revoked !== "number") throw new Error(`Control API did not confirm the revoke: ${JSON.stringify(body)}`)
     console.log(`Revoked ${body.revoked} link(s).`)
   }),
 })

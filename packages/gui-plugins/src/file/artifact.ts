@@ -1,6 +1,13 @@
 import { base64ToBytes } from "@coderrupee/util/base64"
 import type { FileContent } from "@coderrupee/plugin/gui"
 
+/** Inline HTML previews are capped so a huge page cannot freeze the file viewer. */
+export const MAX_INLINE_HTML_BYTES = 2 * 1024 * 1024
+
+export function inlineHtmlTooLarge(content: FileContent) {
+  return contentBytes(content) > MAX_INLINE_HTML_BYTES
+}
+
 /** Approximate on-disk size of loaded content. */
 export function contentBytes(content: FileContent) {
   if (content.size !== undefined) return content.size

@@ -1,7 +1,6 @@
 export * as EnvSecret from "./secret.js"
 
 import { Schema } from "effect"
-import { define, inventory } from "./event.js"
 import { ascending } from "./identifier.js"
 import { DateTimeUtcFromMillis, optional, statics } from "./schema.js"
 
@@ -43,16 +42,3 @@ export const SetInput = Schema.Struct({
   projectID: optional(Schema.String),
 }).annotate({ identifier: "EnvSecret.SetInput" })
 export type SetInput = typeof SetInput.Type
-
-const Updated = define({
-  type: "env_secret.updated",
-  schema: {
-    id: ID,
-    name: Name,
-    scope: Scope,
-    projectID: optional(Schema.String),
-    removed: Schema.Boolean,
-  },
-})
-
-export const Event = { Updated, Definitions: inventory(Updated) }

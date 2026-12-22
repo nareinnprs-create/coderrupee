@@ -30,7 +30,6 @@ import { FetchHttpClient, HttpClient } from "effect/http"
 import { AgentPlugin } from "./agent"
 import { CommandPlugin } from "./command"
 import { ModelsDevPlugin } from "./models-dev"
-import { ProviderPlugins } from "./provider"
 import { SkillPlugin } from "./skill"
 import { VariantPlugin } from "./variant"
 
@@ -130,6 +129,8 @@ const layer = Layer.effectDiscard(
         yield* boot(ConfigExternalPlugin.Plugin)
         yield* boot(ConfigProviderPlugin.Plugin)
         yield* boot(ModelsDevPlugin)
+        // Loaded here so provider plugins can import `define` from this module without a top-level cycle.
+        const { ProviderPlugins } = yield* Effect.promise(() => import("./provider"))
         for (const item of ProviderPlugins) yield* boot(item)
         yield* boot(VariantPlugin.Plugin)
       }),

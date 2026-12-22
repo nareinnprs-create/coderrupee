@@ -3,7 +3,7 @@ import { mkdirSync, rmSync } from "node:fs"
 import * as http from "node:http"
 import { createServer } from "node:net"
 import { homedir, tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { getCACertificates, setDefaultCACertificates } from "node:tls"
 import type { Event } from "electron"
 import { app, BrowserWindow } from "electron"
@@ -66,6 +66,11 @@ import { registerWslIpcHandlers } from "./wsl/ipc"
 import { startToolRuntime } from "./tool-runtime-start"
 import { spawnWslSidecar } from "./wsl/sidecar"
 import { migrate } from "./migrate"
+import { migrateDevProfile } from "./profile-migration"
+import { ensureInstallManifest } from "./install-manifest"
+import { parseInstallAction, runInstallAction, type InstallAction } from "./install-actions"
+import { appCacheRoot, cleanupStaleUpdaterCache, readUpdaterCacheDirName } from "./updater-cleanup"
+import { isNewerVersion } from "./version"
 import { cleanupStoreFiles } from "./store-cleanup"
 import { startBackgroundCli } from "./background-cli"
 import { setNativeTranslations } from "./native-translations"
@@ -85,13 +90,51 @@ const APP_IDS: Record<string, string> = {
   prod: "ai.coderrupee.desktop",
 }
 const TEST_ONBOARDING = process.env.CODERRUPEE_TEST_ONBOARDING === "1"
+// v1 (in-asar Electron utilityProcess) stays the default; v2 (bundled CLI background service) is opt-in.
 const SIDECAR_VERSION = process.env.CODERRUPEE_SIDECAR_V2 === "1" ? "v2" : "v1"
+const DEV_APP_ID = "ai.coderrupee.desktop.dev"
 const jsCallStackFeature = "DocumentPolicyIncludeJSCallStacksInCrashReports"
 const DISPLAY_BACKEND_KEY = "displayBackend"
 type DisplayBackend = "wayland" | "auto"
 
 function isDisplayBackend(value: unknown): value is DisplayBackend {
   return value === "wayland" || value === "auto"
+}
+
+function currentAppId() {
+  return app.isPackaged ? APP_IDS[CHANNEL]! : DEV_APP_ID
+}
+
+function readyVersionOf(record: unknown) {
+  if (!record || typeof record !== "object" || !("version" in record)) return undefined
+  return typeof record.version === "string" ? record.version : undefined
+}
+
+function appDataDir() {
+  try {
+    return app.getPath("appData")
+  } catch {
+    if (process.platform === "win32") return process.env.APPDATA ?? join(homedir(), "AppData", "Roaming")
+    return join(homedir(), ".config")
+  }
+}
+
+// --uninstall / --apply-update run before single-instance lock, window creation, and sidecars.
+function runStartupInstallAction(action: InstallAction) {
+  try {
+    const result = runInstallAction(action, {
+      userDataPath: join(appDataDir(), currentAppId()),
+      exePath: process.execPath,
+      productName: app.isPackaged ? APP_NAMES[CHANNEL]! : APP_NAMES.dev!,
+    })
+    console.log(`[coderrupee] install action ${action.type} spawned ${result.target}`)
+    return true
+  } catch (error) {
+    console.error(
+      `[coderrupee] install action ${action.type} failed: ${error instanceof Error ? error.message : String(error)}`,
+    )
+    return false
+  }
 }
 
 function getDisplayBackend(): DisplayBackend | null {
@@ -190,7 +233,7 @@ const main = Effect.gen(function* () {
 
   process.env.CODERRUPEE_DISABLE_EMBEDDED_WEB_UI = "true"
 
-  const appId = app.isPackaged ? APP_IDS[CHANNEL] : "ai.coderrupee.desktop.dev"
+  const appId = currentAppId()
   const onboardingTestRoot = ((): string | undefined => {
     if (!TEST_ONBOARDING) return
 
@@ -213,8 +256,37 @@ const main = Effect.gen(function* () {
     onboardingTestRoot ? join(onboardingTestRoot, "desktop") : join(app.getPath("appData"), appId),
   )
   if (onboardingTestRoot) app.setPath("sessionData", join(onboardingTestRoot, "session"))
+  let profileMigration: ReturnType<typeof migrateDevProfile> | undefined
+  let installManifestUpdated = false
+  let profileError: string | undefined
+  let manifestError: string | undefined
+  try {
+    if (!onboardingTestRoot) {
+      profileMigration = migrateDevProfile({
+        channel: CHANNEL,
+        packaged: app.isPackaged,
+        userDataPath: app.getPath("userData"),
+        devUserDataPath: join(app.getPath("appData"), DEV_APP_ID),
+      })
+    }
+  } catch (error) {
+    profileError = error instanceof Error ? error.message : String(error)
+  }
+  try {
+    installManifestUpdated = ensureInstallManifest({
+      packaged: app.isPackaged,
+      channel: CHANNEL,
+      root: dirname(process.execPath),
+    })
+  } catch (error) {
+    manifestError = error instanceof Error ? error.message : String(error)
+  }
   initializeOldLayoutEligibility(app.getPath("userData"))
   logger = initLogging()
+  if (profileMigration?.status === "migrated") logger.log("dev profile migrated to prod profile", profileMigration)
+  if (profileError) logger.warn("dev profile migration failed", { error: profileError })
+  if (installManifestUpdated) logger.log("install manifest written", { root: dirname(process.execPath) })
+  if (manifestError) logger.warn("install manifest write failed", { error: manifestError })
   initCrashReporter()
   const crashReportsEnabled = () =>
     process.env.CODERRUPEE_CRASH_REPORTS === "1" || getStore().get(CRASH_REPORTS_ENABLED_KEY) === true
@@ -270,6 +342,9 @@ const main = Effect.gen(function* () {
   logger.log("app starting", {
     version: app.getVersion(),
     packaged: app.isPackaged,
+    channel: CHANNEL,
+    unsigned: UNSIGNED_BUILD,
+    userData: app.getPath("userData"),
     onboardingTest: Boolean(onboardingTestRoot),
   })
 
@@ -289,6 +364,11 @@ const main = Effect.gen(function* () {
   const shellEnv = preferAppEnv(app.getPath("userData"))
 
   app.on("second-instance", (_event: Event, argv: string[]) => {
+    const installAction = parseInstallAction(argv)
+    if (installAction) {
+      void Promise.resolve(runStartupInstallAction(installAction)).finally(() => app.quit())
+      return
+    }
     const urls = parseDeepLinksFromArgv(argv)
     if (urls.length) {
       logger.log("deep link received via second-instance", { urls })
@@ -366,6 +446,30 @@ const main = Effect.gen(function* () {
   app.setAsDefaultProtocolClient("coderrupee")
   registerRendererProtocol()
   setDockIcon()
+  yield* Effect.promise(() =>
+    cleanupStaleUpdaterCache({
+      userDataPath: app.getPath("userData"),
+      cacheRoot: appCacheRoot(),
+      cacheDirName: readUpdaterCacheDirName(join(process.resourcesPath, "app-update.yml")),
+      currentVersion: app.getVersion(),
+      hasPendingReadyUpdate: isNewerVersion(
+        readyVersionOf(getStore("coderrupee.updater").get("ready")),
+        app.getVersion(),
+      ),
+    }),
+  ).pipe(
+    Effect.tap((result) =>
+      Effect.sync(() => {
+        if (result.removed.length === 0) return
+        logger.log("cleaned stale updater cache", { removed: result.removed })
+      }),
+    ),
+    Effect.catch((error) =>
+      Effect.sync(() => {
+        logger.warn("failed to clean updater cache", error)
+      }),
+    ),
+  )
   const updaterSettings = createUpdaterSettings({
     get: (key) => getStore().get(key),
     set: (key, value) => getStore().set(key, value),
@@ -682,4 +786,9 @@ const main = Effect.gen(function* () {
   yield* Fiber.await(loadingTask)
 })
 
-Effect.runFork(main)
+const startupInstallAction = parseInstallAction(process.argv)
+if (startupInstallAction) {
+  void Promise.resolve(runStartupInstallAction(startupInstallAction)).then((ok) => app.exit(ok ? 0 : 1))
+} else {
+  Effect.runFork(main)
+}

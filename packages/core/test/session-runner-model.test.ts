@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test"
-import { LLM } from "@coderrupee/llm"
+import { LLM, type Model } from "@coderrupee/llm"
 import { LLMClient } from "@coderrupee/llm/route"
 import { DateTime, Effect } from "effect"
 import { Headers } from "effect/http"
@@ -316,16 +316,217 @@ describe("SessionRunnerModel", () => {
   it.effect("rejects catalog APIs without a native route", () =>
     Effect.gen(function* () {
       const failure = yield* SessionRunnerModel.fromCatalogModel(
-        model({ type: "aisdk", package: "@ai-sdk/google", url: "https://google.example/v1" }),
+        model({ type: "aisdk", package: "gitlab-ai-provider" }),
       ).pipe(Effect.flip)
 
       expect(failure).toMatchObject({
         _tag: "SessionRunnerModel.UnsupportedApiError",
         providerID: "test-provider",
         modelID: "test-model",
-        api: "aisdk:@ai-sdk/google",
+        api: "aisdk:gitlab-ai-provider",
       })
-      expect(failure.message).toBe("Unsupported API for test-provider/test-model: aisdk:@ai-sdk/google")
+      expect(failure.message).toBe("Unsupported API for test-provider/test-model: aisdk:gitlab-ai-provider")
+    }),
+  )
+
+  it.effect("maps the upstream provider package matrix to native routes and auth", () =>
+    Effect.gen(function* () {
+      const key = Credential.Key.make({ type: "key", key: "secret" })
+      const headerFor = (resolved: Model) =>
+        resolved.route.auth.apply({
+          request: LLM.request({ model: resolved, prompt: "Hello" }),
+          method: "POST",
+          url: "https://example.test/v1",
+          body: "{}",
+          headers: Headers.empty,
+        })
+
+      const google = yield* SessionRunnerModel.fromCatalogModel(
+        model({ type: "aisdk", package: "@ai-sdk/google", url: "https://google.example/v1" }),
+        key,
+      )
+      expect(google.route).toMatchObject({ id: "gemini", endpoint: { baseURL: "https://google.example/v1" } })
+      expect((yield* headerFor(google))["x-goog-api-key"]).toBe("secret")
+
+      const azure = yield* SessionRunnerModel.fromCatalogModel(
+        ModelV2.Info.make({
+          ...model({ type: "aisdk", package: "@ai-sdk/azure" }),
+          request: { headers: {}, body: { resourceName: "contoso" } },
+        }),
+        key,
+      )
+      expect(azure.route).toMatchObject({
+        id: "openai-responses",
+        endpoint: { baseURL: "https://contoso.openai.azure.com/openai/v1", query: { "api-version": "v1" } },
+      })
+      expect((yield* headerFor(azure))["api-key"]).toBe("secret")
+
+      const bedrock = yield* SessionRunnerModel.fromCatalogModel(
+        model({ type: "aisdk", package: "@ai-sdk/amazon-bedrock" }),
+        key,
+      )
+      expect(bedrock.route).toMatchObject({
+        id: "bedrock-converse",
+        endpoint: { baseURL: "https://bedrock-runtime.us-east-1.amazonaws.com" },
+      })
+      expect(String(bedrock.id)).toBe("api-test-model")
+      expect((yield* headerFor(bedrock)).authorization).toBe("Bearer secret")
+
+      const openrouter = yield* SessionRunnerModel.fromCatalogModel(
+        model({ type: "aisdk", package: "@openrouter/ai-sdk-provider" }),
+        key,
+      )
+      expect(openrouter.route).toMatchObject({
+        id: "openai-compatible-chat",
+        endpoint: { baseURL: "https://openrouter.ai/api/v1" },
+      })
+      expect((yield* headerFor(openrouter)).authorization).toBe("Bearer secret")
+
+      const xai = yield* SessionRunnerModel.fromCatalogModel(
+        model({ type: "aisdk", package: "@ai-sdk/xai" }),
+        key,
+      )
+      expect(xai.route).toMatchObject({ id: "openai-responses", endpoint: { baseURL: "https://api.x.ai/v1" } })
+
+      const mistral = yield* SessionRunnerModel.fromCatalogModel(
+        model({ type: "aisdk", package: "@ai-sdk/mistral" }),
+        key,
+      )
+      expect(mistral.route).toMatchObject({
+        id: "openai-compatible-chat",
+        endpoint: { baseURL: "https://api.mistral.ai/v1" },
+      })
+
+      const copilot = yield* SessionRunnerModel.fromCatalogModel(
+        model({ type: "aisdk", package: "@ai-sdk/github-copilot" }),
+        key,
+      )
+      expect(copilot.route).toMatchObject({
+        id: "openai-compatible-chat",
+        endpoint: { baseURL: "https://api.githubcopilot.com" },
+      })
+      expect((yield* headerFor(copilot)).authorization).toBe("Bearer secret")
+
+      const gateway = yield* SessionRunnerModel.fromCatalogModel(
+        ModelV2.Info.make({
+          ...model({ type: "aisdk", package: "ai-gateway-provider" }),
+          request: { headers: {}, body: { accountId: "acct", gatewayId: "gw" } },
+        }),
+        key,
+      )
+      expect(gateway.route).toMatchObject({
+        id: "openai-compatible-chat",
+        endpoint: { baseURL: "https://gateway.ai.cloudflare.com/v1/acct/gw/compat" },
+      })
+      expect((yield* headerFor(gateway))["cf-aig-authorization"]).toBe("Bearer secret")
+
+      const generic = yield* SessionRunnerModel.fromCatalogModel(
+        model({ type: "aisdk", package: "@ai-sdk/cerebras" }),
+        key,
+      )
+      expect(generic.route).toMatchObject({
+        id: "openai-compatible-chat",
+        endpoint: { baseURL: "https://api.cerebras.ai/v1" },
+      })
+    }),
+  )
+
+  it.effect("maps Vertex Gemini and Anthropic with Google project and location", () =>
+    Effect.gen(function* () {
+      const previous = {
+        project: process.env.GOOGLE_VERTEX_PROJECT,
+        location: process.env.GOOGLE_VERTEX_LOCATION,
+      }
+      process.env.GOOGLE_VERTEX_PROJECT = "proj"
+      process.env.GOOGLE_VERTEX_LOCATION = "us-central1"
+      try {
+        const gemini = yield* SessionRunnerModel.fromCatalogModel(
+          model({ type: "aisdk", package: "@ai-sdk/google-vertex" }),
+        )
+        expect(gemini.route).toMatchObject({
+          id: "gemini",
+          endpoint: { baseURL: "https://us-central1-aiplatform.googleapis.com/v1beta1/projects/proj/locations/us-central1/publishers/google" },
+        })
+
+        const anthropic = yield* SessionRunnerModel.fromCatalogModel(
+          model({ type: "aisdk", package: "@ai-sdk/google-vertex/anthropic" }),
+        )
+        expect(anthropic.route).toMatchObject({
+          id: "anthropic-messages",
+          endpoint: {
+            baseURL:
+              "https://us-central1-aiplatform.googleapis.com/v1/projects/proj/locations/us-central1/publishers/anthropic/models",
+          },
+        })
+      } finally {
+        if (previous.project === undefined) delete process.env.GOOGLE_VERTEX_PROJECT
+        else process.env.GOOGLE_VERTEX_PROJECT = previous.project
+        if (previous.location === undefined) delete process.env.GOOGLE_VERTEX_LOCATION
+        else process.env.GOOGLE_VERTEX_LOCATION = previous.location
+      }
+    }),
+  )
+
+  it.effect("uses bearer auth and the Codex endpoint for OpenAI OAuth credentials", () =>
+    Effect.gen(function* () {
+      const resolved = yield* SessionRunnerModel.fromCatalogModel(
+        ModelV2.Info.make({
+          ...model({ type: "aisdk", package: "@ai-sdk/openai" }),
+          providerID: ProviderV2.ID.openai,
+          request: { headers: {}, body: {} },
+        }),
+        Credential.OAuth.make({
+          type: "oauth",
+          methodID: Integration.MethodID.make("chatgpt-headless"),
+          access: "oauth-secret",
+          refresh: "refresh",
+          expires: Date.now() + 60_000,
+          metadata: { accountID: "acct_123" },
+        }),
+      )
+      expect(resolved.route).toMatchObject({
+        id: "openai-responses",
+        endpoint: { baseURL: "https://chatgpt.com/backend-api/codex" },
+      })
+      const headers = yield* resolved.route.auth.apply({
+        request: LLM.request({ model: resolved, prompt: "Hello" }),
+        method: "POST",
+        url: "https://chatgpt.com/backend-api/codex/responses",
+        body: "{}",
+        headers: Headers.empty,
+      })
+      expect(headers.authorization).toBe("Bearer oauth-secret")
+      expect(resolved.route.defaults.headers?.["ChatGPT-Account-Id"]).toBe("acct_123")
+    }),
+  )
+
+  it.effect("excludes the persistent variant for subagent sessions", () =>
+    Effect.gen(function* () {
+      const catalog = model({ type: "aisdk", package: "@ai-sdk/openai", url: "https://openai.example/v1" }, [
+        {
+          id: ModelV2.VariantID.make("persistent"),
+          headers: {},
+          body: { reasoning: { effort: "disabled", summary: "auto" }, include: ["reasoning.encrypted_content"] },
+        },
+      ])
+      const base = {
+        id: SessionV2.ID.make("ses_persistent"),
+        projectID: ProjectV2.ID.global,
+        title: "test",
+        model: { id: catalog.id, providerID: catalog.providerID, variant: ModelV2.VariantID.make("persistent") },
+        cost: 0,
+        tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+        time: { created: DateTime.makeUnsafe(0), updated: DateTime.makeUnsafe(0) },
+        location: { directory: AbsolutePath.make("/project") },
+      }
+      const root = yield* SessionRunnerModel.resolve(SessionV2.Info.make(base), catalog)
+      expect(root.route.defaults.http?.body).toMatchObject({ reasoning: { effort: "disabled" } })
+
+      const child = yield* SessionRunnerModel.resolve(
+        SessionV2.Info.make({ ...base, parentID: SessionV2.ID.make("ses_parent") }),
+        catalog,
+      )
+      expect(child.route.defaults.http?.body ?? {}).toEqual({ custom_extension: { enabled: true } })
     }),
   )
 
@@ -340,7 +541,8 @@ describe("SessionRunnerModel", () => {
         SessionRunnerModel.supported(
           model({ type: "aisdk", package: "@ai-sdk/google", url: "https://google.example/v1" }),
         ),
-      ).toBe(false)
+      ).toBe(true)
+      expect(SessionRunnerModel.supported(model({ type: "aisdk", package: "@ai-sdk/openai-compatible" }))).toBe(false)
       expect(SessionRunnerModel.supported(model({ type: "native", settings: {} }))).toBe(false)
     }),
   )

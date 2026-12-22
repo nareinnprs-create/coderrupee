@@ -20,6 +20,7 @@ import { Route, Protocol, RequestExecutor, WebSocketTransport } from "@coderrupe
 import {
   Alibaba,
   AssemblyAI,
+  Azure,
   Baseten,
   Cartesia,
   CloudflareAIGateway,
@@ -30,6 +31,7 @@ import {
   ElevenLabs,
   Fireworks,
   Google,
+  GoogleVertex,
   Meta,
   MiniMax,
   OpenCode,
@@ -156,6 +158,10 @@ describe("public exports", () => {
     expect(TypeSafeAI.decision).toBeFunction()
     expect(OpenCode.decision).toBeFunction()
     expect(VercelAIGateway.decision("typesafe-ai/jev").route.id).toBe("openai-decisions")
+    expect(Azure.decisionModel).toBeFunction()
+    expect(Azure.configure({ resourceName: "fixture" }).decision).toBeFunction()
+    expect(GoogleVertex.decisionModel).toBeFunction()
+    expect(GoogleVertex.configure().decision).toBeFunction()
     expect(Baseten.decision).toBeFunction()
     expect(DigitalOcean.decision).toBeFunction()
     expect(OpenAI.decision("gpt-6-luna").route.id).toBe("openai-decisions")

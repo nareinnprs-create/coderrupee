@@ -68,6 +68,73 @@ describe("updater controller", () => {
     expect(app.calls).toEqual(["check"])
   })
 
+  test("never offers a release that is older than the running version", async () => {
+    const calls: string[] = []
+    let ready: UpdaterReadyRecord | undefined = { version: "1.2.4" }
+    const controller = createUpdaterController({
+      enabled: true,
+      currentVersion: "2.6.7",
+      backend: {
+        checkForUpdates: async () => {
+          calls.push("check")
+          return { isUpdateAvailable: true, updateInfo: { version: "1.2.4" } }
+        },
+        downloadUpdate: async () => {
+          calls.push("download")
+        },
+        quitAndInstall() {
+          calls.push("install")
+        },
+      },
+      persistence: {
+        get: () => ready,
+        set: (value) => {
+          ready = value
+        },
+        clear: () => {
+          ready = undefined
+        },
+      },
+      stop: async () => {},
+    })
+
+    await controller.start()
+
+    expect(calls).toEqual(["check"])
+    expect(ready).toBeUndefined()
+    expect(controller.getState()).toEqual({ status: "up-to-date" })
+  })
+
+  test("rejects invalid feed versions and clears stale persisted targets", async () => {
+    let ready: UpdaterReadyRecord | undefined = { version: "1.2.4" }
+    const controller = createUpdaterController({
+      enabled: true,
+      currentVersion: "2.6.7",
+      backend: {
+        checkForUpdates: async () => ({ isUpdateAvailable: true, updateInfo: { version: "not-semver" } }),
+        downloadUpdate: async () => {
+          throw new Error("must not download")
+        },
+        quitAndInstall() {},
+      },
+      persistence: {
+        get: () => ready,
+        set: (value) => {
+          ready = value
+        },
+        clear: () => {
+          ready = undefined
+        },
+      },
+      stop: async () => {},
+    })
+
+    await controller.start()
+
+    expect(ready).toBeUndefined()
+    expect(controller.getState()).toEqual({ status: "up-to-date" })
+  })
+
   test("coalesces concurrent checks", async () => {
     const app = setup()
 

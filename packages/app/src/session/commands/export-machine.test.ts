@@ -39,7 +39,9 @@ test("Export from the header menu while /export runs, or a second click on a Hom
   expect(repeat?.effects).toEqual([])
   // The save dialog may stay open a long time; the export still holds the session until it answers.
   expect(fetched?.state).toBe(first!.state)
-  expect(fetched?.effects).toEqual([{ type: "export.save", attempt: 1, target, data: exported }])
+  expect(fetched?.effects).toEqual([
+    { type: "export.save", attempt: 1, target, data: exported, format: "json" },
+  ])
   expect(selectSessionExporting(fetched!.state, target)).toBe(true)
   expect(again?.effects).toEqual([])
   expect(saved?.effects).toEqual([{ type: "toast.exported", filename: "ses_1.json" }])
@@ -77,6 +79,19 @@ test("a cancelled save is quiet, a failure toasts, and a stale result is dropped
   expect(retried?.effects).toEqual([{ type: "export.fetch", attempt: 2, target }])
   expect(stale?.state).toBe(retried!.state)
   expect(stale?.effects).toEqual([])
+})
+
+test("Markdown exports run alongside JSON and save with their own format", () => {
+  const markdown = { ...target, format: "markdown" as const }
+  const [, , fetched] = replay([
+    { type: "export.requested", target },
+    { type: "export.requested", target: markdown },
+    { type: "export.fetched", attempt: 2, target: markdown, data: exported },
+  ])
+
+  expect(fetched?.effects).toEqual([
+    { type: "export.save", attempt: 2, target: markdown, data: exported, format: "markdown" },
+  ])
 })
 
 test("leaving the screen aborts the fetches still paging, and no save dialog or toast follows", () => {

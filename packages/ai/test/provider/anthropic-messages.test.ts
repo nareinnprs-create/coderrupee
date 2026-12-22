@@ -243,6 +243,46 @@ describe("Anthropic Messages route", () => {
     }),
   )
 
+  it.effect("accepts titles and updates thinking display and requests the titles beta only for titles", () =>
+    Effect.gen(function* () {
+      const titles = {
+        ...request,
+        providerOptions: { thinking: { type: "adaptive" as const, display: "titles" } },
+      }
+      const compiledTitles = yield* compileRequest(titles)
+      const preparedTitles = yield* AnthropicMessages.route.prepareTransport(compiledTitles.body, titles)
+      expect(compiledTitles.body.thinking).toEqual({ type: "adaptive", display: "titles" })
+      expect(preparedTitles.request.headers["anthropic-beta"]).toBe(
+        "interleaved-thinking-2025-05-14,thinking-display-titles-2026-12-01",
+      )
+
+      const enabled = {
+        ...request,
+        maxTokens: 4_096,
+        providerOptions: { thinking: { type: "enabled" as const, budgetTokens: 1_024, display: "titles" } },
+      }
+      const compiledEnabled = yield* compileRequest(enabled)
+      const preparedEnabled = yield* AnthropicMessages.route.prepareTransport(compiledEnabled.body, enabled)
+      expect(compiledEnabled.body.thinking).toEqual({
+        type: "enabled",
+        budget_tokens: 1_024,
+        display: "titles",
+      })
+      expect(preparedEnabled.request.headers["anthropic-beta"]).toBe(
+        "interleaved-thinking-2025-05-14,thinking-display-titles-2026-12-01",
+      )
+
+      const updates = {
+        ...request,
+        providerOptions: { thinking: { type: "adaptive" as const, display: "updates" } },
+      }
+      const compiledUpdates = yield* compileRequest(updates)
+      const preparedUpdates = yield* AnthropicMessages.route.prepareTransport(compiledUpdates.body, updates)
+      expect(compiledUpdates.body.thinking).toEqual({ type: "adaptive", display: "updates" })
+      expect(preparedUpdates.request.headers["anthropic-beta"]).toBe("interleaved-thinking-2025-05-14")
+    }),
+  )
+
   it.effect("forwards unknown values for pass-through string enums", () =>
     Effect.gen(function* () {
       const prepared = yield* compileRequest({

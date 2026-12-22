@@ -301,6 +301,22 @@ describe("OpenAI Responses route", () => {
     }),
   )
 
+  it.effect("sends disabled reasoning effort for Persistent variants", () =>
+    Effect.gen(function* () {
+      const prepared = yield* compileRequest({
+        ...request,
+        providerOptions: {
+          reasoningEffort: "disabled",
+          reasoningSummary: "auto",
+          include: ["reasoning.encrypted_content"],
+        },
+      })
+
+      expect(prepared.body.reasoning).toEqual({ effort: "disabled", summary: "auto" })
+      expect(prepared.body.include).toEqual(["reasoning.encrypted_content"])
+    }),
+  )
+
   it.effect("lowers reasoning mode and context into the reasoning object", () =>
     Effect.gen(function* () {
       const prepared = yield* compileRequest({

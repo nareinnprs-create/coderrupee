@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { Global } from "@coderrupee/core/global"
 import { Context, Schema } from "effect"
+import { OpenApi } from "effect/http-api"
+import { PublicApi } from "../../src/server/routes/instance/httpapi/public"
 import { HttpApiApp } from "../../src/server/routes/instance/httpapi/server"
 import { resetDatabase } from "../fixture/db"
 import { disposeAllInstances, tmpdir } from "../fixture/fixture"
@@ -168,57 +170,16 @@ describe("backend batch 2 HttpApi", () => {
     expect(ranBody.lastOutput ?? "").toContain(createdSession!.id)
   }, 60_000)
 
-  test("stores env secrets write-only over the API", async () => {
-    await using tmp = await tmpdir({ git: true })
-    const set = await request("/api/secret", tmp.path, {
-      method: "PUT",
-      body: JSON.stringify({ name: "CR_HTTP_SECRET", value: "http-secret-value" }),
-    })
-    expect(set.status).toBe(200)
-    const meta = await json<{ id: string; masked: string; name: string }>(set)
-    expect(meta.name).toBe("CR_HTTP_SECRET")
-    expect(JSON.stringify(meta)).not.toContain("http-secret-value")
-
-    const list = await request("/api/secret", tmp.path)
-    expect(list.status).toBe(200)
-    const listed = await json<Array<{ id: string; masked: string }>>(list)
-    expect(listed.map((item) => item.id)).toContain(meta.id)
-    expect(JSON.stringify(listed)).not.toContain("http-secret-value")
-
-    const got = await request(`/api/secret/${meta.id}`, tmp.path)
-    expect(got.status).toBe(200)
-    expect(JSON.stringify(await json(got))).not.toContain("http-secret-value")
-
-    const removed = await request(`/api/secret/${meta.id}`, tmp.path, { method: "DELETE" })
-    expect(removed.status).toBe(204)
-    const missing = await request(`/api/secret/${meta.id}`, tmp.path)
-    expect(missing.status).toBe(404)
-
-    const missingProject = await request("/api/secret", tmp.path, {
-      method: "PUT",
-      body: JSON.stringify({ name: "CR_PROJECT_ONLY", value: "v", scope: "project" }),
-    })
-    expect(missingProject.status).toBe(400)
-    const project = await request("/api/experimental/secret", tmp.path, {
-      method: "PUT",
-      body: JSON.stringify({ name: "CR_PROJECT_ONLY", value: "v", scope: "project", projectID: "proj_http" }),
-    })
-    expect(project.status).toBe(200)
-    const projectMeta = await json<{ id: string; projectID?: string; scope: string }>(project)
-    expect(projectMeta.projectID).toBe("proj_http")
-    expect(projectMeta.scope).toBe("project")
-
-    const projectList = await request("/api/experimental/secret?scope=project&projectID=proj_http&directory=/tmp/x", tmp.path)
-    expect(projectList.status).toBe(200)
-    expect((await json<Array<{ name: string; projectID?: string }>>(projectList)).map((item) => item.name)).toContain(
-      "CR_PROJECT_ONLY",
-    )
-    const globalList = await request("/api/secret?scope=global", tmp.path)
-    expect((await json<Array<{ name: string }>>(globalList)).some((item) => item.name === "CR_PROJECT_ONLY")).toBe(false)
-    const mergedList = await request("/api/secret?projectID=proj_http", tmp.path)
-    expect((await json<Array<{ name: string }>>(mergedList)).some((item) => item.name === "CR_PROJECT_ONLY")).toBe(true)
-    await request(`/api/secret/${projectMeta.id}`, tmp.path, { method: "DELETE" })
-  }, 60_000)
+  test("retired env secret routes are not advertised (OpenCode 2.6.7)", () => {
+    const spec = OpenApi.fromApi(PublicApi as never) as {
+      paths: Record<string, Record<string, unknown>>
+      components: { schemas: Record<string, unknown> }
+    }
+    expect(spec.paths["/api/secret"]).toBeUndefined()
+    expect(spec.paths["/api/experimental/secret"]).toBeUndefined()
+    expect(Object.keys(spec.components.schemas).some((name) => name.startsWith("EnvSecret."))).toBe(false)
+    expect(spec.components.schemas["env_secret.updated"]).toBeUndefined()
+  })
 
   test("manages local push devices, session bells and settings", async () => {
     await using tmp = await tmpdir({ git: true })
