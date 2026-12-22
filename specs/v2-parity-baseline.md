@@ -306,3 +306,9 @@ Fresh CLI (`0.0.0-v2-completion-202612201422`) and desktop package (`coderrupee-
 ## OpenCode 2.6.6 parity pass timing (2026-12-21/22)
 
 Final packaged build after chunk path fix + startup overlap: CLI `0.0.0-v2-completion-202612210951` (381,496,320 bytes), installer 236,087,417 bytes. `scripts/timing.ts` samples 8105/8138/8398/8430/8609 ms, median **8398 ms** vs upstream Rune median 7164 ms = **1.17x** (passes 1.25x yardstick); packaged smoke GREEN (2 root nodes).
+
+---
+
+## OpenCode 2.6.6 full extract/parity pass timing (2026-12-22)
+
+CLI `0.0.0-v2-completion-202612220316` (397,568,000 bytes); installer 238,592,000 bytes. `scripts/timing.ts` samples 7728/7740/8306/8565/9037 ms, median **8306 ms** vs upstream Rune median 7164 ms = **1.16x** (passes 1.25x); packaged smoke GREEN (2 root nodes).
