@@ -1,0 +1,3 @@
+[test]
+# Migration tests use explicit temporary directories and do not need the full app preload.
+preload = []
