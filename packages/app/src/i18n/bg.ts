@@ -1251,4 +1251,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Инсталиране на CLI...",
+  "desktop.cli.installed.title": "CLI е инсталиран",
+  "desktop.cli.installed.message": "CLI е инсталиран в {{path}}\n\nРестартирайте терминала, за да използвате командата 'opencode2'.",
+  "desktop.cli.failed.title": "Неуспешна инсталация",
+  "desktop.cli.failed.message": "CLI не можа да бъде инсталиран: {{error}}",
+  "desktop.onboarding.defaultProject": "Проект по подразбиране",
+  "command.tab.closeToRight": "Затваряне на разделите вдясно",
 }

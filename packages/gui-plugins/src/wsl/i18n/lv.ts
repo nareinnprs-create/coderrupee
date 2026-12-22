@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Neizdevās instalēt distribūciju: {{distro}}",
   "error.installOpencode": "CoderRupee instalēšana neizdevās",
   "error.alreadyAdded": "{{distro}} jau ir pievienota",
-  "error.opencodeMissing": "opencode nav instalēts šajā distribūcijā",
-  "error.opencodeCannotRun": "opencode ir instalēts, bet to nevar palaist",
+  "error.opencodeMissing": "coderrupee nav instalēts šajā distribūcijā",
+  "error.opencodeCannotRun": "coderrupee ir instalēts, bet to nevar palaist",
   "error.opencodeNotInstalled": "CoderRupee nav instalēts {{distro}}",
   "error.updateVersion":
     "CoderRupee atjaunināšana pabeigta, bet {{distro}} joprojām rāda {{installed}}; gaidīts {{expected}}",

@@ -1331,4 +1331,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Instal CLI...",
+  "desktop.cli.installed.title": "CLI Terinstal",
+  "desktop.cli.installed.message": "CLI terinstal di {{path}}\n\nMulai ulang terminal untuk menggunakan perintah 'opencode2'.",
+  "desktop.cli.failed.title": "Instalasi Gagal",
+  "desktop.cli.failed.message": "Gagal menginstal CLI: {{error}}",
+  "desktop.onboarding.defaultProject": "Proyek Bawaan",
+  "command.tab.closeToRight": "Tutup tab di sebelah kanan",
 }

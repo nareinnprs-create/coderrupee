@@ -1258,4 +1258,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "CLI އިންސްޓޯލް ކުރާށެވެ...",
+  "desktop.cli.installed.title": "CLI އިންސްޓޯލް ކުރެވިއްޖެ",
+  "desktop.cli.installed.message": "CLI އިންސްޓޯލް ކުރެވިފައިވަނީ ⁨{{path}}⁩ އަށެވެ\n\n'opencode2' ކޮމާންޑް ބޭނުންކުރުމަށް ޓާމިނަލް އަލުން ފަށާށެވެ.",
+  "desktop.cli.failed.title": "އިންސްޓޯލް ކުރުން ނާކާމިޔާބުވެއްޖެ",
+  "desktop.cli.failed.message": "CLI އިންސްޓޯލް ނުކުރެވުނެވެ: ⁨{{error}}⁩",
+  "desktop.onboarding.defaultProject": "ޑީފޯލްޓް ޕްރޮޖެކްޓް",
+  "command.tab.closeToRight": "ކަނާތްފަރާތުގެ ޓެބްތައް ބަންދުކުރާ",
 }

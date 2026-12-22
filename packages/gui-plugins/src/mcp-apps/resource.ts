@@ -1,4 +1,4 @@
-import { jsonValue, resourceHtml } from "./protocol"
+import { buildMcpAppDocument, isUiResource, jsonValue, type McpAppCsp, type McpAppDocument } from "./protocol"
 
 /**
  * The backend contract needed to read a `ui://` MCP resource's HTML. The standard endpoint is tried first, then the
@@ -10,7 +10,13 @@ export const MCP_UI_RESOURCE_CONTRACT = {
 } as const
 
 export type McpUiResourceRead =
-  | { readonly status: "ok"; readonly html: string | undefined }
+  | {
+      readonly status: "ok"
+      readonly html: string
+      readonly border: boolean
+      readonly csp: McpAppCsp
+      readonly document: McpAppDocument
+    }
   | { readonly status: "error"; readonly message: string }
   | { readonly status: "unsupported"; readonly required: typeof MCP_UI_RESOURCE_CONTRACT }
 
@@ -36,12 +42,19 @@ export async function readUiResource(input: {
   readonly fetch?: typeof globalThis.fetch
   readonly signal?: AbortSignal
 }): Promise<McpUiResourceRead> {
+  if (!isUiResource(input.uri)) return { status: "error", message: "Only ui:// resources can be read" }
   const request = input.fetch ?? globalThis.fetch
   const headers: Record<string, string> = { accept: "application/json" }
 
   if (input.password) headers.authorization = `Basic ${btoa(`coderrupee:${input.password}`)}`
 
-  const read = async (path: string): Promise<{ readonly status: "missing" } | { readonly status: "value"; readonly html: string | undefined } | { readonly status: "error"; readonly message: string }> => {
+  const read = async (
+    path: string,
+  ): Promise<
+    | { readonly status: "missing" }
+    | { readonly status: "value"; readonly document: McpAppDocument }
+    | { readonly status: "error"; readonly message: string }
+  > => {
     const target = input.baseUrl ? new URL(path, input.baseUrl.endsWith("/") ? input.baseUrl : `${input.baseUrl}/`) : new URL(path, "http://local.invalid/")
 
     target.searchParams.set("uri", input.uri)
@@ -65,8 +78,12 @@ export async function readUiResource(input: {
         return { status: "error", message: errorMessage(body, response.status) }
       }
       const value: unknown = await response.json()
+      const built = buildMcpAppDocument(jsonValue(value), input.uri)
 
-      return { status: "value", html: resourceHtml(jsonValue(value)) }
+      if (built.status === "error") return { status: "error", message: built.message }
+      if (built.status === "none") return { status: "value", document: { html: "", border: true, csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] } } }
+
+      return { status: "value", document: built.document }
     } catch (cause) {
       if (input.signal?.aborted) return { status: "error", message: "Request aborted" }
 
@@ -76,12 +93,16 @@ export async function readUiResource(input: {
 
   const standard = await read("api/mcp/resource/read")
 
-  if (standard.status === "value") return { status: "ok", html: standard.html }
+  if (standard.status === "value") return ok(standard.document)
   if (standard.status === "error") return { status: "error", message: standard.message }
   const experimental = await read("api/experimental/mcp/resource/read")
 
-  if (experimental.status === "value") return { status: "ok", html: experimental.html }
+  if (experimental.status === "value") return ok(experimental.document)
   if (experimental.status === "error") return { status: "error", message: experimental.message }
 
   return { status: "unsupported", required: MCP_UI_RESOURCE_CONTRACT }
+}
+
+function ok(document: McpAppDocument): McpUiResourceRead {
+  return { status: "ok", html: document.html, border: document.border, csp: document.csp, document }
 }

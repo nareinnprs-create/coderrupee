@@ -1,17 +1,16 @@
-import { createSignal, onCleanup, onMount, Show } from "solid-js"
+import { onCleanup, onMount, Show } from "solid-js"
 import { usePlugin } from "@coderrupee/plugin/gui"
 import type definition from "./index"
 import { createMcpAppBridge, type McpAppMessage, type McpAppModelContext } from "./bridge"
-import { MCP_APP_METHODS, type JsonValue, type McpAppDisplayMode } from "./protocol"
+import { MCP_APP_METHODS, type JsonValue, type McpAppCsp, type McpAppDisplayMode } from "./protocol"
 
-/**
- * Sandboxed MCP App view: the app's HTML runs in an iframe with only `allow-scripts` (no same-origin access), and
- * talks to the host through the validated `ui://` bridge. Gated by the plugin's `enabled` config store.
- */
+/** Sandboxed MCP App view: the app's HTML runs in an iframe with only `allow-scripts` (no same-origin, forms or
+ * popups) and every device permission denied. It talks to the host only through the validated `ui://` bridge. */
 export default function McpAppView(props: {
   readonly enabled: boolean
   readonly resourceUri: string
   readonly html: string
+  readonly csp?: McpAppCsp
   readonly title?: string
   readonly onOpenLink?: (url: string) => void
   readonly onMessage?: (message: McpAppMessage) => void
@@ -19,27 +18,23 @@ export default function McpAppView(props: {
   readonly onReadResource?: (uri: string) => Promise<JsonValue>
 }) {
   const ctx = usePlugin<typeof definition>()
-  const [displayMode, setDisplayMode] = createSignal<McpAppDisplayMode>("inline")
+  const displayMode = (): McpAppDisplayMode => "inline"
   let frame: HTMLIFrameElement | undefined
 
   const hostContext = () => ({
     theme: ctx.appearance.mode(),
     locale: ctx.locale.locale(),
-    resourceUri: props.resourceUri,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   })
 
   const bridge = createMcpAppBridge({
     target: () => frame?.contentWindow,
     post: (message) => frame?.contentWindow?.postMessage(message, "*"),
     hostContext: hostContext(),
+    csp: props.csp,
     onOpenLink: props.onOpenLink,
     onMessage: props.onMessage,
     onUpdateModelContext: props.onUpdateModelContext,
-    onRequestDisplayMode: (mode) => {
-      setDisplayMode(mode)
-
-      return mode
-    },
     onReadResource: props.onReadResource,
   })
 
@@ -67,10 +62,7 @@ export default function McpAppView(props: {
       <div
         data-component="mcp-app"
         data-display-mode={displayMode()}
-        classList={{
-          "relative flex min-h-0 flex-1 flex-col overflow-hidden bg-v2-background-bg-base": true,
-          "fixed inset-0 z-50": displayMode() === "fullscreen",
-        }}
+        class="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-v2-background-bg-base"
       >
         <iframe
           ref={frame}
@@ -78,6 +70,7 @@ export default function McpAppView(props: {
           title={props.title ?? props.resourceUri}
           sandbox="allow-scripts"
           referrerpolicy="no-referrer"
+          allow="camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; clipboard-read 'none'; clipboard-write 'none'; usb 'none'; serial 'none'; hid 'none'; bluetooth 'none'"
           srcdoc={props.html}
           onLoad={() => bridge.notify(MCP_APP_METHODS.hostContextChanged, hostContext())}
         />

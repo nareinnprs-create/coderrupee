@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Gagal memasang distro: {{distro}}",
   "error.installOpencode": "Pemasangan CoderRupee gagal",
   "error.alreadyAdded": "{{distro}} telah pun ditambah",
-  "error.opencodeMissing": "opencode tidak dipasang dalam distro ini",
-  "error.opencodeCannotRun": "opencode dipasang tetapi tidak dapat dijalankan",
+  "error.opencodeMissing": "coderrupee tidak dipasang dalam distro ini",
+  "error.opencodeCannotRun": "coderrupee dipasang tetapi tidak dapat dijalankan",
   "error.opencodeNotInstalled": "CoderRupee tidak dipasang dalam {{distro}}",
   "error.updateVersion":
     "Kemas kini CoderRupee selesai tetapi {{distro}} masih melaporkan {{installed}}; sepatutnya {{expected}}",

@@ -1244,4 +1244,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Namesti CLI...",
+  "desktop.cli.installed.title": "CLI je nameščen",
+  "desktop.cli.installed.message": "CLI je nameščen v {{path}}\n\nZa uporabo ukaza 'opencode2' znova zaženite terminal.",
+  "desktop.cli.failed.title": "Namestitev ni uspela",
+  "desktop.cli.failed.message": "CLI-ja ni bilo mogoče namestiti: {{error}}",
+  "desktop.onboarding.defaultProject": "Privzeti projekt",
+  "command.tab.closeToRight": "Zapri zavihke na desni",
 }

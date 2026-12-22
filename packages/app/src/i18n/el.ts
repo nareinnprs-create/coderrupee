@@ -1254,4 +1254,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Εγκατάσταση CLI...",
+  "desktop.cli.installed.title": "Το CLI εγκαταστάθηκε",
+  "desktop.cli.installed.message": "Το CLI εγκαταστάθηκε στη διαδρομή {{path}}\n\nΕπανεκκινήστε το τερματικό για να χρησιμοποιήσετε την εντολή 'opencode2'.",
+  "desktop.cli.failed.title": "Η εγκατάσταση απέτυχε",
+  "desktop.cli.failed.message": "Αποτυχία εγκατάστασης του CLI: {{error}}",
+  "desktop.onboarding.defaultProject": "Προεπιλεγμένο έργο",
+  "command.tab.closeToRight": "Κλείσιμο καρτελών στα δεξιά",
 }

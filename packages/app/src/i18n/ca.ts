@@ -1254,4 +1254,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Instal·la la CLI...",
+  "desktop.cli.installed.title": "CLI instal·lada",
+  "desktop.cli.installed.message": "La CLI s'ha instal·lat a {{path}}\n\nReinicieu el terminal per utilitzar l'ordre 'opencode2'.",
+  "desktop.cli.failed.title": "La instal·lació ha fallat",
+  "desktop.cli.failed.message": "No s'ha pogut instal·lar la CLI: {{error}}",
+  "desktop.onboarding.defaultProject": "Projecte predeterminat",
+  "command.tab.closeToRight": "Tanca les pestanyes de la dreta",
 }

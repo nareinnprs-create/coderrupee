@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Namestitev distribucije ni uspela: {{distro}}",
   "error.installOpencode": "Namestitev CoderRupee ni uspela",
   "error.alreadyAdded": "{{distro}} je že dodan",
-  "error.opencodeMissing": "opencode ni nameščen v tej distribuciji",
-  "error.opencodeCannotRun": "opencode je nameščen, vendar se ne more zagnati",
+  "error.opencodeMissing": "coderrupee ni nameščen v tej distribuciji",
+  "error.opencodeCannotRun": "coderrupee je nameščen, vendar se ne more zagnati",
   "error.opencodeNotInstalled": "CoderRupee ni nameščen v {{distro}}",
   "error.updateVersion":
     "Posodobitev CoderRupee je končana, vendar {{distro}} še vedno poroča {{installed}}; pričakovano {{expected}}",

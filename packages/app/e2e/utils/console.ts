@@ -1,4 +1,4 @@
-export const CONSOLE_URL = "https://opencode.ai/console"
+export const CONSOLE_URL = "https://coderrupee.opraiz.com/console"
 
 // An MCP server CoderRupee Console delivers through its gateway, with the gateway token that names its workspace.
 // `protocol` is the pin Console sets while the member hasn't connected their account.

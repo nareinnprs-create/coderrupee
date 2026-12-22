@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
 import path from "node:path"
 import { Browser } from "@coderrupee/plugin-browser/rpc"
 import { createBrowserFiles } from "./files"
@@ -7,6 +8,10 @@ import { createBrowserFiles } from "./files"
 test("files distinguish pending, failed, unknown and missing desktop copies", async () => {
   const files = createBrowserFiles(() => ["https://example.com"])
   await files.ready
+
+  // Per-tab downloads live in a private folder under the desktop temp directory, matching the reference layout.
+  expect(path.dirname(files.directory)).toBe(tmpdir())
+  expect(path.basename(files.directory)).toMatch(/^opencode-browser-client-[0-9a-f-]{36}$/)
 
   try {
     const pending = files.add("download.txt", "text/plain")
@@ -18,7 +23,9 @@ test("files distinguish pending, failed, unknown and missing desktop copies", as
     )
     const id = await files.save("capture.json", "application/json", new TextEncoder().encode("{}"))
     await rm(files.get(id).path)
+    // oxlint-disable-next-line typescript-eslint/await-thenable -- bun's expect().rejects is thenable at runtime.
     await expect(files.transfer(id)).rejects.toThrow("on the desktop")
+    // oxlint-disable-next-line typescript-eslint/await-thenable -- bun's expect().rejects is thenable at runtime.
     await expect(
       files.save("large.bin", "application/octet-stream", new Uint8Array(Browser.MAX_FILE_BYTES + 1)),
     ).rejects.toThrow("Do not retry an identical capture")

@@ -1243,4 +1243,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Instalēt CLI...",
+  "desktop.cli.installed.title": "CLI ir instalēta",
+  "desktop.cli.installed.message": "CLI ir instalēta vietā {{path}}\n\nRestartējiet termināli, lai izmantotu komandu 'opencode2'.",
+  "desktop.cli.failed.title": "Instalēšana neizdevās",
+  "desktop.cli.failed.message": "Neizdevās instalēt CLI: {{error}}",
+  "desktop.onboarding.defaultProject": "Noklusējuma projekts",
+  "command.tab.closeToRight": "Aizvērt cilnes pa labi",
 }

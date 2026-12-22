@@ -39,8 +39,8 @@ export default {
   "error.installDistro": "فشل تثبيت التوزيعة: {{distro}}",
   "error.installOpencode": "فشل تثبيت CoderRupee",
   "error.alreadyAdded": "تمت إضافة {{distro}} بالفعل",
-  "error.opencodeMissing": "opencode غير مثبت في هذه التوزيعة",
-  "error.opencodeCannotRun": "opencode مثبت، لكن تعذر تشغيله",
+  "error.opencodeMissing": "coderrupee غير مثبت في هذه التوزيعة",
+  "error.opencodeCannotRun": "coderrupee مثبت، لكن تعذر تشغيله",
   "error.opencodeNotInstalled": "CoderRupee غير مثبت في {{distro}}",
   "error.updateVersion":
     "اكتمل تحديث CoderRupee، لكن {{distro}} ما زالت تعرض الإصدار {{installed}}؛ الإصدار المتوقع هو {{expected}}",

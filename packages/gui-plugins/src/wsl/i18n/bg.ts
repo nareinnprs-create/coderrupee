@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Неуспешно инсталиране на дистрибуция: {{distro}}",
   "error.installOpencode": "Инсталирането на CoderRupee е неуспешно",
   "error.alreadyAdded": "{{distro}} вече е добавен",
-  "error.opencodeMissing": "opencode не е инсталиран в тази дистрибуция",
-  "error.opencodeCannotRun": "opencode е инсталиран, но не може да стартира",
+  "error.opencodeMissing": "coderrupee не е инсталиран в тази дистрибуция",
+  "error.opencodeCannotRun": "coderrupee е инсталиран, но не може да стартира",
   "error.opencodeNotInstalled": "CoderRupee не е инсталиран в {{distro}}",
   "error.updateVersion":
     "CoderRupee актуализацията приключи, но {{distro}} все още съобщава {{installed}}; очаквано {{expected}}",

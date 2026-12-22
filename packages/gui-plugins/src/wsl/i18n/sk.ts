@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Nepodarilo sa nainštalovať distribúciu: {{distro}}",
   "error.installOpencode": "Inštalácia CoderRupee zlyhala",
   "error.alreadyAdded": "{{distro}} je už pridaná",
-  "error.opencodeMissing": "opencode nie je v tejto distribúcii nainštalovaný",
-  "error.opencodeCannotRun": "opencode je nainštalovaný, ale nedá sa spustiť",
+  "error.opencodeMissing": "coderrupee nie je v tejto distribúcii nainštalovaný",
+  "error.opencodeCannotRun": "coderrupee je nainštalovaný, ale nedá sa spustiť",
   "error.opencodeNotInstalled": "CoderRupee nie je nainštalovaný v {{distro}}",
   "error.updateVersion":
     "Aktualizácia CoderRupee bola dokončená, ale {{distro}} stále hlási {{installed}}; očakávané {{expected}}",

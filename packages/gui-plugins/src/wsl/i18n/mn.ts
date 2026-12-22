@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Дистро суулгаж чадсангүй: {{distro}}",
   "error.installOpencode": "CoderRupee суулгаж чадсангүй",
   "error.alreadyAdded": "{{distro}} аль хэдийн нэмэгдсэн байна",
-  "error.opencodeMissing": "opencode энэ түгээлтэд суулгаагүй байна",
-  "error.opencodeCannotRun": "opencode суулгасан боловч ажиллуулж чадсангүй",
+  "error.opencodeMissing": "coderrupee энэ түгээлтэд суулгаагүй байна",
+  "error.opencodeCannotRun": "coderrupee суулгасан боловч ажиллуулж чадсангүй",
   "error.opencodeNotInstalled": "CoderRupee-г {{distro}}-д суулгаагүй байна",
   "error.updateVersion":
     "CoderRupee шинэчлэлт дууссан боловч {{distro}} мэдээлсэн хэвээр {{installed}}; хүлээгдэж буй {{expected}}",

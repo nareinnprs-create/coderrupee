@@ -40,7 +40,7 @@ export default {
   "error.installOpencode": "CoderRupee gurmak şowsuz",
   "error.alreadyAdded": "{{distro}} eýýäm goşuldy",
   "error.opencodeMissing": "açyk kod bu distroda gurlanok",
-  "error.opencodeCannotRun": "opencode guruldy, ýöne işledip bilmedi",
+  "error.opencodeCannotRun": "coderrupee guruldy, ýöne işledip bilmedi",
   "error.opencodeNotInstalled": "CoderRupee {{distro}} gurulmady",
   "error.updateVersion":
     "CoderRupee täzelenmesi gutardy, ýöne {{distro}} henizem {{installed}} habar berýär; garaşylýan {{expected}}",

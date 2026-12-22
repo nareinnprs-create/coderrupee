@@ -1245,4 +1245,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Насб кардани CLI...",
+  "desktop.cli.installed.title": "CLI насб шуд",
+  "desktop.cli.installed.message": "CLI дар {{path}} насб шуд\n\nБарои истифодаи фармони 'opencode2' терминалро аз нав оғоз кунед.",
+  "desktop.cli.failed.title": "Насбкунӣ ноком шуд",
+  "desktop.cli.failed.message": "Насб кардани CLI муяссар нашуд: {{error}}",
+  "desktop.onboarding.defaultProject": "Лоиҳаи пешфарз",
+  "command.tab.closeToRight": "Пӯшидани варақаҳои тарафи рост",
 }

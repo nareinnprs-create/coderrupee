@@ -1211,4 +1211,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "CLIን ጫን...",
+  "desktop.cli.installed.title": "CLI ተጭኗል",
+  "desktop.cli.installed.message": "CLI በ{{path}} ላይ ተጭኗል\n\nየ'opencode2' ትዕዛዝን ለመጠቀም ተርሚናልዎን ዳግም ያስጀምሩ።",
+  "desktop.cli.failed.title": "መጫን አልተሳካም",
+  "desktop.cli.failed.message": "CLIን መጫን አልተሳካም፦ {{error}}",
+  "desktop.onboarding.defaultProject": "ነባሪ ፕሮጀክት",
+  "command.tab.closeToRight": "በቀኝ ያሉትን ትሮች ዝጋ",
 }

@@ -1241,4 +1241,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Installera CLI...",
+  "desktop.cli.installed.title": "CLI installerat",
+  "desktop.cli.installed.message": "CLI har installerats i {{path}}.\n\nStarta om terminalen för att använda kommandot 'opencode2'.",
+  "desktop.cli.failed.title": "Installationen misslyckades",
+  "desktop.cli.failed.message": "Det gick inte att installera CLI: {{error}}",
+  "desktop.onboarding.defaultProject": "Standardprojekt",
+  "command.tab.closeToRight": "Stäng flikar till höger",
 }

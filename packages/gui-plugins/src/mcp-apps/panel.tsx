@@ -128,6 +128,7 @@ export default function McpAppsPanel(props: { session: MountedSession }) {
                   enabled={ctx.stores.config.value.enabled}
                   resourceUri={uri()}
                   html={html()}
+                  csp={reading.latest?.status === "ok" ? reading.latest.csp : undefined}
                   onOpenLink={(url) => ctx.system.openExternal(url)}
                   onMessage={(message) => ctx.screen.current()?.composer.insert(message.text)}
                   onReadResource={readResource}

@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Dağıtım kurulamadı: {{distro}}",
   "error.installOpencode": "CoderRupee kurulamadı",
   "error.alreadyAdded": "{{distro}} zaten eklendi",
-  "error.opencodeMissing": "opencode bu dağıtımda kurulu değil",
-  "error.opencodeCannotRun": "opencode kurulu ancak çalıştırılamadı",
+  "error.opencodeMissing": "coderrupee bu dağıtımda kurulu değil",
+  "error.opencodeCannotRun": "coderrupee kurulu ancak çalıştırılamadı",
   "error.opencodeNotInstalled": "CoderRupee, {{distro}} içinde kurulu değil",
   "error.updateVersion":
     "CoderRupee güncellemesi tamamlandı ancak {{distro}} hâlâ {{installed}} sürümünü bildiriyor; beklenen sürüm: {{expected}}",

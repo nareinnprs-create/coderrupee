@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "დისტროს დაყენება ვერ მოხერხდა: {{distro}}",
   "error.installOpencode": "CoderRupee ინსტალაცია ვერ მოხერხდა",
   "error.alreadyAdded": "{{distro}} უკვე დამატებულია",
-  "error.opencodeMissing": "opencode არ არის დაინსტალირებული ამ დისტროში",
-  "error.opencodeCannotRun": "opencode დაინსტალირებულია, მაგრამ ვერ გაშვება",
+  "error.opencodeMissing": "coderrupee არ არის დაინსტალირებული ამ დისტროში",
+  "error.opencodeCannotRun": "coderrupee დაინსტალირებულია, მაგრამ ვერ გაშვება",
   "error.opencodeNotInstalled": "CoderRupee არ არის დაინსტალირებული {{distro}}",
   "error.updateVersion":
     "CoderRupee განახლება დასრულდა, მაგრამ {{distro}} კვლავ იუწყება {{installed}}; მოსალოდნელია {{expected}}",

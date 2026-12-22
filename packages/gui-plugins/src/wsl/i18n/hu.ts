@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "A disztribúció telepítése sikertelen: {{distro}}",
   "error.installOpencode": "Az CoderRupee telepítése sikertelen",
   "error.alreadyAdded": "A(z) {{distro}} már hozzá van adva",
-  "error.opencodeMissing": "Az opencode nincs telepítve ebben a disztribúcióban",
-  "error.opencodeCannotRun": "Az opencode telepítve van, de nem futtatható",
+  "error.opencodeMissing": "Az coderrupee nincs telepítve ebben a disztribúcióban",
+  "error.opencodeCannotRun": "Az coderrupee telepítve van, de nem futtatható",
   "error.opencodeNotInstalled": "Az CoderRupee nincs telepítve ebben: {{distro}}",
   "error.updateVersion":
     "Az CoderRupee frissítése befejeződött, de a(z) {{distro}} továbbra is ezt jelenti: {{installed}}; a várt érték: {{expected}}",

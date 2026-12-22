@@ -1236,4 +1236,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "نصب CLI...",
+  "desktop.cli.installed.title": "CLI نصب شد",
+  "desktop.cli.installed.message": "CLI در ⁨{{path}}⁩ نصب شد\n\nبرای استفاده از دستور 'opencode2'، ترمینال را دوباره راه‌اندازی کنید.",
+  "desktop.cli.failed.title": "نصب ناموفق بود",
+  "desktop.cli.failed.message": "نصب CLI ناموفق بود: ⁨{{error}}⁩",
+  "desktop.onboarding.defaultProject": "پروژه پیش‌فرض",
+  "command.tab.closeToRight": "بستن برگه‌های سمت راست",
 }

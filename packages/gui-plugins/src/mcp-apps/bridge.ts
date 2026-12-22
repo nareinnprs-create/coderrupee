@@ -1,18 +1,23 @@
 import {
-  allowedOpenLink,
   asRecord,
+  clampHeight,
+  EMPTY_MCP_APP_CSP,
   isDisplayMode,
   isUiResource,
   jsonRpcError,
   jsonRpcNotification,
   jsonRpcResult,
+  MCP_APP_MAX_HEIGHT,
   MCP_APP_METHODS,
   MCP_APP_PROTOCOL_VERSION,
   messageText,
   parseJsonRpcMessage,
+  stripResourceTypes,
+  validateExternalLink,
   type JsonRpcMessage,
   type JsonRpcResponse,
   type JsonValue,
+  type McpAppCsp,
   type McpAppDisplayMode,
 } from "./protocol"
 
@@ -39,12 +44,15 @@ export type McpAppBridgeOptions = {
   readonly hostInfo?: McpAppHostInfo
   readonly hostCapabilities?: Readonly<Record<string, JsonValue>>
   readonly hostContext?: JsonValue
-  /** Sandboxed iframes report `"null"`; set this only for an app served from a known origin. */
+  /** CSP allow-lists declared by the app's resource; reported to the app through `hostCapabilities.sandbox.csp`. */
+  readonly csp?: McpAppCsp
+  /** Sandboxed iframes report `"null"`; set this only for an app served from a known origin. Never `"*"`. */
   readonly allowedOrigin?: string
+  /** Limits which `resources/read` URIs the app may request; defaults to `ui://` resources. */
+  readonly allowedResourceUri?: (uri: string) => boolean
   readonly onOpenLink?: (url: string) => void | Promise<void>
   readonly onMessage?: (message: McpAppMessage) => void | Promise<void>
   readonly onUpdateModelContext?: (context: McpAppModelContext) => void | Promise<void>
-  readonly onRequestDisplayMode?: (mode: McpAppDisplayMode) => McpAppDisplayMode | Promise<McpAppDisplayMode>
   readonly onReadResource?: (uri: string) => JsonValue | Promise<JsonValue>
 }
 
@@ -64,10 +72,33 @@ export type McpAppBridge = {
 /** The host side of the MCP Apps `ui://` bridge: validates postMessage traffic and answers app requests. */
 export function createMcpAppBridge(options: McpAppBridgeOptions): McpAppBridge {
   let initialized = false
-  let displayMode: McpAppDisplayMode = "inline"
   let modelContext: McpAppModelContext | undefined
   let disposed = false
-  const allowedOrigin = options.allowedOrigin ?? "null"
+  // The iframe is sandboxed with allow-scripts only, so its origin is opaque ("null"). A wildcard is never accepted.
+  const allowedOrigin = options.allowedOrigin && options.allowedOrigin !== "*" ? options.allowedOrigin : "null"
+  const allowedResourceUri = options.allowedResourceUri ?? isUiResource
+
+  const hostCapabilities = (): JsonValue => ({
+    openLinks: {},
+    serverTools: {},
+    serverResources: {},
+    logging: {},
+    sandbox: { csp: cspJson(options.csp ?? EMPTY_MCP_APP_CSP), permissions: {} },
+    ...options.hostCapabilities,
+  })
+
+  const hostContext = (): JsonValue => ({
+    theme: "light",
+    locale: "en",
+    timeZone: "UTC",
+    displayMode: "inline",
+    availableDisplayModes: ["inline"],
+    containerDimensions: { maxHeight: MCP_APP_MAX_HEIGHT },
+    platform: "desktop",
+    ...(options.hostContext && typeof options.hostContext === "object" && !Array.isArray(options.hostContext)
+      ? options.hostContext
+      : {}),
+  })
 
   const reply = (response: JsonRpcResponse) => {
     if (!disposed) options.post(response)
@@ -88,26 +119,29 @@ export function createMcpAppBridge(options: McpAppBridgeOptions): McpAppBridge {
             name: options.hostInfo?.name ?? "CoderRupee",
             version: options.hostInfo?.version ?? "2",
           },
-          hostCapabilities: options.hostCapabilities ?? {},
-          hostContext: options.hostContext ?? {},
+          hostCapabilities: hostCapabilities(),
+          hostContext: hostContext(),
         })
       }
+      case MCP_APP_METHODS.ping:
+        return jsonRpcResult(id, {})
       case MCP_APP_METHODS.resourceRead: {
         const uri = params?.uri
 
-        if (typeof uri !== "string" || !isUiResource(uri)) return jsonRpcError(id, -32602, "Only ui:// resources can be read")
+        if (typeof uri !== "string" || !uri) return jsonRpcError(id, -32602, "resources/read needs a uri")
+        if (!allowedResourceUri(uri)) return jsonRpcError(id, -32602, "Only ui:// resources can be read")
         if (!options.onReadResource) return jsonRpcError(id, -32601, "resources/read is unavailable")
 
         try {
-          return jsonRpcResult(id, await options.onReadResource(uri))
+          return jsonRpcResult(id, stripResourceTypes(await options.onReadResource(uri)))
         } catch (cause) {
           return jsonRpcError(id, -32000, cause instanceof Error ? cause.message : "Resource read failed")
         }
       }
       case MCP_APP_METHODS.openLink: {
-        const url = params?.url
+        const url = typeof params?.url === "string" ? validateExternalLink(params.url) : undefined
 
-        if (typeof url !== "string" || !allowedOpenLink(url)) return jsonRpcError(id, -32602, "Link is not allowed")
+        if (!url) return jsonRpcError(id, -32602, "Invalid URL")
 
         try {
           await options.onOpenLink?.(url)
@@ -120,11 +154,9 @@ export function createMcpAppBridge(options: McpAppBridgeOptions): McpAppBridge {
         const mode = params?.mode
 
         if (typeof mode !== "string" || !isDisplayMode(mode)) return jsonRpcError(id, -32602, "Unknown display mode")
-        const next = (await options.onRequestDisplayMode?.(mode)) ?? mode
 
-        displayMode = isDisplayMode(next) ? next : "inline"
-
-        return jsonRpcResult(id, { mode: displayMode })
+        // The host supports inline views only; fullscreen and pip requests resolve to inline.
+        return jsonRpcResult(id, { mode: "inline" })
       }
       case MCP_APP_METHODS.message: {
         const text = messageText(params)
@@ -153,20 +185,20 @@ export function createMcpAppBridge(options: McpAppBridgeOptions): McpAppBridge {
         }
       }
       default:
-        return jsonRpcError(id, -32601, `Unknown method: ${method}`)
+        return jsonRpcError(id, -32601, `Method not found: ${method}`)
     }
   }
 
   return {
     initialized: () => initialized,
-    displayMode: () => displayMode,
+    displayMode: () => "inline",
     modelContext: () => modelContext,
     async receive(event) {
       if (disposed) return undefined
       const target = options.target()
 
       if (!target || event.source !== target) return undefined
-      if (event.origin !== allowedOrigin && event.origin !== "") return undefined
+      if (event.origin !== allowedOrigin) return undefined
       const message = parseJsonRpcMessage(event.data)
 
       if (!message) return undefined
@@ -176,6 +208,7 @@ export function createMcpAppBridge(options: McpAppBridgeOptions): McpAppBridge {
 
       if (!("id" in message)) {
         if (message.method === MCP_APP_METHODS.initialized) initialized = true
+        if (message.method === MCP_APP_METHODS.sizeChanged) clampHeight(Number(params?.height))
 
         return undefined
       }
@@ -193,5 +226,14 @@ export function createMcpAppBridge(options: McpAppBridgeOptions): McpAppBridge {
     dispose() {
       disposed = true
     },
+  }
+}
+
+function cspJson(csp: McpAppCsp): JsonValue {
+  return {
+    connectDomains: [...csp.connectDomains],
+    resourceDomains: [...csp.resourceDomains],
+    frameDomains: [...csp.frameDomains],
+    baseUriDomains: [...csp.baseUriDomains],
   }
 }

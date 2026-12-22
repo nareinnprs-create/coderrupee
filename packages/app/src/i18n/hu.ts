@@ -1254,4 +1254,5 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "command.tab.closeToRight": "Jobbra lévő lapok bezárása",
 }

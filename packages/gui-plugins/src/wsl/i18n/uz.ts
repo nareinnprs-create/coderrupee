@@ -41,7 +41,7 @@ export default {
   "error.installOpencode": "CoderRupee oʻrnatilmadi",
   "error.alreadyAdded": "{{distro}} allaqachon qo'shilgan",
   "error.opencodeMissing": "Opencode ushbu tarqatishda o'rnatilmagan",
-  "error.opencodeCannotRun": "opencode o'rnatilgan, lekin ishga tushirilmadi",
+  "error.opencodeCannotRun": "coderrupee o'rnatilgan, lekin ishga tushirilmadi",
   "error.opencodeNotInstalled": "CoderRupee {{distro}} da o'rnatilmagan",
   "error.updateVersion":
     "CoderRupee yangilanishi tugallandi, lekin {{distro}} hali ham {{installed}} haqida xabar beradi; kutilgan {{expected}}",

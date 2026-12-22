@@ -1240,4 +1240,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "CLI gurmak...",
+  "desktop.cli.installed.title": "CLI guruldy",
+  "desktop.cli.installed.message": "CLI {{path}} ýoluna guruldy\n\n'opencode2' buýrugyny ulanmak üçin terminaly täzeden açyň.",
+  "desktop.cli.failed.title": "Gurmak başa barmady",
+  "desktop.cli.failed.message": "CLI gurup bolmady: {{error}}",
+  "desktop.onboarding.defaultProject": "Bellenen taslama",
+  "command.tab.closeToRight": "Sagdaky goýmalary ýapyň",
 }

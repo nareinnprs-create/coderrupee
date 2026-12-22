@@ -1248,4 +1248,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "CLI 설치...",
+  "desktop.cli.installed.title": "CLI 설치됨",
+  "desktop.cli.installed.message": "CLI가 {{path}}에 설치되었습니다\n\n'opencode2' 명령을 사용하려면 터미널을 다시 시작하세요.",
+  "desktop.cli.failed.title": "설치 실패",
+  "desktop.cli.failed.message": "CLI 설치 실패: {{error}}",
+  "desktop.onboarding.defaultProject": "기본 프로젝트",
+  "command.tab.closeToRight": "오른쪽 탭 닫기",
 }

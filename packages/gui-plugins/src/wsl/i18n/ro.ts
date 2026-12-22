@@ -39,8 +39,8 @@ export default {
   "error.installDistro": "Nu s-a putut instala distribuția: {{distro}}",
   "error.installOpencode": "Instalarea CoderRupee a eșuat",
   "error.alreadyAdded": "{{distro}} este deja adăugată",
-  "error.opencodeMissing": "opencode nu este instalat în această distribuție",
-  "error.opencodeCannotRun": "opencode este instalat, dar nu a putut fi pornit",
+  "error.opencodeMissing": "coderrupee nu este instalat în această distribuție",
+  "error.opencodeCannotRun": "coderrupee este instalat, dar nu a putut fi pornit",
   "error.opencodeNotInstalled": "CoderRupee nu este instalat în {{distro}}",
   "error.updateVersion":
     "Actualizarea CoderRupee s-a terminat, dar {{distro}} raportează tot {{installed}}; era așteptat {{expected}}",

@@ -4,6 +4,7 @@ export type DesktopMenuPlatform = "macos" | "windows"
 
 export type DesktopMenuAction =
   | "app.checkForUpdates"
+  | "app.installCli"
   | "app.relaunch"
   | "edit.undo"
   | "edit.redo"
@@ -84,6 +85,7 @@ export const DESKTOP_MENU: DesktopMenu[] = [
         action: "app.checkForUpdates",
         enabled: "updater",
       },
+      { type: "item", labelKey: "desktop.menu.installCli", action: "app.installCli" },
       { type: "item", labelKey: "desktop.menu.settings", command: "settings.open", accelerator: { macos: "Cmd+," } },
       { type: "item", labelKey: "desktop.menu.reloadWebview", action: "view.reload" },
       { type: "item", labelKey: "desktop.menu.restart", action: "app.relaunch" },
@@ -103,14 +105,14 @@ export const DESKTOP_MENU: DesktopMenu[] = [
       {
         type: "item",
         labelKey: "desktop.menu.newSession",
-        command: "session.new",
-        accelerator: { macos: "Shift+Cmd+S" },
+        command: "tab.new",
+        accelerator: { macos: "Cmd+N" },
       },
       {
         type: "item",
         labelKey: "desktop.menu.openProject",
-        command: "project.open",
-        accelerator: { macos: "Cmd+O" },
+        command: "project.select",
+        accelerator: { macos: "Cmd+O", windows: "Ctrl+O" },
       },
       {
         type: "item",
@@ -126,7 +128,13 @@ export const DESKTOP_MENU: DesktopMenu[] = [
         accelerator: { macos: "Cmd+Shift+N", windows: "Ctrl+Shift+N" },
       },
       { type: "separator" },
-      { type: "item", labelKey: "desktop.menu.closeWindow", action: "window.close", role: "close" },
+      {
+        type: "item",
+        labelKey: "desktop.menu.closeWindow",
+        action: "window.close",
+        role: "close",
+        accelerator: { macos: "Shift+Cmd+W", windows: "Ctrl+Shift+W" },
+      },
     ],
   },
   {
@@ -183,7 +191,12 @@ export const DESKTOP_MENU: DesktopMenu[] = [
     id: "view",
     labelKey: "desktop.menu.view",
     items: [
-      { type: "item", labelKey: "desktop.menu.toggleSidebar", command: "sidebar.toggle" },
+      {
+        type: "item",
+        labelKey: "desktop.menu.toggleSidebar",
+        command: "sidebar.toggle",
+        accelerator: { macos: "Shift+Cmd+B" },
+      },
       {
         type: "item",
         labelKey: "desktop.menu.toggleTerminal",
@@ -205,21 +218,21 @@ export const DESKTOP_MENU: DesktopMenu[] = [
         labelKey: "desktop.menu.actualSize",
         action: "view.resetZoom",
         role: "resetZoom",
-        accelerator: { windows: "Ctrl+0" },
+        accelerator: { macos: "Cmd+0", windows: "Ctrl+0" },
       },
       {
         type: "item",
         labelKey: "desktop.menu.zoomIn",
         action: "view.zoomIn",
         role: "zoomIn",
-        accelerator: { windows: "Ctrl++" },
+        accelerator: { macos: "Cmd+=", windows: "Ctrl++" },
       },
       {
         type: "item",
         labelKey: "desktop.menu.zoomOut",
         action: "view.zoomOut",
         role: "zoomOut",
-        accelerator: { windows: "Ctrl+-" },
+        accelerator: { macos: "Cmd+-", windows: "Ctrl+-" },
       },
       { type: "separator" },
       {
@@ -282,6 +295,18 @@ export const DESKTOP_MENU: DesktopMenu[] = [
       { type: "item", labelKey: "desktop.menu.documentation", href: "https://coderrupee.opraiz.com/docs" },
       { type: "item", labelKey: "desktop.menu.supportForum", href: "https://discord.com/invite/coderrupee" },
       { type: "item", labelKey: "desktop.menu.exportLogs", command: "logs.export" },
+      {
+        type: "item",
+        labelKey: "desktop.menu.installCli",
+        action: "app.installCli",
+        platforms: ["windows"],
+      },
+      {
+        type: "item",
+        labelKey: "desktop.menu.restart",
+        action: "app.relaunch",
+        platforms: ["windows"],
+      },
       { type: "separator" },
       {
         type: "item",

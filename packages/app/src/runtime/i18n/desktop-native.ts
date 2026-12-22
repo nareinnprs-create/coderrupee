@@ -288,9 +288,16 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.menu.shareFeedback": "Share Feedback",
   "desktop.menu.reportBug": "Report a Bug",
   "desktop.menu.ariaLabel": "CoderRupee menu",
+  "desktop.localNetworkUsage":
+    "CoderRupee connects to devices on your local network for SSH servers you add, commands you run in its terminals, and sites you open in the browser pane.",
+  "desktop.backgroundNotice.message": "CoderRupee keeps running in the background",
+  "desktop.backgroundNotice.detail":
+    "Your sessions, terminals and MCP servers keep going after you quit. You can change this anytime in Settings > General.",
+  "desktop.backgroundNotice.openSettings": "Open Settings",
+  "desktop.backgroundNotice.quit": "Quit",
 
   "desktop.cli.installed.title": "CLI Installed",
-  "desktop.cli.installed.message": "CLI installed to {{path}}\n\nRestart your terminal to use the 'opencode' command.",
+  "desktop.cli.installed.message": "CLI installed to {{path}}\n\nRestart your terminal to use the 'coderrupee' command.",
   "desktop.cli.failed.title": "Installation Failed",
   "desktop.cli.failed.message": "Failed to install CLI: {{error}}",
 

@@ -86,7 +86,7 @@ test("the authenticated read under a server base path names exactly the file val
     ["grant", { ...source, document: "index.html", takeEntry: () => false, denied: () => {} }],
   ])
 
-  const names = ["dir/50% off.html", "#?.txt", "a%2fb", "%252e%252e/[slug]", "???.txt"]
+  const names = ["dir/50% off.html", "#?.txt", "a%2fb", "%252e%252e/[slug]", "a?b?.txt"]
 
   try {
     for (const path of names) {

@@ -1250,4 +1250,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Cài đặt CLI...",
+  "desktop.cli.installed.title": "Đã cài đặt CLI",
+  "desktop.cli.installed.message": "Đã cài đặt CLI vào {{path}}\n\nHãy khởi động lại terminal để sử dụng lệnh 'opencode2'.",
+  "desktop.cli.failed.title": "Cài đặt thất bại",
+  "desktop.cli.failed.message": "Không thể cài đặt CLI: {{error}}",
+  "desktop.onboarding.defaultProject": "Dự án mặc định",
+  "command.tab.closeToRight": "Đóng các tab bên phải",
 }

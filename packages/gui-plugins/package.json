@@ -6,6 +6,11 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nareinnprs-create/coderrupee.git",
+    "directory": "packages/gui-plugins"
+  },
   "exports": {
     "./renderer": "./src/renderer.ts",
     "./main": "./src/main.ts",

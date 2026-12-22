@@ -39,8 +39,8 @@ export default {
   "error.installDistro": "Distro installimine ebaõnnestus: {{distro}}",
   "error.installOpencode": "CoderRupee installimine ebaõnnestus",
   "error.alreadyAdded": "{{distro}} on juba lisatud",
-  "error.opencodeMissing": "opencode pole sellesse distrosse installitud",
-  "error.opencodeCannotRun": "opencode on installitud, kuid seda ei saa käivitada",
+  "error.opencodeMissing": "coderrupee pole sellesse distrosse installitud",
+  "error.opencodeCannotRun": "coderrupee on installitud, kuid seda ei saa käivitada",
   "error.opencodeNotInstalled": "CoderRupee pole installitud asukohta {{distro}}",
   "error.updateVersion":
     "CoderRupee värskendus on lõpetatud, kuid {{distro}} teatab endiselt {{installed}}; oodata {{expected}}",

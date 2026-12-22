@@ -1235,4 +1235,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Set CLI upp...",
+  "desktop.cli.installed.title": "CLI er sett upp",
+  "desktop.cli.installed.message": "CLI varð sett upp í {{path}}\n\nEndurbyrja terminalin fyri at brúka 'opencode2'-stýriboðið.",
+  "desktop.cli.failed.title": "Uppsetingin miseydnaðist",
+  "desktop.cli.failed.message": "Tað eydnaðist ikki at seta CLI upp: {{error}}",
+  "desktop.onboarding.defaultProject": "Standardverkætlan",
+  "command.tab.closeToRight": "Lat flipanar til høgru aftur",
 }

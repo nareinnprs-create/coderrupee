@@ -113,6 +113,12 @@ export const DESKTOP_MENU: DesktopMenu[] = [
       },
       {
         type: "item",
+        labelKey: "desktop.menu.openProject",
+        command: "project.select",
+        accelerator: { macos: "Cmd+O", windows: "Ctrl+O" },
+      },
+      {
+        type: "item",
         labelKey: "desktop.menu.settings",
         command: "settings.open",
         accelerator: { windows: "Ctrl+," },
@@ -275,6 +281,18 @@ export const DESKTOP_MENU: DesktopMenu[] = [
       { type: "item", labelKey: "desktop.menu.documentation", href: "https://coderrupee.opraiz.com/docs" },
       { type: "item", labelKey: "desktop.menu.supportForum", href: "https://discord.com/invite/coderrupee" },
       { type: "item", labelKey: "desktop.menu.exportLogs", command: "logs.export" },
+      {
+        type: "item",
+        labelKey: "desktop.menu.installCli",
+        action: "app.installCli",
+        platforms: ["windows"],
+      },
+      {
+        type: "item",
+        labelKey: "desktop.menu.restart",
+        action: "app.relaunch",
+        platforms: ["windows"],
+      },
       { type: "separator" },
       {
         type: "item",

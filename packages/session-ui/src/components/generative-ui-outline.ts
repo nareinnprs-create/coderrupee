@@ -1,825 +1,286 @@
 /**
- * Parser for fenced ```ui blocks: a small, tolerant outline schema that renders as native Solid frames, rows,
- * chats, facts and statuses. Both a markdown-ish outline and JSON are accepted; anything else falls back to code.
+ * Parser for fenced ```ui blocks: the Rune UI outline grammar. Every non-blank line starts with a part name
+ * (`row`, `box`, `item`, `say`, `kv` …), children are indented under their parent, and colour comes only from
+ * `{tone}` words. The parser never throws: an unknown part stays a node and draws as quiet text, so half-written
+ * outlines still render while they stream.
  */
 
-export type GenerativeUiTone = "neutral" | "info" | "success" | "warning" | "danger"
+export type GenerativeUiTone = "done" | "risk" | "proposal" | "working" | "accent" | "quiet"
 
-export type GenerativeUiStatus = {
-  readonly label: string
-  readonly detail?: string
-  readonly tone: GenerativeUiTone
-}
+export const GENERATIVE_UI_PART_NAMES = [
+  "row",
+  "col",
+  "box",
+  "screen",
+  "phone",
+  "arrow",
+  "title",
+  "text",
+  "item",
+  "kv",
+  "say",
+  "tools",
+  "from",
+  "toggle",
+  "button",
+  "field",
+  "chips",
+  "rule",
+] as const
 
-export type GenerativeUiFact = {
-  readonly label: string
-  readonly value: string
-}
+export type GenerativeUiPartName = (typeof GENERATIVE_UI_PART_NAMES)[number]
 
-export type GenerativeUiRow = {
-  readonly label: string
-  readonly detail?: string
-  readonly icon?: string
-  readonly tone?: GenerativeUiTone
-}
-
-export type GenerativeUiChatMessage = {
-  readonly role: "user" | "assistant" | "system"
+/** One line's part: its name as written, its `{word}`, `kv` label or `say` speaker, text and quiet detail. */
+export type GenerativeUiPart = {
+  readonly name: string
+  readonly tone?: string
+  readonly key: string
   readonly text: string
+  readonly detail: string
 }
 
-export type GenerativeUiNode =
-  | { readonly type: "status"; readonly status: GenerativeUiStatus }
-  | { readonly type: "facts"; readonly facts: readonly GenerativeUiFact[] }
-  | { readonly type: "rows"; readonly rows: readonly GenerativeUiRow[] }
-  | { readonly type: "chat"; readonly messages: readonly GenerativeUiChatMessage[] }
-  | { readonly type: "frame"; readonly frame: GenerativeUiFrame }
-
-export type GenerativeUiFrame = {
-  readonly title?: string
-  readonly description?: string
-  readonly tone?: GenerativeUiTone
-  readonly children: readonly GenerativeUiNode[]
+export type GenerativeUiNode = {
+  readonly part: GenerativeUiPart
+  /** 1-based line in the outline, so keys stay put as lines stream in below. */
+  readonly line: number
+  /** Leading spaces (a tab counts as two). */
+  readonly indent: number
+  readonly kids: readonly GenerativeUiNode[]
 }
 
 export type GenerativeUiOutline = {
-  readonly title?: string
-  readonly description?: string
-  readonly frames: readonly GenerativeUiFrame[]
+  readonly nodes: readonly GenerativeUiNode[]
 }
 
 export type GenerativeUiParseResult =
   | { readonly ok: true; readonly outline: GenerativeUiOutline }
   | { readonly ok: false; readonly reason: string; readonly pending: boolean }
 
-const TONES = new Set<GenerativeUiTone>(["neutral", "info", "success", "warning", "danger"])
-
-const TONE_WORDS: Readonly<Record<string, GenerativeUiTone>> = {
-  neutral: "neutral",
-  info: "info",
-  running: "info",
-  active: "info",
-  working: "info",
-  progress: "info",
-  success: "success",
-  ok: "success",
-  done: "success",
-  pass: "success",
-  passed: "success",
-  complete: "success",
-  completed: "success",
-  warning: "warning",
-  warn: "warning",
-  pending: "warning",
-  queued: "warning",
-  waiting: "warning",
-  paused: "warning",
-  danger: "danger",
-  error: "danger",
-  failed: "danger",
-  fail: "danger",
-  failure: "danger",
-  blocked: "danger",
-}
-
-const LIMITS = {
-  title: 160,
-  description: 320,
-  label: 160,
-  value: 400,
-  detail: 500,
-  chat: 2000,
-  frames: 12,
-  children: 32,
-  facts: 24,
-  rows: 32,
-  chatMessages: 24,
-  depth: 3,
+/** Chat replies draw up to this many lines, nested container frames and words on one line. */
+export const GENERATIVE_UI_LIMITS = {
+  lines: 120,
+  depth: 4,
+  leafWords: 32,
+  lineChars: 2000,
 } as const
+
+const DONE = ["done", "ship", "merged", "after", "works", "pass", "fixed", "live", "landed", "built", "ok", "yes", "on"]
+const RISK = ["risk", "blocked", "broken", "bug", "bugs", "fail", "error", "warning", "danger", "revert", "no"]
+const PROPOSAL = ["proposal", "proposed", "hold", "draft", "plan", "next", "pending", "waiting", "todo", "review", "decide"]
+const WORKING = ["working", "running", "in progress", "building"]
+const ACCENT = ["accent", "primary", "pick", "recommended"]
+
+const CONTAINERS = new Set(["row", "col", "box", "screen", "phone"])
+const YOU = ["kit", "you", "me"]
 
 const controlCharacters = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g
 
+/** The colour a `{word}` asks for: short words match whole (`on`, not `one`), longer ones by prefix. */
+export function toneOf(word: string | undefined): GenerativeUiTone {
+  if (!word) return "quiet"
+  const value = word.trim().toLowerCase()
+  const any = (words: readonly string[]) => words.some((item) => (item.length < 4 ? value === item : value.startsWith(item)))
+
+  if (any(DONE)) return "done"
+  if (any(RISK)) return "risk"
+  if (any(PROPOSAL)) return "proposal"
+  if (any(WORKING)) return "working"
+  if (any(ACCENT)) return "accent"
+  return "quiet"
+}
+
+/** Whether a `say` speaker is the person reading the reply (drawn on the right in a bubble). */
+export function isYou(who: string): boolean {
+  return YOU.some((name) => who.trim().toLowerCase() === name)
+}
+
+/** Whether a part lays out or frames its kids, so it counts towards the depth limit and draws without a panel. */
+export function isContainer(name: string): boolean {
+  return CONTAINERS.has(name)
+}
+
+/** Every word a line shows, for counting and plain-text fallbacks. */
+export function partWords(part: GenerativeUiPart): string {
+  const head = part.key && part.text ? `${part.key}: ${part.text}` : part.key || part.text
+  return part.detail ? `${head} · ${part.detail}` : head
+}
+
+export function nodeWords(node: GenerativeUiNode): string {
+  return partWords(node.part)
+}
+
+/** Parses one line's part the way the name asks: `say` splits its speaker, `kv` its label, `chips`/`tools` stay whole. */
+export function parsePart(line: string): GenerativeUiPart {
+  const trimmed = line.trim()
+  const space = trimmed.indexOf(" ")
+  const name = space < 0 ? trimmed : trimmed.slice(0, space)
+  const rest = (space < 0 ? "" : trimmed.slice(space + 1)).trim()
+
+  if (name === "say") {
+    const colon = rest.indexOf(": ")
+    const [head, words] =
+      colon >= 0
+        ? [rest.slice(0, colon), rest.slice(colon + 2)]
+        : rest.endsWith(":")
+          ? [rest.slice(0, -1), ""]
+          : ["", rest]
+    const brace = head.indexOf("{")
+    const who = brace >= 0 ? head.slice(0, brace).trim() : head.trim()
+    const how =
+      brace >= 0
+        ? head
+            .slice(brace + 1)
+            .trimEnd()
+            .replace(/}+$/, "")
+            .trim()
+        : undefined
+
+    return {
+      name,
+      ...(how ? { tone: how } : {}),
+      key: who,
+      text: words.trim(),
+      detail: "",
+    }
+  }
+
+  if (name === "kv") {
+    const colon = rest.indexOf(":")
+    const label = (colon < 0 ? rest : rest.slice(0, colon)).trim()
+    const value = colon < 0 ? "" : rest.slice(colon + 1).trim()
+    const [tone, body] = tonePrefix(value)
+    const [text, detail] = splitDetail(body)
+
+    return { name, ...(tone ? { tone } : {}), key: label, text, detail }
+  }
+
+  if (name === "chips" || name === "tools") {
+    return { name, key: "", text: rest, detail: "" }
+  }
+
+  const [tone, body] = tonePrefix(rest)
+  const [text, detail] = splitDetail(body)
+
+  return { name, ...(tone ? { tone } : {}), key: "", text, detail }
+}
+
+/**
+ * Parses an outline body into nodes. Lines that cannot be placed still become nodes; indentation is tolerant
+ * here (the checker is where odd indents become errors), so streaming partials draw without failing.
+ */
+export function parseOutline(source: string): GenerativeUiNode[] {
+  const lines = source
+    .split("\n")
+    .map((raw, index) => ({ line: index + 1, raw, indent: indentOf(raw) }))
+    .filter((entry) => entry.raw.trim().length > 0)
+
+  const take = (at: { index: number }, minimum: number): GenerativeUiNode[] => {
+    const out: GenerativeUiNode[] = []
+
+    while (at.index < lines.length) {
+      const entry = lines[at.index]
+      if (entry.indent < minimum) break
+      at.index++
+
+      const next = lines[at.index]
+      const kids = next && next.indent > entry.indent ? take(at, next.indent) : []
+      out.push({
+        part: parsePart(entry.raw),
+        line: entry.line,
+        indent: entry.indent,
+        kids,
+      })
+    }
+
+    return out
+  }
+
+  const nodes = take({ index: 0 }, 0)
+  return limitNodes(nodes)
+}
+
+/**
+ * Parses a fenced ```ui body. While `streaming`, the half-written last line (no trailing newline yet) is kept out
+ * so the outline only grows by whole lines. Empty input is the only failure; unknown parts render as quiet text.
+ */
 export function parseGenerativeUi(source: string, options: { streaming?: boolean } = {}): GenerativeUiParseResult {
   const streaming = !!options.streaming
-  const raw = source.replace(/\r\n?/g, "\n").trim()
-
-  if (!raw) return { ok: false, reason: "empty", pending: streaming }
-
-  if (raw.startsWith("{") || raw.startsWith("[")) {
-    const json = parseJson(raw, streaming)
-    if (!json.ok) return { ok: false, reason: json.reason, pending: streaming }
-    return normalizeJsonRoot(json.value, streaming)
-  }
-
-  return parseTextOutline(raw, streaming)
-}
-
-function parseJson(
-  raw: string,
-  streaming: boolean,
-): { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly reason: string } {
-  const direct = parseJsonValue(raw)
-  if (direct.ok) return direct
-  if (!streaming) return { ok: false, reason: "invalid JSON" }
-
-  const repaired = repairJson(raw)
-  if (repaired.ok) return repaired
-
-  return { ok: false, reason: "incomplete JSON" }
-}
-
-function parseJsonValue(text: string): { readonly ok: true; readonly value: unknown } | { readonly ok: false } {
-  try {
-    return { ok: true, value: JSON.parse(text) }
-  } catch {
-    return { ok: false }
-  }
-}
-
-// Streaming JSON is repaired by trimming the unfinished tail and closing the open containers. A block that still
-// does not parse keeps its code rendering until the next delta.
-function repairJson(source: string): { readonly ok: true; readonly value: unknown } | { readonly ok: false } {
-  const text = source.trimEnd()
-  const candidates = new Set<string>([text])
-
-  for (let index = text.length - 1; index >= Math.max(0, text.length - 400); index--) {
-    const char = text[index]
-
-    if (char === "\n" || char === ",") candidates.add(text.slice(0, index).replace(/,\s*$/, "").trimEnd())
-  }
-
-  for (const candidate of candidates) {
-    const closed = closeContainers(candidate)
-    if (!closed) continue
-    const parsed = parseJsonValue(closed)
-    if (parsed.ok) return parsed
-  }
-
-  return { ok: false }
-}
-
-function closeContainers(text: string) {
-  const stack: string[] = []
-  let inString = false
-  let escaped = false
-
-  for (const char of text) {
-    if (inString) {
-      if (escaped) escaped = false
-      else if (char === "\\") escaped = true
-      else if (char === '"') inString = false
-      continue
-    }
-
-    if (char === '"') inString = true
-    else if (char === "{") stack.push("}")
-    else if (char === "[") stack.push("]")
-    else if (char === "}" || char === "]") stack.pop()
-  }
-
-  if (inString || escaped) return undefined
-  if (stack.length === 0) return text
-
-  return text.replace(/,\s*$/, "") + stack.reverse().join("")
-}
-
-function parseTextOutline(raw: string, streaming: boolean): GenerativeUiParseResult {
-  let title: string | undefined
-  let description: string | undefined
-  const frames: GenerativeUiFrame[] = []
-  let current: MutableFrame | undefined
-  let list: "facts" | "rows" | "chat" | undefined
-
-  const ensureFrame = () => {
-    if (!current) {
-      current = { children: [] }
-      frames.push(current)
-    }
-
-    return current
-  }
-
-  const startFrame = (frameTitle?: string) => {
-    current = { ...(frameTitle ? { title: frameTitle } : {}), children: [] }
-    frames.push(current)
-    list = undefined
-  }
-
-  for (const rawLine of raw.split("\n")) {
-    const line = rawLine.trim()
-    if (!line) continue
-
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line)
-
-    if (heading) {
-      const value = cleanLine(heading[2], LIMITS.title)
-      if (!value) continue
-
-      if (heading[1].length === 1 && !title && !current) title = value
-      else startFrame(value)
-
-      continue
-    }
-
-    const frameLine = /^frame\s*:\s*(.*)$/i.exec(line)
-
-    if (frameLine) {
-      startFrame(cleanLine(frameLine[1], LIMITS.title))
-      continue
-    }
-
-    const titled = /^(title|name)\s*:\s*(.+)$/i.exec(line)
-
-    if (titled) {
-      const value = cleanLine(titled[2], LIMITS.title)
-      if (!value) continue
-
-      if (!current && !title) title = value
-      else ensureFrame().title = value
-
-      continue
-    }
-
-    const described = /^(description|subtitle|summary)\s*:\s*(.+)$/i.exec(line)
-
-    if (described) {
-      const value = cleanLine(described[2], LIMITS.description)
-      if (!value) continue
-
-      if (!current) description = value
-      else ensureFrame().description = value
-
-      continue
-    }
-
-    const status = /^status\s*:\s*(.+)$/i.exec(line)
-
-    if (status) {
-      const parsed = parseStatusText(status[1])
-      if (parsed) ensureFrame().children.push({ type: "status", status: parsed })
-      list = undefined
-      continue
-    }
-
-    const section = /^(facts|rows|steps|tasks|chat|messages)\s*:\s*$/i.exec(line)
-
-    if (section) {
-      const name = section[1].toLowerCase()
-      list = name === "facts" ? "facts" : name === "chat" || name === "messages" ? "chat" : "rows"
-      ensureFrame()
-      continue
-    }
-
-    const item = /^[-*]\s+(.+)$/.exec(line)
-
-    if (!item) {
-      // A non-list line inside a chat section continues the previous message.
-      if (list === "chat") {
-        const target = ensureFrame()
-        const last = target.children.at(-1)
-        if (last?.type === "chat" && last.messages.length > 0) {
-          const messages = [...last.messages]
-          const previous = messages[messages.length - 1]!
-          const text = cleanBlock(previous.text + "\n" + line, LIMITS.chat)
-          if (text) messages[messages.length - 1] = { ...previous, text }
-          target.children[target.children.length - 1] = { type: "chat", messages }
-        }
-      }
-
-      continue
-    }
-
-    const value = item[1]!
-    const target = ensureFrame()
-
-    if (list === "facts") {
-      const fact = parseFact(value)
-      if (fact) pushFacts(target, [fact])
-      continue
-    }
-
-    if (list === "chat") {
-      const message = parseChat(value)
-      if (message) pushChat(target, [message])
-      continue
-    }
-
-    const row = parseRow(value)
-    if (row) pushRows(target, [row])
-  }
-
-  // A title-only outline still draws its frame.
-  const usable = frames.filter(
-    (frame) =>
-      frame.title ||
-      frame.description ||
-      frame.children.length > 0 ||
-      (frames.length === 1 && (title || description)),
-  )
-
-  if (usable.length === 0) return { ok: false, reason: "no outline content", pending: streaming }
-
-  if (title || description) {
-    const first = usable[0]
-
-    // Content written directly under a top-level title belongs to that title, not a second untitled card.
-    if (usable.length === 1 && first && !first.title && !first.description) {
-      return {
-        ok: true,
-        outline: {
-          ...(title ? { title } : {}),
-          ...(description ? { description } : {}),
-          frames: [first],
-        },
-      }
-    }
-  }
-
-  return {
-    ok: true,
-    outline: {
-      ...(title ? { title } : {}),
-      ...(description ? { description } : {}),
-      frames: usable.slice(0, LIMITS.frames),
-    },
-  }
-}
-
-type MutableFrame = {
-  title?: string
-  description?: string
-  tone?: GenerativeUiTone
-  children: GenerativeUiNode[]
-}
-
-function parseFact(text: string): GenerativeUiFact | undefined {
-  const cleaned = cleanLine(text, LIMITS.value + LIMITS.label)
-  if (!cleaned) return undefined
-
-  const match = /^(.+?)\s*(?::|\||=)\s*(.+)$/.exec(cleaned)
-
-  if (match) {
-    const label = cleanLine(match[1], LIMITS.label)
-    const value = cleanLine(match[2], LIMITS.value)
-    if (label && value) return { label, value }
-  }
-
-  const label = cleanLine(cleaned, LIMITS.label)
-  return label ? { label, value: "" } : undefined
-}
-
-function parseRow(text: string): GenerativeUiRow | undefined {
-  let value = text.trim()
-  let icon: string | undefined
-  let tone: GenerativeUiTone | undefined
-
-  const checkbox = /^\[([ xX])\]\s*(.+)$/.exec(value)
-
-  if (checkbox) {
-    icon = checkbox[1] === " " ? undefined : "check"
-    tone = checkbox[1] === " " ? "warning" : "success"
-    value = checkbox[2]!
-  }
-
-  const leadingIcon = /^\[([a-z0-9-]{1,24})\]\s+(.+)$/i.exec(value)
-
-  if (leadingIcon) {
-    icon = leadingIcon[1]!.toLowerCase()
-    value = leadingIcon[2]!
-  }
-
-  const segments = value.split("|").map((part) => cleanLine(part, LIMITS.detail))
-
-  if (segments.length === 0) return undefined
-
-  const bracketIcon = /^\[([a-z0-9-]{1,24})\]$/i.exec(segments[0]!)
-
-  if (bracketIcon) {
-    icon = bracketIcon[1]!.toLowerCase()
-    segments.shift()
-  } else if (segments.length >= 3 && /^[a-z][a-z0-9-]{1,23}$/i.test(segments[0]!)) {
-    icon = segments[0]!.toLowerCase()
-    segments.shift()
-  }
-
-  if (segments.length >= 2) {
-    const last = segments[segments.length - 1]!.toLowerCase()
-    const mapped = TONE_WORDS[last]
-
-    if (mapped) {
-      tone = mapped
-      segments.pop()
-    }
-  }
-
-  const label = cleanLine(segments[0], LIMITS.label)
-  if (!label) return undefined
-  const detail = cleanLine(segments.slice(1).join(" · "), LIMITS.detail)
-
-  return {
-    label,
-    ...(detail ? { detail } : {}),
-    ...(icon ? { icon } : {}),
-    ...(tone ? { tone } : {}),
-  }
-}
-
-function parseChat(text: string): GenerativeUiChatMessage | undefined {
-  const cleaned = text.replace(/^\*\*(.+?)\*\*\s*:/, "$1:").trim()
-  const match = /^(user|assistant|system|agent|ai)\s*:\s*(.*)$/i.exec(cleaned)
-  const role = match ? normalizeRole(match[1]) : "assistant"
-  const body = cleanBlock(match ? match[2]! : cleaned, LIMITS.chat)
-
-  if (!body) return undefined
-  return { role: role ?? "assistant", text: body }
-}
-
-function parseStatusText(text: string): GenerativeUiStatus | undefined {
-  const cleaned = cleanLine(text, LIMITS.detail + LIMITS.label)
-  if (!cleaned) return undefined
-
-  let value = cleaned
-  let tone: GenerativeUiTone | undefined
-  const segments = value.split("|").map((part) => cleanLine(part, LIMITS.detail))
-
-  if (segments.length > 1) {
-    const mapped = TONE_WORDS[segments[0]!.toLowerCase()]
-
-    if (mapped) {
-      tone = mapped
-      segments.shift()
-    }
-  }
-
-  const label = cleanLine(segments[0], LIMITS.label)
-  if (!label) return undefined
-
-  value = label
-  const detail = cleanLine(segments.slice(1).join(" · "), LIMITS.detail)
-
-  if (!tone) {
-    const prefixed = /^([a-z-]+)\s*[:,-]\s*(.+)$/i.exec(value)
-    const mapped = prefixed ? TONE_WORDS[prefixed[1]!.toLowerCase()] : undefined
-
-    if (prefixed && mapped) {
-      tone = mapped
-      value = cleanLine(prefixed[2], LIMITS.label) ?? label
-    }
-  }
-
-  return {
-    label: value,
-    ...(detail ? { detail } : {}),
-    tone: tone ?? inferTone(value),
-  }
-}
-
-function inferTone(text: string): GenerativeUiTone {
-  const words = text.toLowerCase().split(/[^a-z-]+/).filter(Boolean)
-
-  for (const word of words) {
-    const tone = TONE_WORDS[word]
-    if (tone && tone !== "neutral") return tone
-  }
-
-  return "neutral"
-}
-
-function normalizeJsonRoot(
-  value: unknown,
-  streaming: boolean,
-): GenerativeUiParseResult {
-  if (Array.isArray(value)) {
-    const frames = value
-      .slice(0, LIMITS.frames)
-      .flatMap((item) => {
-        const frame = normalizeFrame(item, 0)
-        return frame ? [frame] : []
-      })
-
-    if (frames.length === 0) return { ok: false, reason: "empty outline", pending: streaming }
-    return { ok: true, outline: { frames } }
-  }
-
-  if (!isRecord(value)) return { ok: false, reason: "invalid outline", pending: streaming }
-
-  const title = cleanLine(value.title ?? value.name, LIMITS.title)
-  const description = cleanLine(value.description ?? value.subtitle ?? value.summary, LIMITS.description)
-  const frames: GenerativeUiFrame[] = []
-
-  if (Array.isArray(value.frames)) {
-    for (const item of value.frames.slice(0, LIMITS.frames)) {
-      const frame = normalizeFrame(item, 0)
-      if (frame) frames.push(frame)
-    }
-  }
-
-  const direct = normalizeFrame(value, 0)
-
-  if (direct && direct.children.length > 0) {
-    frames.unshift({
-      ...(direct.tone ? { tone: direct.tone } : {}),
-      children: direct.children,
-    })
-  }
-
-  if (frames.length === 0) {
-    if (title || description)
-      return {
-        ok: true,
-        outline: { ...(title ? { title } : {}), ...(description ? { description } : {}), frames: [] },
-      }
-    return { ok: false, reason: "empty outline", pending: streaming }
-  }
-
-  return {
-    ok: true,
-    outline: {
-      ...(title ? { title } : {}),
-      ...(description ? { description } : {}),
-      frames: frames.slice(0, LIMITS.frames),
-    },
-  }
-}
-
-function normalizeFrame(value: unknown, depth: number): GenerativeUiFrame | undefined {
-  if (!isRecord(value) || depth > LIMITS.depth) return undefined
-
-  const title = cleanLine(value.title ?? value.name, LIMITS.title)
-  const description = cleanLine(value.description ?? value.subtitle ?? value.summary, LIMITS.description)
-  const tone = normalizeTone(value.tone)
-  const children: GenerativeUiNode[] = []
-
-  if (value.status !== undefined) {
-    const status = normalizeStatus(value.status)
-    if (status) children.push({ type: "status", status })
-  }
-
-  const facts = normalizeFacts(value.facts)
-  if (facts.length > 0) children.push({ type: "facts", facts })
-
-  const rows = normalizeRows(value.rows ?? value.steps ?? value.tasks)
-  if (rows.length > 0) children.push({ type: "rows", rows })
-
-  const messages = normalizeChat(value.chat ?? value.messages ?? value.conversation)
-  if (messages.length > 0) children.push({ type: "chat", messages })
-
-  if (Array.isArray(value.children)) {
-    for (const child of value.children) {
-      if (children.length >= LIMITS.children) break
-      normalizeNode(child, depth + 1, children)
-    }
-  }
-
-  if (Array.isArray(value.frames)) {
-    for (const child of value.frames) {
-      if (children.length >= LIMITS.children) break
-      const frame = normalizeFrame(child, depth + 1)
-      if (frame) children.push({ type: "frame", frame })
-    }
-  }
-
-  if (!title && !description && !tone && children.length === 0) return undefined
-
-  return {
-    ...(title ? { title } : {}),
-    ...(description ? { description } : {}),
-    ...(tone ? { tone } : {}),
-    children,
-  }
-}
-
-function normalizeNode(value: unknown, depth: number, out: GenerativeUiNode[]) {
-  if (Array.isArray(value)) {
-    for (const item of value) normalizeNode(item, depth, out)
-    return
-  }
-
-  if (isRecord(value) && typeof value.type === "string") {
-    const type = value.type.toLowerCase()
-
-    if (type === "status") {
-      const status = normalizeStatus(value.status ?? value)
-      if (status) out.push({ type: "status", status })
-      return
-    }
-
-    if (type === "facts" || type === "facts-list") {
-      const facts = normalizeFacts(value.facts ?? value.items ?? value.values)
-      if (facts.length > 0) out.push({ type: "facts", facts })
-      return
-    }
-
-    if (type === "rows" || type === "list" || type === "steps") {
-      const rows = normalizeRows(value.rows ?? value.items ?? value.steps)
-      if (rows.length > 0) out.push({ type: "rows", rows })
-      return
-    }
-
-    if (type === "chat" || type === "messages") {
-      const messages = normalizeChat(value.messages ?? value.chat ?? value.items)
-      if (messages.length > 0) out.push({ type: "chat", messages })
-      return
-    }
-
-    if (type === "frame") {
-      const frame = normalizeFrame(value.frame ?? value, depth)
-      if (frame) out.push({ type: "frame", frame })
-      return
-    }
-  }
-
-  if (!isRecord(value)) return
-
-  const before = out.length
-
-  if (value.status !== undefined) {
-    const status = normalizeStatus(value.status)
-    if (status) out.push({ type: "status", status })
-  }
-
-  const facts = normalizeFacts(value.facts)
-  if (facts.length > 0) out.push({ type: "facts", facts })
-
-  const rows = normalizeRows(value.rows ?? value.steps ?? value.tasks)
-  if (rows.length > 0) out.push({ type: "rows", rows })
-
-  const messages = normalizeChat(value.chat ?? value.messages)
-  if (messages.length > 0) out.push({ type: "chat", messages })
-
-  if (out.length > before) return
-  const frame = normalizeFrame(value, depth)
-  if (frame) out.push({ type: "frame", frame })
-}
-
-function normalizeStatus(value: unknown): GenerativeUiStatus | undefined {
-  if (typeof value === "string") return parseStatusText(value)
-  if (!isRecord(value)) return undefined
-
-  const label = cleanLine(value.label ?? value.text ?? value.title ?? value.message, LIMITS.label)
-  if (!label) return undefined
-  const detail = cleanLine(value.detail ?? value.description ?? value.subtitle, LIMITS.detail)
-  const tone = normalizeTone(value.tone ?? value.state ?? value.status)
-
-  return {
-    label,
-    ...(detail ? { detail } : {}),
-    tone: tone ?? inferTone(label),
-  }
-}
-
-function normalizeFacts(value: unknown): GenerativeUiFact[] {
-  if (value === undefined || value === null) return []
-
-  if (isRecord(value)) {
-    return Object.entries(value)
-      .slice(0, LIMITS.facts)
-      .flatMap(([label, entry]) => {
-        const key = cleanLine(label, LIMITS.label)
-        const text = cleanLine(entry, LIMITS.value)
-        return key && text ? [{ label: key, value: text }] : []
-      })
-  }
-
-  if (!Array.isArray(value)) return []
-
-  return value.slice(0, LIMITS.facts).flatMap((entry) => {
-    if (typeof entry === "string") {
-      const fact = parseFact(entry)
-      return fact ? [fact] : []
-    }
-
-    if (!isRecord(entry)) return []
-    const label = cleanLine(entry.label ?? entry.name ?? entry.key, LIMITS.label)
-    const factValue = cleanLine(entry.value ?? entry.text ?? entry.detail, LIMITS.value)
-    return label ? [{ label, value: factValue ?? "" }] : []
-  })
-}
-
-function normalizeRows(value: unknown): GenerativeUiRow[] {
-  if (!Array.isArray(value)) return []
-
-  return value.slice(0, LIMITS.rows).flatMap((entry) => {
-    if (typeof entry === "string") {
-      const row = parseRow(entry)
-      return row ? [row] : []
-    }
-
-    if (!isRecord(entry)) return []
-    const label = cleanLine(entry.label ?? entry.title ?? entry.name ?? entry.text, LIMITS.label)
-    if (!label) return []
-    const detail = cleanLine(entry.detail ?? entry.description ?? entry.subtitle, LIMITS.detail)
-    const icon = normalizeIcon(entry.icon)
-    const tone = normalizeTone(entry.tone ?? entry.state ?? entry.status)
-
-    return [
-      {
-        label,
-        ...(detail ? { detail } : {}),
-        ...(icon ? { icon } : {}),
-        ...(tone ? { tone } : {}),
-      },
-    ]
-  })
-}
-
-function normalizeChat(value: unknown): GenerativeUiChatMessage[] {
-  if (!Array.isArray(value)) return []
-
-  return value.slice(0, LIMITS.chatMessages).flatMap((entry) => {
-    if (typeof entry === "string") {
-      const message = parseChat(entry)
-      return message ? [message] : []
-    }
-
-    if (!isRecord(entry)) return []
-    const role = normalizeRole(entry.role ?? entry.from ?? entry.speaker) ?? "assistant"
-    const text = cleanBlock(entry.text ?? entry.content ?? entry.message, LIMITS.chat)
-    return text ? [{ role, text }] : []
-  })
-}
-
-function normalizeRole(value: unknown): "user" | "assistant" | "system" | undefined {
-  if (typeof value !== "string") return undefined
-  const role = value.trim().toLowerCase()
-
-  if (role === "user" || role === "human") return "user"
-  if (role === "assistant" || role === "agent" || role === "ai" || role === "model") return "assistant"
-  if (role === "system") return "system"
-  return undefined
-}
-
-function normalizeTone(value: unknown): GenerativeUiTone | undefined {
-  if (typeof value !== "string") return undefined
-  const tone = value.trim().toLowerCase()
-
-  if (TONES.has(tone as GenerativeUiTone)) return tone as GenerativeUiTone
-  return TONE_WORDS[tone]
-}
-
-function normalizeIcon(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined
-  const icon = value.trim().toLowerCase()
-  return /^[a-z][a-z0-9-]{1,23}$/.test(icon) ? icon : undefined
-}
-
-function cleanLine(value: unknown, max: number): string | undefined {
-  if (typeof value !== "string" && typeof value !== "number") return undefined
-  const text = String(value).replace(controlCharacters, "").replace(/\s+/g, " ").trim()
-  if (!text) return undefined
-  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text
-}
-
-function cleanBlock(value: unknown, max: number): string | undefined {
-  if (typeof value !== "string" && typeof value !== "number") return undefined
-  const text = String(value)
-    .replace(controlCharacters, "")
+  const cleaned = source
     .replace(/\r\n?/g, "\n")
-    .replace(/[ \t]+/g, " ")
-    .trim()
-  if (!text) return undefined
-  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text
+    .replace(controlCharacters, "")
+    .split("\n")
+    .map((line) => (line.length > GENERATIVE_UI_LIMITS.lineChars ? line.slice(0, GENERATIVE_UI_LIMITS.lineChars) : line))
+
+  // A reply still streaming has no newline after its last line: hold it back until the next delta completes it.
+  if (streaming && cleaned.length > 0 && cleaned.at(-1) !== "" && !source.endsWith("\n")) cleaned.pop()
+
+  const body = cleaned.join("\n")
+  const nodes = parseOutline(body)
+
+  if (nodes.length === 0) return { ok: false, reason: "empty outline", pending: streaming }
+  return { ok: true, outline: { nodes } }
 }
 
-function pushFacts(frame: MutableFrame, facts: readonly GenerativeUiFact[]) {
-  if (frame.children.length >= LIMITS.children) return
-  const existing = frame.children.find((node) => node.type === "facts")
-
-  if (existing?.type === "facts") {
-    const merged = [...existing.facts, ...facts].slice(0, LIMITS.facts)
-    frame.children[frame.children.indexOf(existing)] = { type: "facts", facts: merged }
-    return
+/** Flattens an outline to indented plain lines, for word counts, copy and screen readers. */
+export function outlineText(nodes: readonly GenerativeUiNode[]): string {
+  const walk = (list: readonly GenerativeUiNode[], depth: number, out: string[]) => {
+    for (const node of list) {
+      const words = nodeWords(node)
+      if (words) out.push(`${"  ".repeat(depth)}${words}`)
+      walk(node.kids, depth + (words ? 1 : 0), out)
+    }
   }
 
-  frame.children.push({ type: "facts", facts: facts.slice(0, LIMITS.facts) })
+  const out: string[] = []
+  walk(nodes, 0, out)
+  return out.join("\n")
 }
 
-function pushRows(frame: MutableFrame, rows: readonly GenerativeUiRow[]) {
-  if (frame.children.length >= LIMITS.children) return
-  const existing = frame.children.find((node) => node.type === "rows")
+function tonePrefix(value: string): [string | undefined, string] {
+  if (!value.startsWith("{")) return [undefined, value]
+  const close = value.indexOf("}", 1)
+  if (close < 0) return [undefined, value]
+  const word = value.slice(1, close).trim()
+  if (!word || word.length > 32 || word.includes("{")) return [undefined, value]
+  return [word, value.slice(close + 1).trimStart()]
+}
 
-  if (existing?.type === "rows") {
-    const merged = [...existing.rows, ...rows].slice(0, LIMITS.rows)
-    frame.children[frame.children.indexOf(existing)] = { type: "rows", rows: merged }
-    return
+function splitDetail(value: string): [string, string] {
+  const dot = value.indexOf(" · ")
+  if (dot < 0) return [value.trim(), ""]
+  return [value.slice(0, dot).trim(), value.slice(dot + 3).trim()]
+}
+
+/** Leading whitespace, a tab counting as two spaces, as the reference grammar measures it. */
+function indentOf(line: string): number {
+  let total = 0
+  for (const char of line) {
+    if (char === "\t") total += 2
+    else if (/\s/.test(char)) total += 1
+    else break
+  }
+  return total
+}
+
+/** Bounds the tree: at most 120 lines and 4 nested container frames, so a hostile fence cannot bloat the DOM. */
+function limitNodes(nodes: readonly GenerativeUiNode[]): GenerativeUiNode[] {
+  const budget = { left: GENERATIVE_UI_LIMITS.lines }
+
+  const walk = (list: readonly GenerativeUiNode[], depth: number): GenerativeUiNode[] => {
+    const out: GenerativeUiNode[] = []
+
+    for (const node of list) {
+      if (budget.left <= 0) break
+      const container = isContainer(node.part.name)
+      if (container && depth >= GENERATIVE_UI_LIMITS.depth) continue
+      budget.left--
+      const nextDepth = depth + (container ? 1 : 0)
+      const kids = walk(node.kids, nextDepth)
+      out.push({ ...node, kids })
+    }
+
+    return out
   }
 
-  frame.children.push({ type: "rows", rows: rows.slice(0, LIMITS.rows) })
-}
-
-function pushChat(frame: MutableFrame, messages: readonly GenerativeUiChatMessage[]) {
-  if (frame.children.length >= LIMITS.children) return
-  const existing = frame.children.find((node) => node.type === "chat")
-
-  if (existing?.type === "chat") {
-    const merged = [...existing.messages, ...messages].slice(0, LIMITS.chatMessages)
-    frame.children[frame.children.indexOf(existing)] = { type: "chat", messages: merged }
-    return
-  }
-
-  frame.children.push({ type: "chat", messages: messages.slice(0, LIMITS.chatMessages) })
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
+  return walk(nodes, 0)
 }

@@ -1252,4 +1252,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "CLI o‘rnatish...",
+  "desktop.cli.installed.title": "CLI o‘rnatildi",
+  "desktop.cli.installed.message": "CLI {{path}} manziliga o‘rnatildi\n\n'opencode2' buyrug‘idan foydalanish uchun terminalni qayta ishga tushiring.",
+  "desktop.cli.failed.title": "O‘rnatish amalga oshmadi",
+  "desktop.cli.failed.message": "CLI o‘rnatib bo‘lmadi: {{error}}",
+  "desktop.onboarding.defaultProject": "Standart loyiha",
+  "command.tab.closeToRight": "O‘ngdagi varaqlarni yopish",
 }

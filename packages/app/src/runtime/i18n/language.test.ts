@@ -6,7 +6,7 @@ describe("rich translations", () => {
   test("lets the translated phrase position a rich slot", () => {
     const names = { type: "names" }
     expect(richTemplateParts("Written by {{names}}", { names })).toEqual(["Written by ", names])
-    expect(richTemplateParts("{{names}} taraf??ndan yaz??ld??", { names })).toEqual([names, " taraf??ndan yaz??ld??"])
+    expect(richTemplateParts("{{names}} tarafından yazıldı", { names })).toEqual([names, " tarafından yazıldı"])
   })
 
   test("keeps list elements intact while localizing punctuation", () => {

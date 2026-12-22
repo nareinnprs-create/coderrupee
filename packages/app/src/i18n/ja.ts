@@ -1250,4 +1250,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "CLI をインストール...",
+  "desktop.cli.installed.title": "CLI をインストールしました",
+  "desktop.cli.installed.message": "CLI を {{path}} にインストールしました\n\n「opencode2」コマンドを使用するには、ターミナルを再起動してください。",
+  "desktop.cli.failed.title": "インストールに失敗しました",
+  "desktop.cli.failed.message": "CLI をインストールできませんでした: {{error}}",
+  "desktop.onboarding.defaultProject": "デフォルトプロジェクト",
+  "command.tab.closeToRight": "右側のタブを閉じる",
 }

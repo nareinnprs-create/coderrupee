@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Jakelun asentaminen epäonnistui: {{distro}}",
   "error.installOpencode": "CoderRupeen asennus epäonnistui",
   "error.alreadyAdded": "{{distro}} on jo lisätty",
-  "error.opencodeMissing": "opencodea ei ole asennettu tähän jakeluun",
-  "error.opencodeCannotRun": "opencode on asennettu, mutta sitä ei voitu suorittaa",
+  "error.opencodeMissing": "coderrupeea ei ole asennettu tähän jakeluun",
+  "error.opencodeCannotRun": "coderrupee on asennettu, mutta sitä ei voitu suorittaa",
   "error.opencodeNotInstalled": "CoderRupeea ei ole asennettu jakeluun {{distro}}",
   "error.updateVersion":
     "CoderRupeen päivitys valmistui, mutta {{distro}} ilmoittaa yhä version {{installed}}; odotettu versio on {{expected}}",

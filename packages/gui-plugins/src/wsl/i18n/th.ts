@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "ไม่สามารถติดตั้งดิสโทรได้: {{distro}}",
   "error.installOpencode": "การติดตั้ง CoderRupee ล้มเหลว",
   "error.alreadyAdded": "เพิ่ม {{distro}} แล้ว",
-  "error.opencodeMissing": "ไม่ได้ติดตั้ง opencode ในดิสโทรนี้",
-  "error.opencodeCannotRun": "ติดตั้ง opencode แล้ว แต่ไม่สามารถเรียกใช้ได้",
+  "error.opencodeMissing": "ไม่ได้ติดตั้ง coderrupee ในดิสโทรนี้",
+  "error.opencodeCannotRun": "ติดตั้ง coderrupee แล้ว แต่ไม่สามารถเรียกใช้ได้",
   "error.opencodeNotInstalled": "ไม่ได้ติดตั้ง CoderRupee ใน {{distro}}",
   "error.updateVersion":
     "อัปเดต CoderRupee เสร็จแล้ว แต่ {{distro}} ยังคงรายงานเวอร์ชัน {{installed}} ทั้งที่ควรเป็น {{expected}}",

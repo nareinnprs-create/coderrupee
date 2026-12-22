@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Насб кардани distro иҷро нашуд: {{distro}}",
   "error.installOpencode": "CoderRupee насб карда нашуд",
   "error.alreadyAdded": "{{distro}} аллакай илова карда шудааст",
-  "error.opencodeMissing": "opencode дар ин паҳнкунӣ насб нашудааст",
-  "error.opencodeCannotRun": "opencode насб шудааст, аммо иҷро карда натавонист",
+  "error.opencodeMissing": "coderrupee дар ин паҳнкунӣ насб нашудааст",
+  "error.opencodeCannotRun": "coderrupee насб шудааст, аммо иҷро карда натавонист",
   "error.opencodeNotInstalled": "CoderRupee дар {{distro}} насб нашудааст",
   "error.updateVersion":
     "CoderRupee навсозӣ анҷом ёфт, аммо {{distro}} то ҳол гузориш медиҳад {{installed}}; интизорӣ {{expected}}",

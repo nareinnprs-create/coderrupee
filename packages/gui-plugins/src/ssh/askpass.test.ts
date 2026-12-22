@@ -105,7 +105,7 @@ it.live(
     })
 
     const payload = Buffer.from(
-      JSON.stringify({ token: bridge.env.OPENCODE_SSH_ASKPASS_TOKEN, text: "Passwort f??r host:", confirm: false }) +
+      JSON.stringify({ token: bridge.env.OPENCODE_SSH_ASKPASS_TOKEN, text: "Passwort für host:", confirm: false }) +
         "\n",
     )
 
@@ -125,6 +125,6 @@ it.live(
     client.write(payload.subarray(0, split))
     yield* Effect.sleep("50 millis")
     client.write(payload.subarray(split))
-    expect(yield* Queue.take(prompts)).toBe("Passwort f??r host:")
+    expect(yield* Queue.take(prompts)).toBe("Passwort für host:")
   }),
 )

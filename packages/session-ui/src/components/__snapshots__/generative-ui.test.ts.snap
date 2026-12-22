@@ -1,131 +1,266 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`generative UI parser parses a JSON outline 1`] = `
+exports[`generative UI parser matches the workflow snapshot 1`] = `
 {
   "ok": true,
   "outline": {
-    "frames": [
+    "nodes": [
       {
-        "children": [
+        "indent": 0,
+        "kids": [
           {
-            "frame": {
-              "children": [
-                {
-                  "status": {
-                    "detail": "3 checks",
-                    "label": "All green",
-                    "tone": "success",
-                  },
-                  "type": "status",
+            "indent": 2,
+            "kids": [
+              {
+                "indent": 4,
+                "kids": [],
+                "line": 3,
+                "part": {
+                  "detail": "",
+                  "key": "",
+                  "name": "text",
+                  "text": "One grammar per fence",
                 },
-                {
-                  "facts": [
-                    {
-                      "label": "Build",
-                      "value": "passed",
-                    },
-                    {
-                      "label": "Tests",
-                      "value": "128",
-                    },
-                  ],
-                  "type": "facts",
-                },
-                {
-                  "rows": [
-                    {
-                      "icon": "check",
-                      "label": "Build",
-                      "tone": "success",
-                    },
-                    {
-                      "detail": "us-east",
-                      "icon": "terminal",
-                      "label": "Deploy",
-                      "tone": "info",
-                    },
-                  ],
-                  "type": "rows",
-                },
-                {
-                  "messages": [
-                    {
-                      "role": "user",
-                      "text": "Ship it?",
-                    },
-                    {
-                      "role": "assistant",
-                      "text": "Yes.",
-                    },
-                  ],
-                  "type": "chat",
-                },
-              ],
-              "title": "Checks",
-              "tone": "success",
+              },
+            ],
+            "line": 2,
+            "part": {
+              "detail": "",
+              "key": "",
+              "name": "box",
+              "text": "Before",
             },
-            "type": "frame",
+          },
+          {
+            "indent": 2,
+            "kids": [],
+            "line": 4,
+            "part": {
+              "detail": "",
+              "key": "",
+              "name": "arrow",
+              "text": "",
+            },
+          },
+          {
+            "indent": 2,
+            "kids": [
+              {
+                "indent": 4,
+                "kids": [],
+                "line": 6,
+                "part": {
+                  "detail": "",
+                  "key": "",
+                  "name": "text",
+                  "text": "One outline",
+                },
+              },
+            ],
+            "line": 5,
+            "part": {
+              "detail": "",
+              "key": "",
+              "name": "box",
+              "text": "After",
+            },
           },
         ],
+        "line": 1,
+        "part": {
+          "detail": "",
+          "key": "",
+          "name": "row",
+          "text": "",
+        },
       },
       {
-        "children": [
+        "indent": 0,
+        "kids": [
           {
-            "status": {
-              "detail": "3 checks",
-              "label": "All green",
-              "tone": "success",
+            "indent": 2,
+            "kids": [],
+            "line": 9,
+            "part": {
+              "detail": "",
+              "key": "Alex",
+              "name": "say",
+              "text": "filter Lumen to Hex",
+              "tone": "voice",
             },
-            "type": "status",
           },
           {
-            "facts": [
+            "indent": 2,
+            "kids": [
               {
-                "label": "Build",
-                "value": "passed",
-              },
-              {
-                "label": "Tests",
-                "value": "128",
+                "indent": 4,
+                "kids": [],
+                "line": 11,
+                "part": {
+                  "detail": "",
+                  "key": "",
+                  "name": "tools",
+                  "text": "harbor, lumen",
+                },
               },
             ],
-            "type": "facts",
+            "line": 10,
+            "part": {
+              "detail": "",
+              "key": "build",
+              "name": "say",
+              "text": "Filtered. #96 waits on a pick.",
+              "tone": "claude-opus-5-5",
+            },
           },
           {
-            "rows": [
-              {
-                "icon": "check",
-                "label": "Build",
-                "tone": "success",
-              },
-              {
-                "detail": "us-east",
-                "icon": "terminal",
-                "label": "Deploy",
-                "tone": "info",
-              },
-            ],
-            "type": "rows",
+            "indent": 2,
+            "kids": [],
+            "line": 12,
+            "part": {
+              "detail": "",
+              "key": "you",
+              "name": "say",
+              "text": "Looks good",
+            },
           },
           {
-            "messages": [
-              {
-                "role": "user",
-                "text": "Ship it?",
-              },
-              {
-                "role": "assistant",
-                "text": "Yes.",
-              },
-            ],
-            "type": "chat",
+            "indent": 2,
+            "kids": [],
+            "line": 13,
+            "part": {
+              "detail": "",
+              "key": "",
+              "name": "toggle",
+              "text": "Skip a closed laptop's mic",
+              "tone": "on",
+            },
           },
         ],
-        "title": "Checks",
-        "tone": "success",
+        "line": 8,
+        "part": {
+          "detail": "",
+          "key": "",
+          "name": "screen",
+          "text": "Desktop",
+        },
+      },
+      {
+        "indent": 0,
+        "kids": [
+          {
+            "indent": 2,
+            "kids": [],
+            "line": 16,
+            "part": {
+              "detail": "landed",
+              "key": "",
+              "name": "item",
+              "text": "Parser",
+              "tone": "done",
+            },
+          },
+          {
+            "indent": 2,
+            "kids": [],
+            "line": 17,
+            "part": {
+              "detail": "on a branch",
+              "key": "",
+              "name": "item",
+              "text": "Views",
+              "tone": "risk",
+            },
+          },
+          {
+            "indent": 2,
+            "kids": [],
+            "line": 18,
+            "part": {
+              "detail": "yet",
+              "key": "Status",
+              "name": "kv",
+              "text": "Nothing built",
+              "tone": "proposal",
+            },
+          },
+          {
+            "indent": 2,
+            "kids": [],
+            "line": 19,
+            "part": {
+              "detail": "",
+              "key": "Owner",
+              "name": "kv",
+              "text": "#108",
+            },
+          },
+          {
+            "indent": 2,
+            "kids": [],
+            "line": 20,
+            "part": {
+              "detail": "",
+              "key": "",
+              "name": "chips",
+              "text": "voice, spoken, agent",
+            },
+          },
+          {
+            "indent": 2,
+            "kids": [],
+            "line": 21,
+            "part": {
+              "detail": "",
+              "key": "",
+              "name": "rule",
+              "text": "",
+            },
+          },
+          {
+            "indent": 2,
+            "kids": [],
+            "line": 22,
+            "part": {
+              "detail": "",
+              "key": "",
+              "name": "button",
+              "text": "Ship",
+              "tone": "primary",
+            },
+          },
+          {
+            "indent": 2,
+            "kids": [],
+            "line": 23,
+            "part": {
+              "detail": "",
+              "key": "",
+              "name": "button",
+              "text": "Hold",
+            },
+          },
+          {
+            "indent": 2,
+            "kids": [],
+            "line": 24,
+            "part": {
+              "detail": "",
+              "key": "",
+              "name": "field",
+              "text": "Message",
+            },
+          },
+        ],
+        "line": 15,
+        "part": {
+          "detail": "",
+          "key": "",
+          "name": "box",
+          "text": "Status",
+        },
       },
     ],
-    "title": "Deploy summary",
   },
 }
 `;

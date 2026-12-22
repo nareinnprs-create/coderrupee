@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bu
 import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { DatabaseSync } from "node:sqlite"
 import type { BuiltinMainStorage, MainStoreFrom } from "@coderrupee/plugin/gui/builtin"
 import { earlierVisits } from "./earlier"
 import { MAX_PAGES, type PageVisit } from "./page"
@@ -64,7 +65,7 @@ afterEach(async () => {
   setSystemTime()
   opened.forEach((item) => item.store.close())
   // Bun's node:sqlite shim can keep the write-ahead log open on Windows after close(); the leftover is only here.
-  await Promise.all(opened.splice(0).map((item) => (item.directory ? rm(item.directory, { recursive: true, force: true }).catch(() => undefined) : undefined)))
+  await Promise.all(opened.splice(0).flatMap((item) => (item.directory ? [rm(item.directory, { recursive: true, force: true }).catch(() => undefined)] : [])))
 })
 
 describe("what the address field finds", () => {
@@ -185,7 +186,7 @@ test.each([
   }
 
   // SAFETY: `earlierVisits` calls only `store`, reading its value, and `remove`, which the object above implements.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- see SAFETY above
+  // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript-eslint/no-unsafe-type-assertion -- see SAFETY above
   expect(earlierVisits(storage as unknown as BuiltinMainStorage)).toEqual(listed.visits)
   // Main's own copy goes; removing it names no older home, which would delete the windows' list with it.
   expect(removed).toEqual([["history.earlier", false]])
@@ -229,6 +230,36 @@ test("removing a page forgets it, and clearing forgets every page and leaves non
   const after = await stored()
   expect(after).not.toContain("zebra-marker")
   expect(after).not.toContain("Zebra marker")
+})
+
+test("keeps the reference history.sqlite schema: pages and meta in WAL with secure deletes", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "browser-history-schema-"))
+  const store = await open(directory)
+
+  try {
+    store.visit("https://example.com/", "Example")
+    const reader = new DatabaseSync(path.join(directory, "history.sqlite"), { readOnly: true })
+
+    try {
+      // SAFETY: sqlite_master and table_info return the columns named in the queries below.
+      // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- see SAFETY above
+      const tables = reader.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as { name: string; sql: string }[]
+      expect(tables.map((table) => table.name)).toEqual(["meta", "pages"])
+      const columns = (table: string) =>
+        // SAFETY: table_info returns one row per column with a text `name`.
+        // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- see SAFETY above
+        (reader.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((column) => column.name)
+      expect(columns("pages")).toEqual(["id", "key", "url", "title", "visits", "typed", "visited"])
+      expect(columns("meta")).toEqual(["key", "value"])
+      expect(reader.prepare("PRAGMA journal_mode").get()).toEqual({ journal_mode: "wal" })
+    } finally {
+      reader.close()
+    }
+  } finally {
+    store.close()
+    opened.pop()
+    await rm(directory, { recursive: true, force: true })
+  }
 })
 
 test(

@@ -1249,4 +1249,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Asenna CLI...",
+  "desktop.cli.installed.title": "CLI asennettu",
+  "desktop.cli.installed.message": "CLI asennettiin kohteeseen {{path}}.\n\nKäynnistä terminaali uudelleen, jotta voit käyttää 'opencode2'-komentoa.",
+  "desktop.cli.failed.title": "Asennus epäonnistui",
+  "desktop.cli.failed.message": "CLI:n asennus epäonnistui: {{error}}",
+  "desktop.onboarding.defaultProject": "Oletusprojekti",
+  "command.tab.closeToRight": "Sulje oikealla olevat välilehdet",
 }

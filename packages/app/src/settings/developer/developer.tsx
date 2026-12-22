@@ -1,4 +1,4 @@
-import { Component, For, Show, createMemo } from "solid-js"
+import { Component, For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js"
 import { Button } from "@coderrupee/ui/button"
 import { Select } from "@coderrupee/ui/select"
 import { Switch } from "@coderrupee/ui/switch"
@@ -10,6 +10,14 @@ import { SettingsRow } from "@/settings/row"
 import { useSettingsSurface } from "@/settings/surface"
 import { useExperimentalClient } from "@/settings/use-experimental-client"
 import { createDiagnosticsLog } from "./diagnostics"
+import {
+  createRewindLog,
+  REWIND_LIMIT,
+  rewindEventEntry,
+  snapshotAt,
+  stepRewind,
+  type RewindEntry,
+} from "./rewind"
 import "@/settings/settings.css"
 
 const textRenderingOptions: TextRendering[] = ["auto", "optimizeLegibility", "geometricPrecision", "optimizeSpeed"]
@@ -21,39 +29,118 @@ export const SettingsDeveloper: Component = () => {
   const surface = useSettingsSurface()
   const api = useExperimentalClient()
   const diagnostics = createDiagnosticsLog()
+  const rewind = createRewindLog()
+  const [position, setPosition] = createSignal(0)
+  const [playing, setPlaying] = createSignal(false)
+  let playTimer: ReturnType<typeof setInterval> | undefined
 
   const pluginConsole = createMemo(() => command.options.find((option) => option.id === "debug.toggle"))
+  const entries = () => rewind.entries()
+  const clamped = () => Math.min(position(), Math.max(0, entries().length - 1))
+  const selected = createMemo(() => entries()[clamped()])
+  const snapshot = createMemo(() => snapshotAt(entries(), clamped()))
+
+  const record = (entry: Omit<RewindEntry, "id" | "time">) => {
+    const follow = clamped() >= entries().length - 1
+    rewind.record(entry)
+    if (follow && entries().length > 0) setPosition(entries().length - 1)
+  }
+
+  const stopPlayback = () => {
+    if (playTimer !== undefined) clearInterval(playTimer)
+    playTimer = undefined
+    setPlaying(false)
+  }
+
+  const startPlayback = () => {
+    const total = entries().length
+    if (total < 2) return
+    if (clamped() >= total - 1) setPosition(0)
+    setPlaying(true)
+    playTimer = setInterval(() => {
+      const count = entries().length
+      const next = stepRewind(clamped(), count, 1)
+      setPosition(next)
+      if (next >= count - 1) stopPlayback()
+    }, 600)
+  }
+
+  onMount(() => {
+    const listener = (event: Event) => {
+      if (!settings.developer.rewind()) return
+      const target = event.target instanceof Element ? event.target : null
+      const checked =
+        event.type === "change" && target instanceof HTMLInputElement && (target.type === "checkbox" || target.type === "radio")
+          ? target.checked
+          : undefined
+      record(rewindEventEntry({ type: event.type, target, checked }))
+    }
+    const types = ["click", "submit", "change"] as const
+    for (const type of types) window.addEventListener(type, listener, { capture: true, passive: true })
+    onCleanup(() => {
+      for (const type of types) window.removeEventListener(type, listener, { capture: true })
+      stopPlayback()
+    })
+  })
 
   const toggleRewind = (checked: boolean) => {
     settings.developer.setRewind(checked)
+    record({
+      kind: "recording",
+      name: language.t(
+        checked ? "settings.developer.rewind.recordingStarted" : "settings.developer.rewind.recordingStopped",
+      ),
+    })
     // Best effort: servers with the experimental config route keep the flag in sync; local persistence always wins.
     void api.config.update({ experimental: { rewind: checked } }).catch(() => undefined)
   }
 
   const capture = () => {
+    const state = {
+      rewind: language.t(
+        settings.developer.rewind() ? "settings.developer.diagnostics.on" : "settings.developer.diagnostics.off",
+      ),
+      viewer: language.t(
+        settings.developer.diagnosticViewer() ? "settings.developer.diagnostics.on" : "settings.developer.diagnostics.off",
+      ),
+      rendering: language.t(`settings.developer.textRendering.${settings.developer.textRendering()}`),
+      smoothing: language.t(
+        settings.developer.fontSmoothing() ? "settings.developer.diagnostics.on" : "settings.developer.diagnostics.off",
+      ),
+    }
     diagnostics.add({
       id: `${Date.now()}-${diagnostics.entries().length}`,
       time: Date.now(),
       kind: "snapshot",
-      message: language.t("settings.developer.diagnostics.snapshotValue", {
-        rewind: language.t(
-          settings.developer.rewind()
-            ? "settings.developer.diagnostics.on"
-            : "settings.developer.diagnostics.off",
-        ),
-        viewer: language.t(
-          settings.developer.diagnosticViewer()
-            ? "settings.developer.diagnostics.on"
-            : "settings.developer.diagnostics.off",
-        ),
-        rendering: language.t(`settings.developer.textRendering.${settings.developer.textRendering()}`),
-        smoothing: language.t(
-          settings.developer.fontSmoothing()
-            ? "settings.developer.diagnostics.on"
-            : "settings.developer.diagnostics.off",
-        ),
-      }),
+      message: language.t("settings.developer.diagnostics.snapshotValue", state),
     })
+    record({
+      kind: "snapshot",
+      name: language.t("settings.developer.rewind.capture"),
+      data: {
+        rewind: settings.developer.rewind(),
+        viewer: settings.developer.diagnosticViewer(),
+        textRendering: settings.developer.textRendering(),
+        fontSmoothing: settings.developer.fontSmoothing(),
+      },
+    })
+  }
+
+  const clearAll = () => {
+    stopPlayback()
+    diagnostics.clear()
+    rewind.clear()
+    setPosition(0)
+  }
+
+  const exportCapture = () => {
+    const blob = new Blob([rewind.exportJson()], { type: "application/json" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `coderrupee-rewind-${Date.now()}.json`
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -103,8 +190,8 @@ export const SettingsDeveloper: Component = () => {
                 <Button
                   size="small"
                   variant="ghost"
-                  disabled={diagnostics.entries().length === 0}
-                  onClick={() => diagnostics.clear()}
+                  disabled={diagnostics.entries().length === 0 && entries().length === 0}
+                  onClick={clearAll}
                 >
                   {language.t("settings.developer.diagnostics.clear")}
                 </Button>
@@ -117,15 +204,154 @@ export const SettingsDeveloper: Component = () => {
               class="mt-3 rounded-md border border-v2-border-border-base bg-v2-background-bg-layer-01 p-3"
               data-component="developer-diagnostics-viewer"
             >
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-12-medium text-v2-text-text-base">
+                  {language.t("settings.developer.rewind.timeline")}
+                </span>
+                <span class="text-11-regular text-v2-text-text-muted" data-slot="rewind-position">
+                  {language.t("settings.developer.rewind.position", {
+                    current: entries().length > 0 ? clamped() + 1 : 0,
+                    total: entries().length,
+                  })}
+                </span>
+                <div class="ml-auto flex items-center gap-2">
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    disabled={entries().length < 2}
+                    onClick={() => (playing() ? stopPlayback() : startPlayback())}
+                  >
+                    {language.t(playing() ? "settings.developer.rewind.pause" : "settings.developer.rewind.play")}
+                  </Button>
+                  <Button size="small" variant="secondary" disabled={entries().length === 0} onClick={exportCapture}>
+                    {language.t("settings.developer.rewind.export")}
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="ghost"
+                    disabled={entries().length === 0}
+                    onClick={clearAll}
+                  >
+                    {language.t("settings.developer.rewind.clear")}
+                  </Button>
+                </div>
+              </div>
+
               <Show
-                when={diagnostics.entries().length > 0}
+                when={entries().length > 0}
                 fallback={
-                  <span class="text-12-regular text-v2-text-text-muted">
-                    {language.t("settings.developer.diagnostics.empty")}
+                  <span class="mt-2 block text-12-regular text-v2-text-text-muted">
+                    {language.t("settings.developer.rewind.empty")}
                   </span>
                 }
               >
-                <ul class="flex flex-col gap-2">
+                <div class="mt-2 flex flex-col gap-2">
+                  <input
+                    type="range"
+                    min="0"
+                    max={entries().length - 1}
+                    value={clamped()}
+                    aria-label={language.t("settings.developer.rewind.scrubLabel")}
+                    data-action="settings-developer-rewind-scrub"
+                    class="w-full"
+                    onInput={(event) => {
+                      stopPlayback()
+                      setPosition(Number(event.currentTarget.value))
+                    }}
+                  />
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    <div
+                      class="flex max-h-48 flex-col gap-1 overflow-y-auto rounded border border-v2-border-border-muted p-1"
+                      data-slot="rewind-timeline"
+                    >
+                      <For each={entries()}>
+                        {(entry, index) => (
+                          <button
+                            type="button"
+                            class="flex flex-col items-start rounded px-2 py-1 text-start text-12-regular hover:bg-v2-overlay-simple-overlay-hover"
+                            classList={{
+                              "bg-v2-overlay-simple-overlay-hover": index() === clamped(),
+                            }}
+                            data-slot="rewind-entry"
+                            data-kind={entry.kind}
+                            aria-pressed={index() === clamped()}
+                            onClick={() => {
+                              stopPlayback()
+                              setPosition(index())
+                            }}
+                          >
+                            <span class="text-11-regular text-v2-text-text-muted">
+                              {new Date(entry.time).toLocaleTimeString()} · {entry.kind}
+                            </span>
+                            <span class="break-words text-v2-text-text-base">
+                              {entry.name}
+                              {entry.detail ? ` · ${entry.detail}` : ""}
+                            </span>
+                          </button>
+                        )}
+                      </For>
+                    </div>
+
+                    <div
+                      class="flex flex-col gap-1 rounded border border-v2-border-border-muted p-2 text-12-regular"
+                      data-slot="rewind-detail"
+                    >
+                      <Show when={selected()} fallback={<span class="text-v2-text-text-muted">{language.t("settings.developer.rewind.empty")}</span>}>
+                        {(entry) => (
+                          <>
+                            <span class="text-11-regular text-v2-text-text-muted">
+                              {language.t("settings.developer.rewind.selected")}
+                            </span>
+                            <span class="break-words text-v2-text-text-base">
+                              {new Date(entry().time).toLocaleTimeString()} · {entry().kind} · {entry().name}
+                            </span>
+                            <Show when={entry().detail}>
+                              {(detail) => <span class="break-words text-v2-text-text-muted">{detail()}</span>}
+                            </Show>
+                            <Show when={entry().data}>
+                              {(data) => (
+                                <code class="break-words font-mono text-11-regular text-v2-text-text-muted">
+                                  {JSON.stringify(data())}
+                                </code>
+                              )}
+                            </Show>
+                          </>
+                        )}
+                      </Show>
+
+                      <Show
+                        when={snapshot()}
+                        fallback={
+                          <span class="mt-2 text-11-regular text-v2-text-text-muted">
+                            {language.t("settings.developer.rewind.noSnapshot")}
+                          </span>
+                        }
+                      >
+                        {(snap) => (
+                          <>
+                            <span class="mt-2 text-11-regular text-v2-text-text-muted">
+                              {language.t("settings.developer.rewind.snapshot")}
+                            </span>
+                            <For each={Object.entries(snap().data ?? {})}>
+                              {([key, value]) => (
+                                <span class="break-words text-12-regular text-v2-text-text-base">
+                                  {key}: {String(value)}
+                                </span>
+                              )}
+                            </For>
+                          </>
+                        )}
+                      </Show>
+                    </div>
+                  </div>
+                  <span class="text-11-regular text-v2-text-text-muted">
+                    {language.t("settings.developer.rewind.retention", { limit: REWIND_LIMIT })}
+                  </span>
+                </div>
+              </Show>
+
+              <Show when={diagnostics.entries().length > 0}>
+                <ul class="mt-3 flex flex-col gap-2 border-t border-v2-border-border-muted pt-2">
                   <For each={[...diagnostics.entries()].reverse()}>
                     {(entry) => (
                       <li class="flex flex-col gap-0.5 text-12-regular">

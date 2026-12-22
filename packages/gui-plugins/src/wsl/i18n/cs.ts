@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Nepodařilo se nainstalovat distribuci: {{distro}}",
   "error.installOpencode": "CoderRupee instalace se nezdařila",
   "error.alreadyAdded": "{{distro}} je již přidáno",
-  "error.opencodeMissing": "opencode není v této distribuci nainstalováno",
-  "error.opencodeCannotRun": "opencode je nainstalován, ale nelze jej spustit",
+  "error.opencodeMissing": "coderrupee není v této distribuci nainstalováno",
+  "error.opencodeCannotRun": "coderrupee je nainstalován, ale nelze jej spustit",
   "error.opencodeNotInstalled": "CoderRupee není nainstalován v {{distro}}",
   "error.updateVersion":
     "CoderRupee aktualizace dokončena, ale {{distro}} stále hlásí {{installed}}; očekává se {{expected}}",

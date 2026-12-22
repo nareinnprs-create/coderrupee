@@ -1244,4 +1244,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "Nainstalovat CLI...",
+  "desktop.cli.installed.title": "CLI nainstalováno",
+  "desktop.cli.installed.message": "CLI bylo nainstalováno do {{path}}\n\nChcete-li používat příkaz 'opencode2', restartujte terminál.",
+  "desktop.cli.failed.title": "Instalace se nezdařila",
+  "desktop.cli.failed.message": "CLI se nepodařilo nainstalovat: {{error}}",
+  "desktop.onboarding.defaultProject": "Výchozí projekt",
+  "command.tab.closeToRight": "Zavřít karty vpravo",
 }

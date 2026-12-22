@@ -40,8 +40,8 @@ export default {
   "error.installDistro": "Nepavyko įdiegti distributyvo: {{distro}}",
   "error.installOpencode": "CoderRupee įdiegti nepavyko",
   "error.alreadyAdded": "{{distro}} jau pridėtas",
-  "error.opencodeMissing": "opencode šiame distributyve neįdiegtas",
-  "error.opencodeCannotRun": "opencode įdiegtas, bet jo paleisti nepavyko",
+  "error.opencodeMissing": "coderrupee šiame distributyve neįdiegtas",
+  "error.opencodeCannotRun": "coderrupee įdiegtas, bet jo paleisti nepavyko",
   "error.opencodeNotInstalled": "CoderRupee neįdiegtas distributyve {{distro}}",
   "error.updateVersion":
     "CoderRupee naujinimas baigtas, bet {{distro}} vis dar praneša {{installed}}; tikėtasi {{expected}}",

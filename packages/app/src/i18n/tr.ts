@@ -1341,4 +1341,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "CLI'yi yükle...",
+  "desktop.cli.installed.title": "CLI yüklendi",
+  "desktop.cli.installed.message": "CLI, {{path}} konumuna yüklendi.\n\n'opencode2' komutunu kullanmak için terminalinizi yeniden başlatın.",
+  "desktop.cli.failed.title": "Yükleme başarısız oldu",
+  "desktop.cli.failed.message": "CLI yüklenemedi: {{error}}",
+  "desktop.onboarding.defaultProject": "Varsayılan Proje",
+  "command.tab.closeToRight": "Sağdaki sekmeleri kapat",
 } satisfies Partial<Record<Keys, string>>

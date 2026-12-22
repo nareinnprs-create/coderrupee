@@ -1237,4 +1237,11 @@ export const dict = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "CLI-ის დაყენება...",
+  "desktop.cli.installed.title": "CLI დაყენებულია",
+  "desktop.cli.installed.message": "CLI დაყენდა მისამართზე {{path}}\n\n'opencode2' ბრძანების გამოსაყენებლად გადატვირთეთ ტერმინალი.",
+  "desktop.cli.failed.title": "დაყენება ვერ მოხერხდა",
+  "desktop.cli.failed.message": "CLI-ის დაყენება ვერ მოხერხდა: {{error}}",
+  "desktop.onboarding.defaultProject": "ნაგულისხმევი პროექტი",
+  "command.tab.closeToRight": "მარჯვნივ მდებარე ჩანართების დახურვა",
 }

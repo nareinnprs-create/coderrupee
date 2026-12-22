@@ -1262,4 +1262,11 @@ export const dict: Record<string, string> = {
   "dialog.checkpoints.empty": "No checkpoints recorded yet.",
   "dialog.checkpoints.disabled": "Checkpoints are unavailable for this session.",
   "dialog.checkpoints.restore": "Restore",
+  "desktop.menu.installCli": "CLI གཞི་བཙུགས་འབད།...",
+  "desktop.cli.installed.title": "CLI གཞི་བཙུགས་འབད་ཡོདཔ།",
+  "desktop.cli.installed.message": "CLI འདི་ {{path}} ལུ་གཞི་བཙུགས་འབད་ཡི།\n\n'opencode2' བརྡ་བཀོད་ལག་ལེན་འཐབ་ནིའི་དོན་ལུ་ ཊར་མི་ནཱལ་ལོག་འགོ་བཙུགས།",
+  "desktop.cli.failed.title": "གཞི་བཙུགས་འཐུས་ཤོར་བྱུང་ཡོདཔ།",
+  "desktop.cli.failed.message": "CLI གཞི་བཙུགས་འབད་མ་ཚུགས།: {{error}}",
+  "desktop.onboarding.defaultProject": "སྔོན་སྒྲིག་ལས་འགུལ",
+  "command.tab.closeToRight": "གཡས་ཁའི་མཆོང་ལྡེ་ཚུ་ཁ་བསྡམས།",
 }
