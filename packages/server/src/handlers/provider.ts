@@ -4,6 +4,7 @@ import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 import { ProviderNotFoundError } from "@coderrupee/protocol/errors"
 import { response } from "../location"
+import { redactProvider } from "./redact"
 
 export const ProviderHandler = HttpApiBuilder.group(Api, "server.provider", (handlers) =>
   Effect.gen(function* () {
@@ -12,7 +13,7 @@ export const ProviderHandler = HttpApiBuilder.group(Api, "server.provider", (han
         "provider.list",
         Effect.fn(function* () {
           const catalog = yield* Catalog.Service
-          return yield* response(catalog.provider.available())
+          return yield* response(Effect.map(catalog.provider.available(), (providers) => providers.map(redactProvider)))
         }),
       )
       .handle(
@@ -25,7 +26,7 @@ export const ProviderHandler = HttpApiBuilder.group(Api, "server.provider", (han
               providerID: ctx.params.providerID,
               message: `Provider not found: ${ctx.params.providerID}`,
             })
-          return yield* response(Effect.succeed(provider))
+          return yield* response(Effect.succeed(redactProvider(provider)))
         }),
       )
   }),

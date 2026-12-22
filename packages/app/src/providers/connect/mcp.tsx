@@ -232,13 +232,13 @@ function createMcpController(
     const integrationID = current?.integrationID
 
     if (effect.enabled && current?.status.status === "needs_auth" && integrationID) {
-      const integration = await api.integration.get({ integrationID, location: ref }, { signal })
-      const method = integration.data?.methods.find((item) => item.type === "oauth" && !item.form?.length)
+      const integration = await api.integrations.get({ integrationID, location: ref }, { signal })
+      const method = integration.data?.methods.find((item) => item.type === "oauth" && !item.prompts?.length)
 
       if (!method || method.type !== "oauth") throw new Error(input.language.t("mcp.auth.interactiveForm", { name }))
 
-      const started = await api.integration.oauth.connect(
-        { integrationID, methodID: method.id, location: ref },
+      const started = await api.integrations.connectOauth(
+        { integrationID, methodID: method.id, inputs: {}, location: ref },
         { signal },
       )
 
@@ -247,14 +247,12 @@ function createMcpController(
         name,
         attempt,
         url: started.data.url,
-        signIn: started.data.paste
-          ? {
-              integrationID,
-              attemptID: started.data.attemptID,
-              url: started.data.url,
-              lifetime: started.data.time.expires - started.data.time.created,
-            }
-          : undefined,
+        signIn: {
+          integrationID,
+          attemptID: started.data.attemptID,
+          url: started.data.url,
+          lifetime: Number(started.data.time.expires) - Number(started.data.time.created),
+        },
       })
     }
 

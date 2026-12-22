@@ -9,7 +9,7 @@ import type {
   PromptAgentAttachment,
   PromptFileAttachment,
   SessionInfo,
-} from "./generated/types.js"
+} from "./types.js"
 
 type PromiseClient = ReturnType<typeof OpenCode.make>
 
@@ -71,43 +71,43 @@ export type SessionInputPromoted = {
 // Fields the 2.2.7 protocol dropped but the app's reducer still reads/writes.
 export type SessionMessageProviderState = { [x: string]: JsonValue }
 
-export type SessionMessageAssistantReasoning = import("./generated/types.js").SessionMessageAssistantReasoning & {
+export type SessionMessageAssistantReasoning = import("./types.js").SessionMessageAssistantReasoning & {
   state?: SessionMessageProviderState
 }
 
-export type SessionMessageCompactionRunning = import("./generated/types.js").SessionMessageCompactionRunning & {
+export type SessionMessageCompactionRunning = import("./types.js").SessionMessageCompactionRunning & {
   recent?: string
 }
 
-export type SessionMessageCompactionCompleted = import("./generated/types.js").SessionMessageCompactionCompleted & {
+export type SessionMessageCompactionCompleted = import("./types.js").SessionMessageCompactionCompleted & {
   recent?: string
 }
 
-export type SessionMessageAssistant = Omit<import("./generated/types.js").SessionMessageAssistant, "content"> & {
+export type SessionMessageAssistant = Omit<import("./types.js").SessionMessageAssistant, "content"> & {
   content: Array<
-    | import("./generated/types.js").SessionMessageAssistantText
+    | import("./types.js").SessionMessageAssistantText
     | SessionMessageAssistantReasoning
-    | import("./generated/types.js").SessionMessageAssistantTool
+    | import("./types.js").SessionMessageAssistantTool
   >
 }
 
 export type SessionMessageCompaction =
   | SessionMessageCompactionRunning
   | SessionMessageCompactionCompleted
-  | import("./generated/types.js").SessionMessageCompactionFailed
+  | import("./types.js").SessionMessageCompactionFailed
 
 export type SessionMessageInfo =
-  | import("./generated/types.js").SessionMessageAgentSelected
-  | import("./generated/types.js").SessionMessageModelSelected
-  | import("./generated/types.js").SessionMessageLocationSwitched
-  | import("./generated/types.js").SessionMessageUser
-  | import("./generated/types.js").SessionMessageSynthetic
-  | import("./generated/types.js").SessionMessageSystem
-  | import("./generated/types.js").SessionMessageSkill
-  | import("./generated/types.js").SessionMessageShell
+  | import("./types.js").SessionMessageAgentSelected
+  | import("./types.js").SessionMessageModelSelected
+  | import("./types.js").SessionMessageLocationSwitched
+  | import("./types.js").SessionMessageUser
+  | import("./types.js").SessionMessageSynthetic
+  | import("./types.js").SessionMessageSystem
+  | import("./types.js").SessionMessageSkill
+  | import("./types.js").SessionMessageShell
   | SessionMessageAssistant
   | SessionMessageCompaction
-  | import("./generated/types.js").SessionMessageIdle
+  | import("./types.js").SessionMessageIdle
 
 // Fork-era v2 events the 2.2.7 event union dropped; the fork server still emits them.
 export type PermissionV2Source = { type: "tool"; messageID: string; callID: string }
@@ -206,9 +206,19 @@ export type ExperimentalJobUpdated = {
   data: { info: JobInfo }
 }
 
+export type CatalogUpdated = {
+  id: string
+  created: number
+  metadata?: { [x: string]: any }
+  type: "catalog.updated"
+  location?: LocationRef
+  data: {}
+}
+
 export type CoderRupeeEventFork =
   | WithExtras<EventSubscribeOutput>
   | ExperimentalJobUpdated
+  | CatalogUpdated
   | PermissionV2Asked
   | PermissionV2Replied
   | QuestionV2Asked

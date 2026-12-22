@@ -25,6 +25,7 @@ export const groupNames = {
   "server.message": "messages",
   "server.model": "models",
   "server.provider": "providers",
+  "server.config": "config",
   "server.integration": "integrations",
   "server.credential": "credentials",
   "server.permission": "permissions",

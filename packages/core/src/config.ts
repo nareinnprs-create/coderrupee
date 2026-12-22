@@ -2,7 +2,7 @@ export * as Config from "./config"
 
 import { makeLocationNode } from "./effect/app-node"
 import path from "path"
-import { type ParseError, parse } from "jsonc-parser"
+import { applyEdits, modify, type ParseError, parse, printParseErrorCode } from "jsonc-parser"
 import { Context, Effect, Layer, Option, Schema } from "effect"
 import { Permission } from "@coderrupee/schema/permission"
 import { FSUtil } from "./fs-util"
@@ -36,6 +36,9 @@ export class Info extends Schema.Class<Info>("Config.Info")({
   }),
   model: Schema.String.pipe(Schema.optional).annotate({
     description: "Default model to use when no session or agent model is selected",
+  }),
+  small_model: Schema.String.pipe(Schema.optional).annotate({
+    description: "Small model used for lightweight tasks such as title generation",
   }),
   default_agent: Schema.String.pipe(Schema.optional).annotate({
     description: "Default primary agent to use when no session agent is selected",
@@ -119,6 +122,27 @@ export class Info extends Schema.Class<Info>("Config.Info")({
   }),
   experimental: ConfigExperimental.Experimental.pipe(Schema.optional),
   providers: Schema.Record(Schema.String, ConfigProvider.Info).pipe(Schema.optional),
+  disabled_providers: Schema.String.pipe(Schema.Array, Schema.optional).annotate({
+    description: "Disable providers that would otherwise be loaded automatically",
+  }),
+  enabled_providers: Schema.String.pipe(Schema.Array, Schema.optional).annotate({
+    description: "When set, only these providers are offered",
+  }),
+  localModels: Schema.Struct({
+    ollama: Schema.Struct({ url: Schema.String }).pipe(Schema.optional),
+    lmstudio: Schema.Struct({ url: Schema.String }).pipe(Schema.optional),
+  })
+    .pipe(Schema.optional)
+    .annotate({ description: "Local OpenAI-compatible model server presets" }),
+  freeModel: Schema.Union([
+    Schema.Struct({ provider: Schema.String, model: Schema.String }),
+    Schema.Literals(["auto"]),
+  ])
+    .pipe(Schema.optional)
+    .annotate({ description: "Free-model preset used before any API key is configured" }),
+  router: Schema.Literals(["rupee-auto"])
+    .pipe(Schema.optional)
+    .annotate({ description: "Automatic model routing preset" }),
 }) {}
 
 export class Document extends Schema.Class<Document>("Config.Document")({
@@ -138,6 +162,29 @@ export function latest<K extends keyof Info>(entries: readonly Entry[], key: K):
   return entries
     .filter((entry): entry is Document => entry.type === "document")
     .findLast((entry) => entry.info[key] !== undefined)?.info[key]
+}
+
+export function parseJsonc(text: string): unknown {
+  const errors: ParseError[] = []
+  const value = parse(text, errors, { allowTrailingComma: true })
+  if (errors.length) {
+    throw new Error(errors.map((error) => printParseErrorCode(error.error)).join(", "))
+  }
+  return value
+}
+
+export function patchJsonc(input: string, patch: unknown, path: string[] = []): string {
+  const entries = typeof patch === "object" && patch !== null && !Array.isArray(patch) ? Object.entries(patch) : undefined
+  if (!entries || entries.length === 0) {
+    const edits = modify(input, path, patch, {
+      formattingOptions: {
+        insertSpaces: true,
+        tabSize: 2,
+      },
+    })
+    return applyEdits(input, edits)
+  }
+  return entries.reduce((result, [key, value]) => patchJsonc(result, value, [...path, key]), input)
 }
 
 export interface Interface {

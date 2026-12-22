@@ -68,4 +68,5 @@ export class Info extends Schema.Class<Info>("ConfigV2.Provider")({
   api: ProviderV2.Api.pipe(Schema.optional),
   request: Request.pipe(Schema.optional),
   models: Schema.Record(Schema.String, Model).pipe(Schema.optional),
+  disabled: Schema.Boolean.pipe(Schema.optional),
 }) {}

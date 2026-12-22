@@ -128,8 +128,21 @@ export type ProviderListResponse = {
 
 export type ProviderAuthResponse = Record<string, unknown>
 
+export type ConfigProvider = {
+  name?: string
+  npm?: string
+  package?: string
+  env?: string[]
+  options?: Record<string, unknown>
+  settings?: Record<string, unknown>
+  models?: Record<string, unknown>
+  disabled?: boolean
+  api?: { type?: string; package?: string; url?: string; settings?: Record<string, unknown> }
+  [key: string]: unknown
+}
+
 export type Config = {
-  model?: string
+  model?: string | { providerID: string; model?: string; modelID?: string; variant?: string }
   small_model?: string
   default_agent?: string
   username?: string
@@ -137,7 +150,10 @@ export type Config = {
   autoshare?: boolean
   shell?: string
   plugin?: Array<string | [string, Record<string, unknown>]>
-  provider?: Record<string, { npm?: string; models?: Record<string, unknown> }>
+  provider?: Record<string, ConfigProvider>
+  providers?: Record<string, ConfigProvider>
+  stack?: Record<string, boolean>
+  subagent_models?: Record<string, string>
   mcp?: Record<string, unknown>
   agent?: Record<string, unknown>
   command?: Record<string, unknown>

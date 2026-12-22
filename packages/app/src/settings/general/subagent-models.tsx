@@ -49,7 +49,7 @@ export const SubagentModelsSection: Component = () => {
     const next = { ...stored(), [role]: value }
     setStored(next)
     await sdk()
-      ?.api.experimental.config.update({ subagent_models: next } as never)
+      ?.api.experimental.config.update({ subagent_models: next })
       .catch(() => undefined)
   }
 

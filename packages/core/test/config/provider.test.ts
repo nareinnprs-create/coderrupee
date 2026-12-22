@@ -266,4 +266,167 @@ describe("ConfigProviderPlugin.Plugin", () => {
       }),
     ),
   )
+
+  it.effect("defaults custom provider models and registers a key integration", () =>
+    Effect.gen(function* () {
+      const catalog = yield* Catalog.Service
+      const integrations = yield* Integration.Service
+      const providerID = ProviderV2.ID.make("custom")
+      const modelID = ModelV2.ID.make("chat")
+      const config = Config.Service.of({
+        entries: () =>
+          Effect.succeed([
+            new Config.Document({
+              type: "document",
+              info: decode({
+                model: "custom/chat",
+                providers: {
+                  custom: {
+                    name: "Custom",
+                    api: {
+                      type: "aisdk",
+                      package: "@ai-sdk/openai-compatible",
+                      url: "https://custom.test/v1",
+                      settings: { apiKey: "secret" },
+                    },
+                    models: { chat: {} },
+                  },
+                },
+              }),
+            }),
+          ]),
+      })
+
+      yield* addPlugin(config)
+
+      const integration = required(yield* integrations.get(Integration.ID.make("custom")))
+      expect(integration.name).toBe("Custom")
+      expect(integration.methods).toContainEqual({ type: "key" })
+      const provider = required(yield* catalog.provider.get(providerID))
+      expect(provider.integrationID).toBe(Integration.ID.make("custom"))
+      expect(provider.api).toMatchObject({
+        type: "aisdk",
+        package: "@ai-sdk/openai-compatible",
+        url: "https://custom.test/v1",
+        settings: { apiKey: "secret" },
+      })
+      expect((yield* catalog.provider.available()).map((item) => item.id)).toContain(providerID)
+      expect((yield* catalog.model.available()).map((item) => item.id)).toContain(modelID)
+      const model = required(yield* catalog.model.get(providerID, modelID))
+      expect(model.limit).toEqual({ context: 128_000, output: 8_192 })
+      expect(model.capabilities).toEqual({ tools: true, input: ["text"], output: ["text"] })
+      expect(model.cost).toEqual([])
+      const fallback = required(yield* catalog.model.default())
+      expect(fallback.providerID).toBe(providerID)
+      expect(fallback.id).toBe(modelID)
+    }),
+  )
+
+  it.effect("hides providers disabled by disabled_providers or excluded by enabled_providers", () =>
+    Effect.gen(function* () {
+      const catalog = yield* Catalog.Service
+      const config = Config.Service.of({
+        entries: () =>
+          Effect.succeed([
+            new Config.Document({
+              type: "document",
+              info: decode({
+                disabled_providers: ["blocked"],
+                enabled_providers: ["allowed"],
+                providers: {
+                  blocked: {
+                    api: { type: "aisdk", package: "@ai-sdk/openai-compatible", settings: { apiKey: "secret" } },
+                    models: { chat: {} },
+                  },
+                  excluded: {
+                    api: { type: "aisdk", package: "@ai-sdk/openai-compatible", settings: { apiKey: "secret" } },
+                    models: { chat: {} },
+                  },
+                  allowed: {
+                    api: { type: "aisdk", package: "@ai-sdk/openai-compatible", settings: { apiKey: "secret" } },
+                    models: { chat: {} },
+                  },
+                },
+              }),
+            }),
+          ]),
+      })
+
+      yield* addPlugin(config)
+
+      expect(required(yield* catalog.provider.get(ProviderV2.ID.make("blocked"))).disabled).toBe(true)
+      expect(required(yield* catalog.provider.get(ProviderV2.ID.make("excluded"))).disabled).toBe(true)
+      expect(required(yield* catalog.provider.get(ProviderV2.ID.make("allowed"))).disabled).toBeUndefined()
+      expect((yield* catalog.provider.available()).map((item) => item.id)).toEqual([ProviderV2.ID.make("allowed")])
+      expect((yield* catalog.model.available()).map((item) => item.providerID)).toEqual([
+        ProviderV2.ID.make("allowed"),
+      ])
+    }),
+  )
+
+  it.effect("registers configured local model presets without an integration", () =>
+    Effect.gen(function* () {
+      const catalog = yield* Catalog.Service
+      const config = Config.Service.of({
+        entries: () =>
+          Effect.succeed([
+            new Config.Document({
+              type: "document",
+              info: decode({
+                localModels: { ollama: { url: "http://127.0.0.1:1" } },
+              }),
+            }),
+          ]),
+      })
+
+      yield* addPlugin(config)
+
+      const provider = required(yield* catalog.provider.get(ProviderV2.ID.make("ollama")))
+      expect(provider.name).toBe("Ollama (local)")
+      expect(provider.integrationID).toBeUndefined()
+      expect(provider.api).toEqual({
+        type: "aisdk",
+        package: "@ai-sdk/openai-compatible",
+        url: "http://127.0.0.1:1/v1",
+        settings: {},
+      })
+      expect((yield* catalog.provider.available()).map((item) => item.id)).toContain(ProviderV2.ID.make("ollama"))
+    }),
+  )
+
+  it.effect("reloads configured providers when the catalog reloads", () =>
+    Effect.gen(function* () {
+      const catalog = yield* Catalog.Service
+      let document = new Config.Document({
+        type: "document",
+        info: decode({
+          providers: {
+            first: {
+              api: { type: "aisdk", package: "@ai-sdk/openai-compatible", settings: { apiKey: "secret" } },
+              models: { chat: {} },
+            },
+          },
+        }),
+      })
+      const config = Config.Service.of({ entries: () => Effect.succeed([document]) })
+
+      yield* addPlugin(config)
+      expect(yield* catalog.provider.get(ProviderV2.ID.make("first"))).toBeDefined()
+
+      document = new Config.Document({
+        type: "document",
+        info: decode({
+          providers: {
+            second: {
+              api: { type: "aisdk", package: "@ai-sdk/openai-compatible", settings: { apiKey: "secret" } },
+              models: { chat: {} },
+            },
+          },
+        }),
+      })
+      yield* catalog.reload()
+      expect(yield* catalog.provider.get(ProviderV2.ID.make("first"))).toBeUndefined()
+      expect(yield* catalog.provider.get(ProviderV2.ID.make("second"))).toBeDefined()
+    }),
+  )
 })

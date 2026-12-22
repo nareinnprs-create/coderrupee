@@ -10,7 +10,7 @@ import fsNode from "fs/promises"
 import { Flag } from "@coderrupee/core/flag/flag"
 import { Auth } from "../auth"
 import { Env } from "../env"
-import { applyEdits, modify } from "jsonc-parser"
+import { patchJsonc } from "@coderrupee/core/config"
 import { InstallationLocal, InstallationVersion } from "@coderrupee/core/installation/version"
 import { existsSync } from "fs"
 import { Account } from "@/account/account"
@@ -145,20 +145,6 @@ function globalConfigFile() {
     if (existsSync(file)) return file
   }
   return candidates[0]
-}
-
-function patchJsonc(input: string, patch: unknown, path: string[] = []): string {
-  if (!isRecord(patch)) {
-    const edits = modify(input, path, patch, {
-      formattingOptions: {
-        insertSpaces: true,
-        tabSize: 2,
-      },
-    })
-    return applyEdits(input, edits)
-  }
-
-  return Object.entries(patch).reduce((result, [key, value]) => patchJsonc(result, value, [...path, key]), input)
 }
 
 function writable(info: Info) {

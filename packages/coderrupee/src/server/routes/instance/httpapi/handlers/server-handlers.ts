@@ -22,17 +22,16 @@ import { VoiceHandler } from "@coderrupee/server/handlers/voice"
 import { PersistentPtyHandler, PersistentPtySessionHandler } from "@coderrupee/server/handlers/persistent-pty"
 import { WebSearchHandler } from "@coderrupee/server/handlers/websearch"
 import { ExperimentalHandler } from "@coderrupee/server/handlers/experimental"
+import { ModelHandler } from "@coderrupee/server/handlers/model"
+import { ProviderHandler } from "@coderrupee/server/handlers/provider"
 import { SecretHandler } from "@coderrupee/server/handlers/secret"
 import { PushHandler } from "@coderrupee/server/handlers/push"
 import { GenerateHandler } from "@coderrupee/server/handlers/generate"
 import { agentV2Handlers } from "./agent-v2"
-import { providerV2Handlers } from "./provider-v2"
-import { modelV2Handlers } from "./model-v2"
 import { jobV2Handlers } from "./job-v2"
 
-// Agent, provider and model are served from this package's runtime services instead of the
-// catalog-backed handlers in @coderrupee/server, so configured providers, their models and the
-// built-in agents reach the v2 API the desktop reads.
+// Agent is served from this package's runtime services; provider and model are catalog-backed
+// so configured providers, core credentials and models.dev metadata match session resolution.
 export const handlers = Layer.mergeAll(
   HealthHandler,
   LocationHandler,
@@ -61,8 +60,8 @@ export const handlers = Layer.mergeAll(
   PushHandler,
   GenerateHandler,
   ExperimentalHandler,
+  ModelHandler,
+  ProviderHandler,
   agentV2Handlers,
-  providerV2Handlers,
-  modelV2Handlers,
   jobV2Handlers,
 )

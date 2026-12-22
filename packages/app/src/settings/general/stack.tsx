@@ -45,7 +45,7 @@ export const StackSection: Component = () => {
   const write = async (key: StackKey, value: boolean) => {
     const next = { ...stack(), [key]: value }
     setStack(next)
-    await sdk()?.api.experimental.config.update({ stack: next } as never).catch(() => undefined)
+    await sdk()?.api.experimental.config.update({ stack: next }).catch(() => undefined)
   }
 
   return (

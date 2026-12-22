@@ -4,6 +4,7 @@ import { Effect, Option, Stream } from "effect"
 import { Config } from "../config"
 import { EventV2 } from "../event"
 import { InstallationChannel } from "../installation/version"
+import { Integration } from "../integration"
 import { ModelsDev } from "../models-dev"
 import { ModelV2 } from "../model"
 import { ProviderV2 } from "../provider"
@@ -167,17 +168,20 @@ export const ModelsDevPlugin = define({
       Effect.fn(function* (integrations) {
         const data = yield* modelsDev.get()
         for (const item of Object.values(data)) {
-          if (item.env.length === 0) continue
-          const integrationID = item.id
-          integrations.update(integrationID, (integration) => (integration.name = item.name))
+          const integrationID = item.id === "opencode" ? "coderrupee" : item.id
+          integrations.update(integrationID, (integration) => {
+            integration.name = integrationID === "coderrupee" ? "CoderRupee" : item.name
+          })
           integrations.method.update({
             integrationID,
             method: { type: "key" },
           })
-          integrations.method.update({
-            integrationID,
-            method: { type: "env", names: [...item.env] },
-          })
+          if (item.env.length > 0) {
+            integrations.method.update({
+              integrationID,
+              method: { type: "env", names: [...item.env] },
+            })
+          }
         }
       }),
     )
@@ -190,6 +194,7 @@ export const ModelsDevPlugin = define({
           const providerID = ProviderV2.ID.make(item.id)
           catalog.provider.update(providerID, (provider) => {
             provider.name = item.name
+            provider.integrationID = Integration.ID.make(item.id === "opencode" ? "coderrupee" : item.id)
             provider.api = item.npm
               ? {
                   type: "aisdk",

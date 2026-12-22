@@ -8,11 +8,38 @@ import { QueryClient, queryOptions } from "@tanstack/solid-query"
 import type { ServerScope } from "@/runtime/server/scope"
 import { withWorktreeInventory, worktreeInventoryKey } from "@/workspaces/inventory"
 
-export const loadGlobalConfigQuery = (scope: ServerScope) =>
+type ConfigEntryLike = { readonly type: string; readonly info?: unknown }
+type ConfigApi = { readonly get: (input?: { location?: { directory?: string } }) => Promise<readonly ConfigEntryLike[]> }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+}
+
+function mergeConfig(base: Config, next: Config): Config {
+  const result: Config = { ...base, ...next }
+  for (const key of ["provider", "providers", "experimental", "agent", "mcp", "command"] as const) {
+    const previous = base[key]
+    const value = next[key]
+    if (isRecord(previous) && isRecord(value)) {
+      ;(result as Record<string, unknown>)[key] = { ...previous, ...value }
+    }
+  }
+  return result
+}
+
+export function mergeConfigEntries(entries: readonly ConfigEntryLike[]): Config {
+  let config: Config = {}
+  for (const entry of entries) {
+    if (entry.type !== "document" || !isRecord(entry.info)) continue
+    config = mergeConfig(config, entry.info as Config)
+  }
+  return config
+}
+
+export const loadGlobalConfigQuery = (scope: ServerScope, config: ConfigApi) =>
   queryOptions({
     queryKey: [scope, "config"],
-    // TODO: Restore config loading when the V2 client exposes a config API.
-    queryFn: async (): Promise<Config> => ({}),
+    queryFn: async (): Promise<Config> => mergeConfigEntries(await config.get()),
   })
 
 type ProjectApi = {
@@ -54,13 +81,14 @@ export async function bootstrapGlobal(input: {
   serverAPI: {
     readonly location: LocationApi
     readonly project: ProjectApi
+    readonly config: ConfigApi
   }
   scope: ServerScope
   setGlobalStore: SetStoreFunction<GlobalStore>
   queryClient: QueryClient
 }) {
   await Promise.allSettled([
-    input.queryClient.fetchQuery(loadGlobalConfigQuery(input.scope)),
+    input.queryClient.fetchQuery(loadGlobalConfigQuery(input.scope, input.serverAPI.config)),
     input.queryClient
       .fetchQuery(loadPathQuery(input.scope, null, input.serverAPI.location))
       .then((data) => input.setGlobalStore("path", data)),

@@ -24,6 +24,7 @@ import {
   ServiceUnavailableError,
   UnknownError,
 } from "../errors"
+import { ConfigPatch } from "./config"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 
 const BooleanFromString = Schema.Literals(["true", "false"]).pipe(
@@ -167,29 +168,7 @@ export const makeExperimentalGroup = (_locationMiddleware: any) =>
     )
     .add(
       HttpApiEndpoint.patch("experimental.configUpdate", "/api/experimental/config", {
-        payload: Schema.Struct({
-          automations: Schema.optional(Schema.Boolean),
-          timezone: Schema.optional(Schema.String),
-          username: Schema.optional(Schema.String),
-          shell: Schema.optional(Schema.String),
-          model: Schema.optional(Schema.String),
-          default_agent: Schema.optional(Schema.String),
-          share: Schema.optional(Schema.String),
-          update: Schema.optional(Schema.Unknown),
-          permissions: Schema.optional(Schema.Unknown),
-          policies: Schema.optional(Schema.Unknown),
-          experimental: Schema.optional(Schema.Unknown),
-          mcp: Schema.optional(Schema.Unknown),
-          providers: Schema.optional(Schema.Unknown),
-          instructions: Schema.optional(Schema.Unknown),
-          skills: Schema.optional(Schema.Unknown),
-          plugins: Schema.optional(Schema.Unknown),
-          commands: Schema.optional(Schema.Unknown),
-          agents: Schema.optional(Schema.Unknown),
-          formatter: Schema.optional(Schema.Unknown),
-          lsp: Schema.optional(Schema.Unknown),
-          snapshots: Schema.optional(Schema.Boolean),
-        }),
+        payload: ConfigPatch,
         success: HttpApiSchema.NoContent,
         error: [InvalidRequestError, ServiceUnavailableError],
       }).annotateMerge(

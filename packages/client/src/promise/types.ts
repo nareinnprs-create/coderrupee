@@ -220,7 +220,7 @@ export type IntegrationID = string
 
 export type IntegrationMethodID = string
 
-export type IntegrationEnvMethod = { type: "env"; names: Array<string> }
+export type IntegrationEnvMethod = { type: "env"; names: ReadonlyArray<string> }
 
 export type CredentialID = string
 
@@ -736,7 +736,7 @@ export type IntegrationCommandMethod = {
   id: IntegrationMethodID
   type: "command"
   label: string
-  command: Array<string>
+  command: ReadonlyArray<string>
 }
 
 export type CredentialOAuth = {
@@ -769,6 +769,7 @@ export type IntegrationAttempt = {
   url: string
   instructions: string
   mode: "auto" | "code"
+  /** @deprecated Older servers signalled paste support on the attempt; current attempts accept a pasted code. */
   paste?: true
   time: { created: number; expires: number }
 }
@@ -2715,11 +2716,49 @@ export type FormDetail = {
   state: FormState
 }
 
-export type IntegrationOAuthMethod = { id: IntegrationMethodID; type: "oauth"; label: string; form?: FormFields }
+export type IntegrationWhen = { key: string; op: "eq" | "neq"; value: string }
 
-export type IntegrationKeyMethod = { type: "key"; label?: string; form?: FormFields }
+export type IntegrationTextPrompt = {
+  type: "text"
+  key: string
+  message: string
+  placeholder?: string
+  when?: IntegrationWhen
+}
 
-export type IntegrationExternalMethod = { id: IntegrationMethodID; type: "external"; label: string; form?: FormFields }
+export type IntegrationSelectPrompt = {
+  type: "select"
+  key: string
+  message: string
+  options: ReadonlyArray<{ label: string; value: string; hint?: string }>
+  when?: IntegrationWhen
+}
+
+export type IntegrationPrompt = IntegrationTextPrompt | IntegrationSelectPrompt
+
+export type IntegrationOAuthMethod = {
+  id: IntegrationMethodID
+  type: "oauth"
+  label: string
+  prompts?: ReadonlyArray<IntegrationPrompt>
+  /** @deprecated Legacy form fields from older servers. */
+  form?: FormFields
+}
+
+export type IntegrationKeyMethod = {
+  type: "key"
+  label?: string
+  /** @deprecated Legacy form fields from older servers. */
+  form?: FormFields
+}
+
+/** @deprecated Legacy external method type kept so older UI code compiles; the current protocol has no external method. */
+export type IntegrationExternalMethod = {
+  id: IntegrationMethodID
+  type: "external"
+  label: string
+  form?: FormFields
+}
 
 export type SessionInboxEnqueued = {
   id: EventID
@@ -2790,8 +2829,8 @@ export type IntegrationInfo = {
   id: IntegrationID
   name: string
   metadata?: { [x: string]: any }
-  methods: Array<IntegrationMethod>
-  connections: Array<ConnectionInfo>
+  methods: ReadonlyArray<IntegrationMethod>
+  connections: ReadonlyArray<ConnectionInfo>
 }
 
 export type SessionEventDurable =
@@ -4015,7 +4054,6 @@ export type IntegrationConnectKeyInput = {
   readonly integrationID: string
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly key: string
-  readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
   readonly label?: string | undefined
 }
 
@@ -4025,7 +4063,6 @@ export type IntegrationConnectExternalInput = {
   readonly integrationID: string
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly methodID: string
-  readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
   readonly label?: string | undefined
 }
 
@@ -4035,35 +4072,43 @@ export type IntegrationOauthConnectInput = {
   readonly integrationID: string
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly methodID: string
-  readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
+  readonly inputs?: { readonly [x: string]: string }
   readonly label?: string | undefined
 }
 
 export type IntegrationOauthConnectOutput = { location: LocationPublicRef; data: IntegrationAttempt }
 
-export type IntegrationOauthStatusInput = {
-  readonly integrationID: string
+export type IntegrationAttemptStatusInput = {
   readonly attemptID: string
   readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
-export type IntegrationOauthStatusOutput = { location: LocationPublicRef; data: IntegrationAttemptStatus }
+export type IntegrationAttemptStatusOutput = { location: LocationPublicRef; data: IntegrationAttemptStatus }
 
-export type IntegrationOauthCompleteInput = {
-  readonly integrationID: string
+export type IntegrationAttemptCompleteInput = {
   readonly attemptID: string
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly code?: string | undefined
 }
 
-export type IntegrationOauthCompleteOutput = void
+export type IntegrationAttemptCompleteOutput = void
 
-export type IntegrationOauthCancelInput = {
-  readonly integrationID: string
+export type IntegrationAttemptCancelInput = {
   readonly attemptID: string
   readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
+export type IntegrationAttemptCancelOutput = void
+
+// Legacy aliases kept for callers that still use the old oauth.* names.
+export type IntegrationOauthStatusInput = IntegrationAttemptStatusInput & { readonly integrationID: string }
+export type IntegrationOauthStatusOutput = IntegrationAttemptStatusOutput
+export type IntegrationOauthCompleteInput = Omit<IntegrationAttemptCompleteInput, "code"> & {
+  readonly code: string
+  readonly integrationID: string
+}
+export type IntegrationOauthCompleteOutput = void
+export type IntegrationOauthCancelInput = IntegrationAttemptCancelInput & { readonly integrationID: string }
 export type IntegrationOauthCancelOutput = void
 
 export type IntegrationCommandConnectInput = {
@@ -4090,6 +4135,58 @@ export type IntegrationCommandCancelInput = {
 }
 
 export type IntegrationCommandCancelOutput = void
+
+export type ConfigPatch = {
+  readonly $schema?: string
+  readonly shell?: string
+  readonly model?: string
+  readonly small_model?: string
+  readonly default_agent?: string
+  readonly subagent_models?: unknown
+  readonly stack?: unknown
+  readonly autoupdate?: unknown
+  readonly share?: string
+  readonly autoshare?: boolean
+  readonly channel?: string
+  readonly enterprise?: unknown
+  readonly username?: string
+  readonly timezone?: string
+  readonly automations?: boolean
+  readonly permissions?: unknown
+  readonly permission?: unknown
+  readonly policies?: unknown
+  readonly agents?: unknown
+  readonly agent?: unknown
+  readonly mode?: unknown
+  readonly snapshots?: boolean
+  readonly snapshot?: boolean
+  readonly watcher?: unknown
+  readonly formatter?: unknown
+  readonly lsp?: unknown
+  readonly attachments?: unknown
+  readonly attachment?: unknown
+  readonly tool_output?: unknown
+  readonly mcp?: unknown
+  readonly compaction?: unknown
+  readonly session?: unknown
+  readonly skills?: unknown
+  readonly commands?: unknown
+  readonly command?: unknown
+  readonly instructions?: unknown
+  readonly references?: unknown
+  readonly reference?: unknown
+  readonly plugins?: unknown
+  readonly plugin?: unknown
+  readonly experimental?: unknown
+  readonly providers?: unknown
+  readonly provider?: unknown
+  readonly disabled_providers?: ReadonlyArray<string>
+  readonly enabled_providers?: ReadonlyArray<string>
+  readonly localModels?: unknown
+  readonly freeModel?: unknown
+  readonly router?: unknown
+  readonly update?: unknown
+}
 
 export type ExperimentalIntegrationWellknownAddInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
@@ -4859,7 +4956,7 @@ export type ConfigGetOutput = Array<ConfigEntry>
 
 export type ConfigShellsOutput = Array<ConfigShellOption>
 
-export type ExperimentalConfigUpdateInput = { readonly shell: string | null }
+export type ExperimentalConfigUpdateInput = Omit<ConfigPatch, "shell"> & { readonly shell?: string | null }
 
 export type ExperimentalConfigUpdateOutput = void
 
@@ -5007,8 +5104,9 @@ export type UsageLimitsInput = ExperimentalUsageLimitsInput
 /** @deprecated Use `ExperimentalUsageLimitsOutput`. Removed in the next minor. */
 export type UsageLimitsOutput = ExperimentalUsageLimitsOutput
 
-/** @deprecated Use `ExperimentalConfigUpdateInput`. Removed in the next minor. */
-export type ConfigUpdateInput = ExperimentalConfigUpdateInput
+export type ConfigUpdateInput = Omit<ConfigPatch, "shell"> & {
+  readonly shell?: string | null
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
 
-/** @deprecated Use `ExperimentalConfigUpdateOutput`. Removed in the next minor. */
-export type ConfigUpdateOutput = ExperimentalConfigUpdateOutput
+export type ConfigUpdateOutput = void

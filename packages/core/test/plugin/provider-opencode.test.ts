@@ -428,6 +428,24 @@ describe("OpencodePlugin", () => {
     ),
   )
 
+  it.effect("groups the opencode free-models provider under the coderrupee integration", () =>
+    withEnv({ CODERRUPEE_API_KEY: undefined }, () =>
+      Effect.gen(function* () {
+        const catalog = yield* Catalog.Service
+        yield* catalog.transform((catalog) => {
+          catalog.provider.update(ProviderV2.ID.opencode, (provider) => {
+            provider.name = "CoderRupee"
+            provider.api = { type: "aisdk", package: "test-provider" }
+          })
+        })
+        yield* addPlugin()
+        const provider = required(yield* catalog.provider.get(ProviderV2.ID.opencode))
+        expect(provider.integrationID).toBe(Integration.ID.make("coderrupee"))
+        expect(provider.request.body.apiKey).toBe("public")
+      }),
+    ),
+  )
+
   it.effect("ignores non-coderrupee providers and models", () =>
     withEnv({ CODERRUPEE_API_KEY: undefined }, () =>
       Effect.gen(function* () {

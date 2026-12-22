@@ -380,6 +380,56 @@ describe("provider HttpApi", () => {
   )
 
   it.instance(
+    "redacts configured API keys from provider responses",
+    Effect.gen(function* () {
+      const directory = (yield* TestInstance).directory
+      const headers = { "x-coderrupee-directory": directory }
+      const providerResponse = yield* request("/provider", { headers })
+      const configResponse = yield* request("/config/providers", { headers })
+
+      expect(providerResponse.status).toBe(200)
+      expect(configResponse.status).toBe(200)
+      const providerBody = yield* providerResponse.text
+      const configBody = yield* configResponse.text
+      expect(providerBody).not.toContain("super-secret-key")
+      expect(configBody).not.toContain("super-secret-key")
+      const anthropic = JSON.parse(providerBody).all.find((item: { id: string }) => item.id === "anthropic")
+      expect(anthropic?.key).toBeUndefined()
+      expect(anthropic?.options?.apiKey).toBeUndefined()
+    }),
+    {
+      config: {
+        formatter: false,
+        lsp: false,
+        provider: { anthropic: { options: { apiKey: "super-secret-key" } } },
+      },
+    },
+    30000,
+  )
+
+  it.instance(
+    "returns typed errors for missing integrations and attempts",
+    Effect.gen(function* () {
+      const directory = (yield* TestInstance).directory
+      const headers = { "x-coderrupee-directory": directory }
+      const missing = yield* request("/api/integration/missing-integration", { headers })
+      expect(missing.status).toBe(404)
+
+      const connect = yield* request("/api/integration/missing-integration/connect/key", {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({ key: "secret" }),
+      })
+      expect(connect.status).toBe(400)
+
+      const attempt = yield* request("/api/integration/attempt/missing-attempt", { headers })
+      expect(attempt.status).toBe(404)
+    }),
+    projectOptions,
+    30000,
+  )
+
+  it.instance(
     "keeps provider.models hook input mutations out of provider state",
     Effect.gen(function* () {
       const directory = (yield* TestInstance).directory

@@ -29,16 +29,17 @@ export function composerProviderName(
   const all = [...catalog.values()]
   const group = consoleProviderGroup(all)
 
-  const name =
-    provider.integrationID === "opencode" && group ? consoleProviderName(group, provider.name) : provider.name
+  const consoleIntegration = (id: string | undefined) => id === "coderrupee" || id === "opencode"
 
-  if (provider.integrationID !== "opencode" || !provider.canonical) return name
+  const name = consoleIntegration(provider.integrationID) && group ? consoleProviderName(group, provider.name) : provider.name
+
+  if (!consoleIntegration(provider.integrationID) || !provider.canonical) return name
   const active = connected && new Set(connected)
 
   const direct = all.some(
     (item) =>
       !native(item) &&
-      item.integrationID !== "opencode" &&
+      !consoleIntegration(item.integrationID) &&
       (!active || active.has(item.id)) &&
       (item.integrationID ?? item.id) === provider.canonical,
   )
@@ -116,5 +117,8 @@ function sharedPrefix(ids: string[]) {
 }
 
 function native(provider: Provider) {
-  return provider.id === "opencode" && (!provider.integrationID || provider.integrationID === "opencode")
+  return (
+    provider.id === "opencode" &&
+    (!provider.integrationID || provider.integrationID === "opencode" || provider.integrationID === "coderrupee")
+  )
 }

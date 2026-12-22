@@ -2,7 +2,7 @@ import { Integration } from "@coderrupee/schema/integration"
 import { Location } from "@coderrupee/schema/location"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
-import { InvalidRequestError, ServiceUnavailableError } from "../errors"
+import { InvalidRequestError, ResourceNotFoundError, ServiceUnavailableError } from "../errors"
 import { LocationQuery, locationQueryOpenApi } from "./location"
 
 const Inputs = Schema.Record(Schema.String, Schema.String)
@@ -27,6 +27,7 @@ export const IntegrationGroup = HttpApiGroup.make("server.integration")
       params: { integrationID: Integration.ID },
       query: LocationQuery,
       success: Location.response(Schema.UndefinedOr(Integration.Info)),
+      error: ResourceNotFoundError,
     })
       .annotateMerge(locationQueryOpenApi)
       .annotateMerge(
@@ -83,6 +84,7 @@ export const IntegrationGroup = HttpApiGroup.make("server.integration")
       params: { attemptID: Integration.AttemptID },
       query: LocationQuery,
       success: Location.response(Integration.AttemptStatus),
+      error: ResourceNotFoundError,
     })
       .annotateMerge(locationQueryOpenApi)
       .annotateMerge(

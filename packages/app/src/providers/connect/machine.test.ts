@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test"
+import type { IntegrationInfo } from "@coderrupee/client/promise"
 import {
+  connectMethods,
   selectProviderConnectView,
   startProviderConnect,
   transitionProviderConnect,
@@ -160,33 +162,20 @@ test("Back during a pasted code request cancels the open attempt and does not re
   })
 })
 
-test.each<{
-  name: string
-  index: number
-  started: (attempt: number) => ProviderConnectEvent[]
-  late: (attempt: number) => ProviderConnectEvent
-}>([
-  {
-    name: "an external method",
-    index: 0,
-    started: () => [],
-    late: (attempt) => ({ type: "external.saved", attempt }),
-  },
-  {
-    name: "a browser sign-in",
-    index: 1,
-    started: (attempt) => [{ type: "oauth.started", attempt, authorization: authorization("auto") }],
-    late: (attempt) => ({ type: "polled", attempt, outcome: { status: "complete" } }),
-  },
-])("$name that completes after Back reloads the catalogs without reporting it", (row) => {
-  const external: ProviderConnectMethod = { id: "ext", type: "external", label: "Login" }
-  const starting = replay([loaded([external, oauth]), { type: "method.selected", index: row.index }])
+test("a browser sign-in that completes after Back reloads the catalogs without reporting it", () => {
+  const starting = replay([loaded([oauth]), { type: "method.selected", index: 0 }])
   const start = starting.effects.find((effect) => effect.type === "start")
 
   if (start?.type !== "start") throw new Error("expected a start effect")
 
-  const back = replay([...row.started(start.attempt), { type: "back" }], starting.state)
-  expect(transitionProviderConnect(back.state, row.late(start.attempt))).toEqual({
+  const back = replay(
+    [
+      { type: "oauth.started", attempt: start.attempt, authorization: authorization("auto") },
+      { type: "back" },
+    ],
+    starting.state,
+  )
+  expect(transitionProviderConnect(back.state, { type: "polled", attempt: start.attempt, outcome: { status: "complete" } })).toEqual({
     state: back.state,
     effects: [{ type: "sync" }],
   })
@@ -292,154 +281,6 @@ test("an unreachable OAuth status resumes the same attempt, and Back from it can
   ])
 })
 
-// The browser can't reach a remote server's callback, so the user pastes the URL it landed on instead.
-function waitingWithPaste() {
-  const starting = replay([loaded([oauth]), { type: "method.selected", index: 0 }])
-  const start = starting.effects.find((effect) => effect.type === "start")
-
-  if (start?.type !== "start") throw new Error("expected a start effect")
-
-  return {
-    attempt: start.attempt,
-    state: transitionProviderConnect(starting.state, {
-      type: "oauth.started",
-      attempt: start.attempt,
-      authorization: { ...authorization("auto"), paste: true },
-    }).state,
-  }
-}
-
-test("a browser sign-in offers a paste box only when its attempt takes a pasted redirect", () => {
-  expect(selectProviderConnectView(waitingWithPaste().state).paste).toEqual({
-    value: "",
-    error: undefined,
-    locked: false,
-    open: undefined,
-    submitting: false,
-  })
-
-  const plain = replay([
-    loaded([oauth]),
-    { type: "method.selected", index: 0 },
-    { type: "oauth.started", attempt: 1, authorization: authorization("auto") },
-  ])
-
-  expect(selectProviderConnectView(plain.state).paste).toBeUndefined()
-  expect(transitionProviderConnect(plain.state, { type: "paste.changed", value: "http://x" }).state).toBe(plain.state)
-})
-
-test("a rejected paste shows the server error and keeps polling the same attempt", () => {
-  const waiting = waitingWithPaste()
-  const empty = transitionProviderConnect(waiting.state, { type: "paste.submitted" })
-
-  expect(empty.effects).toEqual([])
-  expect(selectProviderConnectView(empty.state).paste?.error).toEqual({ type: "required" })
-
-  const typed = transitionProviderConnect(empty.state, {
-    type: "paste.changed",
-    value: " http://127.0.0.1:1/callback?code=c&state=s ",
-  })
-
-  expect(selectProviderConnectView(typed.state).paste?.error).toBeUndefined()
-
-  const sent = transitionProviderConnect(typed.state, { type: "paste.submitted" })
-
-  expect(sent.effects).toMatchObject([
-    { type: "paste", attempt: waiting.attempt, value: "http://127.0.0.1:1/callback?code=c&state=s" },
-  ])
-  // The field takes no edits or second submit while the first is in flight.
-  expect(selectProviderConnectView(sent.state).paste).toMatchObject({ locked: true, submitting: true })
-  expect(transitionProviderConnect(sent.state, { type: "paste.submitted" }).effects).toEqual([])
-  expect(transitionProviderConnect(sent.state, { type: "paste.changed", value: "again" }).state).toBe(sent.state)
-
-  const rejected = transitionProviderConnect(sent.state, {
-    type: "paste.rejected",
-    attempt: waiting.attempt,
-    error: "This URL belongs to a different sign-in",
-  })
-
-  expect(selectProviderConnectView(rejected.state)).toMatchObject({
-    screen: "browser",
-    paste: {
-      value: " http://127.0.0.1:1/callback?code=c&state=s ",
-      error: { type: "rejected", message: "This URL belongs to a different sign-in" },
-      locked: false,
-    },
-  })
-
-  // Polling still decides how the sign-in ends.
-  const done = transitionProviderConnect(rejected.state, {
-    type: "polled",
-    attempt: waiting.attempt,
-    outcome: { status: "complete" },
-  })
-
-  expect(done.state.status).toBe("refreshing")
-})
-
-test("the paste field keeps the user's choice to show it, and stays shown once a URL was sent", () => {
-  const waiting = waitingWithPaste()
-  const shown = transitionProviderConnect(waiting.state, { type: "paste.toggled", open: true })
-
-  expect(selectProviderConnectView(shown.state).paste?.open).toBe(true)
-  expect(transitionProviderConnect(shown.state, { type: "paste.toggled", open: true }).state).toBe(shown.state)
-
-  const hidden = transitionProviderConnect(shown.state, { type: "paste.toggled", open: false })
-  const typed = transitionProviderConnect(hidden.state, { type: "paste.changed", value: "http://x" })
-  expect(selectProviderConnectView(typed.state).paste?.open).toBe(false)
-
-  const sent = transitionProviderConnect(typed.state, { type: "paste.submitted" })
-  expect(transitionProviderConnect(sent.state, { type: "paste.toggled", open: false }).state).toBe(sent.state)
-
-  const rejected = transitionProviderConnect(sent.state, {
-    type: "paste.rejected",
-    attempt: waiting.attempt,
-    error: "x",
-  })
-
-  expect(selectProviderConnectView(rejected.state).paste).toMatchObject({ open: true, locked: false })
-})
-
-test("an accepted paste stays locked while polling reports how the sign-in ends", () => {
-  const waiting = waitingWithPaste()
-  const typed = transitionProviderConnect(waiting.state, { type: "paste.changed", value: "http://x" })
-  const sent = transitionProviderConnect(typed.state, { type: "paste.submitted" })
-  const accepted = transitionProviderConnect(sent.state, { type: "paste.accepted", attempt: waiting.attempt })
-
-  expect(selectProviderConnectView(accepted.state).paste).toEqual({
-    value: "http://x",
-    error: undefined,
-    locked: true,
-    open: true,
-    submitting: false,
-  })
-  expect(transitionProviderConnect(accepted.state, { type: "paste.submitted" }).effects).toEqual([])
-})
-
-test("a paste result after Back is ignored, and a resumed sign-in starts editable", () => {
-  const waiting = waitingWithPaste()
-  const typed = transitionProviderConnect(waiting.state, { type: "paste.changed", value: "http://x" })
-  const sent = transitionProviderConnect(typed.state, { type: "paste.submitted" })
-  const back = transitionProviderConnect(sent.state, { type: "back" })
-
-  expect(transitionProviderConnect(back.state, { type: "paste.accepted", attempt: waiting.attempt }).state).toBe(
-    back.state,
-  )
-
-  const failed = transitionProviderConnect(sent.state, {
-    type: "polled",
-    attempt: waiting.attempt,
-    outcome: { status: "unreachable", error: "offline" },
-  })
-
-  const resumed = transitionProviderConnect(failed.state, { type: "retry" })
-
-  expect(selectProviderConnectView(resumed.state).paste).toMatchObject({ value: "http://x", locked: false })
-  expect(
-    transitionProviderConnect(resumed.state, { type: "paste.rejected", attempt: waiting.attempt, error: "late" }).state,
-  ).toBe(resumed.state)
-})
-
 test("a failed refresh retries the refresh, not the sign-in", () => {
   const sent = submittingKey()
   const stored = transitionProviderConnect(sent.state, { type: "submit.succeeded", attempt: sent.attempt })
@@ -459,55 +300,101 @@ test("a failed refresh retries the refresh, not the sign-in", () => {
   ])
 })
 
-const formOauth: ProviderConnectMethod = {
+const promptOauth: ProviderConnectMethod = {
   id: "oauth",
   type: "oauth",
   label: "Sign in",
-  form: [
-    { key: "setup", type: "external", url: "https://setup.example.test" },
-    { key: "region", type: "string", hidden: true, default: "eu" },
+  prompts: [
+    {
+      type: "select",
+      key: "deploymentType",
+      message: "Select deployment",
+      options: [
+        { label: "GitHub.com", value: "github.com" },
+        { label: "Enterprise", value: "enterprise" },
+      ],
+    },
+    {
+      type: "text",
+      key: "enterpriseUrl",
+      message: "Enterprise URL",
+      when: { key: "deploymentType", op: "eq", value: "enterprise" },
+    },
   ],
 }
 
-test("an answered form starts the method with the answer and its hidden defaults", () => {
-  const form = replay([loaded([formOauth])])
+test("OAuth prompts collect string inputs and start the method with them", () => {
+  const form = replay([loaded([promptOauth])])
 
   expect(form.state.status).toBe("form")
-  expect(selectProviderConnectView(form.state).form).toMatchObject({ kind: "external", canFinish: false })
+  expect(selectProviderConnectView(form.state).form).toMatchObject({ kind: "select", selected: "github.com" })
 
-  const opening = replay([{ type: "form", event: { type: "external.open" } }], form.state)
+  const choosing = replay([{ type: "form", event: { type: "select.changed", value: "enterprise" } }], form.state)
+  const entering = replay([{ type: "form", event: { type: "step.submitted" } }], choosing.state)
 
-  expect(opening.effects).toMatchObject([{ type: "form.open.browser", attempt: 1, browser: 1 }])
+  expect(selectProviderConnectView(entering.state).form).toMatchObject({ kind: "text", title: "Enterprise URL" })
 
-  const started = replay(
-    [
-      { type: "form.browser.opened", attempt: 1, browser: 1, opened: false },
-      { type: "form", event: { type: "step.submitted" } },
-    ],
-    opening.state,
-  )
+  const empty = replay([{ type: "form", event: { type: "step.submitted" } }], entering.state)
+  expect(selectProviderConnectView(empty.state).form).toMatchObject({ kind: "text", error: "required" })
+
+  const typed = replay([{ type: "form", event: { type: "text.changed", value: "company.ghe.com" } }], empty.state)
+  const started = replay([{ type: "form", event: { type: "step.submitted" } }], typed.state)
 
   expect(started.state.status).toBe("starting")
   expect(started.effects).toEqual([
-    { type: "start", attempt: 2, method: formOauth, answer: { setup: true, region: "eu" } },
+    {
+      type: "start",
+      attempt: 2,
+      method: promptOauth,
+      inputs: { deploymentType: "enterprise", enterpriseUrl: "company.ghe.com" },
+    },
   ])
 })
 
-test("a form with nothing to ask starts the method at once", () => {
-  const hidden: ProviderConnectMethod = {
-    ...key,
-    form: [{ key: "region", type: "string", hidden: true, default: "eu" }],
-  }
+test("retrying a failed OAuth start reuses the collected inputs without asking again", () => {
+  const form = replay([loaded([promptOauth])])
+  const choosing = replay([{ type: "form", event: { type: "select.changed", value: "enterprise" } }], form.state)
+  const entering = replay([{ type: "form", event: { type: "step.submitted" } }], choosing.state)
+  const typed = replay([{ type: "form", event: { type: "text.changed", value: "company.ghe.com" } }], entering.state)
+  const started = replay([{ type: "form", event: { type: "step.submitted" } }], typed.state)
 
-  expect(replay([loaded([hidden])]).state).toMatchObject({ status: "entering", answer: { region: "eu" } })
+  const failed = transitionProviderConnect(started.state, {
+    type: "start.failed",
+    attempt: 2,
+    error: "bad domain",
+  })
+
+  expect(failed.state.status).toBe("failed")
+  const retried = transitionProviderConnect(failed.state, { type: "retry" })
+  expect(retried.state.status).toBe("starting")
+  expect(retried.effects).toEqual([
+    {
+      type: "start",
+      attempt: 3,
+      method: promptOauth,
+      inputs: { deploymentType: "enterprise", enterpriseUrl: "company.ghe.com" },
+    },
+  ])
 })
 
-test("Back while the form opens the browser ignores the late result", () => {
-  const opening = replay([loaded([formOauth]), { type: "form", event: { type: "external.open" } }])
-  const back = replay([{ type: "back" }], opening.state)
+test("a method with no prompts starts directly", () => {
+  const result = replay([loaded([oauth])])
+  expect(result.state.status).toBe("starting")
+  expect(result.effects).toEqual([{ type: "start", attempt: 1, method: oauth }])
+})
 
-  expect(back.state.status).toBe("choosing")
-  expect(
-    transitionProviderConnect(back.state, { type: "form.browser.opened", attempt: 1, browser: 1, opened: true }).state,
-  ).toBe(back.state)
+test("connectMethods ignores legacy external and env-only methods", () => {
+  const integration: IntegrationInfo = {
+    id: "example",
+    name: "Example",
+    methods: [
+      { id: "ext", type: "external", label: "External" },
+      { type: "env", names: ["EXAMPLE_KEY"] },
+      { type: "key", label: "API key" },
+      { id: "oauth", type: "oauth", label: "Sign in" },
+    ],
+    connections: [],
+  }
+
+  expect(connectMethods(integration).map((method) => method.type)).toEqual(["oauth", "key"])
 })

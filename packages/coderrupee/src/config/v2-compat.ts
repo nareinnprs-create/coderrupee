@@ -140,6 +140,124 @@ function normalizeSettings(input: Record<string, unknown>, result: Record<string
     const value = decodeValue(ConfigAttachmentV1.Info, input.media, ["media"], diagnostics)
     if (value !== undefined) preferLegacy(result, "attachment", value, ["media"], diagnostics)
   }
+  if (Object.hasOwn(input, "attachments")) {
+    const value = decodeValue(ConfigAttachmentV1.Info, input.attachments, ["attachments"], diagnostics)
+    if (value !== undefined) preferLegacy(result, "attachment", value, ["attachments"], diagnostics)
+  }
+}
+
+export function providersToV1(input: unknown): Record<string, Record<string, unknown>> | undefined {
+  if (!isRecord(input)) return undefined
+  const result: Record<string, Record<string, unknown>> = {}
+  for (const [id, value] of Object.entries(input)) {
+    if (!isRecord(value)) continue
+    const api = isRecord(value.api) ? value.api : undefined
+    const request = isRecord(value.request) ? value.request : undefined
+    const options: Record<string, unknown> = {}
+    if (api && isRecord(api.settings)) Object.assign(options, api.settings)
+    if (api && typeof api.url === "string") options.baseURL = api.url
+    if (request && isRecord(request.headers)) options.headers = { ...request.headers }
+    if (request && isRecord(request.body)) options.body = { ...request.body }
+    const provider: Record<string, unknown> = {}
+    if (typeof value.name === "string") provider.name = value.name
+    if (Array.isArray(value.env)) {
+      provider.env = value.env.filter((item): item is string => typeof item === "string")
+    }
+    if (api && api.type === "aisdk" && typeof api.package === "string") provider.npm = api.package
+    if (Object.keys(options).length) provider.options = options
+    if (isRecord(value.models)) {
+      provider.models = Object.fromEntries(
+        Object.entries(value.models).flatMap(([modelID, model]) =>
+          isRecord(model) ? [[modelID, modelToV1(model)]] : [],
+        ),
+      )
+    }
+    result[id] = provider
+  }
+  return result
+}
+
+function modelToV1(model: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {}
+  if (typeof model.name === "string") result.name = model.name
+  if (typeof model.family === "string") result.family = model.family
+  const api = isRecord(model.api) ? model.api : undefined
+  if (api && api.type === "aisdk" && typeof api.package === "string") {
+    result.provider = {
+      npm: api.package,
+      ...(typeof api.url === "string" ? { api: api.url } : {}),
+    }
+  }
+  const capabilities = isRecord(model.capabilities) ? model.capabilities : undefined
+  if (capabilities) {
+    if (typeof capabilities.tools === "boolean") result.tool_call = capabilities.tools
+    if (typeof capabilities.temperature === "boolean") result.temperature = capabilities.temperature
+    const modalities: Record<string, unknown> = {}
+    if (Array.isArray(capabilities.input)) modalities.input = capabilities.input
+    if (Array.isArray(capabilities.output)) modalities.output = capabilities.output
+    if (Object.keys(modalities).length) result.modalities = modalities
+  }
+  const request = isRecord(model.request) ? model.request : undefined
+  if (request && isRecord(request.headers)) result.headers = { ...request.headers }
+  if (request && isRecord(request.body)) result.options = { ...request.body }
+  if (isRecord(model.cost)) {
+    const cache = isRecord(model.cost.cache) ? model.cost.cache : undefined
+    if (typeof model.cost.input === "number" && typeof model.cost.output === "number") {
+      result.cost = {
+        input: model.cost.input,
+        output: model.cost.output,
+        ...(typeof cache?.read === "number" ? { cache_read: cache.read } : {}),
+        ...(typeof cache?.write === "number" ? { cache_write: cache.write } : {}),
+      }
+    }
+  }
+  if (Array.isArray(model.cost)) {
+    const base = model.cost.find((item) => isRecord(item) && !isRecord(item.tier)) ?? model.cost[0]
+    const context = model.cost.find(
+      (item) => isRecord(item) && isRecord(item.tier) && item.tier.size === 200_000,
+    )
+    if (isRecord(base) && typeof base.input === "number" && typeof base.output === "number") {
+      const baseCache = isRecord(base.cache) ? base.cache : undefined
+      const cost: Record<string, unknown> = {
+        input: base.input,
+        output: base.output,
+        ...(typeof baseCache?.read === "number" ? { cache_read: baseCache.read } : {}),
+        ...(typeof baseCache?.write === "number" ? { cache_write: baseCache.write } : {}),
+      }
+      if (isRecord(context) && typeof context.input === "number" && typeof context.output === "number") {
+        const contextCache = isRecord(context.cache) ? context.cache : undefined
+        cost.context_over_200k = {
+          input: context.input,
+          output: context.output,
+          ...(typeof contextCache?.read === "number" ? { cache_read: contextCache.read } : {}),
+          ...(typeof contextCache?.write === "number" ? { cache_write: contextCache.write } : {}),
+        }
+      }
+      result.cost = cost
+    }
+  }
+  const limit = isRecord(model.limit) ? model.limit : undefined
+  if (limit && typeof limit.context === "number" && typeof limit.output === "number") {
+    result.limit = {
+      context: limit.context,
+      output: limit.output,
+      ...(typeof limit.input === "number" ? { input: limit.input } : {}),
+    }
+  }
+  if (Array.isArray(model.variants)) {
+    const variants: Record<string, unknown> = {}
+    for (const variant of model.variants) {
+      if (!isRecord(variant) || typeof variant.id !== "string") continue
+      variants[variant.id] = isRecord(variant.body) ? { ...variant.body } : {}
+    }
+    if (Object.keys(variants).length) result.variants = variants
+  }
+  if (model.disabled === true) result.status = "deprecated"
+  return result
+}
+
+function isRecord(input: unknown): input is Record<string, unknown> {
+  return typeof input === "object" && input !== null && !Array.isArray(input)
 }
 
 function normalizeModel(input: Record<string, unknown>, result: Record<string, unknown>, diagnostics: Diagnostic[]) {

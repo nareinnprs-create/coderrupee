@@ -58,23 +58,6 @@ const REMOTE_SERVER: ServerConnection.Http = {
   http: { url: "http://devbox.local:4096" },
 }
 
-const claudeWithProblem = (message: string): IntegrationInfo[] => [
-  {
-    id: "claude-agent",
-    name: "Claude Agent",
-    methods: [{ type: "external", id: "claude-login", label: "Claude Code login (claude auth login)" }],
-    connections: [
-      {
-        type: "credential",
-        id: "cred_claude",
-        label: "Claude Code",
-        method: "external",
-        status: { status: "needs_auth", message, url: "https://code.claude.com/docs/en/setup" },
-      },
-    ],
-  },
-]
-
 export default {
   title: "App/Dialogs/Connect Provider",
   id: "app-dialog-connect-provider",
@@ -89,23 +72,23 @@ export const Picker = {
 }
 
 export const ChooseMethod = {
-  render: renderConnection("opencode"),
+  render: renderConnection("coderrupee"),
 }
 
 /** CoderRupee Console through a remote server: pick "API key (service account)" to see the note on a form. */
-export const ConsoleRemote = { render: renderConnection("opencode", { servers: [REMOTE_SERVER] }) }
+export const ConsoleRemote = { render: renderConnection("coderrupee", { servers: [REMOTE_SERVER] }) }
 
 // Console with only its browser sign-in, so the story starts on the device code.
 const consoleAccountOnly: IntegrationInfo[] = [
   {
-    id: "opencode",
+    id: "coderrupee",
     name: "CoderRupee Console",
     methods: [{ type: "oauth", id: "console", label: "CoderRupee Console account" }],
     connections: [],
   },
 ]
 
-export const ConsoleSignIn = { render: renderConnection("opencode", { integrations: consoleAccountOnly }) }
+export const ConsoleSignIn = { render: renderConnection("coderrupee", { integrations: consoleAccountOnly }) }
 
 export const ApiKey = {
   render: renderConnection("openrouter"),
@@ -113,20 +96,6 @@ export const ApiKey = {
 
 export const LoginMethods = {
   render: renderConnection("openai"),
-}
-
-export const ClaudeAgentSetup = { render: renderConnection("claude-agent") }
-
-export const ClaudeAgentNotInstalled = {
-  render: renderConnection("claude-agent", {
-    integrations: claudeWithProblem("Claude Code is not installed. Install it, then run `claude auth login`."),
-  }),
-}
-
-export const ClaudeAgentNotSignedIn = {
-  render: renderConnection("claude-agent", {
-    integrations: claudeWithProblem("Claude Code is not logged in. Run `claude auth login` in a terminal."),
-  }),
 }
 
 /** A device sign-in with a confirmation code. */
@@ -181,7 +150,7 @@ export const Failed = { render: renderConnection("acme-broken") }
 export const LockedRemoteServer = {
   render: () => (
     <DialogStoryRuntime servers={[STORY_LOCKED_SERVER]}>
-      <ProviderConnectionDialogStory provider="opencode" />
+      <ProviderConnectionDialogStory provider="coderrupee" />
     </DialogStoryRuntime>
   ),
 }

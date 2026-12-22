@@ -5,9 +5,12 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useServerSDK } from "@/runtime/server/client"
 import { useData } from "@/runtime/server/current"
+import { CONSOLE_INTEGRATION } from "@/providers/connect/dialog-machine"
 import { createExtensionLoad } from "@/settings/extension-load"
 import { consoleMcpLinks, consoleMcps, consoleSkillLink, consoleWorkspace } from "./console-extensions"
 import "@/settings/settings.css"
+
+const CONSOLE_INTEGRATION_IDS = new Set([CONSOLE_INTEGRATION, "coderrupee", "opencode"])
 
 /**
  * Which MCP servers and skills CoderRupee Console delivers, read from config and the Console sign-in, for the Extensions
@@ -47,7 +50,7 @@ export function createConsoleSources(directory: () => string | undefined) {
   const signedIn = () =>
     !!data.location.integration
       .list(location())
-      ?.find((integration) => integration.id === "opencode")
+      ?.find((integration) => CONSOLE_INTEGRATION_IDS.has(integration.id))
       ?.connections.some((connection) => connection.type === "credential")
 
   const mcps = () => {

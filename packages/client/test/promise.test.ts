@@ -37,6 +37,7 @@ test("exposes every standard HTTP API group", () => {
     "secret",
     "push",
     "generate",
+    "config",
     "experimental",
   ])
   expect(Object.keys(client.messages)).toEqual(["list"])

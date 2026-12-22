@@ -37,6 +37,7 @@ export function migrate(info: typeof ConfigV1.Info.Type) {
     $schema: info.$schema,
     shell: info.shell,
     model: info.model,
+    small_model: info.small_model,
     default_agent: info.default_agent,
     subagent_models: info.subagent_models,
     autoupdate: info.autoupdate,
@@ -73,7 +74,12 @@ export function migrate(info: typeof ConfigV1.Info.Type) {
         flags: info.experimental.flags,
         crash_reports: info.experimental.crash_reports,
       },
-    providers: providers(info.provider),
+    providers: providers(info.provider, info.disabled_providers, info.enabled_providers),
+    disabled_providers: info.disabled_providers,
+    enabled_providers: info.enabled_providers,
+    localModels: info.localModels,
+    freeModel: info.freeModel,
+    router: info.router,
   }
 }
 
@@ -168,9 +174,23 @@ function migrateMcp(info: ConfigMCPV1.Info) {
   }
 }
 
-function providers(info?: Readonly<Record<string, ConfigProviderV1.Info>>) {
+function providers(
+  info?: Readonly<Record<string, ConfigProviderV1.Info>>,
+  disabled?: ReadonlyArray<string>,
+  enabled?: ReadonlyArray<string>,
+) {
   if (!info) return undefined
-  return Object.fromEntries(Object.entries(info).map(([name, provider]) => [name, migrateProvider(provider)]))
+  const disabledSet = new Set(disabled ?? [])
+  const enabledSet = enabled ? new Set(enabled) : undefined
+  return Object.fromEntries(
+    Object.entries(info).map(([name, provider]) => [
+      name,
+      {
+        ...migrateProvider(provider),
+        ...(disabledSet.has(name) || (enabledSet && !enabledSet.has(name)) ? { disabled: true } : {}),
+      },
+    ]),
+  )
 }
 
 function migrateProvider(info: ConfigProviderV1.Info) {

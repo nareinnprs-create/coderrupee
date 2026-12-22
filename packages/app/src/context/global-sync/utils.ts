@@ -67,16 +67,53 @@ export function normalizePermissionRequest(
   }
 }
 
+type WireProvider = {
+  id: string
+  name: string
+  api?: { type?: string; package?: string; url?: string; settings?: Record<string, unknown> }
+  settings?: Record<string, unknown>
+}
+
+type WireModel = {
+  id: string
+  providerID: string
+  family?: string
+  name: string
+  api?: { id?: string; type?: string; package?: string; url?: string; settings?: Record<string, unknown> }
+  capabilities?: {
+    tools?: boolean
+    input?: string[]
+    output?: string[]
+    temperature?: boolean
+  }
+  request?: { headers?: Record<string, string>; body?: Record<string, unknown> }
+  variants?: Array<{ id: string; body?: Record<string, unknown>; settings?: Record<string, unknown> }>
+  time?: { released?: number }
+  cost?: Array<{
+    tier?: { type: "context"; size: number }
+    input: number
+    output: number
+    cache?: { read?: number; write?: number }
+  }>
+  status?: "alpha" | "beta" | "deprecated" | "active"
+  enabled?: boolean
+  limit?: { context: number; input?: number; output: number }
+  modelID?: string
+  package?: string
+  settings?: Record<string, unknown>
+  headers?: Record<string, string>
+}
+
 export function normalizeProviderList(
-  providers: ProviderListOutput["data"] | ProviderListResponse,
-  models?: ModelListOutput["data"],
+  input: ProviderListOutput["data"] | ProviderListResponse,
+  catalog?: ModelListOutput["data"],
   defaultModel?: ModelDefaultOutput["data"],
 ): NormalizedProviderListResponse {
-  if (!Array.isArray(providers)) {
+  if (!Array.isArray(input)) {
     return {
-      ...providers,
+      ...input,
       all: new Map(
-        providers.all.map((provider) => [
+        input.all.map((provider) => [
           provider.id,
           {
             ...provider,
@@ -88,51 +125,65 @@ export function normalizeProviderList(
       ),
     }
   }
+  const providers = input as unknown as readonly WireProvider[]
+  const models = catalog as unknown as readonly WireModel[] | undefined
   const all = new Map<string, Provider>()
+  const wireProviders = new Map<string, WireProvider>()
 
   for (const provider of providers) {
+    wireProviders.set(provider.id, provider)
     all.set(provider.id, {
       id: provider.id,
       name: provider.name,
       source: "custom",
       env: [],
-      options: provider.settings ?? {},
+      options: provider.api?.settings ?? provider.settings ?? {},
       models: {},
     })
   }
 
   for (const model of models ?? []) {
     const provider = all.get(model.providerID)
-    if (!provider || model.status === "deprecated") continue
-    const cost = model.cost.find((item) => item.tier === undefined) ?? model.cost[0]
+    if (!provider || model.status === "deprecated" || model.enabled === false) continue
+    const wire = wireProviders.get(model.providerID)
+    const inputs = model.capabilities?.input ?? []
+    const outputs = model.capabilities?.output ?? []
+    const costs = model.cost ?? []
+    const cost = costs.find((item) => item.tier === undefined) ?? costs[0]
+    const released = model.time?.released ?? 0
+    const npm =
+      model.api?.package ??
+      model.package ??
+      (wire?.api?.type === "aisdk" ? wire.api.package : undefined) ??
+      provider.id
     provider.models[model.id] = {
       id: model.id,
       providerID: model.providerID,
       api: {
-        id: model.modelID,
-        url: "",
-        npm: model.package ?? provider.id,
+        id: model.api?.id ?? model.modelID ?? model.id,
+        url: model.api?.url ?? "",
+        npm,
       },
       name: model.name,
       family: model.family,
       capabilities: {
-        temperature: false,
-        reasoning: false,
-        attachment: model.capabilities.input.some((item) => item !== "text"),
-        toolcall: model.capabilities.tools,
+        temperature: model.capabilities?.temperature ?? false,
+        reasoning: (model.variants ?? []).some((variant) => variant.id !== "none"),
+        attachment: inputs.some((item) => item !== "text"),
+        toolcall: model.capabilities?.tools ?? false,
         input: {
-          text: model.capabilities.input.includes("text"),
-          audio: model.capabilities.input.includes("audio"),
-          image: model.capabilities.input.includes("image"),
-          video: model.capabilities.input.includes("video"),
-          pdf: model.capabilities.input.includes("pdf"),
+          text: inputs.includes("text"),
+          audio: inputs.includes("audio"),
+          image: inputs.includes("image"),
+          video: inputs.includes("video"),
+          pdf: inputs.includes("pdf"),
         },
         output: {
-          text: model.capabilities.output.includes("text"),
-          audio: model.capabilities.output.includes("audio"),
-          image: model.capabilities.output.includes("image"),
-          video: model.capabilities.output.includes("video"),
-          pdf: model.capabilities.output.includes("pdf"),
+          text: outputs.includes("text"),
+          audio: outputs.includes("audio"),
+          image: outputs.includes("image"),
+          video: outputs.includes("video"),
+          pdf: outputs.includes("pdf"),
         },
         interleaved: false,
       },
@@ -140,16 +191,19 @@ export function normalizeProviderList(
         input: cost?.input ?? 0,
         output: cost?.output ?? 0,
         cache: {
-          read: cost?.cache.read ?? 0,
-          write: cost?.cache.write ?? 0,
+          read: cost?.cache?.read ?? 0,
+          write: cost?.cache?.write ?? 0,
         },
       },
-      limit: model.limit,
-      status: model.status,
-      options: model.settings ?? {},
-      headers: model.headers ?? {},
-      release_date: new Date(model.time.released).toISOString().slice(0, 10),
-      variants: Object.fromEntries(model.variants.map((variant) => [variant.id, variant.settings ?? {}])),
+      limit: model.limit ?? { context: 0, output: 0 },
+      status: model.status ?? "active",
+      options: model.api?.settings ?? model.settings ?? {},
+      headers: model.request?.headers ?? model.headers ?? {},
+      release_date:
+        released === 0 || !Number.isFinite(released) ? "" : new Date(released).toISOString().slice(0, 10),
+      variants: Object.fromEntries(
+        (model.variants ?? []).map((variant) => [variant.id, variant.settings ?? variant.body ?? {}]),
+      ),
     }
   }
 

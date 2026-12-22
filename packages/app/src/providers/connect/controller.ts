@@ -17,7 +17,6 @@ import { providerAccounts, type ProviderAccount } from "@/settings/providers/acc
 import { showToast } from "@/shell/notifications/toast"
 import { useTabs } from "@/shell/tabs/tabs"
 import {
-  CLAUDE_AGENT_INTEGRATION,
   CONSOLE_INTEGRATION,
   createProviderDialogState,
   selectProviderDialogView,
@@ -57,9 +56,8 @@ export function createProviderDialogController(options: {
   const view = createMemo(() => selectProviderDialogView(machine()))
   const queue: ProviderDialogEvent[] = []
   let draining = false
-  // The machine decides when polling and the Claude check stop; these only hold the timers.
+  // The machine decides when polling stops; this only holds the timer.
   let pollTimer: ReturnType<typeof setTimeout> | undefined
-  let claudeTimer: ReturnType<typeof setTimeout> | undefined
 
   const provider = createMemo(() => {
     const state = machine()
@@ -69,7 +67,7 @@ export function createProviderDialogController(options: {
 
   const serverAccounts = (id: string) => providerAccounts(integrations.list().find((item) => item.id === id))
 
-  // The server lists the active account first. For Claude Agent its status is the latest check of `claude`.
+  // The server lists the active account first.
   const accountsOf = (id: string): ProviderAccounts => {
     const list = serverAccounts(id)
 
@@ -188,53 +186,6 @@ export function createProviderDialogController(options: {
       return
     }
 
-    if (effect.type === "claude.replace") {
-      void Promise.all(
-        effect.credentialIDs.map((credentialID) =>
-          serverSDK.api.credential.remove({ credentialID }).catch(() => undefined),
-        ),
-      )
-
-      return
-    }
-
-    if (effect.type === "claude.timer.start") {
-      clearTimeout(claudeTimer)
-      claudeTimer = setTimeout(
-        () => dispatch({ type: "claude.timed-out", session: effect.session, check: effect.check }),
-        effect.timeoutMs,
-      )
-
-      return
-    }
-
-    if (effect.type === "claude.timer.stop") {
-      clearTimeout(claudeTimer)
-      claudeTimer = undefined
-
-      return
-    }
-
-    // A signed-out `claude` still lists its models, and the login problem arrives in a separate event,
-    // so read the connection again before treating the models as a working login.
-    if (effect.type === "claude.confirm") {
-      data.location.integration.invalidate(location)
-      void data.location.integration
-        .sync(location)
-        .catch(() => undefined)
-        .then(() =>
-          dispatch({
-            type: "claude.confirmed",
-            session: effect.session,
-            check: effect.check,
-            hasProblem: accountsOf(CLAUDE_AGENT_INTEGRATION).problem,
-            firstModel: firstModel(),
-          }),
-        )
-
-      return
-    }
-
     if (effect.type === "settle.cancel") return settler.cancel()
 
     if (effect.type === "models.reveal")
@@ -281,9 +232,9 @@ export function createProviderDialogController(options: {
       dispatch({ type: "connect.result", session: input.session, provider: integrationID, event, catalog })
 
     if (effect.type === "load") {
-      void serverSDK.api.integration
+      void serverSDK.api.integrations
         .get({ integrationID, location })
-        .then((response) => response.data)
+        .then((response) => response.data ?? undefined)
         .catch(() => undefined)
         .then((integration) =>
           result({
@@ -321,27 +272,6 @@ export function createProviderDialogController(options: {
       return
     }
 
-    // Desktop opens the browser over IPC, which can hang; a launch that does not answer in time counts as failed, so
-    // the form shows the link to open by hand.
-    if (effect.type === "form.open.browser") {
-      const timeout = Promise.withResolvers<boolean>()
-      const timer = setTimeout(() => timeout.resolve(false), effect.timeoutMs)
-      void Promise.race([
-        Promise.try(() => {
-          if (platform.openBrowser) return platform.openBrowser(effect.url)
-          platform.openExternal(effect.url)
-
-          return true
-        }).catch(() => false),
-        timeout.promise,
-      ]).then((opened) => {
-        clearTimeout(timer)
-        result({ type: "form.browser.opened", attempt: effect.attempt, browser: effect.browser, opened })
-      })
-
-      return
-    }
-
     if (effect.type === "poll") {
       clearTimeout(pollTimer)
       pollTimer = undefined
@@ -361,12 +291,10 @@ export function createProviderDialogController(options: {
     }
 
     if (effect.type === "cancel") {
-      const request = { integrationID, attemptID: effect.attemptID, location }
-
       const cancel: Promise<unknown> =
         effect.target === "command"
-          ? serverSDK.api.integration.command.cancel(request)
-          : serverSDK.api.integration.oauth.cancel(request)
+          ? serverSDK.api.integrations.commandCancel({ integrationID, attemptID: effect.attemptID, location })
+          : serverSDK.api.integrations.attemptCancel({ attemptID: effect.attemptID, location })
 
       void cancel.catch(() => undefined)
 
@@ -376,9 +304,8 @@ export function createProviderDialogController(options: {
     if (effect.type === "submit") {
       const request: Promise<unknown> =
         effect.signIn.kind === "key"
-          ? serverSDK.api.integration.connect.key({ integrationID, location, key: effect.value, answer: effect.answer })
-          : serverSDK.api.integration.oauth.complete({
-              integrationID,
+          ? serverSDK.api.integrations.connectKey({ integrationID, location, key: effect.value })
+          : serverSDK.api.integrations.attemptComplete({
               attemptID: effect.signIn.authorization.attemptID,
               location,
               code: effect.value,
@@ -398,18 +325,6 @@ export function createProviderDialogController(options: {
       return
     }
 
-    if (effect.type === "paste") {
-      void serverSDK.api.integration.oauth
-        .complete({ integrationID, attemptID: effect.signIn.authorization.attemptID, location, code: effect.value })
-        .then(
-          () => result({ type: "paste.accepted", attempt: effect.attempt }),
-          (error) =>
-            result({ type: "paste.rejected", attempt: effect.attempt, error: formatServerError(error, language.t) }),
-        )
-
-      return
-    }
-
     if (effect.type === "sync") return void sync()
 
     void refresh(effect, integrationID, result)
@@ -424,38 +339,38 @@ export function createProviderDialogController(options: {
     const failed = (error: string) => result({ type: "start.failed", attempt: effect.attempt, error })
 
     if (effect.method.type === "command") {
-      void serverSDK.api.integration.command.connect({ integrationID, methodID: effect.method.id, location }).then(
-        (response) => result({ type: "command.started", attempt: effect.attempt, command: response.data }),
-        (error) => failed(formatServerError(error, language.t)),
-      )
+      void serverSDK.api.integrations
+        .connectCommand({ integrationID, methodID: effect.method.id, location })
+        .then(
+          (response) =>
+            result({ type: "command.started", attempt: effect.attempt, command: attemptTime(response.data) }),
+          (error) => failed(formatServerError(error, language.t)),
+        )
 
       return
     }
 
-    const input = { integrationID, methodID: effect.method.id, answer: effect.answer, location }
-
-    if (effect.method.type === "external") {
-      void serverSDK.api.integration.connect.external(input).then(
-        () => result({ type: "external.saved", attempt: effect.attempt }),
-        (error) => failed(formatServerError(error, language.t)),
+    void serverSDK.api.integrations
+      .connectOauth({
+        integrationID,
+        methodID: effect.method.id,
+        inputs: effect.inputs ?? {},
+        location,
+      })
+      .then(
+        (response) => {
+          const authorization = attemptTime(response.data)
+          if (!isConsole || platform.platform !== "desktop")
+            return result({ type: "oauth.started", attempt: effect.attempt, authorization })
+          const url = new URL(authorization.url)
+          url.searchParams.set("client_id", "coderrupee-desktop")
+          // Lets the Console return link focus the window that started the sign-in.
+          url.searchParams.set("return_window", platform.windowID)
+          result({ type: "oauth.started", attempt: effect.attempt, authorization: { ...authorization, url: url.href } })
+        },
+        (error) =>
+          failed(isConsole ? language.t("provider.connect.console.startFailed") : formatServerError(error, language.t)),
       )
-
-      return
-    }
-
-    void serverSDK.api.integration.oauth.connect(input).then(
-      (response) => {
-        if (!isConsole || platform.platform !== "desktop")
-          return result({ type: "oauth.started", attempt: effect.attempt, authorization: response.data })
-        const url = new URL(response.data.url)
-        url.searchParams.set("client_id", "opencode-desktop")
-        // Lets the Console return link focus the window that started the sign-in.
-        url.searchParams.set("return_window", platform.windowID)
-        result({ type: "oauth.started", attempt: effect.attempt, authorization: { ...response.data, url: url.href } })
-      },
-      (error) =>
-        failed(isConsole ? language.t("provider.connect.console.startFailed") : formatServerError(error, language.t)),
-    )
   }
 
   const poll = (
@@ -469,8 +384,8 @@ export function createProviderDialogController(options: {
       result({ type: "polled", attempt: effect.attempt, outcome })
 
     if (effect.signIn.kind === "command") {
-      void serverSDK.api.integration.command
-        .status({ integrationID, attemptID: effect.signIn.command.attemptID, location })
+      void serverSDK.api.integrations
+        .commandStatus({ integrationID, attemptID: effect.signIn.command.attemptID, location })
         .then(
           (response) => {
             const status = response.data
@@ -490,8 +405,8 @@ export function createProviderDialogController(options: {
       return
     }
 
-    void serverSDK.api.integration.oauth
-      .status({ integrationID, attemptID: effect.signIn.authorization.attemptID, location })
+    void serverSDK.api.integrations
+      .attemptStatus({ attemptID: effect.signIn.authorization.attemptID, location })
       .then(
         (response) => {
           const status = response.data
@@ -572,15 +487,6 @@ export function createProviderDialogController(options: {
     )
   }
 
-  const claudePhase = createMemo(() => {
-    const state = machine()
-
-    return state.status === "provider" && state.step.kind === "claude" ? state.step.phase.status : undefined
-  })
-
-  const claudeProblem = () =>
-    provider() === CLAUDE_AGENT_INTEGRATION ? serverAccounts(CLAUDE_AGENT_INTEGRATION)[0]?.status : undefined
-
   const initial = untrack(options.selected)
 
   if (initial)
@@ -607,15 +513,6 @@ export function createProviderDialogController(options: {
     untrack(() => dispatch({ type: "accounts.synced", accounts }))
   })
 
-  createEffect(
-    on(
-      [claudePhase, () => !!claudeProblem(), () => connectionGroups().length > 0],
-      ([phase, hasProblem, hasModels]) => {
-        if (phase) dispatch({ type: "claude.status.changed", hasProblem, hasModels })
-      },
-    ),
-  )
-
   onCleanup(() => dispatch({ type: "disposed" }))
 
   return {
@@ -625,7 +522,6 @@ export function createProviderDialogController(options: {
     connectionModels,
     connectionGroups,
     managedProviders,
-    claudeProblem,
     // Sorted by name so rows stay put when the server moves the active account first.
     accounts: () => {
       const id = provider()
@@ -637,11 +533,6 @@ export function createProviderDialogController(options: {
     input: (event: ProviderConnectEvent) => dispatch({ type: "connect.input", event }),
     rename: accountActions.rename,
     navigate: (target: ProviderBackTarget) => dispatch({ type: "navigate", target }),
-    checkClaude: () => {
-      const id = provider()
-
-      if (id) dispatch({ type: "claude.check", replacing: serverAccounts(id).map((account) => account.id) })
-    },
     // A connection that needs a fresh sign-in either has its own link or signs in again.
     chooseAccount: (account: ProviderAccount) => {
       if (account.status?.url) return void platform.openExternal(account.status.url)
@@ -670,3 +561,13 @@ export function createProviderDialogController(options: {
 }
 
 export const modelKey = (model: { providerID: string; id: string }) => `${model.providerID}:${model.id}`
+
+function attemptTime<T extends { readonly time: { readonly created: unknown; readonly expires: unknown } }>(value: T) {
+  return {
+    ...value,
+    time: {
+      created: Number(value.time.created),
+      expires: Number(value.time.expires),
+    },
+  }
+}

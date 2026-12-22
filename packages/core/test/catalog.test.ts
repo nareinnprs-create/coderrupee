@@ -334,6 +334,37 @@ describe("CatalogV2", () => {
     }),
   )
 
+  it.effect("treats providers with inline apiKey or auth headers as available", () =>
+    Effect.gen(function* () {
+      const catalog = yield* Catalog.Service
+      const settings = ProviderV2.ID.make("settings-key")
+      const body = ProviderV2.ID.make("body-key")
+      const header = ProviderV2.ID.make("header-key")
+      const apiHeader = ProviderV2.ID.make("x-api-key-header")
+      yield* catalog.transform((catalog) => {
+        catalog.provider.update(settings, (provider) => {
+          provider.integrationID = Integration.ID.make("settings")
+          provider.api = { type: "aisdk", package: "@ai-sdk/openai-compatible", settings: { apiKey: "secret" } }
+        })
+        catalog.provider.update(body, (provider) => {
+          provider.integrationID = Integration.ID.make("body")
+          provider.request.body.apiKey = "secret"
+        })
+        catalog.provider.update(header, (provider) => {
+          provider.integrationID = Integration.ID.make("header")
+          provider.request.headers.Authorization = "Bearer secret"
+        })
+        catalog.provider.update(apiHeader, (provider) => {
+          provider.integrationID = Integration.ID.make("api-header")
+          provider.request.headers["x-api-key"] = "secret"
+        })
+      })
+
+      const available = (yield* catalog.provider.available()).map((provider) => provider.id)
+      expect(available).toEqual(expect.arrayContaining([settings, body, header, apiHeader]))
+    }),
+  )
+
   it.effect("removes providers denied by policy after loading", () =>
     Effect.gen(function* () {
       const catalog = yield* Catalog.Service

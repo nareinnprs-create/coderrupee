@@ -802,24 +802,6 @@ export type WorktreeCreateInput = {
   name?: string
 }
 
-export type ConfigShellOption = {
-  path: string
-  name: string
-  acceptable: boolean
-}
-
-export type ConfigEntry =
-  | {
-      type: "document"
-      path?: string
-      info: unknown
-    }
-  | {
-      type: "directory"
-      directory: string
-      info: unknown
-    }
-
 export type McpRemoteConfigEncoded = {
   type: "remote"
   url: string
@@ -909,6 +891,58 @@ export type UnknownErrorEncoded = {
   ref?: string
 }
 
+export type ConfigPatch = {
+  $schema?: string
+  shell?: string
+  model?: string
+  small_model?: string
+  default_agent?: string
+  subagent_models?: unknown
+  stack?: unknown
+  autoupdate?: unknown
+  share?: string
+  autoshare?: boolean
+  channel?: string
+  enterprise?: unknown
+  username?: string
+  timezone?: string
+  automations?: boolean
+  permissions?: unknown
+  permission?: unknown
+  policies?: unknown
+  agents?: unknown
+  agent?: unknown
+  mode?: unknown
+  snapshots?: boolean
+  snapshot?: boolean
+  watcher?: unknown
+  formatter?: unknown
+  lsp?: unknown
+  attachments?: unknown
+  attachment?: unknown
+  tool_output?: unknown
+  mcp?: unknown
+  compaction?: unknown
+  session?: unknown
+  skills?: unknown
+  commands?: unknown
+  command?: unknown
+  instructions?: unknown
+  references?: unknown
+  reference?: unknown
+  plugins?: unknown
+  plugin?: unknown
+  experimental?: unknown
+  providers?: unknown
+  provider?: unknown
+  disabled_providers?: Array<string>
+  enabled_providers?: Array<string>
+  localModels?: unknown
+  freeModel?: unknown
+  router?: unknown
+  update?: unknown
+}
+
 export type ExperimentalMigrationV1Status =
   | {
       status: "required" | "completed"
@@ -924,6 +958,24 @@ export type ExperimentalMigrationV1Status =
   | {
       status: "error"
       error: string
+    }
+
+export type ConfigShellOption = {
+  path: string
+  name: string
+  acceptable: boolean
+}
+
+export type ConfigEntry =
+  | {
+      type: "document"
+      path?: string
+      info: unknown
+    }
+  | {
+      type: "directory"
+      directory: string
+      info: unknown
     }
 
 export type MediaHash = string
@@ -19376,6 +19428,10 @@ export type V2IntegrationGetErrors = {
    * UnauthorizedError
    */
   401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
 }
 
 export type V2IntegrationGetError = V2IntegrationGetErrors[keyof V2IntegrationGetErrors]
@@ -19537,6 +19593,10 @@ export type V2IntegrationAttemptStatusErrors = {
    * UnauthorizedError
    */
   401: UnauthorizedError
+  /**
+   * ResourceNotFoundError
+   */
+  404: ResourceNotFoundError
 }
 
 export type V2IntegrationAttemptStatusError = V2IntegrationAttemptStatusErrors[keyof V2IntegrationAttemptStatusErrors]
@@ -23761,6 +23821,107 @@ export type ExperimentalGenerateVideoGetResponses = {
 export type ExperimentalGenerateVideoGetResponse =
   ExperimentalGenerateVideoGetResponses[keyof ExperimentalGenerateVideoGetResponses]
 
+export type V2ConfigGetData = {
+  body?: never
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/config"
+}
+
+export type V2ConfigGetErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2ConfigGetError = V2ConfigGetErrors[keyof V2ConfigGetErrors]
+
+export type V2ConfigGetResponses = {
+  /**
+   * Success
+   */
+  200: Array<ConfigEntry>
+}
+
+export type V2ConfigGetResponse = V2ConfigGetResponses[keyof V2ConfigGetResponses]
+
+export type V2ConfigUpdateData = {
+  body: ConfigPatch
+  path?: never
+  query?: {
+    location?: {
+      directory?: string
+      workspace?: string
+    }
+  }
+  url: "/api/config"
+}
+
+export type V2ConfigUpdateErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+  /**
+   * ServiceUnavailableError
+   */
+  503: ServiceUnavailableError
+}
+
+export type V2ConfigUpdateError = V2ConfigUpdateErrors[keyof V2ConfigUpdateErrors]
+
+export type V2ConfigUpdateResponses = {
+  /**
+   * <No Content>
+   */
+  204: void
+}
+
+export type V2ConfigUpdateResponse = V2ConfigUpdateResponses[keyof V2ConfigUpdateResponses]
+
+export type V2ConfigShellsData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/api/config/shell"
+}
+
+export type V2ConfigShellsErrors = {
+  /**
+   * InvalidRequestError
+   */
+  400: InvalidRequestError
+  /**
+   * UnauthorizedError
+   */
+  401: UnauthorizedError
+}
+
+export type V2ConfigShellsError = V2ConfigShellsErrors[keyof V2ConfigShellsErrors]
+
+export type V2ConfigShellsResponses = {
+  /**
+   * Success
+   */
+  200: Array<ConfigShellOption>
+}
+
+export type V2ConfigShellsResponse = V2ConfigShellsResponses[keyof V2ConfigShellsResponses]
+
 export type V2ExperimentalSessionLogData = {
   body?: never
   path: {
@@ -23973,29 +24134,7 @@ export type V2ExperimentalMigrationV1StatusResponse =
   V2ExperimentalMigrationV1StatusResponses[keyof V2ExperimentalMigrationV1StatusResponses]
 
 export type ExperimentalConfigUpdateData = {
-  body: {
-    automations?: boolean
-    timezone?: string
-    username?: string
-    shell?: string
-    model?: string
-    default_agent?: string
-    share?: string
-    update?: unknown
-    permissions?: unknown
-    policies?: unknown
-    experimental?: unknown
-    mcp?: unknown
-    providers?: unknown
-    instructions?: unknown
-    skills?: unknown
-    plugins?: unknown
-    commands?: unknown
-    agents?: unknown
-    formatter?: unknown
-    lsp?: unknown
-    snapshots?: boolean
-  }
+  body: ConfigPatch
   path?: never
   query?: never
   url: "/api/experimental/config"
@@ -25705,61 +25844,6 @@ export type ExperimentalMcpAppResourceResponses = {
 
 export type ExperimentalMcpAppResourceResponse =
   ExperimentalMcpAppResourceResponses[keyof ExperimentalMcpAppResourceResponses]
-
-export type V2ConfigGetData = {
-  body?: never
-  path?: never
-  query?: {
-    location?: {
-      directory?: string
-      workspace?: string
-    }
-  }
-  url: "/api/config"
-}
-
-export type V2ConfigGetErrors = {
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-}
-
-export type V2ConfigGetError = V2ConfigGetErrors[keyof V2ConfigGetErrors]
-
-export type V2ConfigGetResponses = {
-  /**
-   * Success
-   */
-  200: Array<ConfigEntry>
-}
-
-export type V2ConfigGetResponse = V2ConfigGetResponses[keyof V2ConfigGetResponses]
-
-export type V2ConfigShellsData = {
-  body?: never
-  path?: never
-  query?: never
-  url: "/api/config/shell"
-}
-
-export type V2ConfigShellsErrors = {
-  /**
-   * UnauthorizedError
-   */
-  401: UnauthorizedError
-}
-
-export type V2ConfigShellsError = V2ConfigShellsErrors[keyof V2ConfigShellsErrors]
-
-export type V2ConfigShellsResponses = {
-  /**
-   * Success
-   */
-  200: Array<ConfigShellOption>
-}
-
-export type V2ConfigShellsResponse = V2ConfigShellsResponses[keyof V2ConfigShellsResponses]
 
 export type ServerWorktreeRemoveData = {
   body: WorktreeRemoveInput

@@ -30,6 +30,7 @@ import { PersistentPtyGroup, PersistentPtySessionGroup } from "./groups/persiste
 import { JobGroup } from "./groups/job"
 import { PluginGroup } from "./groups/plugin"
 import { WebSearchGroup } from "./groups/websearch"
+import { makeConfigGroup } from "./groups/config"
 import { makeExperimentalGroup } from "./groups/experimental"
 import { SecretGroup } from "./groups/secret"
 import { AutomationGroup } from "./groups/automation"
@@ -81,6 +82,7 @@ const makeApiFromGroup = <
     .add(SecretGroup)
     .add(PushGroup)
     .add(GenerateGroup)
+    .add(makeConfigGroup(locationMiddleware))
     .add(makeExperimentalGroup(locationMiddleware).middleware(locationMiddleware))
     .annotateMerge(
       OpenApi.annotations({

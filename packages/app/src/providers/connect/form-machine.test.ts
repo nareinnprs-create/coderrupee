@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import type { FormField } from "@coderrupee/client/promise"
+import type { IntegrationPrompt } from "@coderrupee/client/promise"
 import {
   createProviderFormState,
-  FORM_BROWSER_OPEN_TIMEOUT_MS,
   selectProviderFormView,
   transitionProviderForm,
   type ProviderActiveForm,
@@ -17,184 +16,104 @@ function active(state: ProviderFormState) {
   return state
 }
 
-function replay(fields: FormField[], events: ProviderFormEvent[]) {
+function replay(prompts: IntegrationPrompt[], events: ProviderFormEvent[]) {
   return events.reduce<ProviderFormTransition>((result, event) => transitionProviderForm(active(result.state), event), {
-    state: createProviderFormState(fields),
+    state: createProviderFormState(prompts),
     effects: [],
   })
 }
 
 const view = (state: ProviderFormState) => selectProviderFormView(active(state))
 
-const external = (key: string): FormField => ({ key, type: "external", url: `https://setup.example/${key}` })
+const select = (key: string, options: string[], when?: IntegrationPrompt["when"]): IntegrationPrompt => ({
+  type: "select",
+  key,
+  message: `Pick ${key}`,
+  options: options.map((value) => ({ label: value.toUpperCase(), value, hint: `${value} hint` })),
+  when,
+})
+
+const text = (key: string, when?: IntegrationPrompt["when"]): IntegrationPrompt => ({
+  type: "text",
+  key,
+  message: `Enter ${key}`,
+  placeholder: `${key} placeholder`,
+  when,
+})
 
 describe("provider form machine", () => {
-  // The driver reports a launch that returns false, throws, or does not answer in time as not opened.
-  test("a browser that fails to open still lets the user finish with the link shown", () => {
-    const opening = replay([external("login")], [{ type: "external.open" }])
+  test("asks prompts one at a time and collects string inputs", () => {
+    const prompts = [select("region", ["eu", "us"]), text("endpoint")]
 
-    expect(opening.effects).toEqual([
-      { type: "open.browser", attempt: 1, url: "https://setup.example/login", timeoutMs: FORM_BROWSER_OPEN_TIMEOUT_MS },
-    ])
-    expect(view(opening.state)).toMatchObject({ kind: "external", opening: true, canFinish: false })
-
-    const failed = transitionProviderForm(active(opening.state), { type: "external.opened", attempt: 1, opened: false })
-
-    expect(view(failed.state)).toMatchObject({ browserFailed: true, canFinish: true, opening: false })
-    expect(transitionProviderForm(active(failed.state), { type: "step.submitted" }).state).toEqual({
-      status: "completed",
-      answer: { login: true },
+    const initial = createProviderFormState(prompts)
+    expect(view(initial)).toMatchObject({
+      kind: "select",
+      key: "0:region",
+      title: "Pick region",
+      selected: "eu",
+      canContinue: true,
     })
-  })
 
-  test("finishing is blocked until the first open answers, and stays open while reopening", () => {
-    const unopened = createProviderFormState([external("login")])
+    const chosen = replay(prompts, [{ type: "select.changed", value: "us" }, { type: "step.submitted" }])
+    expect(view(chosen.state)).toMatchObject({ kind: "text", key: "1:endpoint", placeholder: "endpoint placeholder" })
 
-    expect(transitionProviderForm(active(unopened), { type: "step.submitted" }).state).toBe(unopened)
-
-    const opened = replay(
-      [external("login")],
-      [{ type: "external.open" }, { type: "external.opened", attempt: 1, opened: true }, { type: "external.open" }],
-    )
-
-    expect(view(opened.state)).toMatchObject({ opening: true, canFinish: true })
-    expect(transitionProviderForm(active(opened.state), { type: "external.open" }).state).toBe(opened.state)
-  })
-
-  test("a late open from an earlier step does not mark the next step opened", () => {
-    const second = replay(
-      [external("first"), external("second")],
+    const done = replay(
+      prompts,
       [
-        { type: "external.open" },
-        { type: "external.opened", attempt: 1, opened: false },
-        { type: "external.open" },
+        { type: "select.changed", value: "us" },
+        { type: "step.submitted" },
+        { type: "text.changed", value: " https://us.example " },
         { type: "step.submitted" },
       ],
     )
-
-    expect(view(second.state)).toMatchObject({ key: "1:second", canFinish: false })
-
-    const late = transitionProviderForm(active(second.state), { type: "external.opened", attempt: 2, opened: true })
-
-    expect(late.state).toBe(second.state)
-
-    const opening = transitionProviderForm(active(second.state), { type: "external.open" })
-
-    expect(
-      transitionProviderForm(active(opening.state), { type: "external.opened", attempt: 2, opened: true }).state,
-    ).toBe(opening.state)
+    expect(done.state).toEqual({ status: "completed", inputs: { region: "us", endpoint: "https://us.example" } })
   })
 
-  test("a hidden default whose condition depends on an earlier answer applies once that answer matches", () => {
-    const fields: FormField[] = [
-      {
-        key: "region",
-        type: "string",
-        options: [
-          { value: "eu", label: "EU" },
-          { value: "us", label: "US" },
-        ],
-      },
-      {
-        key: "endpoint",
-        type: "string",
-        hidden: true,
-        default: "eu.example",
-        when: [{ key: "region", op: "eq", value: "eu" }],
-      },
-      { key: "tenant", type: "string", when: [{ key: "endpoint", op: "eq", value: "eu.example" }] },
+  test("an inactive prompt is skipped using the earlier input", () => {
+    const prompts = [
+      select("mode", ["fast", "slow"]),
+      text("reason", { key: "mode", op: "eq", value: "slow" }),
+      text("note", { key: "mode", op: "neq", value: "slow" }),
     ]
 
-    const eu = replay(fields, [{ type: "choice.selected", value: "eu" }, { type: "step.submitted" }])
+    const fast = replay(prompts, [{ type: "select.changed", value: "fast" }, { type: "step.submitted" }])
+    expect(view(fast.state)).toMatchObject({ kind: "text", key: "2:note" })
 
-    expect(view(eu.state)).toMatchObject({ kind: "text", key: "2:tenant" })
-    expect(active(eu.state).answer).toEqual({ region: "eu", endpoint: "eu.example" })
-
-    const us = replay(fields, [{ type: "choice.selected", value: "us" }, { type: "step.submitted" }])
-
-    expect(us.state).toEqual({ status: "completed", answer: { region: "us" } })
+    const slow = replay(prompts, [{ type: "select.changed", value: "slow" }, { type: "step.submitted" }])
+    expect(view(slow.state)).toMatchObject({ kind: "text", key: "1:reason" })
   })
 
-  test("a form with nothing to ask answers itself with the hidden defaults", () => {
+  test("a form with nothing to ask completes with its inputs", () => {
+    expect(createProviderFormState(undefined)).toEqual({ status: "completed", inputs: {} })
     expect(
-      createProviderFormState([
-        { key: "mode", type: "string", hidden: true, default: "fast" },
-        { key: "extra", type: "string", when: [{ key: "mode", op: "eq", value: "slow" }] },
-      ]),
-    ).toEqual({ status: "completed", answer: { mode: "fast" } })
+      createProviderFormState([text("hidden", { key: "missing", op: "eq", value: "yes" })]),
+    ).toEqual({ status: "completed", inputs: {} })
   })
 
-  test("custom is only a choice on a string field that allows it, and its text survives a preset pick", () => {
-    const flag = createProviderFormState([{ key: "beta", type: "boolean" }])
+  test("text prompts require a value before they answer", () => {
+    const prompts = [text("endpoint")]
+    const empty = replay(prompts, [{ type: "step.submitted" }])
 
-    expect(transitionProviderForm(active(flag), { type: "choice.selected", value: "custom" }).state).toBe(flag)
+    expect(view(empty.state)).toMatchObject({ kind: "text", error: "required" })
 
-    const fields: FormField[] = [{ key: "model", type: "string", custom: true, options: [{ value: "a", label: "A" }] }]
-
-    const typed = replay(fields, [
-      { type: "choice.selected", value: "custom" },
-      { type: "custom.text.changed", value: "my-model" },
-      { type: "choice.selected", value: "a" },
-      { type: "choice.selected", value: "custom" },
-    ])
-
-    expect(view(typed.state)).toMatchObject({ selected: "custom", customText: "my-model", canContinue: true })
-    expect(transitionProviderForm(active(typed.state), { type: "step.submitted" }).state).toEqual({
-      status: "completed",
-      answer: { model: "my-model" },
-    })
+    const typed = transitionProviderForm(active(empty.state), { type: "text.changed", value: "https://example.test" })
+    expect(view(typed.state)).toMatchObject({ kind: "text", error: undefined, text: "https://example.test" })
   })
 
-  test("text and number steps validate before they answer", () => {
-    const fields: FormField[] = [{ key: "port", type: "integer", required: true }]
-    const empty = replay(fields, [{ type: "step.submitted" }])
+  test("select prompts accept only their declared options", () => {
+    const prompts = [select("region", ["eu", "us"])]
+    const form = active(createProviderFormState(prompts))
 
-    expect(view(empty.state)).toMatchObject({ error: "required" })
-
-    const fraction = replay(fields, [{ type: "text.changed", value: "1.5" }, { type: "step.submitted" }])
-
-    expect(view(fraction.state)).toMatchObject({ error: "number" })
-    expect(
-      view(transitionProviderForm(active(fraction.state), { type: "text.changed", value: "8" }).state),
-    ).toMatchObject({ error: undefined })
-    expect(replay(fields, [{ type: "text.changed", value: " 8080 " }, { type: "step.submitted" }]).state).toEqual({
-      status: "completed",
-      answer: { port: 8080 },
-    })
-  })
-
-  test("a multiselect answers only within its limits", () => {
-    const fields: FormField[] = [
-      {
-        key: "scopes",
-        type: "multiselect",
-        maxItems: 1,
-        custom: true,
-        options: [{ value: "read", label: "Read" }],
-      },
-    ]
-
-    const two = replay(fields, [
-      { type: "option.toggled", value: "read", checked: true },
-      { type: "custom.text.changed", value: "write" },
-      { type: "custom.item.added" },
-    ])
-
-    expect(view(two.state)).toMatchObject({ picked: ["read", "write"], issue: "max-items", canContinue: false })
-    expect(transitionProviderForm(active(two.state), { type: "step.submitted" }).state).toBe(two.state)
-
-    const one = transitionProviderForm(active(two.state), { type: "option.toggled", value: "read", checked: false })
-
-    expect(transitionProviderForm(active(one.state), { type: "step.submitted" }).state).toEqual({
-      status: "completed",
-      answer: { scopes: ["write"] },
+    expect(transitionProviderForm(form, { type: "select.changed", value: "mars" }).state).toBe(form)
+    expect(view(transitionProviderForm(form, { type: "select.changed", value: "us" }).state)).toMatchObject({
+      selected: "us",
     })
   })
 
   test("an inapplicable event returns the same state", () => {
-    const form: ProviderActiveForm = active(createProviderFormState([{ key: "name", type: "string" }]))
+    const form: ProviderActiveForm = active(createProviderFormState([text("name")]))
 
-    expect(transitionProviderForm(form, { type: "external.open" }).state).toBe(form)
+    expect(transitionProviderForm(form, { type: "select.changed", value: "x" }).state).toBe(form)
     expect(transitionProviderForm(form, { type: "text.changed", value: "" }).state).toBe(form)
   })
 })

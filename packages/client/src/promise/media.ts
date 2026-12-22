@@ -1,5 +1,5 @@
 import type { make, RequestOptions } from "./client.js"
-import type { MessageListInput, SessionInboxListInput, SessionMessageGetInput } from "./generated/types.js"
+import type { MessageListInput, SessionInboxListInput, SessionMessageGetInput } from "./types.js"
 
 const MEDIA_URI_CAPABILITY = "experimental-media-uri"
 

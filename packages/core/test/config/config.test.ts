@@ -105,6 +105,35 @@ describe("Config", () => {
     }),
   )
 
+  it.effect("migrates v1 provider enable lists, local presets and model defaults", () =>
+    Effect.sync(() => {
+      const migrated = ConfigMigrateV1.migrate({
+        small_model: "custom/small",
+        disabled_providers: ["disabled"],
+        enabled_providers: ["enabled", "disabled"],
+        localModels: { ollama: { url: "http://localhost:11434" } },
+        freeModel: "auto",
+        router: "rupee-auto",
+        provider: {
+          disabled: { options: { apiKey: "secret" } },
+          enabled: { options: { apiKey: "secret" } },
+          other: { options: { apiKey: "secret" } },
+        },
+      })
+
+      expect(migrated.small_model).toBe("custom/small")
+      expect(migrated.disabled_providers).toEqual(["disabled"])
+      expect(migrated.enabled_providers).toEqual(["enabled", "disabled"])
+      expect(migrated.localModels).toEqual({ ollama: { url: "http://localhost:11434" } })
+      expect(migrated.freeModel).toBe("auto")
+      expect(migrated.router).toBe("rupee-auto")
+      expect(migrated.providers?.disabled?.disabled).toBe(true)
+      expect(migrated.providers?.enabled?.disabled).toBeUndefined()
+      expect(migrated.providers?.other?.disabled).toBe(true)
+      expect(() => Schema.decodeUnknownSync(Config.Info)(migrated)).not.toThrow()
+    }),
+  )
+
   it.effect("migrates v1 command configuration", () =>
     Effect.sync(() => {
       expect(
@@ -717,6 +746,43 @@ describe("Config", () => {
 
             expect(yield* policy.evaluate("provider.use", "openai", "allow")).toBe("deny")
           }).pipe(Effect.provide(testLayer(tmp.path, global)))
+        })
+      }),
+    ),
+  )
+
+  it.live("reloads updated global config when the location layer is rebuilt", () =>
+    Effect.acquireRelease(
+      Effect.promise(() => tmpdir()),
+      (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]()),
+    ).pipe(
+      Effect.flatMap((tmp) => {
+        const global = path.join(tmp.path, "global")
+        const file = path.join(global, "coderrupee.jsonc")
+        return Effect.gen(function* () {
+          yield* Effect.promise(async () => {
+            await fs.mkdir(global, { recursive: true })
+            await fs.writeFile(
+              file,
+              '{\n  // keep this comment\n  "provider": { "first": { "options": { "apiKey": "secret" } } }\n}\n',
+            )
+          })
+          const before = yield* Effect.gen(function* () {
+            const config = yield* Config.Service
+            return (yield* config.entries()).filter((entry) => entry.type === "document")
+          }).pipe(Effect.provide(testLayer(tmp.path, global)))
+          expect(before[0]?.info.providers?.first).toBeDefined()
+
+          const current = yield* Effect.promise(() => fs.readFile(file, "utf8"))
+          yield* Effect.promise(() =>
+            fs.writeFile(file, Config.patchJsonc(current, { provider: { second: { options: { apiKey: "secret" } } } })),
+          )
+          const after = yield* Effect.gen(function* () {
+            const config = yield* Config.Service
+            return (yield* config.entries()).filter((entry) => entry.type === "document")
+          }).pipe(Effect.provide(testLayer(tmp.path, global)))
+          expect(after[0]?.info.providers?.second).toBeDefined()
+          expect(yield* Effect.promise(() => fs.readFile(file, "utf8"))).toContain("// keep this comment")
         })
       }),
     ),

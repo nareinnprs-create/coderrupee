@@ -110,7 +110,7 @@ test("auto-accept responds for an unfocused server session", async ({ page }) =>
         directory: directoryA,
         sessionID: sessionA.id,
         permissionID: "permission-background-a",
-        body: { decision: "once" },
+        body: { reply: "once" },
       },
     ])
 
@@ -138,14 +138,14 @@ test("auto-accept responds for an unfocused server session", async ({ page }) =>
         directory: directoryA,
         sessionID: sessionA.id,
         permissionID: "permission-background-a",
-        body: { decision: "once" },
+        body: { reply: "once" },
       },
       {
         origin: serverA,
         directory: directoryA,
         sessionID: childSessionA.id,
         permissionID: "permission-background-a-child",
-        body: { decision: "once" },
+        body: { reply: "once" },
       },
     ])
 })

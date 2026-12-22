@@ -1,5 +1,7 @@
 import { describe, expect } from "bun:test"
 import { LayerNode } from "@coderrupee/core/effect/layer-node"
+import { Credential } from "@coderrupee/core/credential"
+import { Integration } from "@coderrupee/core/integration"
 import { Effect, Layer } from "effect"
 import { Auth } from "../../src/auth"
 import { Keyring } from "../../src/auth/keyring"
@@ -12,7 +14,9 @@ const unavailableKeyring = Layer.mock(Keyring.Service)({
   isAvailable: () => Effect.succeed(false),
 })
 
-const it = testEffect(LayerNode.compile(Auth.node, [[Keyring.node, unavailableKeyring]]))
+const it = testEffect(
+  LayerNode.compile(LayerNode.group([Auth.node, Credential.node]), [[Keyring.node, unavailableKeyring]]),
+)
 
 describe("Auth", () => {
   it.instance("set normalizes trailing slashes in keys", () =>
@@ -78,6 +82,64 @@ describe("Auth", () => {
       yield* auth.remove("anthropic")
       const after = yield* auth.all()
       expect(after["anthropic"]).toBeUndefined()
+    }),
+  )
+
+  it.instance("mirrors api and oauth credentials to the core credential store", () =>
+    Effect.gen(function* () {
+      const auth = yield* Auth.Service
+      const credentials = yield* Credential.Service
+      yield* auth.set("anthropic", { type: "api", key: "sk-test" })
+      expect(yield* credentials.list(Integration.ID.make("anthropic"))).toEqual([
+        expect.objectContaining({
+          integrationID: "anthropic",
+          value: { type: "key", key: "sk-test" },
+        }),
+      ])
+
+      yield* auth.set("openai", {
+        type: "oauth",
+        access: "access",
+        refresh: "refresh",
+        expires: 123,
+        accountId: "acct",
+        enterpriseUrl: "https://example.com",
+      })
+      expect(yield* credentials.list(Integration.ID.make("openai"))).toEqual([
+        expect.objectContaining({
+          value: {
+            type: "oauth",
+            methodID: "oauth",
+            access: "access",
+            refresh: "refresh",
+            expires: 123,
+            metadata: { accountId: "acct", enterpriseUrl: "https://example.com" },
+          },
+        }),
+      ])
+
+      yield* auth.set("https://wellknown.example.com", { type: "wellknown", key: "TOKEN", token: "t" })
+      expect(yield* credentials.list(Integration.ID.make("https://wellknown.example.com"))).toEqual([])
+      yield* auth.remove("https://wellknown.example.com")
+      yield* auth.remove("openai")
+      yield* auth.remove("anthropic")
+    }),
+  )
+
+  it.instance("merges core credentials over legacy auth and removes both", () =>
+    Effect.gen(function* () {
+      const auth = yield* Auth.Service
+      const credentials = yield* Credential.Service
+      yield* auth.set("anthropic", { type: "api", key: "legacy" })
+      yield* credentials.create({
+        integrationID: Integration.ID.make("anthropic"),
+        value: Credential.Key.make({ type: "key", key: "core" }),
+      })
+      expect(yield* auth.get("anthropic")).toEqual({ type: "api", key: "core" })
+      expect((yield* auth.all())["anthropic"]).toEqual({ type: "api", key: "core" })
+      yield* auth.remove("anthropic")
+      expect(yield* auth.get("anthropic")).toBeUndefined()
+      expect(yield* credentials.list(Integration.ID.make("anthropic"))).toEqual([])
     }),
   )
 })

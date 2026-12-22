@@ -28,6 +28,7 @@ import type {
   Config as Config5,
   ConfigGetErrors,
   ConfigGetResponses,
+  ConfigPatch,
   ConfigProvidersErrors,
   ConfigProvidersResponses,
   ConfigUpdateErrors,
@@ -565,6 +566,8 @@ import type {
   V2ConfigGetResponses,
   V2ConfigShellsErrors,
   V2ConfigShellsResponses,
+  V2ConfigUpdateErrors,
+  V2ConfigUpdateResponses,
   V2CredentialRemoveErrors,
   V2CredentialRemoveResponses,
   V2CredentialUpdateErrors,
@@ -2692,61 +2695,12 @@ export class Config extends HeyApiClient {
    * Patch supported fields in the highest-precedence global configuration document.
    */
   public update<ThrowOnError extends boolean = false>(
-    parameters?: {
-      automations?: boolean
-      timezone?: string
-      username?: string
-      shell?: string
-      model?: string
-      default_agent?: string
-      share?: string
-      update?: unknown
-      permissions?: unknown
-      policies?: unknown
-      experimental?: unknown
-      mcp?: unknown
-      providers?: unknown
-      instructions?: unknown
-      skills?: unknown
-      plugins?: unknown
-      commands?: unknown
-      agents?: unknown
-      formatter?: unknown
-      lsp?: unknown
-      snapshots?: boolean
+    parameters: {
+      configPatch: ConfigPatch
     },
     options?: Options<never, ThrowOnError>,
   ) {
-    const params = buildClientParams(
-      [parameters],
-      [
-        {
-          args: [
-            { in: "body", key: "automations" },
-            { in: "body", key: "timezone" },
-            { in: "body", key: "username" },
-            { in: "body", key: "shell" },
-            { in: "body", key: "model" },
-            { in: "body", key: "default_agent" },
-            { in: "body", key: "share" },
-            { in: "body", key: "update" },
-            { in: "body", key: "permissions" },
-            { in: "body", key: "policies" },
-            { in: "body", key: "experimental" },
-            { in: "body", key: "mcp" },
-            { in: "body", key: "providers" },
-            { in: "body", key: "instructions" },
-            { in: "body", key: "skills" },
-            { in: "body", key: "plugins" },
-            { in: "body", key: "commands" },
-            { in: "body", key: "agents" },
-            { in: "body", key: "formatter" },
-            { in: "body", key: "lsp" },
-            { in: "body", key: "snapshots" },
-          ],
-        },
-      ],
-    )
+    const params = buildClientParams([parameters], [{ args: [{ key: "configPatch", map: "body" }] }])
     return (options?.client ?? this.client).patch<
       ExperimentalConfigUpdateResponses,
       ExperimentalConfigUpdateErrors,
@@ -11491,6 +11445,80 @@ export class Secret2 extends HeyApiClient {
   }
 }
 
+export class Config4 extends HeyApiClient {
+  /**
+   * Get config
+   *
+   * The configuration documents that apply to this location.
+   */
+  public get<ThrowOnError extends boolean = false>(
+    parameters?: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
+    return (options?.client ?? this.client).get<V2ConfigGetResponses, V2ConfigGetErrors, ThrowOnError>({
+      url: "/api/config",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Update config
+   *
+   * Patch the highest-precedence global configuration document, preserving comments, and reload configuration-dependent services.
+   */
+  public update<ThrowOnError extends boolean = false>(
+    parameters: {
+      location?: {
+        directory?: string
+        workspace?: string
+      }
+      configPatch: ConfigPatch
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "location" },
+            { key: "configPatch", map: "body" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<V2ConfigUpdateResponses, V2ConfigUpdateErrors, ThrowOnError>({
+      url: "/api/config",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * List shells
+   *
+   * Shells available on this machine, and whether each is acceptable to use.
+   */
+  public shells<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
+    return (options?.client ?? this.client).get<V2ConfigShellsResponses, V2ConfigShellsErrors, ThrowOnError>({
+      url: "/api/config/shell",
+      ...options,
+    })
+  }
+}
+
 export class Asset extends HeyApiClient {
   /**
    * List session assets
@@ -12177,42 +12205,6 @@ export class Mcp4 extends HeyApiClient {
   }
 }
 
-export class Config4 extends HeyApiClient {
-  /**
-   * Get config
-   *
-   * The configuration documents that apply to this location.
-   */
-  public get<ThrowOnError extends boolean = false>(
-    parameters?: {
-      location?: {
-        directory?: string
-        workspace?: string
-      }
-    },
-    options?: Options<never, ThrowOnError>,
-  ) {
-    const params = buildClientParams([parameters], [{ args: [{ in: "query", key: "location" }] }])
-    return (options?.client ?? this.client).get<V2ConfigGetResponses, V2ConfigGetErrors, ThrowOnError>({
-      url: "/api/config",
-      ...options,
-      ...params,
-    })
-  }
-
-  /**
-   * List shells
-   *
-   * Shells available on this machine, and whether each is acceptable to use.
-   */
-  public shells<ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>) {
-    return (options?.client ?? this.client).get<V2ConfigShellsResponses, V2ConfigShellsErrors, ThrowOnError>({
-      url: "/api/config/shell",
-      ...options,
-    })
-  }
-}
-
 export class V2 extends HeyApiClient {
   private _health?: Health
   get health(): Health {
@@ -12339,6 +12331,11 @@ export class V2 extends HeyApiClient {
     return (this._secret ??= new Secret2({ client: this.client }))
   }
 
+  private _config?: Config4
+  get config(): Config4 {
+    return (this._config ??= new Config4({ client: this.client }))
+  }
+
   private _experimental?: Experimental2
   get experimental(): Experimental2 {
     return (this._experimental ??= new Experimental2({ client: this.client }))
@@ -12357,11 +12354,6 @@ export class V2 extends HeyApiClient {
   private _mcp?: Mcp4
   get mcp(): Mcp4 {
     return (this._mcp ??= new Mcp4({ client: this.client }))
-  }
-
-  private _config?: Config4
-  get config(): Config4 {
-    return (this._config ??= new Config4({ client: this.client }))
   }
 }
 

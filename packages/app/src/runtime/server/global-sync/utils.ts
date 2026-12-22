@@ -6,9 +6,64 @@ import { unwrap } from "solid-js/store"
 export { pathKey as directoryKey, type PathKey as DirectoryKey } from "@/workspaces/path-key"
 
 const providerCatalogs = new WeakMap<
-  ProviderListOutput["data"],
-  WeakMap<ModelListOutput["data"], ProviderListResponse>
+  readonly unknown[],
+  WeakMap<readonly unknown[], ProviderListResponse>
 >()
+
+type WireProvider = {
+  id: string
+  canonical?: string
+  integrationID?: string
+  name: string
+  disabled?: boolean
+  api?: { type?: string; package?: string; url?: string; settings?: Record<string, unknown> }
+  request?: { headers?: Record<string, string>; body?: Record<string, unknown> }
+  // Legacy payloads (v1 sidecar and older generated clients).
+  activation?: string
+  package?: string
+  settings?: Record<string, unknown>
+  headers?: Record<string, string>
+  body?: Record<string, unknown>
+}
+
+type WireModel = {
+  id: string
+  providerID: string
+  family?: string
+  name: string
+  api?: { id?: string; type?: string; package?: string; url?: string; settings?: Record<string, unknown> }
+  capabilities?: {
+    tools?: boolean
+    input?: string[]
+    output?: string[]
+    temperature?: boolean
+    freeform?: string[]
+  }
+  request?: { headers?: Record<string, string>; body?: Record<string, unknown>; variant?: string }
+  variants?: Array<{
+    id: string
+    headers?: Record<string, string>
+    body?: Record<string, unknown>
+    settings?: Record<string, unknown>
+  }>
+  experimental?: { speed?: { base: string; id: string; faster: boolean } }
+  time?: { released?: number }
+  cost?: Array<{
+    tier?: { type: "context"; size: number }
+    input: number
+    output: number
+    cache?: { read?: number; write?: number }
+  }>
+  status?: "alpha" | "beta" | "deprecated" | "active"
+  enabled?: boolean
+  limit?: { context: number; input?: number; output: number }
+  // Legacy payloads.
+  modelID?: string
+  package?: string
+  settings?: Record<string, unknown>
+  headers?: Record<string, string>
+  compatibility?: { reasoningField?: string }
+}
 
 function isLegacyAgentList(input: AgentListOutput["data"] | Agent[]): input is Agent[] {
   return input.every((agent) => !("request" in agent))
@@ -22,23 +77,23 @@ export function normalizeAgentList(input: AgentListOutput["data"] | Agent[]): Ag
     // settings, so read it defensively or the whole app shell throws.
     const settings = (agent.request as { settings?: Record<string, unknown> }).settings ?? {}
     return {
-    name: agent.id,
-    description: agent.description,
-    mode: agent.mode,
-    hidden: agent.hidden,
-    temperature: Number.isFinite(settings.temperature) ? Number(settings.temperature) : undefined,
-    topP: Number.isFinite(settings.topP) ? Number(settings.topP) : undefined,
-    color: agent.color,
-    permission: agent.permissions.map((rule) => ({
-      permission: rule.action,
-      pattern: rule.resource,
-      action: rule.effect,
-    })),
-    model: agent.model && { providerID: agent.model.providerID, modelID: agent.model.id },
-    variant: agent.model?.variant,
-    prompt: agent.system,
-    options: settings,
-    steps: agent.steps,
+      name: agent.id,
+      description: agent.description,
+      mode: agent.mode,
+      hidden: agent.hidden,
+      temperature: Number.isFinite(settings.temperature) ? Number(settings.temperature) : undefined,
+      topP: Number.isFinite(settings.topP) ? Number(settings.topP) : undefined,
+      color: agent.color,
+      permission: agent.permissions.map((rule) => ({
+        permission: rule.action,
+        pattern: rule.resource,
+        action: rule.effect,
+      })),
+      model: agent.model && { providerID: agent.model.providerID, modelID: agent.model.id },
+      variant: agent.model?.variant,
+      prompt: agent.system,
+      options: settings,
+      steps: agent.steps,
     }
   })
 }
@@ -50,14 +105,16 @@ export function normalizeProviderList(
   if (!Array.isArray(input)) return input
   // Client sync replaces whole catalog lists. Track those reads at the caller,
   // not every model field, and share conversions without retaining old lists.
-  const providers = unwrap(input)
-  const models = unwrap(catalog)
+  const providers = unwrap(input) as unknown as readonly WireProvider[]
+  const models = unwrap(catalog) as unknown as readonly WireModel[] | undefined
   const cached = models && providerCatalogs.get(providers)?.get(models)
 
   if (cached) return cached
   const all = new Map<string, Provider>()
+  const wireProviders = new Map<string, WireProvider>()
 
   for (const provider of providers) {
+    wireProviders.set(provider.id, provider)
     all.set(provider.id, {
       id: provider.id,
       canonical: provider.canonical,
@@ -65,7 +122,7 @@ export function normalizeProviderList(
       name: provider.name,
       source: "custom",
       env: [],
-      options: provider.settings ?? {},
+      options: provider.api?.settings ?? provider.settings ?? {},
       models: {},
     })
   }
@@ -73,39 +130,58 @@ export function normalizeProviderList(
   for (const model of models ?? []) {
     const provider = all.get(model.providerID)
 
-    if (!provider || model.status === "deprecated") continue
-    const cost = model.cost.find((item) => item.tier === undefined) ?? model.cost[0]
+    if (!provider || model.status === "deprecated" || model.enabled === false) continue
+    const wire = wireProviders.get(model.providerID)
+    const inputs = model.capabilities?.input ?? []
+    const outputs = model.capabilities?.output ?? []
+    const costs = model.cost ?? []
+    const cost = costs.find((item) => item.tier === undefined) ?? costs[0]
+    const tiers = costs
+      .filter((item) => item.tier !== undefined)
+      .map((item) => ({
+        input: item.input,
+        output: item.output,
+        cache: { read: item.cache?.read ?? 0, write: item.cache?.write ?? 0 },
+        tier: item.tier!,
+      }))
+    const released = model.time?.released ?? 0
+    const npm =
+      model.api?.package ??
+      model.package ??
+      (wire?.api?.type === "aisdk" ? wire.api.package : undefined) ??
+      provider.id
     provider.models[model.id] = {
       id: model.id,
       providerID: model.providerID,
       api: {
-        id: model.modelID,
-        url: "",
-        npm: model.package ?? provider.id,
+        id: model.api?.id ?? model.modelID ?? model.id,
+        url: model.api?.url ?? "",
+        npm,
       },
       name: model.name,
       family: model.family,
       capabilities: {
-        temperature: false,
+        temperature: model.capabilities?.temperature ?? false,
         // Always-on reasoning models may expose no selectable variants yet still stream reasoning via reasoningField;
         // a disabled-only `none` variant does not count as reasoning support.
         reasoning:
-          model.compatibility?.reasoningField !== undefined || model.variants.some((variant) => variant.id !== "none"),
-        attachment: model.capabilities.input.some((item) => item !== "text"),
-        toolcall: model.capabilities.tools,
+          model.compatibility?.reasoningField !== undefined ||
+          (model.variants ?? []).some((variant) => variant.id !== "none"),
+        attachment: inputs.some((item) => item !== "text"),
+        toolcall: model.capabilities?.tools ?? false,
         input: {
-          text: model.capabilities.input.includes("text"),
-          audio: model.capabilities.input.includes("audio"),
-          image: model.capabilities.input.includes("image"),
-          video: model.capabilities.input.includes("video"),
-          pdf: model.capabilities.input.includes("pdf"),
+          text: inputs.includes("text"),
+          audio: inputs.includes("audio"),
+          image: inputs.includes("image"),
+          video: inputs.includes("video"),
+          pdf: inputs.includes("pdf"),
         },
         output: {
-          text: model.capabilities.output.includes("text"),
-          audio: model.capabilities.output.includes("audio"),
-          image: model.capabilities.output.includes("image"),
-          video: model.capabilities.output.includes("video"),
-          pdf: model.capabilities.output.includes("pdf"),
+          text: outputs.includes("text"),
+          audio: outputs.includes("audio"),
+          image: outputs.includes("image"),
+          video: outputs.includes("video"),
+          pdf: outputs.includes("pdf"),
         },
         interleaved: false,
       },
@@ -113,17 +189,21 @@ export function normalizeProviderList(
         input: cost?.input ?? 0,
         output: cost?.output ?? 0,
         cache: {
-          read: cost?.cache.read ?? 0,
-          write: cost?.cache.write ?? 0,
+          read: cost?.cache?.read ?? 0,
+          write: cost?.cache?.write ?? 0,
         },
+        ...(tiers.length > 0 ? { tiers } : {}),
       },
-      limit: model.limit,
-      status: model.status,
-      options: model.settings ?? {},
-      headers: model.headers ?? {},
-      release_date: model.time.released === 0 ? "" : new Date(model.time.released).toISOString().slice(0, 10),
-      variants: Object.fromEntries(model.variants.map((variant) => [variant.id, variant.settings ?? {}])),
-      speed: (model as { experimental?: { speed?: { base: string; id: string; faster: boolean } } }).experimental?.speed,
+      limit: model.limit ?? { context: 0, output: 0 },
+      status: model.status ?? "active",
+      options: model.api?.settings ?? model.settings ?? {},
+      headers: model.request?.headers ?? model.headers ?? {},
+      release_date:
+        released === 0 || !Number.isFinite(released) ? "" : new Date(released).toISOString().slice(0, 10),
+      variants: Object.fromEntries(
+        (model.variants ?? []).map((variant) => [variant.id, variant.settings ?? variant.body ?? {}]),
+      ),
+      speed: model.experimental?.speed,
     }
   }
 
@@ -140,7 +220,7 @@ export function normalizeProviderList(
   }
 
   if (models) {
-    const cache = providerCatalogs.get(providers) ?? new WeakMap<ModelListOutput["data"], ProviderListResponse>()
+    const cache = providerCatalogs.get(providers) ?? new WeakMap<readonly unknown[], ProviderListResponse>()
     cache.set(models, result)
     providerCatalogs.set(providers, cache)
   }

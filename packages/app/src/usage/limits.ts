@@ -133,7 +133,9 @@ export function modelUsage(
   info: UsageLimitsInfo,
   model: { readonly id: string; readonly provider: { readonly id: string; readonly integrationID?: string } },
 ): ModelUsage | undefined {
-  const served = model.provider.integrationID === "opencode" && model.provider.id !== "opencode-go"
+  const served =
+    (model.provider.integrationID === "coderrupee" || model.provider.integrationID === "opencode") &&
+    model.provider.id !== "opencode-go"
   const covering = info.budgets.flatMap((budget) => {
     if (budget.coverage === "all") return served ? [{ budget, spent: budget.spent }] : []
     const entry = budget.models.find((item) => item.providerID === model.provider.id && item.modelID === model.id)

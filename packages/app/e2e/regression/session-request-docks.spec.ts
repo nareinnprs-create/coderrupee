@@ -132,7 +132,7 @@ test("shows a pending permission dock", async ({ page }) => {
       new URL(request.url()).pathname === `/api/session/${sessionID}/permission/permission-request/reply`,
   )
   await permission.getByRole("button", { name: "Allow once" }).click()
-  expect((await reply).postDataJSON()).toEqual({ decision: "once" })
+  expect((await reply).postDataJSON()).toEqual({ reply: "once" })
 })
 
 test("restores the draft caret before typing after a request dock closes", async ({ page }) => {

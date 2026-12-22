@@ -322,7 +322,7 @@ const layer = Layer.effect(
     const llm = yield* LLMClient.Service
     const decodeMessage = Schema.decodeUnknownEffect(SessionMessage.Message)
     const isDurableSessionEvent = Schema.is(SessionEvent.Durable)
-    const extraDurableEventTypes = new Set(
+    const extraDurableEventTypes = new Set<string>(
       SessionExtraEvent.Event.DurableDefinitions.map((definition) => definition.type),
     )
     const decode = (row: typeof SessionMessageTable.$inferSelect) =>

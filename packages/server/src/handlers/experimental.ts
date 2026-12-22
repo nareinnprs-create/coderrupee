@@ -18,6 +18,9 @@ import { FSUtil } from "@coderrupee/core/fs-util"
 import { Global } from "@coderrupee/core/global"
 import { Integration } from "@coderrupee/core/integration"
 import { Location } from "@coderrupee/core/location"
+import { LocationServiceMap } from "@coderrupee/core/location-services"
+import { ConfigV1 } from "@coderrupee/core/v1/config/config"
+import { ConfigMigrateV1 } from "@coderrupee/core/v1/config/migrate"
 import { AbsolutePath } from "@coderrupee/core/schema"
 import { SessionAsset, SessionMedia } from "@coderrupee/core/session/media"
 import { SessionV2 } from "@coderrupee/core/session"
@@ -34,7 +37,7 @@ import {
   SessionNotFoundError,
   UnknownError,
 } from "@coderrupee/protocol/errors"
-import { DateTime, Effect, Schema } from "effect"
+import { DateTime, Effect, Option, RcMap, Schema } from "effect"
 import { createHash } from "node:crypto"
 import { HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
@@ -53,27 +56,17 @@ const sessionNotFound = (error: { sessionID: string }) =>
     new SessionNotFoundError({ sessionID: error.sessionID, message: `Session not found: ${error.sessionID}` }),
   )
 
-const stripJsonComments = (input: string) =>
-  input.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1")
+const decodeOptions = { errors: "all", onExcessProperty: "ignore" } as const
+const decodeV1 = Schema.decodeUnknownOption(ConfigV1.Info, decodeOptions)
+const decodeV2 = Schema.decodeUnknownOption(Config.Info, decodeOptions)
 
-const mergeConfig = (base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> => {
-  const out: Record<string, unknown> = { ...base }
-  for (const [key, value] of Object.entries(patch)) {
-    const previous = out[key]
-    if (
-      value !== null &&
-      typeof value === "object" &&
-      !Array.isArray(value) &&
-      previous !== null &&
-      typeof previous === "object" &&
-      !Array.isArray(previous)
-    ) {
-      out[key] = mergeConfig(previous as Record<string, unknown>, value as Record<string, unknown>)
-    } else {
-      out[key] = value
-    }
+function validateConfig(value: unknown) {
+  if (ConfigMigrateV1.isV1(value)) {
+    const v1 = decodeV1(value)
+    if (Option.isNone(v1)) return false
+    return Option.isSome(decodeV2(ConfigMigrateV1.migrate(v1.value)))
   }
-  return out
+  return Option.isSome(decodeV2(value))
 }
 
 const WellKnown = Schema.Struct({
@@ -145,6 +138,7 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
     const sessionSvc = yield* SessionV2.Service
     const transfer = yield* SessionTransfer.Service
     const stats = yield* SessionStats.Service
+    const locations = yield* LocationServiceMap.Service
 
     const artifactNotFound = (error: ArtifactStore.NotFoundError) =>
       new ResourceNotFoundError({ resource: "artifact", id: error.artifactID, message: error.message })
@@ -406,30 +400,44 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
       .handle("experimental.configUpdate", (ctx) =>
         Effect.gen(function* () {
           const dir = Global.Path.config
-          const candidates = ["coderrupee.json", "coderrupee.jsonc"]
+          const candidates = ["coderrupee.jsonc", "coderrupee.json", "config.json"]
           const existing = candidates.find((file) => existsSync(path.join(dir, file)))
-          const file = path.join(dir, existing ?? "coderrupee.json")
+          const file = path.join(dir, existing ?? "coderrupee.jsonc")
           const current = yield* Effect.tryPromise({
             try: () => readFile(file, "utf8"),
             catch: (error) => error as Error,
           }).pipe(Effect.orElseSucceed(() => ""))
-          let parsed: Record<string, unknown> = {}
-          if (current.trim()) {
-            try {
-              const value = JSON.parse(stripJsonComments(current))
-              if (value && typeof value === "object" && !Array.isArray(value)) parsed = value as Record<string, unknown>
-            } catch {
-              return yield* new InvalidRequestError({
-                message: `Existing config file is not valid JSON: ${file}`,
+          const before = current.trim() ? current : "{}"
+          const parsed = yield* Effect.try({
+            try: () => Config.parseJsonc(before),
+            catch: () =>
+              new InvalidRequestError({
+                message: `Existing config file is not valid JSONC: ${file}`,
                 field: "config",
-              })
-            }
+              }),
+          })
+          if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+            return yield* new InvalidRequestError({
+              message: `Existing config file is not a JSON object: ${file}`,
+              field: "config",
+            })
           }
-          const merged = mergeConfig(parsed, ctx.payload)
+          const updated = Config.patchJsonc(before, ctx.payload)
+          const merged = yield* Effect.try({
+            try: () => Config.parseJsonc(updated),
+            catch: () =>
+              new InvalidRequestError({
+                message: "Config patch produced invalid JSONC",
+                field: "config",
+              }),
+          })
+          if (!validateConfig(merged)) {
+            return yield* new InvalidRequestError({ message: "Invalid configuration", field: "config" })
+          }
           yield* Effect.tryPromise({
             try: async () => {
               await mkdir(dir, { recursive: true })
-              await writeFile(file, JSON.stringify(merged, null, 2) + "\n")
+              await writeFile(file, updated)
             },
             catch: (error) =>
               new ServiceUnavailableError({
@@ -442,6 +450,15 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
             const value = (experimental as Record<string, unknown>).opencode_event_aliases
             if (typeof value === "boolean") setOpenCodeEventAliases(value)
           }
+          const location = yield* Location.Service
+          const keys = Array.from(yield* RcMap.keys(locations.rcMap).pipe(Effect.orDie))
+          const currentRef = Location.Ref.make({ directory: location.directory, workspaceID: location.workspaceID })
+          const refs = keys.some(
+            (ref) => ref.directory === currentRef.directory && ref.workspaceID === currentRef.workspaceID,
+          )
+            ? keys
+            : [...keys, currentRef]
+          yield* Effect.forEach(refs, (ref) => locations.invalidate(ref), { discard: true })
           yield* events.publish(ConfigSchema.Event.Updated, {}).pipe(Effect.ignore)
           return HttpApiSchema.NoContent.make()
         }),

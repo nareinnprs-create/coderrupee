@@ -2,7 +2,7 @@ export * as RpcRuntime from "./rpc-runtime.js"
 
 import type { Rpc } from "@coderrupee/schema/rpc"
 import type { CoderRupeeEvent } from "@coderrupee/protocol/groups/event"
-import { isRpcError, isRpcInternalError } from "./promise/generated/types.js"
+import { isRpcError, isRpcInternalError } from "./promise/types.js"
 import { Effect, Schema } from "effect"
 
 type RpcEventManifest = Extract<CoderRupeeEvent, { type: `rpc.${string}` }>

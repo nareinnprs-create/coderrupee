@@ -659,15 +659,20 @@ export function createServerSyncContextInner(serverSDK: ServerSDK) {
   }
 
   const updateConfigMutation = useMutation(() => ({
-    mutationFn: (config: Config) => serverSDK.client.global.config.update({ config }),
+    mutationFn: async (config: Config): Promise<{ error?: unknown }> => {
+      const api = serverSDK.api as unknown as {
+        config: { update: (input: Record<string, unknown>) => Promise<unknown> }
+      }
+      await api.config.update(config as Record<string, unknown>)
+      return {}
+    },
     onSuccess: () => {
       bootstrap.refetch()
+      void queryClient.invalidateQueries({ queryKey: [serverSDK.scope, "config"] })
       // Invalidate all provider queries so newly configured custom providers
       // appear immediately in the available provider list across all directories.
-      queryClient.invalidateQueries({ queryKey: [serverSDK.scope, null, "providers"] })
-      queryClient.invalidateQueries({
-        predicate: (query) => query.queryKey[0] === serverSDK.scope && query.queryKey[2] === "providers",
-      })
+      void queryClient.invalidateQueries({ queryKey: [serverSDK.scope, null, "providers"] })
+      void refreshProviders()
     },
   }))
 

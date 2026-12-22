@@ -29,7 +29,7 @@ function createServerSyncContextInner(serverSDK: ServerSDK, data: Data) {
 
   const [configQuery, pathQuery] = useQueries(() => ({
     queries: [
-      { ...loadGlobalConfigQuery(serverSDK.scope), enabled: connected() },
+      { ...loadGlobalConfigQuery(serverSDK.scope, serverSDK.api.config), enabled: connected() },
       { ...loadPathQuery(serverSDK.scope, null, serverSDK.api.location), enabled: connected() },
     ],
   }))
@@ -101,6 +101,20 @@ function createServerSyncContextInner(serverSDK: ServerSDK, data: Data) {
     },
   })
 
+  const refreshCatalog = () => {
+    void queryClient.invalidateQueries({ queryKey: [serverSDK.scope, "config"] })
+    data.location.config.invalidate()
+    data.location.provider.invalidate()
+    data.location.model.invalidate()
+    data.location.integration.invalidate()
+    void Promise.all([
+      data.location.config.sync(),
+      data.location.provider.sync(),
+      data.location.model.sync(),
+      data.location.integration.sync(),
+    ]).catch(() => undefined)
+  }
+
   const connection = createConnectionSync({
     status: serverSDK.connection.status,
     invalidate: () => {
@@ -160,7 +174,10 @@ function createServerSyncContextInner(serverSDK: ServerSDK, data: Data) {
       return
     }
 
-    if (!event.location && (event.type === "config.updated" || event.type === "agent.updated")) bootstrap.refetch()
+    if (!event.location && (event.type === "config.updated" || event.type === "agent.updated")) {
+      void bootstrap.refetch()
+      if (event.type === "config.updated") refreshCatalog()
+    }
   })
 
   onCleanup(unsub)
@@ -175,16 +192,17 @@ function createServerSyncContextInner(serverSDK: ServerSDK, data: Data) {
   }
 
   const updateConfigMutation = useMutation(() => ({
-    mutationFn: async (config: Config) => {
-      // TODO: Restore config updates when the V2 client exposes a config API.
-      // await serverSDK.api.experimental.config.update({ config })
-      throw new Error(`Config updates are unavailable: ${Object.keys(config).length} fields were not saved`)
+    mutationFn: async (config: Config): Promise<{ error?: unknown }> => {
+      // PATCH /api/config accepts a partial ConfigPatch; the promise client's generated type catches up separately.
+      const api = serverSDK.api as unknown as {
+        config: { update: (input: Record<string, unknown>) => Promise<unknown> }
+      }
+      await api.config.update(config as Record<string, unknown>)
+      return {}
     },
     onSuccess: () => {
-      bootstrap.refetch()
-      data.location.provider.invalidate()
-      data.location.model.invalidate()
-      void Promise.all([data.location.provider.sync(), data.location.model.sync()])
+      void bootstrap.refetch()
+      refreshCatalog()
     },
   }))
 

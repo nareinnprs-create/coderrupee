@@ -5,14 +5,16 @@ import { IconButton } from "@coderrupee/ui/icon-button"
 import { ProviderIcon } from "@coderrupee/ui/provider-icon"
 import { useMutation } from "@tanstack/solid-query"
 import { TextField } from "@coderrupee/ui/text-field"
-import { showToast } from "@/utils/toast"
-import { batch, For } from "solid-js"
+import { showToast } from "@/shell/notifications/toast"
+import { batch, createMemo, createSignal, For, Show } from "solid-js"
 import { createStore, produce } from "solid-js/store"
 import { ExternalLink } from "@/components/external-link"
-import { useServerSDK } from "@/context/server-sdk"
-import { useServerSync } from "@/context/server-sync"
-import { useLanguage } from "@/context/language"
+import { useData, useServer } from "@/runtime/server/current"
+import { useLanguage } from "@/runtime/i18n/language"
+import type { ConfigProvider } from "@/runtime/server/types"
 import { type FormState, headerRow, modelRow, validateCustomProvider } from "./dialog-custom-provider-form"
+
+const OPENAI_COMPATIBLE = "@ai-sdk/openai-compatible"
 
 type Props = {
   onBack: () => void
@@ -42,9 +44,12 @@ export function DialogCustomProvider(props: Props) {
 
 export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
   const dialog = useDialog()
-  const serverSync = useServerSync()
-  const serverSDK = useServerSDK()
   const language = useLanguage()
+  const server = useServer()
+  const data = useData()
+  const serverSync = () => server.ctx.sync
+  const config = () => serverSync().data.config
+  const [editingID, setEditingID] = createSignal<string | undefined>()
 
   const [form, setForm] = createStore<FormState>({
     providerID: "",
@@ -55,6 +60,49 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
     headers: [headerRow()],
     err: {},
   })
+
+  const customProviders = createMemo(() =>
+    Object.entries(config().provider ?? {}).filter(([, entry]) => isCustomProvider(entry)),
+  )
+
+  const existingProviderIDs = createMemo(
+    () =>
+      new Set([
+        ...Object.keys(config().provider ?? {}),
+        ...Object.keys(config().providers ?? {}),
+        ...(data.location.provider.list()?.map((provider) => provider.id) ?? []),
+        ...(data.location.integration.list()?.map((integration) => integration.id) ?? []),
+      ]),
+  )
+
+  const edit = (id: string, entry: ConfigProvider) => {
+    const options = isRecord(entry.options) ? entry.options : {}
+    const headers = isRecord(options.headers)
+      ? Object.entries(options.headers)
+          .filter((pair): pair is [string, string] => typeof pair[1] === "string")
+          .map(([key, value]) => ({ ...headerRow(), key, value }))
+      : []
+    const models = isRecord(entry.models)
+      ? Object.entries(entry.models).map(([modelID, value]) => ({
+          ...modelRow(),
+          id: modelID,
+          name: isRecord(value) && typeof value.name === "string" ? value.name : modelID,
+        }))
+      : []
+
+    setEditingID(id)
+    batch(() => {
+      setForm({
+        providerID: id,
+        name: typeof entry.name === "string" ? entry.name : id,
+        baseURL: typeof options.baseURL === "string" ? options.baseURL : "",
+        apiKey: typeof options.apiKey === "string" ? options.apiKey : "",
+        models: models.length ? models : [modelRow()],
+        headers: headers.length ? headers : [headerRow()],
+        err: {},
+      })
+    })
+  }
 
   const addModel = () => {
     setForm(
@@ -118,8 +166,9 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
     const output = validateCustomProvider({
       form,
       t: language.t,
-      disabledProviders: serverSync().data.config.disabled_providers ?? [],
-      existingProviderIDs: new Set(serverSync().data.provider.all.keys()),
+      disabledProviders: config().disabled_providers ?? [],
+      existingProviderIDs: existingProviderIDs(),
+      editingID: editingID(),
     })
     batch(() => {
       setForm("err", output.err)
@@ -131,22 +180,24 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
 
   const saveMutation = useMutation(() => ({
     mutationFn: async (result: NonNullable<ReturnType<typeof validate>>) => {
-      if ((await serverSDK().protocol) !== "v1") throw new Error(language.t("provider.custom.unavailable"))
-      const disabledProviders = serverSync().data.config.disabled_providers ?? []
+      const current = config()
+      const disabledProviders = current.disabled_providers ?? []
       const nextDisabled = disabledProviders.filter((id) => id !== result.providerID)
-
-      if (result.key) {
-        await serverSDK().client.auth.set({
-          providerID: result.providerID,
-          auth: {
-            type: "api",
-            key: result.key,
-          },
-        })
+      const providers = { ...(current.provider ?? {}) }
+      const existing = providers[result.providerID]
+      const existingOptions = existing && isRecord(existing.options) ? existing.options : {}
+      const next = {
+        ...result.config,
+        ...(existing
+          ? {
+              options: { ...existingOptions, ...result.config.options },
+              ...(Array.isArray(existing.env) && !result.config.env ? { env: existing.env } : {}),
+            }
+          : {}),
       }
 
       await serverSync().updateConfig({
-        provider: { [result.providerID]: result.config },
+        provider: { ...providers, [result.providerID]: next },
         disabled_providers: nextDisabled,
       })
       return result
@@ -181,6 +232,24 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
         <ProviderIcon id="synthetic" class="size-5 shrink-0 icon-strong-base" />
         <div class="text-16-medium text-text-strong">{language.t("provider.custom.title")}</div>
       </div>
+
+      <Show when={customProviders().length > 0}>
+        <div data-component="custom-provider-existing" class="px-2.5 flex flex-col gap-2">
+          <div class="text-12-medium text-text-weak">{language.t("settings.providers.tag.custom")}</div>
+          <For each={customProviders()}>
+            {([id, entry]) => (
+              <div class="flex items-center gap-2">
+                <span class="min-w-0 flex-1 truncate text-14-regular text-text-base">
+                  {typeof entry.name === "string" ? entry.name : id}
+                </span>
+                <Button type="button" size="small" variant="ghost" onClick={() => edit(id, entry)}>
+                  {language.t("common.edit")}
+                </Button>
+              </div>
+            )}
+          </For>
+        </div>
+      </Show>
 
       <form onSubmit={save} class="px-2.5 pb-6 flex flex-col gap-6">
         <p class="text-14-regular text-text-base">
@@ -326,5 +395,15 @@ export function CustomProviderForm(props: { autofocus?: boolean } = {}) {
         </Button>
       </form>
     </div>
+  )
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+}
+
+function isCustomProvider(entry: ConfigProvider) {
+  return (
+    entry.npm === OPENAI_COMPATIBLE || entry.package === OPENAI_COMPATIBLE || entry.api?.package === OPENAI_COMPATIBLE
   )
 }

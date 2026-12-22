@@ -13,6 +13,11 @@ const emptyProviderCatalog: ProviderListResponse = { all: new Map(), connected: 
 
 const popularProviderSet = new Set(popularProviders)
 
+const consoleRootID = (provider: { id: string; integrationID?: string }) =>
+  provider.integrationID === "coderrupee" || provider.id === "opencode" ? "coderrupee" : provider.id
+
+const isConsoleRoot = (id: string) => id === "opencode"
+
 export function useProviders(directory: Accessor<string | undefined>) {
   const data = useData()
   const sdk = useServerSDK()
@@ -63,14 +68,14 @@ export function useProviders(directory: Accessor<string | undefined>) {
         .map((integration) => ({ id: integration.id, name: integration.name }))
 
       const seen = new Set(catalog.map((integration) => integration.id))
+      const fromProviders = [...providers().all.values()].flatMap((provider) => {
+        const id = consoleRootID(provider)
+        if (!popularProviderSet.has(id) || seen.has(id)) return []
+        seen.add(id)
+        return [{ id, name: provider.name }]
+      })
 
-      return pipe(
-        providers().all,
-        Iterable.map(([, p]) => p),
-        Iterable.filter((p) => popularProviderSet.has(p.id) && !seen.has(p.id)),
-        Iterable.map((p) => ({ id: p.id, name: p.name })),
-        (v) => [...catalog, ...v],
-      )
+      return [...catalog, ...fromProviders]
     },
     connected: () => {
       const connected = new Set(providers().connected)
@@ -90,7 +95,7 @@ export function useProviders(directory: Accessor<string | undefined>) {
       if (integrations.list().some((integration) => integration.connections.length > 0)) return true
 
       return providers().connected.some(
-        (id) => id !== "opencode" && Object.keys(providers().all.get(id)?.models ?? {}).length > 0,
+        (id) => !isConsoleRoot(id) && Object.keys(providers().all.get(id)?.models ?? {}).length > 0,
       )
     },
     paid: () => {
@@ -101,7 +106,7 @@ export function useProviders(directory: Accessor<string | undefined>) {
           providers().all,
           ([id]) =>
             connected.has(id) &&
-            (id !== "opencode" || Object.values(providers().all.get(id)?.models ?? {}).some((m) => m.cost?.input)),
+            (!isConsoleRoot(id) || Object.values(providers().all.get(id)?.models ?? {}).some((m) => m.cost?.input)),
         ),
       ]
 

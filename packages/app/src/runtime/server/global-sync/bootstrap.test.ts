@@ -7,6 +7,7 @@ import { ServerScope } from "@/runtime/server/scope"
 import type { ServerApi } from "@/runtime/server/api"
 import { createServerTransport } from "@/runtime/server/client"
 import type { ServerSync } from "@/runtime/server/sync"
+import type { Config } from "@/runtime/server/types"
 import { worktreeInventoryKey } from "@/workspaces/inventory"
 
 test("bootstraps projects through the native store setter and preserves subsequent updates", async () => {
@@ -24,6 +25,12 @@ test("bootstraps projects through the native store setter and preserves subseque
 
         if (url.pathname === "/api/project")
           return Response.json([{ id: "project", canonical: "/repo", time: { created: 1, updated: 1 }, sandboxes: [] }])
+
+        if (url.pathname === "/api/config")
+          return Response.json([
+            { type: "document", info: { shell: "/bin/sh", provider: { custom: { npm: "@ai-sdk/openai-compatible" } } } },
+            { type: "document", info: { provider: { other: { npm: "other" } } } },
+          ])
         throw new Error(`Unexpected request: ${url.pathname}`)
       },
       { preconnect() {} },
@@ -42,6 +49,10 @@ test("bootstraps projects through the native store setter and preserves subseque
   try {
     await bootstrapGlobal({ serverAPI: api, scope: ServerScope.local, setGlobalStore: setStore, queryClient })
     expect(store.project.map((project) => [project.id, project.worktree])).toEqual([["project", "/repo"]])
+    expect(queryClient.getQueryData<Config>([ServerScope.local, "config"])).toEqual({
+      shell: "/bin/sh",
+      provider: { custom: { npm: "@ai-sdk/openai-compatible" }, other: { npm: "other" } },
+    })
 
     setStore("project", (projects) => projects.map((project) => ({ ...project, name: "Renamed" })))
     expect(store.project[0]?.name).toBe("Renamed")

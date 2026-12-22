@@ -121,7 +121,34 @@ export class AuthorizationError extends Schema.TaggedError<AuthorizationError>()
   cause: Schema.Defect(),
 }) {}
 
-export type Error = CodeRequiredError | AuthorizationError
+export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Integration.NotFound", {
+  integrationID: ID,
+}) {}
+
+export class MethodNotFoundError extends Schema.TaggedError<MethodNotFoundError>()("Integration.MethodNotFound", {
+  integrationID: ID,
+  methodID: Schema.optional(MethodID),
+  methodType: Schema.optional(Schema.String),
+}) {}
+
+export class AttemptNotFoundError extends Schema.TaggedError<AttemptNotFoundError>()("Integration.AttemptNotFound", {
+  attemptID: AttemptID,
+}) {}
+
+export class AttemptCompletingError extends Schema.TaggedError<AttemptCompletingError>()(
+  "Integration.AttemptCompleting",
+  {
+    attemptID: AttemptID,
+  },
+) {}
+
+export type Error =
+  | CodeRequiredError
+  | AuthorizationError
+  | NotFoundError
+  | MethodNotFoundError
+  | AttemptNotFoundError
+  | AttemptCompletingError
 
 export const Event = Integration.Event
 
@@ -172,7 +199,7 @@ export interface Interface extends State.Transformable<Draft> {
       readonly key: string
       /** User-facing label for the stored credential. */
       readonly label?: string
-    }) => Effect.Effect<void, AuthorizationError>
+    }) => Effect.Effect<void, AuthorizationError | NotFoundError | MethodNotFoundError>
     /** Starts a stateful OAuth attempt. */
     readonly oauth: (input: {
       /** Integration being authenticated. */
@@ -183,13 +210,13 @@ export interface Interface extends State.Transformable<Draft> {
       readonly inputs: Inputs
       /** User-facing label for the credential created on completion. */
       readonly label?: string
-    }) => Effect.Effect<Attempt, AuthorizationError>
+    }) => Effect.Effect<Attempt, AuthorizationError | NotFoundError | MethodNotFoundError>
     /** Starts a command authentication attempt. */
     readonly command: (input: {
       readonly integrationID: ID
       readonly methodID: MethodID
       readonly label?: string
-    }) => Effect.Effect<CommandAttempt, AuthorizationError>
+    }) => Effect.Effect<CommandAttempt, AuthorizationError | NotFoundError | MethodNotFoundError>
     /** Updates a stored credential exposed as a connection. */
     readonly update: (
       credentialID: Credential.ID,
@@ -200,14 +227,17 @@ export interface Interface extends State.Transformable<Draft> {
   }
   readonly attempt: {
     /** Returns the current state of an OAuth attempt. */
-    readonly status: (attemptID: AttemptID) => Effect.Effect<AttemptStatus>
+    readonly status: (attemptID: AttemptID) => Effect.Effect<AttemptStatus, AttemptNotFoundError>
     /** Completes the attempt and stores its credential. */
     readonly complete: (input: {
       /** Opaque handle returned by `oauth`. */
       readonly attemptID: AttemptID
       /** Authorization code required by attempts in code mode. */
       readonly code?: string
-    }) => Effect.Effect<void, CodeRequiredError | AuthorizationError>
+    }) => Effect.Effect<
+      void,
+      CodeRequiredError | AuthorizationError | AttemptNotFoundError | AttemptCompletingError
+    >
     /** Cancels an attempt and releases its resources. */
     readonly cancel: (attemptID: AttemptID) => Effect.Effect<void>
   }
@@ -523,11 +553,11 @@ export const locationLayer = Layer.effect(
           return value
         }),
         key: Effect.fn("Integration.connection.key")(function* (input) {
-          const method = state
-            .get()
-            .integrations.get(input.integrationID)
-            ?.methods.some((method) => method.type === "key")
-          if (!method) return yield* Effect.die(`Key method not found: ${input.integrationID}`)
+          const entry = state.get().integrations.get(input.integrationID)
+          if (!entry) return yield* new NotFoundError({ integrationID: input.integrationID })
+          if (!entry.methods.some((method) => method.type === "key")) {
+            return yield* new MethodNotFoundError({ integrationID: input.integrationID, methodType: "key" })
+          }
           yield* credentials.create({
             integrationID: input.integrationID,
             label: input.label,
@@ -537,9 +567,14 @@ export const locationLayer = Layer.effect(
           yield* events.publish(Event.Updated, {})
         }),
         oauth: Effect.fn("Integration.connection.oauth")(function* (input) {
-          const method = state.get().integrations.get(input.integrationID)?.implementations.get(input.methodID)
+          const entry = state.get().integrations.get(input.integrationID)
+          if (!entry) return yield* new NotFoundError({ integrationID: input.integrationID })
+          const method = entry.implementations.get(input.methodID)
           if (!method) {
-            return yield* Effect.die(`OAuth method not found: ${input.integrationID}/${input.methodID}`)
+            return yield* new MethodNotFoundError({
+              integrationID: input.integrationID,
+              methodID: input.methodID,
+            })
           }
           const attemptScope = yield* Scope.fork(scope)
           const authorization = yield* authorize(method.authorize(input.inputs)).pipe(
@@ -577,9 +612,14 @@ export const locationLayer = Layer.effect(
           })
         }),
         command: Effect.fn("Integration.connection.command")(function* (input) {
-          const method = state.get().integrations.get(input.integrationID)?.commands.get(input.methodID)
+          const entry = state.get().integrations.get(input.integrationID)
+          if (!entry) return yield* new NotFoundError({ integrationID: input.integrationID })
+          const method = entry.commands.get(input.methodID)
           if (!method) {
-            return yield* Effect.die(`Command method not found: ${input.integrationID}/${input.methodID}`)
+            return yield* new MethodNotFoundError({
+              integrationID: input.integrationID,
+              methodID: input.methodID,
+            })
           }
           const [file, ...args] = method.method.command
           if (!file) return yield* authorize(Effect.fail(new Error("Command method has no command")))
@@ -653,7 +693,7 @@ export const locationLayer = Layer.effect(
       attempt: {
         status: Effect.fn("Integration.attempt.status")(function* (attemptID) {
           const attempt = (yield* SynchronizedRef.get(attempts)).get(attemptID)
-          if (!attempt) return yield* Effect.die(`OAuth attempt not found: ${attemptID}`)
+          if (!attempt) return yield* new AttemptNotFoundError({ attemptID })
           if (attempt.status === "failed") {
             return { status: attempt.status, message: attempt.message ?? "Authorization failed", time: attempt.time }
           }
@@ -666,12 +706,12 @@ export const locationLayer = Layer.effect(
             if (match.authorization.mode === "code" && input.code === undefined) return [match, current]
             return [match, new Map(current).set(input.attemptID, { ...match, completing: true })]
           })
-          if (!attempt) return yield* Effect.die(`OAuth attempt not found: ${input.attemptID}`)
+          if (!attempt) return yield* new AttemptNotFoundError({ attemptID: input.attemptID })
           if (attempt.status !== "pending") return
           if (attempt.authorization.mode === "code" && input.code === undefined) {
             return yield* new CodeRequiredError({ attemptID: input.attemptID })
           }
-          if (attempt.completing) return yield* Effect.die(`OAuth attempt already completing: ${input.attemptID}`)
+          if (attempt.completing) return yield* new AttemptCompletingError({ attemptID: input.attemptID })
           const callback =
             attempt.authorization.mode === "auto"
               ? attempt.authorization.callback

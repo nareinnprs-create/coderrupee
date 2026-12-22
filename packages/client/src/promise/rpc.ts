@@ -1,7 +1,7 @@
 import type { Rpc } from "@coderrupee/schema/rpc"
-import type { make, RequestOptions } from "./generated/client.js"
-import { isRpcError, isRpcInternalError } from "./generated/types.js"
-import type { EventSubscribeOutput, LocationGetInput, RpcCallInput } from "./generated/types.js"
+import type { RequestOptions } from "./legacy-client.js"
+import { isRpcError, isRpcInternalError } from "./types.js"
+import type { EventSubscribeOutput, LocationGetInput, RpcCallInput } from "./types.js"
 
 type RpcEvent = Extract<EventSubscribeOutput, { type: `rpc.${string}` }>
 
@@ -50,8 +50,14 @@ export interface RpcApi<Options = RpcCallOptions> {
   <D extends Rpc.PortableDefinition>(definition: D): RpcClient<D, Options>
 }
 
+type RpcTransport = {
+  readonly rpc: {
+    call: (input: RpcCallInput, options?: RequestOptions) => Promise<{ readonly output?: unknown }>
+  }
+}
+
 export function makeRpc(
-  raw: ReturnType<typeof make>,
+  raw: RpcTransport,
   events: { subscribe(options?: Pick<RequestOptions, "signal">): AsyncIterable<EventSubscribeOutput> },
 ): RpcApi {
   return (definition) => {

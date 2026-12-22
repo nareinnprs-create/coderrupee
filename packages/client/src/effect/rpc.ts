@@ -2,7 +2,7 @@ export * as RpcClientRuntime from "./rpc.js"
 
 import type { Rpc } from "@coderrupee/schema/rpc"
 import type { CoderRupeeEvent } from "@coderrupee/protocol/groups/event"
-import type { RpcError, RpcInternalError } from "../promise/generated/types.js"
+import type { RpcError, RpcInternalError } from "../promise/types.js"
 import { Effect, Schema, Stream } from "effect"
 import type { RpcArguments, RpcCallOptions } from "../promise/rpc.js"
 import { RpcRuntime } from "../rpc-runtime.js"

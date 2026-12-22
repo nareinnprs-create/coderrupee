@@ -71,6 +71,15 @@ const layer = Layer.effect(
     const available = (provider: ProviderV2.Info, integration: Integration.Info | undefined) => {
       if (provider.disabled) return false
       if (typeof provider.request.body.apiKey === "string") return true
+      if (typeof provider.api.settings?.apiKey === "string") return true
+      if (
+        Object.keys(provider.request.headers).some((key) => {
+          const name = key.toLowerCase()
+          return name === "authorization" || name === "x-api-key"
+        })
+      ) {
+        return true
+      }
       if (integration?.connections.length) return true
       return provider.integrationID === undefined && !integration
     }

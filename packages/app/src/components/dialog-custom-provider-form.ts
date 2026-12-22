@@ -46,7 +46,11 @@ type ValidateArgs = {
   t: Translator
   disabledProviders: string[]
   existingProviderIDs: Set<string>
+  /** The custom provider being edited, whose own ID is allowed. */
+  editingID?: string
 }
+
+export const DEFAULT_MODEL_LIMITS = { context: 128000, output: 8192 }
 
 export function validateCustomProvider(input: ValidateArgs) {
   const providerID = input.form.providerID.trim()
@@ -73,7 +77,7 @@ export function validateCustomProvider(input: ValidateArgs) {
   const disabled = input.disabledProviders.includes(providerID)
   const existsError = idError
     ? undefined
-    : input.existingProviderIDs.has(providerID) && !disabled
+    : providerID !== input.editingID && input.existingProviderIDs.has(providerID) && !disabled
       ? input.t("provider.custom.error.providerID.exists")
       : undefined
 
@@ -92,7 +96,9 @@ export function validateCustomProvider(input: ValidateArgs) {
     return { id: idError, name: nameError }
   })
   const modelsValid = models.every((m) => !m.id && !m.name)
-  const modelConfig = Object.fromEntries(input.form.models.map((m) => [m.id.trim(), { name: m.name.trim() }]))
+  const modelConfig = Object.fromEntries(
+    input.form.models.map((m) => [m.id.trim(), { name: m.name.trim(), limit: { ...DEFAULT_MODEL_LIMITS } }]),
+  )
 
   const seenHeaders = new Set<string>()
   const headers = input.form.headers.map((h) => {
@@ -142,6 +148,7 @@ export function validateCustomProvider(input: ValidateArgs) {
         ...(env ? { env: [env] } : {}),
         options: {
           baseURL,
+          ...(key ? { apiKey: key } : {}),
           ...(Object.keys(headerConfig).length ? { headers: headerConfig } : {}),
         },
         models: modelConfig,

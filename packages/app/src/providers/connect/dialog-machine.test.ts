@@ -16,7 +16,6 @@ const key: ProviderConnectMethod = { type: "key", label: "API key" }
 
 const oauth: ProviderConnectMethod = { id: "device", type: "oauth", label: "Sign in" }
 
-const external: ProviderConnectMethod = { id: "claude-login", type: "external", label: "Claude Code login" }
 
 const none: ProviderAccounts = { count: 0, activeID: undefined, problem: false }
 
@@ -114,7 +113,7 @@ function waitingOAuth(name: string, methods = [oauth]) {
 
 // Signs in to the Console with OAuth until the catalogs refresh; returns the refresh attempt.
 function refreshingConsole() {
-  const opened = replay([selected("opencode", false)])
+  const opened = replay([selected("coderrupee", false)])
   const choosing = replay([loaded(opened.state, [oauth, key])], opened.state)
   const started = replay([{ type: "connect.input", event: { type: "method.selected", index: 0 } }], choosing.state)
   const start = connectEffect(started.effects, "start")
@@ -147,40 +146,6 @@ function consoleWithoutModels(pending: boolean) {
     ],
     refreshing.state,
   )
-}
-
-// Opens a connected Claude Agent from the list and adds an account, which shows the setup.
-function claudeSetup(list = accounts(1)) {
-  const picked = replay([selected("claude-agent", true, list)])
-
-  return replay([loaded(picked.state, [external]), { type: "account.add" }], picked.state)
-}
-
-// Runs a Claude Agent check until the server's check of `claude` is the only thing left.
-function claudeChecking(from: Run) {
-  const started = replay([{ type: "claude.check", replacing: ["cred_1"] }], from.state)
-  const start = connectEffect(started.effects, "start")
-  const saved = replay([result(started.state, { type: "external.saved", attempt: start.attempt })], started.state)
-  const refresh = connectEffect(saved.effects, "refresh")
-
-  return replay(
-    [
-      result(
-        saved.state,
-        { type: "refresh.succeeded", attempt: refresh.attempt },
-        { pending: false, firstModel: undefined },
-      ),
-    ],
-    saved.state,
-  )
-}
-
-function claudeCheck(state: ProviderDialogState) {
-  const step = provider(state).step
-
-  if (step.kind !== "claude" || step.phase.status === "idle") throw new Error("expected a Claude check")
-
-  return step.phase.check
 }
 
 test("Back from a pending OAuth sign-in to the provider list allows backdrop dismiss again and cancels the attempt", () => {
@@ -244,103 +209,6 @@ test("Back during the Console workspace wait stops the wait", () => {
 
   expect(back.effects).toContainEqual({ type: "settle.cancel" })
   expect(selectProviderDialogView(back.state).body).toEqual({ kind: "methods" })
-})
-
-test("Back from a Claude Agent check started from Add account returns to the accounts", () => {
-  const setup = claudeSetup()
-  expect(selectProviderDialogView(setup.state).body.kind).toBe("claude")
-
-  const started = replay([{ type: "claude.check", replacing: ["cred_1"] }], setup.state)
-  const start = connectEffect(started.effects, "start")
-  expect(selectProviderDialogView(started.state).crumbs).toEqual([
-    { kind: "root", target: "picker" },
-    { kind: "provider", target: "accounts" },
-  ])
-
-  const back = replay([goBack(started.state)], started.state)
-  expect(selectProviderDialogView(back.state).frame).toBe("accounts")
-
-  // The server still saves the connection, so its late result only reloads the catalogs.
-  const late = replay([result(back.state, { type: "external.saved", attempt: start.attempt })], back.state)
-  expect(late.state).toBe(back.state)
-  expect(types(late.effects)).toEqual(["connect.sync"])
-})
-
-test("a Claude Agent check replaces the accounts it was started with", () => {
-  const checking = claudeChecking(claudeSetup())
-
-  expect(selectProviderDialogView(checking.state).body).toMatchObject({ kind: "claude", checking: true })
-  expect(checking.effects).toContainEqual({ type: "claude.replace", credentialIDs: ["cred_1"] })
-  expect(checking.effects).toContainEqual(
-    expect.objectContaining({ type: "claude.timer.start", check: claudeCheck(checking.state), timeoutMs: 65_000 }),
-  )
-})
-
-test("leaving a Claude Agent check ignores its late confirmation", () => {
-  const checking = claudeChecking(claudeSetup(none))
-  const confirming = replay([{ type: "claude.status.changed", hasProblem: false, hasModels: true }], checking.state)
-  const check = claudeCheck(confirming.state)
-  const session = provider(confirming.state).session
-  expect(confirming.effects).toContainEqual({ type: "claude.confirm", session, check })
-
-  const back = replay([goBack(confirming.state)], confirming.state)
-  expect(back.state.status).toBe("picker")
-  expect(back.effects).toContainEqual({ type: "claude.timer.stop" })
-
-  const late = replay(
-    [{ type: "claude.confirmed", session, check, hasProblem: false, firstModel: "claude-agent:sonnet" }],
-    back.state,
-  )
-
-  expect(late.state).toBe(back.state)
-  expect(late.effects).toEqual([])
-})
-
-test("a new Claude Agent check ignores the confirmation of the one it replaced", () => {
-  const confirming = replay(
-    [{ type: "claude.status.changed", hasProblem: false, hasModels: true }],
-    claudeChecking(claudeSetup(none)).state,
-  )
-
-  const first = claudeCheck(confirming.state)
-  const session = provider(confirming.state).session
-  const idle = replay([{ type: "claude.status.changed", hasProblem: true, hasModels: true }], confirming.state)
-  const again = replay([{ type: "claude.check", replacing: [] }], idle.state)
-  expect(claudeCheck(again.state)).not.toBe(first)
-
-  const late = replay(
-    [{ type: "claude.confirmed", session, check: first, hasProblem: false, firstModel: "claude-agent:sonnet" }],
-    again.state,
-  )
-
-  expect(late.state).toBe(again.state)
-})
-
-test("a Claude Agent check that outlives its timeout still finishes", () => {
-  const checking = claudeChecking(claudeSetup(none))
-  const check = claudeCheck(checking.state)
-  const session = provider(checking.state).session
-  const timedOut = replay([{ type: "claude.timed-out", session, check }], checking.state)
-  expect(selectProviderDialogView(timedOut.state).body).toMatchObject({
-    kind: "claude",
-    checking: false,
-    timedOut: true,
-  })
-
-  const done = replay(
-    [
-      { type: "claude.status.changed", hasProblem: false, hasModels: true },
-      { type: "claude.confirmed", session, check, hasProblem: false, firstModel: "claude-agent:sonnet" },
-    ],
-    timedOut.state,
-  )
-
-  expect(selectProviderDialogView(done.state).body).toEqual({
-    kind: "models",
-    selectedModel: "claude-agent:sonnet",
-    collapsed: {},
-  })
-  expect(types(done.effects)).toEqual(["models.reveal", "toast.connected"])
 })
 
 test("a second Remove click sends one request, and a late final removal after Back does not close the dialog", () => {
@@ -629,7 +497,7 @@ test("a standalone dialog has no way back to the provider list", () => {
 })
 
 test("the Console sign-in link copy result belongs to its attempt", () => {
-  const opened = replay([selected("opencode", false)])
+  const opened = replay([selected("coderrupee", false)])
   const choosing = replay([loaded(opened.state, [oauth, key])], opened.state)
   const started = replay([{ type: "connect.input", event: { type: "method.selected", index: 0 } }], choosing.state)
 

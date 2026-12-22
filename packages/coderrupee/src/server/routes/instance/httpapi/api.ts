@@ -16,7 +16,6 @@ import { FileApi } from "./groups/file"
 import { InstanceApi } from "./groups/instance"
 import { McpApi } from "./groups/mcp"
 import { PermissionApi } from "./groups/permission"
-import { makeConfigGroup } from "@coderrupee/protocol/groups/config"
 import { McpGroup } from "@coderrupee/protocol/groups/mcp"
 import { ProjectGroup } from "@coderrupee/protocol/groups/project"
 import { VcsGroup } from "@coderrupee/protocol/groups/vcs"
@@ -62,7 +61,6 @@ export const ServerApi = makeApi({
   .add(ProjectGroup)
   .add(VcsGroup.middleware(LocationMiddleware))
   .add(McpGroup.middleware(LocationMiddleware))
-  .add(makeConfigGroup(LocationMiddleware))
   .add(WorktreeGroup)
   .add(ShellGroup.middleware(LocationMiddleware))
 

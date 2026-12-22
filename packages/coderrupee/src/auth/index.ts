@@ -3,6 +3,8 @@ import path from "path"
 import { Effect, Layer, Record, Result, Schema, Context } from "effect"
 import { parse } from "jsonc-parser"
 import { NonNegativeInt } from "@coderrupee/core/schema"
+import { Credential } from "@coderrupee/core/credential"
+import { Integration } from "@coderrupee/schema/integration"
 import { Global } from "@coderrupee/core/global"
 import { FSUtil } from "@coderrupee/core/fs-util"
 import { isRecord } from "@/util/record"
@@ -73,6 +75,7 @@ const layer = Layer.effect(
   Effect.gen(function* () {
     const fsys = yield* FSUtil.Service
     const keyring = yield* Keyring.Service
+    const credentials = yield* Credential.Service
     const decode = Schema.decodeUnknownOption(Info)
 
     const readRawEntries = Effect.fn("Auth.readRawEntries")(function* (target: string) {
@@ -206,10 +209,10 @@ const layer = Layer.effect(
       return yield* decodeEntries(parsed, "keyring")
     })
 
-    const all = Effect.fn("Auth.all")(function* () {
+    const legacyAll = Effect.fn("Auth.legacyAll")(function* () {
       if (process.env.CODERRUPEE_AUTH_CONTENT) {
         try {
-          return JSON.parse(process.env.CODERRUPEE_AUTH_CONTENT)
+          return JSON.parse(process.env.CODERRUPEE_AUTH_CONTENT) as Record<string, Info>
         } catch (err) {}
       }
 
@@ -226,6 +229,113 @@ const layer = Layer.effect(
       return yield* readKeyring()
     })
 
+    const toAuthInfo = (credential: Credential.Info): Info | undefined => {
+      const value = credential.value
+      if (value.type === "key") {
+        const metadata = value.metadata
+          ? Object.fromEntries(
+              Object.entries(value.metadata).filter(
+                (entry): entry is [string, string] => typeof entry[1] === "string",
+              ),
+            )
+          : undefined
+        return {
+          type: "api",
+          key: value.key,
+          ...(metadata && Object.keys(metadata).length > 0 ? { metadata } : {}),
+        }
+      }
+      const accountId =
+        typeof value.metadata?.accountId === "string"
+          ? value.metadata.accountId
+          : typeof value.metadata?.accountID === "string"
+            ? value.metadata.accountID
+            : undefined
+      const enterpriseUrl = typeof value.metadata?.enterpriseUrl === "string" ? value.metadata.enterpriseUrl : undefined
+      return {
+        type: "oauth",
+        access: value.access,
+        refresh: value.refresh,
+        expires: value.expires,
+        ...(accountId ? { accountId } : {}),
+        ...(enterpriseUrl ? { enterpriseUrl } : {}),
+      }
+    }
+
+    const toCoreValue = (info: Info): Credential.Value | undefined => {
+      if (info.type === "wellknown") return undefined
+      if (info.type === "api") {
+        return Credential.Key.make({
+          type: "key",
+          key: info.key,
+          ...(info.metadata ? { metadata: info.metadata } : {}),
+        })
+      }
+      const metadata: Record<string, unknown> = {}
+      if (info.accountId) metadata.accountId = info.accountId
+      if (info.enterpriseUrl) metadata.enterpriseUrl = info.enterpriseUrl
+      return Credential.OAuth.make({
+        type: "oauth",
+        methodID: Integration.MethodID.make("oauth"),
+        access: info.access,
+        refresh: info.refresh,
+        expires: info.expires,
+        ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+      })
+    }
+
+    const mirror = (key: string, info: Info) =>
+      Effect.gen(function* () {
+        const value = toCoreValue(info)
+        if (!value) return
+        yield* credentials.create({ integrationID: Integration.ID.make(key), value })
+      }).pipe(
+        Effect.catch((cause) =>
+          Effect.logWarning("failed to mirror auth credential to core credential store", { key, cause }),
+        ),
+      )
+
+    // Existing keyring/plaintext credentials predate the core store; copy them
+    // once so v2 Catalog/Integration can see them. This runs lazily on the first
+    // read so it does not resolve the storage mode before callers configure it.
+    const migrateLegacy = yield* Effect.cached(
+      Effect.gen(function* () {
+        const legacy = yield* legacyAll()
+        const existing = new Set((yield* credentials.all()).map((credential) => credential.integrationID as string))
+        for (const [key, info] of Object.entries(legacy)) {
+          if (info.type === "wellknown" || existing.has(key)) continue
+          const value = toCoreValue(info)
+          if (!value) continue
+          yield* credentials.create({ integrationID: Integration.ID.make(key), value })
+          existing.add(key)
+        }
+      }).pipe(
+        Effect.catch((cause) =>
+          Effect.logWarning("failed to migrate legacy auth credentials to core credential store", { cause }),
+        ),
+      ),
+    )
+
+    const all = Effect.fn("Auth.all")(function* () {
+      yield* migrateLegacy
+      const legacy = yield* legacyAll()
+      const stored = yield* credentials.all().pipe(
+        Effect.catch((cause) =>
+          Effect.logWarning("failed to read core credentials", { cause }).pipe(Effect.as([] as Credential.Info[])),
+        ),
+      )
+      const merged: Record<string, Info> = { ...legacy }
+      const seen = new Set<string>()
+      for (const credential of stored) {
+        const id = credential.integrationID as string
+        if (seen.has(id)) continue
+        seen.add(id)
+        const info = toAuthInfo(credential)
+        if (info) merged[id] = info
+      }
+      return merged
+    })
+
     const get = Effect.fn("Auth.get")(function* (providerID: string) {
       return (yield* all())[providerID]
     })
@@ -239,14 +349,15 @@ const layer = Layer.effect(
         }
         yield* keyring.delete(norm + "/").pipe(Effect.mapError(fail("Failed to write auth data")))
         yield* keyring.set(norm, JSON.stringify(info)).pipe(Effect.mapError(fail("Failed to write auth data")))
-        return
+      } else {
+        const data = yield* legacyAll()
+        if (norm !== key) delete data[key]
+        delete data[norm + "/"]
+        yield* fsys
+          .writeJson(file, { ...data, [norm]: info }, 0o600)
+          .pipe(Effect.mapError(fail("Failed to write auth data")))
       }
-      const data = yield* all()
-      if (norm !== key) delete data[key]
-      delete data[norm + "/"]
-      yield* fsys
-        .writeJson(file, { ...data, [norm]: info }, 0o600)
-        .pipe(Effect.mapError(fail("Failed to write auth data")))
+      yield* mirror(norm, info)
     })
 
     const remove = Effect.fn("Auth.remove")(function* (key: string) {
@@ -257,18 +368,30 @@ const layer = Layer.effect(
           yield* keyring.delete(key).pipe(Effect.mapError(fail("Failed to write auth data")))
         }
         yield* keyring.delete(norm).pipe(Effect.mapError(fail("Failed to write auth data")))
-        return
+      } else {
+        const data = yield* legacyAll()
+        delete data[key]
+        delete data[norm]
+        yield* fsys.writeJson(file, data, 0o600).pipe(Effect.mapError(fail("Failed to write auth data")))
       }
-      const data = yield* all()
-      delete data[key]
-      delete data[norm]
-      yield* fsys.writeJson(file, data, 0o600).pipe(Effect.mapError(fail("Failed to write auth data")))
+      const stored = yield* credentials.list(Integration.ID.make(norm)).pipe(
+        Effect.catch((cause) =>
+          Effect.logWarning("failed to read core credentials", { cause }).pipe(Effect.as([] as Credential.Info[])),
+        ),
+      )
+      yield* Effect.forEach(stored, (credential) => credentials.remove(credential.id), { discard: true }).pipe(
+        Effect.catch((cause) => Effect.logWarning("failed to remove core credentials", { key: norm, cause })),
+      )
     })
 
     return Service.of({ get, all, set, remove })
   }),
 )
 
-export const node = LayerNode.make({ service: Service, layer: layer, deps: [FSUtil.node, Keyring.node] })
+export const node = LayerNode.make({
+  service: Service,
+  layer: layer,
+  deps: [FSUtil.node, Keyring.node, Credential.node],
+})
 
 export * as Auth from "."

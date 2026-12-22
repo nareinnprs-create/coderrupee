@@ -4,6 +4,8 @@ import * as Observability from "@coderrupee/core/observability"
 
 import { FSUtil } from "@coderrupee/core/fs-util"
 import { Database } from "@coderrupee/core/database/database"
+import { Credential } from "@coderrupee/core/credential"
+import { EventV2 } from "@coderrupee/core/event"
 import { Auth } from "@/auth"
 import { Account } from "@/account/account"
 import { Config } from "@/config/config"
@@ -68,6 +70,8 @@ export const AppLayer = AppNodeBuilderV1.build(
     Npm.node,
     FSUtil.node,
     Database.node,
+    Credential.node,
+    EventV2.node,
     Auth.node,
     Account.node,
     Config.node,

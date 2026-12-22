@@ -251,6 +251,44 @@ describe("ModelsDevPlugin", () => {
     }),
   )
 
+  it.effect("maps the opencode provider to the coderrupee console integration", () =>
+    Effect.gen(function* () {
+      const integrations = yield* Integration.Service
+      const catalog = yield* Catalog.Service
+      const models = ModelsDev.Service.of({
+        get: () =>
+          Effect.succeed({
+            opencode: {
+              id: "opencode",
+              name: "OpenCode",
+              env: ["OPENCODE_API_KEY"],
+              npm: "@ai-sdk/openai-compatible",
+              api: "https://opencode.ai/inference/openai/v1",
+              models: {},
+            },
+          } satisfies Record<string, ModelsDev.Provider>),
+        refresh: () => Effect.void,
+      })
+
+      yield* ModelsDevPlugin.effect(
+        host({
+          catalog: catalogHost(catalog),
+          integration: integrationHost(integrations),
+        }),
+      ).pipe(Effect.provideService(ModelsDev.Service, models))
+
+      expect(yield* integrations.get(Integration.ID.make("opencode"))).toBeUndefined()
+      const consoleIntegration = yield* integrations.get(Integration.ID.make("coderrupee"))
+      expect(consoleIntegration?.name).toBe("CoderRupee")
+      expect(consoleIntegration?.methods).toEqual([
+        { type: "key" },
+        { type: "env", names: ["OPENCODE_API_KEY"] },
+      ])
+      const provider = yield* catalog.provider.get(ProviderV2.ID.opencode)
+      expect(provider?.integrationID).toBe(Integration.ID.make("coderrupee"))
+    }),
+  )
+
   it.effect("registers key methods for providers with environment variables", () =>
     Effect.acquireUseRelease(
       Effect.sync(() => {
@@ -283,6 +321,12 @@ describe("ModelsDevPlugin", () => {
                   names: ["ACME_API_KEY"],
                 },
               ],
+              connections: [],
+            }),
+            new Integration.Info({
+              id: Integration.ID.make("local"),
+              name: "Local",
+              methods: [{ type: "key" }],
               connections: [],
             }),
           ])

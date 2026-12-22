@@ -1207,6 +1207,25 @@ export function toPublicInfo(provider: Info): Info {
   )
 }
 
+const SECRET_FIELD = /(^|[-_])(api[-_]?key|authorization|token|secret|password|credential)$/i
+
+function redactSecrets(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactSecrets)
+  if (!isRecord(value)) return value
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !SECRET_FIELD.test(key))
+      .map(([key, item]) => [key, redactSecrets(item)]),
+  )
+}
+
+/** Public HTTP projection of a provider: JSON-safe and without credentials. */
+export function toPublicProviderInfo(provider: Info): Info {
+  const result = toPublicInfo(provider)
+  delete result.key
+  return redactSecrets(result) as Info
+}
+
 export function defaultModelIDs<T extends { models: Record<string, { id: string }> }>(providers: Record<string, T>) {
   return mapValues(providers, (item) => sort(Object.values(item.models))[0].id)
 }

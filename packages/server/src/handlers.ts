@@ -31,6 +31,7 @@ import { SecretHandler } from "./handlers/secret"
 import { PushHandler } from "./handlers/push"
 import { GenerateHandler } from "./handlers/generate"
 import { AutomationFallbackHandler } from "./handlers/automation-fallback"
+import { ConfigHandler } from "./handlers/config"
 
 export const handlers = Layer.mergeAll(
   HealthHandler,
@@ -65,5 +66,6 @@ export const handlers = Layer.mergeAll(
   PushHandler,
   GenerateHandler,
   AutomationFallbackHandler,
+  ConfigHandler,
   ExperimentalHandler,
 )

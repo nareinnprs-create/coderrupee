@@ -4,8 +4,15 @@ type Provider = {
   name: string
 }
 
+const CONSOLE_INTEGRATION_IDS = new Set(["coderrupee", "opencode"])
+const CONSOLE_ROOT_IDS = new Set(["opencode", "coderrupee"])
+
+function isConsoleIntegration(provider: Provider) {
+  return provider.integrationID !== undefined && CONSOLE_INTEGRATION_IDS.has(provider.integrationID)
+}
+
 export function consoleProviderGroup<T extends Provider>(providers: readonly T[]) {
-  const root = providers.find((provider) => provider.id === "opencode" && provider.integrationID === "opencode")
+  const root = providers.find((provider) => CONSOLE_ROOT_IDS.has(provider.id) && isConsoleIntegration(provider))
   if (!root) return
   const suffix = root.name.endsWith(" / CoderRupee") ? " / CoderRupee" : " / OpenCode"
 
@@ -20,7 +27,7 @@ export function consoleProviderGroup<T extends Provider>(providers: readonly T[]
     workspace,
     prefix,
     providers: providers.filter(
-      (provider) => provider.integrationID === "opencode" && provider.name.startsWith(prefix),
+      (provider) => provider.integrationID === root.integrationID && provider.name.startsWith(prefix),
     ),
   }
 }
@@ -29,7 +36,7 @@ export function consoleProviderGroup<T extends Provider>(providers: readonly T[]
 export function consoleCatalogLoaded(providers: readonly Provider[]) {
   return (
     consoleProviderGroup(providers) !== undefined ||
-    providers.some((provider) => provider.integrationID === "opencode" && provider.id !== "opencode")
+    providers.some((provider) => isConsoleIntegration(provider) && !CONSOLE_ROOT_IDS.has(provider.id))
   )
 }
 

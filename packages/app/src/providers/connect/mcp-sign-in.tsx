@@ -28,14 +28,15 @@ export function DialogMcpSignIn(props: {
   const language = useLanguage()
   const platform = usePlatform()
   const serverSDK = useServerSDK()
-  const attempt = { integrationID: props.integrationID, attemptID: props.attemptID, location: props.location }
+  const attempt = { attemptID: props.attemptID, location: props.location }
 
   const signIn = createMcpSignIn({
     url: props.url,
     lifetime: props.lifetime,
-    status: (signal) => serverSDK.api.integration.oauth.status(attempt, { signal }).then((response) => response.data),
-    complete: (code, signal) => serverSDK.api.integration.oauth.complete({ ...attempt, code }, { signal }),
-    cancel: () => serverSDK.api.integration.oauth.cancel(attempt),
+    status: (signal) =>
+      serverSDK.api.integrations.attemptStatus(attempt, { signal }).then((response) => response.data),
+    complete: (code, signal) => serverSDK.api.integrations.attemptComplete({ ...attempt, code }, { signal }),
+    cancel: () => serverSDK.api.integrations.attemptCancel(attempt),
     sync: props.onSync,
     openExternal: (url) => platform.openExternal(url),
     close: props.onClose,

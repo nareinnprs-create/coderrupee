@@ -175,6 +175,7 @@ export const OpencodePlugin = define<HttpClient.HttpClient | EventV2.Service | S
       if (!item) return
       const hasKey = Boolean(process.env.CODERRUPEE_API_KEY || connected || item.provider.request.body.apiKey)
       catalog.provider.update(item.provider.id, (provider) => {
+        provider.integrationID = Integration.ID.make("coderrupee")
         if (!hasKey) provider.request.body.apiKey = "public"
       })
       if (hasKey) return

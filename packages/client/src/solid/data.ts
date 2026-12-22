@@ -1403,6 +1403,33 @@ export function createData(config: CreateDataInput) {
       return
     }
 
+    if (event.type === "catalog.updated") {
+      const locations = event.location
+        ? [event.location]
+        : Object.keys(store.location).map((key) => {
+            const [directory, workspaceID] = JSON.parse(key) as [string, string | null]
+            return { directory, workspaceID: workspaceID ?? undefined }
+          })
+      for (const location of locations) {
+        const active =
+          hasLocation("integration", location) ||
+          hasLocation("model", location) ||
+          hasLocation("provider", location)
+        result.location.integration.invalidate(location)
+        result.location.model.invalidate(location)
+        result.location.provider.invalidate(location)
+        if (active)
+          refresh(() =>
+            Promise.all([
+              result.location.integration.sync(location),
+              result.location.model.sync(location),
+              result.location.provider.sync(location),
+            ]),
+          )
+      }
+      return
+    }
+
     if (!event.location) return
     const location = event.location
     switch (event.type) {
@@ -2293,7 +2320,9 @@ export function createData(config: CreateDataInput) {
         location: { directory: location.directory },
         data: await api().config.get({ location }),
       })),
-      integration: locationResource("integration", (location) => api().integration.list({ location })),
+      integration: locationResource("integration", (location) => api().integration.list({ location }), {
+        alias: true,
+      }),
       mcp: {
         server: locationResource("mcpServer", (location) => api().mcp.list({ location })),
         resource: locationResource("mcpResource", async (location) => {

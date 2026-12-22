@@ -13,9 +13,11 @@ import { useIntegrations } from "@/providers/catalog/integrations"
 import { createEffect, createMemo, createSignal, on, untrack, type Component, For, type JSX, Show } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
+import { useServer } from "@/runtime/server/current"
 import { formatServerError } from "@/runtime/server/errors"
 import { CONSOLE_INTEGRATION } from "@/providers/connect/dialog-machine"
 import { DialogConnectProvider, useProviderConnectController } from "@/providers/connect/dialog"
+import { DialogCustomProvider } from "@/components/dialog-custom-provider"
 import { ProviderModelIcon } from "@/providers/models/provider-group"
 import { SettingsList } from "@/settings/list"
 import { activeProviderAccount, providerAccounts, type ProviderAccount } from "./accounts"
@@ -38,6 +40,7 @@ type ProviderItem = ReturnType<ReturnType<typeof useProviders>["connected"]>[num
 
 const PROVIDER_NOTES = [
   { match: (id: string) => id === "opencode-go", key: "dialog.provider.opencodeGo.tagline" },
+  { match: (id: string) => id === "opencode" || id === "coderrupee", key: "dialog.provider.opencode.note" },
   { match: (id: string) => id === "anthropic", key: "dialog.provider.anthropic.note" },
   { match: (id: string) => id === "claude-agent", key: "dialog.provider.claudeAgent.note" },
   { match: (id: string) => id.startsWith("github-copilot"), key: "dialog.provider.copilot.note" },
@@ -55,6 +58,16 @@ export const SettingsProviders: Component<{
   const dialog = useDialog()
   const language = useLanguage()
   const serverSdk = useServerSDK()
+  const server = useServer()
+  const config = () => server.ctx.sync.data.config
+  const configuredProvider = (providerID: string) =>
+    config().provider?.[providerID] ?? config().providers?.[providerID]
+  const isCustomConfig = (providerID: string) => {
+    const entry = configuredProvider(providerID)
+    if (!entry) return false
+    const pkg = entry.npm ?? entry.package ?? entry.api?.package
+    return pkg === "@ai-sdk/openai-compatible"
+  }
   const providers = useProviders(() => props.directory)
   const integrations = useIntegrations(() => props.directory)
   const providerConnect = useProviderConnectController()
@@ -193,7 +206,7 @@ export const SettingsProviders: Component<{
     return connected
       .filter(
         (provider) =>
-          provider.id !== "opencode" ||
+          (provider.id !== "opencode" && provider.id !== "coderrupee") ||
           managedConsole !== undefined ||
           consoleConnected ||
           Object.values(provider.models).some((model) => model.cost.input > 0),
@@ -226,18 +239,17 @@ export const SettingsProviders: Component<{
   })
 
   const popular = createMemo(() => {
-    const connectedIDs = new Set(connected().map((p) => p.id))
-    // The Console account (integration `opencode`) shares its id with the Zen provider. A stored API
+    const connectedIDs = new Set(
+      connected().map((p) => (p.id === "opencode" || p.id === "coderrupee" ? "coderrupee" : p.id)),
+    )
+    // The Console account shares its integration id with the free catalog root. A stored API
     // key, including one imported from a v1 auth.json, makes Zen "connected" without any account, so
     // the Popular list keeps the sign-in row until the active credential is an OAuth grant. Until the
     // integration list arrives the row is still the models.dev Zen provider, so dedupe it as before.
-    // CoderRupee Go connects through CoderRupee, so it's only listed for people who already saved a Go key.
     const account = integrations.list().find((entry) => entry.id === CONSOLE_INTEGRATION)
-    const go = integrations.list().find((entry) => entry.id === "opencode-go")
 
     const items = providers
       .popular()
-      .filter((p) => p.id !== "opencode-go" || !!go?.connections.some((connection) => connection.type === "credential"))
       .filter((p) => {
         if (p.id !== CONSOLE_INTEGRATION || !account) return !connectedIDs.has(p.id)
 
@@ -261,6 +273,8 @@ export const SettingsProviders: Component<{
 
     if (current?.connections.some((connection) => connection.type === "env")) return "env"
 
+    if (isCustomConfig(item.id)) return "custom"
+    if (configuredProvider(item.id)) return "config"
     if (current) return "config"
 
     if (!("source" in item)) return
@@ -287,13 +301,11 @@ export const SettingsProviders: Component<{
     return language.t("settings.providers.tag.other")
   }
 
-  const canDisconnect = (item: ProviderItem) => {
-    const current = integration(item)
+  const canDisconnect = (item: ProviderItem) =>
+    integration(item)?.connections.some((connection) => connection.type === "credential") ?? false
 
-    if (current) return current.connections.some((connection) => connection.type === "credential")
-    const currentSource = source(item)
-
-    return currentSource !== "env" && currentSource !== "config"
+  const openCustomProvider = () => {
+    void dialog.show(() => <DialogCustomProvider onBack={dialog.close} />)
   }
 
   const canManageAccounts = (item: ProviderItem) => providerAccounts(integration(item)).length > 0
@@ -519,9 +531,11 @@ export const SettingsProviders: Component<{
                               <Show
                                 when={canDisconnect(item)}
                                 fallback={
-                                  <span class="settings-provider-env-hint">
-                                    {language.t("settings.providers.connected.environmentDescription")}
-                                  </span>
+                                  <Show when={source(item) === "env"}>
+                                    <span class="settings-provider-env-hint">
+                                      {language.t("settings.providers.connected.environmentDescription")}
+                                    </span>
+                                  </Show>
                                 }
                               >
                                 <Button size="normal" variant="ghost-muted" onClick={() => disconnect(item, item.name)}>
@@ -588,13 +602,15 @@ export const SettingsProviders: Component<{
                             <Show
                               when={canManageAccounts(item)}
                               fallback={
-                                <Button
-                                  size="normal"
-                                  variant="ghost-muted"
-                                  onClick={() => disconnect(item, language.t("provider.connect.opencode.name"))}
-                                >
-                                  {language.t("common.disconnect")}
-                                </Button>
+                                <Show when={canDisconnect(item)}>
+                                  <Button
+                                    size="normal"
+                                    variant="ghost-muted"
+                                    onClick={() => disconnect(item, language.t("provider.connect.opencode.name"))}
+                                  >
+                                    {language.t("common.disconnect")}
+                                  </Button>
+                                </Show>
                               }
                             >
                               <AccountMenu provider={item} name={language.t("provider.connect.opencode.name")} />
@@ -642,7 +658,11 @@ export const SettingsProviders: Component<{
                     <div class="settings-provider-copy">
                       <div class="settings-provider-main">
                         <span class="settings-provider-name">{item.name}</span>
-                        <Show when={item.id === "opencode" || item.id === "opencode-go"}>
+                        <Show
+                          when={
+                            item.id === "opencode" || item.id === "coderrupee" || item.id === "opencode-go"
+                          }
+                        >
                           <Badge>{language.t("dialog.provider.tag.recommended")}</Badge>
                         </Show>
                       </div>
@@ -657,6 +677,22 @@ export const SettingsProviders: Component<{
                 </div>
               )}
             </For>
+            <div class="settings-provider-row" data-component="custom-provider-section">
+              <div class="settings-provider-lead">
+                <ProviderModelIcon
+                  provider={{ id: "custom", name: language.t("settings.providers.tag.custom") }}
+                  class="settings-provider-icon shrink-0"
+                />
+                <div class="settings-provider-copy">
+                  <div class="settings-provider-main">
+                    <span class="settings-provider-name">{language.t("settings.providers.tag.custom")}</span>
+                  </div>
+                </div>
+              </div>
+              <Button size="normal" variant="neutral" icon="plus" onClick={openCustomProvider}>
+                {language.t("common.connect")}
+              </Button>
+            </div>
           </SettingsList>
 
           <button type="button" class="settings-providers-view-all" onClick={() => connect()}>
