@@ -239,6 +239,7 @@ jobs:
   build-electron:
     needs:
       - version
+      - build-cli
     if: github.repository == 'nareinnprs-create/coderrupee' && github.ref_name != 'beta'
     continue-on-error: false
     env:
