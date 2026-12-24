@@ -66,4 +66,14 @@ describe("FileSystem", () => {
       }).pipe(provide(directory)),
     ),
   )
+
+  it.live("boots when the location directory no longer exists", () =>
+    withTmp((directory) =>
+      Effect.gen(function* () {
+        const service = yield* FileSystem.Service
+        const result = yield* service.list().pipe(Effect.exit)
+        expect(Exit.isFailure(result)).toBe(true)
+      }).pipe(provide(path.join(directory, "deleted-project"))),
+    ),
+  )
 })

@@ -74,7 +74,13 @@ const baseLayer = Layer.effect(
     const fs = yield* FSUtil.Service
     const location = yield* Location.Service
     const search = yield* FileSystemSearch.Service
-    const root = yield* fs.realPath(location.directory).pipe(Effect.orDie)
+    // A persisted session can point at a project directory that was moved or deleted.
+    // Keep the location bootable so session history still loads; file operations on the
+    // missing directory fail on their own.
+    const root = yield* fs.realPath(location.directory).pipe(
+      Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(location.directory)),
+      Effect.orDie,
+    )
     const resolve = Effect.fnUntraced(function* (input?: RelativePath) {
       const absolute = path.resolve(location.directory, input ?? ".")
       if (!FSUtil.contains(location.directory, absolute))

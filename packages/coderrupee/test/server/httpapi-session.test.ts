@@ -255,6 +255,22 @@ describe("session HttpApi", () => {
   )
 
   it.instance(
+    "serves session reads when the request directory no longer exists",
+    () =>
+      Effect.gen(function* () {
+        const test = yield* TestInstance
+        const session = yield* createSession({ title: "missing directory" })
+        const missing = path.join(test.directory, "deleted-project")
+        const response = yield* request(pathFor(SessionPaths.get, { sessionID: session.id }), {
+          headers: { "x-coderrupee-directory": missing },
+        })
+        expect(response.status).toBe(200)
+        expect((yield* json<Session.Info>(response)).id).toBe(session.id)
+      }),
+    { git: true, config: { formatter: false, lsp: false } },
+  )
+
+  it.instance(
     "returns declared not found errors for read routes",
     () =>
       Effect.gen(function* () {
