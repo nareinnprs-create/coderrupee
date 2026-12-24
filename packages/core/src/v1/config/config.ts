@@ -382,7 +382,7 @@ export const Info = Schema.Struct({
         description: "Upload crash and session error reports to the control plane (default: off)",
       }),
       coderrupee_event_aliases: Schema.optional(Schema.Boolean).annotate({
-        description: "Dual-emit OpenCode-compatible session.* aliases alongside session.next.* events (default: on)",
+        description: "Dual-emit upstream-compatible session.* aliases alongside session.next.* events (default: on)",
       }),
       opencode_event_aliases: Schema.optional(Schema.Boolean).annotate({
         description: "Legacy alias for coderrupee_event_aliases.",

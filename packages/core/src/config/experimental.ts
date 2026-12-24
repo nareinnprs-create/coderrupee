@@ -22,7 +22,7 @@ export const Experimental = Schema.StructWithRest(
   }),
   all_flags: Schema.Boolean.pipe(Schema.optional).annotate({
     description:
-      "Enable all flags except opt-in-only flags on any build channel, like OPENCODE_FLAGS=all. Per-flag config settings take precedence over all_flags.",
+      "Enable all flags except opt-in-only flags on any build channel, like CODERRUPEE_FLAGS=all. Per-flag config settings take precedence over all_flags.",
   }),
   flags: Schema.Record(Schema.String, Schema.Boolean).pipe(Schema.optional).annotate({
     description: "Local overrides for remotely configured feature flags",
@@ -40,7 +40,7 @@ export const Experimental = Schema.StructWithRest(
     description: "Upload crash and session error reports to the control plane (default: off)",
   }),
   coderrupee_event_aliases: Schema.Boolean.pipe(Schema.optional).annotate({
-    description: "Dual-emit OpenCode-compatible session.* aliases alongside session.next.* events (default: on)",
+    description: "Dual-emit upstream-compatible session.* aliases alongside session.next.* events (default: on)",
   }),
   opencode_event_aliases: Schema.Boolean.pipe(Schema.optional).annotate({
     description: "Legacy alias for coderrupee_event_aliases.",

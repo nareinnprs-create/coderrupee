@@ -5,7 +5,7 @@ import { chmod, cp, copyFile, mkdir, mkdtemp, readdir, rename, rm, stat, writeFi
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 
-// Pinned dev-channel CLI from npm @coderrupee/cli-*; dev machines can override
+// Pinned dev-channel CLI from npm @coderrupee/coderrupee-*; dev machines can override
 // with CODERRUPEE_CLI_VERSION when the pin has not been published yet.
 const CLI_VERSION = Bun.env.CODERRUPEE_CLI_VERSION ?? "0.0.0-next-16350"
 
@@ -314,6 +314,23 @@ export async function downloadSkillsToResources() {
     await cp(join(graphify!, "graphify", "skills", "opencode", "references"), join(root, "graphify", "references"), {
       recursive: true,
     })
+    // Upstream ships the OpenCode-flavoured skill; keep its instructions but remove upstream branding.
+    const brand = async (dir: string) => {
+      for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) {
+          await brand(full)
+          continue
+        }
+        if (!entry.isFile()) continue
+        const text = await Bun.file(full).text()
+        if (!/opencode/i.test(text)) continue
+        await Bun.file(full).write(
+          text.replaceAll("OpenCode", "CoderRupee").replaceAll("OPENCODE", "CODERRUPEE").replaceAll("opencode", "coderrupee"),
+        )
+      }
+    }
+    await brand(join(root, "graphify"))
 
     for (const name of STRIX_SKILLS) {
       await cp(join(strix!, "skills", name), join(root, name), { recursive: true })

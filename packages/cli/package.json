@@ -6,7 +6,7 @@
   "type": "module",
   "license": "MIT",
   "bin": {
-    "lildax": "./bin/lildax.cjs"
+    "coderrupee-preview": "./bin/coderrupee-preview.cjs"
   },
   "files": [
     "bin"

@@ -7,11 +7,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/coderrupee/coderrupee.git",
+    "url": "git+https://github.com/nareinnprs-create/coderrupee.git",
     "directory": "packages/http-recorder"
   },
-  "homepage": "https://github.com/coderrupee/coderrupee/tree/dev/packages/http-recorder",
-  "bugs": "https://github.com/coderrupee/coderrupee/issues",
+  "homepage": "https://github.com/nareinnprs-create/coderrupee/tree/dev/packages/http-recorder",
+  "bugs": "https://github.com/nareinnprs-create/coderrupee/issues",
   "keywords": [
     "effect",
     "http",

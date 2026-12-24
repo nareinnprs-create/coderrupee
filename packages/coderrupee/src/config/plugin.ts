@@ -44,11 +44,13 @@ export async function resolvePluginSpec(
   configFilepath: string,
 ): Promise<ConfigPluginV1.Spec> {
   const spec = pluginSpecifier(plugin)
-  // Keep older configs that disabled the browser plugin under its previous OpenCode id working.
-  if (spec === "opencode.browser" || spec === "-opencode.browser") {
-    const mapped = spec.replace("opencode.browser", "coderrupee.browser")
-    if (Array.isArray(plugin)) return [mapped, plugin[1]]
-    return mapped
+  // Keep older configs that disabled plugins under their previous OpenCode ids working.
+  for (const legacy of ["opencode.browser", "opencode.figma"]) {
+    if (spec === legacy || spec === `-${legacy}`) {
+      const mapped = spec.replace("opencode.", "coderrupee.")
+      if (Array.isArray(plugin)) return [mapped, plugin[1]]
+      return mapped
+    }
   }
   if (!isPathPluginSpec(spec)) return plugin
 

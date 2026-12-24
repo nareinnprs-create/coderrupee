@@ -15,7 +15,7 @@ export class Info extends Schema.Class<Info>("ConfigExperimental.Info")({
   }),
   all_flags: Schema.Boolean.pipe(optional).annotate({
     description:
-      "Enable all flags except opt-in-only flags on any build channel, like OPENCODE_FLAGS=all. Per-flag config settings take precedence over all_flags; false leaves the build defaults in effect.",
+      "Enable all flags except opt-in-only flags on any build channel, like CODERRUPEE_FLAGS=all. Per-flag config settings take precedence over all_flags; false leaves the build defaults in effect.",
   }),
   ...Record.map(ConfigFlag.all, (description, key) =>
     Schema.Boolean.pipe(optional).annotate({
@@ -40,7 +40,7 @@ export class Info extends Schema.Class<Info>("ConfigExperimental.Info")({
         "Settings for the generate_video tool, which is offered while a connected provider has a video model.",
     }),
   coderrupee_event_aliases: Schema.Boolean.pipe(optional).annotate({
-    description: "Dual-emit OpenCode-compatible session.* aliases alongside session.next.* events. Default on.",
+    description: "Dual-emit upstream-compatible session.* aliases alongside session.next.* events. Default on.",
   }),
   opencode_event_aliases: Schema.Boolean.pipe(optional).annotate({
     description: "Legacy alias for coderrupee_event_aliases.",

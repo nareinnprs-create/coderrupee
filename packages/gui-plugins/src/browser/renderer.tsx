@@ -482,7 +482,7 @@ const setup: Plugin.Setup<typeof definition> = (ctx) => {
     },
     get entries() {
       return [
-        { id: "settings-browser-links", title: ctx.t("settings.links.title"), keywords: "links open system default browser opencode's browser web shift click" },
+        { id: "settings-browser-links", title: ctx.t("settings.links.title"), keywords: "links open system default browser coderrupee's browser web shift click" },
         {
           id: "settings-browser-agent-pages",
           title: ctx.t("settings.agentPages.title"),

@@ -1179,7 +1179,7 @@ const openai = OpenAI.configure({ apiKey: process.env.OPENAI_API_KEY })
 const program = Effect.gen(function* () {
   const response = yield* Speech.generate({
     model: openai.speech("gpt-4o-mini-tts"),
-    text: "Hello from OpenCode.",
+    text: "Hello from CoderRupee.",
     voice: "coral",
     format: "mp3",
     instructions: "Warm and unhurried.",
@@ -1192,7 +1192,7 @@ const program = Effect.gen(function* () {
 // Chunks as they arrive: audio-delta* (interleaved with timestamps) then one finish carrying the assembled asset.
 const events = Speech.stream({
   model: ElevenLabs.configure({ apiKey }).speech("eleven_flash_v2_5"),
-  text: "Hello from OpenCode.",
+  text: "Hello from CoderRupee.",
   voice: "JBFqnCBsd6RMkjVDRZzb",
   format: "pcm",
   timestamps: true,
@@ -1237,10 +1237,10 @@ The promise client mirrors the Effect API; `ai.experimental.speech.stream` is an
 ```ts
 import { ai } from "@coderrupee/ai"
 
-const response = await ai.experimental.speech.generate({ model, text: "Hello from OpenCode.", voice: "coral" })
+const response = await ai.experimental.speech.generate({ model, text: "Hello from CoderRupee.", voice: "coral" })
 await ai.write(response.audio, "hello.mp3")
 
-for await (const event of ai.experimental.speech.stream({ model, text: "Hello from OpenCode.", voice: "coral" })) {
+for await (const event of ai.experimental.speech.stream({ model, text: "Hello from CoderRupee.", voice: "coral" })) {
   if (event.type === "audio-delta") player.write(event.chunk)
 }
 ```
@@ -1273,7 +1273,7 @@ const program = Effect.gen(function* () {
     diarize: true,
     timestamps: "word",
   })
-  response.text // "Hello from OpenCode."
+  response.text // "Hello from CoderRupee."
   response.segments // [{ text, startSeconds, endSeconds, speaker: "0" }]
   response.words // [{ text, startSeconds, endSeconds, speaker, confidence }]
   response.language // the provider's own value, lowercased ("en", "eng", "english", "en_us")

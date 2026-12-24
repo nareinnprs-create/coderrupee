@@ -27,15 +27,15 @@ console.log("binaries", binaries)
 const version = Object.values(binaries)[0]
 
 await $`mkdir -p ./dist/${pkg.name}/bin`
-await $`cp ./bin/lildax.cjs ./dist/${pkg.name}/bin/lildax`
+await $`cp ./bin/coderrupee-preview.cjs ./dist/${pkg.name}/bin/coderrupee-preview`
 await Bun.file(`./dist/${pkg.name}/package.json`).write(
   JSON.stringify(
     {
       name: pkg.name,
-      bin: { lildax: "./bin/lildax" },
+      bin: { "coderrupee-preview": "./bin/coderrupee-preview" },
       version,
       license: pkg.license,
-      repository: { type: "git", url: "git+https://github.com/coderrupee/coderrupee.git" },
+      repository: { type: "git", url: "git+https://github.com/nareinnprs-create/coderrupee.git" },
       os: ["darwin", "linux", "win32"],
       cpu: ["arm64", "x64"],
       optionalDependencies: binaries,

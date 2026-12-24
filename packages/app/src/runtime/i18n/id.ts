@@ -743,7 +743,7 @@ export const dict = {
   "settings.about.trademark": "CoderRupee adalah merek dagang terdaftar dari Opraiz Technology Pvt Ltd.",
   "settings.about.typeset": "Pengesetan di Inter dan IBM Plex Mono",
   "settings.about.tagline": "AI tidak dapat membuat perangkat lunak yang hebat tanpa Anda",
-  "settings.about.copyright": "© Anomali Innovations, Inc.",
+  "settings.about.copyright": "© Opraiz Technology Pvt Ltd.",
   "project.settings.title": "Sunting proyek",
   "settings.timeline.title": "Garis Waktu",
   "settings.timeline.detail": "Detail garis waktu",
