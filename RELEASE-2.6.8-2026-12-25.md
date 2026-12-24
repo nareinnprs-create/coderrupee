@@ -84,7 +84,7 @@ All approved items from the master list were implemented locally where possible;
 - **Homebrew:** `nareinnprs-create/homebrew-tap` `coderrupee.rb` `version "2.6.8"`, `class Coderrupee`; macOS/Linux sha256 match release asset digests (`4a62e915…` x64, `4e202226…` arm64, `2e9a69b2…` linux x64, `326ed3b0…` linux arm64).
 - **Skipped:** AUR (`AUR_KEY` unset), `latest.json` (`TAURI_SIGNING_PRIVATE_KEY` unset), STRIX security gate (`vars.STRIX_LLM` unset).
 - **Cloudflare:** `coderrupee.opraiz.com/changelog.json` HTTP 200 after DNS fix run 51652830731.
-- **Notes:** release body edited to include CoderRupee v2.6.8 highlights/unsigned warning before publication; publish script tag `v2.6.8` -> `a57da5ee7`; remote `dev` fast-forwarded by publish script to `37546bcd4` (version-sync commit on old dev base; will be force-synced to `v2-completion` in follow-up).
+- **Notes:** release body edited to include CoderRupee v2.6.8 highlights/unsigned warning before publication; publish script tag `v2.6.8` -> `a57da5ee7`; remote `dev` was then force-synced to `984f92495c` (`v2-completion` with docs), and `publish.yml` push trigger limited to `beta` + `workflow_dispatch` so dev pushes cannot publish previews.
 
 ---
 
@@ -96,6 +96,7 @@ All approved items from the master list were implemented locally where possible;
 - **App launch:** 6 `CoderRupee.exe` processes; main log `version: '2.6.8', packaged: true, channel: 'prod', unsigned: true`, userData `ai.coderrupee.desktop`, updater `2.6.8` up-to-date, stale updater cache cleaned; no renderer fatal errors, no `server.log` errors; only expected `server thrashing detected` warning during first load.
 - **UI:** window opened normally; session UI rendered; What's New dialog showed live changelog content (Windows zip names) with Next / hide-future actions; prior device state/DB preserved.
 - **Not verified on device:** Settings → Secrets removal visual click-through (covered by source/tests/typecheck; installed app built from fixed commit); deep-link click test; real-hardware installs on macOS/Linux/Windows ARM64 (CI builds/smokes only).
+- **Device cleanup:** removed `coderrupee.db.bak-20261225` (714 MB), `Local Storage.stale-20261225`, `coderrupee.window….dat.stale-20261225` after 2.6.8 verification; installed `CoderRupee.exe` confirmed `NotSigned`.
 
 ---
 
