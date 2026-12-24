@@ -138,3 +138,27 @@ See `EXTERNAL-ITEMS-2026-12-23.md` for full list: GitHub 2.6.7 release/feed publ
 **Skipped by missing secrets (tracked in `EXTERNAL-ITEMS-2026-12-23.md`):** AUR (`AUR_KEY`), `latest.json` (`TAURI_SIGNING_PRIVATE_KEY`), STRIX security job (`vars.STRIX_LLM`), Windows/macOS signing certs, Chocolatey/Scoop.
 
 **Not verified:** Homebrew install on a real Mac, Linux AppImage/deb/rpm install on real x64/arm64 hosts, macOS Gatekeeper launch, and Windows ARM64 launch were not executed on hardware here; verification is from CI packaging, smoke steps, checksums, and artifact inspection.
+
+---
+
+## CoderRupee 2.6.8 — branding, parity & unsigned release (2026-12-25 06:05 +08:00 / 2026-12-24 22:05 UTC)
+
+**Release:** https://github.com/nareinnprs-create/coderrupee/releases/tag/v2.6.8 — published `2026-12-24T21:59:51Z`, latest, not draft/prerelease; tag `v2.6.8` -> `a57da5ee74437ec3119bd0fc2491b5fb1705a8fb` (parent `b9a7fc84cf`). Workflow run **51668766206** success (all OS builds + publish; security skipped: STRIX vars unset; sign-cli-windows no-op).
+
+**Commits:** `06c7755526` missing-dir crash fix; `a33d52b4dd` branding/parity/release readiness (332 files); `a993aa89e3` bake release version into desktop artifacts; `36dce76a8c` web share icon; `b9a7fc84cf` audit fixes (browser proxy realm, Indonesian About copyright, README npm package, preview CLI rename, docs `opncd.ai`, Figma id, config descriptions, Graphify skill, tips, web docs).
+
+**Branding/local completed (approved M1–M25):**
+- Secrets settings page removed (`?tab=secrets` falls back to General); deep links accept `coderrupee://` + legacy `opencode://`; Vite env vars renamed/defined (`VITE_CODERRUPEE_*`), plugin host name `coderrupee`.
+- 56 locales `opencode2` → `coderrupee`; 63 worktree hints `$CODERRUPEE_WORKTREE_*`; 63 debug tips/env `CODERRUPEE_DESKTOP_*` (legacy fallback); 3 About copyrights + Indonesian locale → Opraiz; WSL 4 locales “Opencode” → “CoderRupee”.
+- plugin-browser description/skill/proxy realm/temp prefix/README/id `coderrupee.browser` (+ legacy mapping); WSL/SSH env/paths/markers/username/binary all `CODERRUPEE_*`/`coderrupee`; provider display names `CoderRupee`/`CoderRupee Go`, `CODERRUPEE_API_KEY` preferred, `CoderRupee` export alias, `CODERRUPEE=1`, `coderrupee_event_aliases` preferred.
+- Hosted console/web/stats/enterprise/mail rebranded; web share icon CoderRupee mark; docs share URLs `coderrupee.opraiz.com`; SECURITY advisories link; README install `coderrupee-ai`; `bin/opencode` → `bin/coderrupee`; preview CLI `coderrupee-preview`; postinstall shim names fixed; config schema descriptions rebranded; Graphify skill rewritten; upstream tips removed; Figma id `coderrupee.figma`.
+- Installer ships `THIRD_PARTY_NOTICES.md` + `THIRDPARTY_LICENSES.txt`; NSIS ARP `InstallLocation` written; tests added.
+- Publish hardening: pinned `@tauri-apps/cli@2.13.1`; Docker/AUR/Homebrew best-effort; release finalized before dev sync; fallback publish step; unsigned release note.
+
+**Verification:** Typechecks clean for app, core, coderrupee, server, schema, ai, desktop, gui-plugins, plugin-browser, cli. Tests: core 8, app 59, coderrupee 113, ai 9, desktop 36, gui-plugins 29, plugin-browser 91 (plus earlier core missing-dir + server session tests). Cloudflare `coderrupee.opraiz.com/changelog.json` HTTP 200.
+
+**Release assets (33):** Windows x64 226,675,378 / arm64 209,628,564 installers (both **UNSIGNED**, PE cert size 0) + blockmaps + CLI zips; macOS x64/arm64 dmg/zip/app.tar.gz + blockmaps + CLI zips; Linux x64/arm64 AppImage/deb/rpm + CLI tarballs; `latest*.yml` all `2.6.8`. npm all 13 packages `2.6.8` latest; GHCR `:2.6.8`/`:latest` multi-arch; Homebrew tap `2.6.8` with matching sha256. Skipped: AUR (`AUR_KEY`), `latest.json` (`TAURI_SIGNING_PRIVATE_KEY`), STRIX.
+
+**Device verification:** silent upgrade to `2.6.8` exit 0 at `2026-12-25T05:58:55+08:00`; `CoderRupee.exe` 2.6.8.0, uninstaller 2.6.8, bundled CLI `coderrupee v2.6.8`, notices shipped, registry `InstallLocation` set, `DisplayName=CoderRupee 2.6.8`. App launched: prod/unsigned, updater up-to-date, no renderer fatal/server errors, UI rendered (What's New from live changelog + session UI). Full detail: `RELEASE-2.6.8-2026-12-25.md`.
+
+**Remaining external:** signing/notarization, AUR_KEY, Tauri latest.json key, Chocolatey/Scoop, STRIX gate, hosted services, provider live keys, native Rust/Rune host, remote machine/Spaces/RPC/client-MCP/browser-tunnel. `dev` branch force-sync + device backup cleanup tracked in `EXTERNAL-ITEMS-2026-12-23.md`.

@@ -1,7 +1,18 @@
-# CoderRupee 2.6.7 Parity — External / Deferred Items (tracked for later)
+# CoderRupee 2.6.7 Parity - External / Deferred Items (tracked for later)
 
-**Timestamp:** 2026-12-23 (post-fix pass)  
+**Timestamp:** 2026-12-25 06:05 +08:00 (2.6.8 update)  
 These items cannot be completed purely in this repository/device because they require external accounts, credentials, publishing rights, hosted services, or a separate architecture track. Local behavior is implemented with clear errors/fallbacks where possible; no fake success or stubs were added.
+
+## 2026-12-25 update — CoderRupee 2.6.8 released (unsigned, all OS)
+
+- **DONE — GitHub `v2.6.8`**: published `2026-12-24T21:59:51Z`, latest, 33 assets (Windows x64/arm64, macOS x64/arm64, Linux x64/arm64, CLI archives, `latest*.yml`); tag `v2.6.8` -> `a57da5ee74437ec3119bd0fc2491b5fb1705a8fb`; workflow run `51668766206` success. Windows x64/arm64 installers verified unsigned (cert size 0).
+- **DONE — npm 2.6.8**: `coderrupee-ai`, `@coderrupee/{sdk,plugin,ui}`, and all 9 `@coderrupee/coderrupee-*` platform packages at `2.6.8` with `latest` tag.
+- **DONE — Homebrew/Docker**: tap `coderrupee.rb` `2.6.8` with matching sha256; GHCR `:2.6.8`/`:latest` multi-arch `linux/amd64`+`arm64`.
+- **DONE — Cloudflare Pages/DNS**: `cloudflare-fix.yml` run `51652830731`; `https://coderrupee.opraiz.com/changelog.json` verified HTTP 200.
+- **DONE — Branding/parity local items**: all approved M1–M25 local items (Secrets page removal, deep links, Vite env, missing-directory crash, locale/WSL/SSH/plugin-browser/provider/docs/hosted packages branding, installer notices + InstallLocation, publish hardening, Graphify skill, preview CLI rename) completed in commits `a33d52b4dd`, `a993aa89e3`, `36dce76a8c`, `b9a7fc84cf`; device upgraded to 2.6.8 and verified prod/unsigned/up-to-date with CLI `coderrupee v2.6.8`.
+- **OPEN — external only**: code signing/notarization (Apple/Azure cert secrets), AUR (`AUR_KEY`), Tauri `latest.json` (`TAURI_SIGNING_PRIVATE_KEY`), Chocolatey/Scoop accounts, STRIX gate (`vars.STRIX_LLM`), hosted control plane/console/push relay/R2/Discord/Stripe/AWS, OpenTunnel/team tokens/remote marketplace, whisper-cli/model + hosted voice/video providers, GitHub App/Google AI Ultra/Claude Agent SDK/LiteLLM OAuth/OIDC backend, machine/iroh remote transport/Spaces/RPC/client MCP/browser tunnel, 57 key-gated provider live tests, native Rust/Rune host rewrite.
+- **Keep (legal/attribution)**: `THIRDPARTY_LICENSES.txt`, `THIRD_PARTY_NOTICES.md`, vendored plugin NOTICE files, `migrate opencode`/migration code, `specs/opencode-2.6.7/*`; upstream provider endpoint/model IDs `opencode`/`opencode-go` kept for compatibility until a CoderRupee-owned endpoint/ID migration is approved.
+- **Device cleanup pending**: remove `coderrupee.db.bak-20261225` (714 MB), `Local Storage.stale-20261225`, `coderrupee.window….dat.stale-20261225` after final confirmation; remote `dev` needs force-sync to `v2-completion` (current `37546bcd4` is version-sync on old base).
 
 ## Publishing / release / signing
 - **DONE — GitHub 2.6.7 release feed**: `v2.6.7` published 2026-12-24T17:13:38Z (not draft/prerelease, latest) by Actions run `51625499350` on branch `v2-completion`; tag `v2.6.7` -> `608f14d9293ec9fdb1b1456f8be26b6f42e62ba9` (parent `71936292d5`). Assets cover Windows x64/arm64, macOS x64/arm64 (dmg/zip/blockmap/app.tar.gz), Linux x64/arm64 (AppImage/deb/rpm), CLI zips/tarballs, and `latest.yml`, `latest-mac.yml`, `latest-linux.yml`, `latest-linux-arm64.yml`. All artifacts are unsigned. Release: https://github.com/nareinnprs-create/coderrupee/releases/tag/v2.6.7
