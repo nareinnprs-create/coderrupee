@@ -2,7 +2,7 @@
   "name": "@coderrupee/desktop",
   "description": "CoderRupee desktop app",
   "private": true,
-  "version": "2.6.7",
+  "version": "2.6.8",
   "type": "module",
   "license": "MIT",
   "homepage": "https://coderrupee.ai",

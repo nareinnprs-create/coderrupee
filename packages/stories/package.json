@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@coderrupee/stories",
+  "version": "2.6.8",
   "description": "Storybook stories for CoderRupee UI components",
   "private": true,
   "type": "module",

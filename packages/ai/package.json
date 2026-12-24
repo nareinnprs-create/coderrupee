@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "version": "2.2.7",
+  "version": "2.6.8",
   "name": "@coderrupee/ai",
   "description": "Effect-native AI SDK with a managed Promise API for LLM, media, and provider access",
   "type": "module",

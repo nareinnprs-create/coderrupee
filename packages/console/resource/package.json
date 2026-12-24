@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@coderrupee/console-resource",
+  "version": "2.6.8",
   "license": "MIT",
   "dependencies": {
     "@cloudflare/workers-types": "catalog:"
