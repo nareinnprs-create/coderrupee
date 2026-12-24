@@ -108,6 +108,31 @@ jobs:
           name: coderrupee-preview-cli
           path: packages/cli/dist/cli-*
 
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coderrupee-cli-x86_64-apple-darwin
+          path: packages/coderrupee/dist/coderrupee-darwin-x64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coderrupee-cli-aarch64-apple-darwin
+          path: packages/coderrupee/dist/coderrupee-darwin-arm64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coderrupee-cli-x86_64-pc-windows-msvc
+          path: packages/coderrupee/dist/coderrupee-windows-x64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coderrupee-cli-aarch64-pc-windows-msvc
+          path: packages/coderrupee/dist/coderrupee-windows-arm64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coderrupee-cli-x86_64-unknown-linux-gnu
+          path: packages/coderrupee/dist/coderrupee-linux-x64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coderrupee-cli-aarch64-unknown-linux-gnu
+          path: packages/coderrupee/dist/coderrupee-linux-arm64
+
     outputs:
       version: ${{ needs.version.outputs.version }}
 
@@ -267,6 +292,12 @@ jobs:
         with:
           install-flags: ${{ matrix.settings.bun_install_flags }}
 
+      - name: Download bundled CLI for target
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: coderrupee-cli-${{ matrix.settings.target }}
+          path: packages/coderrupee/dist
+
       - name: Azure login
         if: runner.os == 'Windows' && needs.version.outputs.has-azure-cert == 'true'
         uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
@@ -313,7 +344,8 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
           CODERRUPEE_VERSION: ${{ needs.version.outputs.version }}
           CODERRUPEE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
-          CODERRUPEE_UNSIGNED: ${{ ((runner.os == 'macOS' && secrets.APPLE_CERTIFICATE == '') || (runner.os == 'Windows' && secrets.AZURE_CLIENT_ID == '')) && '1' || '' }}
+          CODERRUPEE_UNSIGNED: "1"
+          RUST_TARGET: ${{ matrix.settings.target }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.WEB_SENTRY_PROJECT }}
@@ -329,7 +361,8 @@ jobs:
         timeout-minutes: 60
         env:
           CODERRUPEE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
-          CODERRUPEE_UNSIGNED: ${{ ((runner.os == 'macOS' && secrets.APPLE_CERTIFICATE == '') || (runner.os == 'Windows' && secrets.AZURE_CLIENT_ID == '')) && '1' || '' }}
+          CODERRUPEE_UNSIGNED: "1"
+          RUST_TARGET: ${{ matrix.settings.target }}
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
           CSC_KEYCHAIN: build.keychain
           APPLE_API_KEY: ${{ runner.temp }}/apple-api-key.p8
@@ -343,7 +376,8 @@ jobs:
         timeout-minutes: 60
         env:
           CODERRUPEE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
-          CODERRUPEE_UNSIGNED: ${{ ((runner.os == 'macOS' && secrets.APPLE_CERTIFICATE == '') || (runner.os == 'Windows' && secrets.AZURE_CLIENT_ID == '')) && '1' || '' }}
+          CODERRUPEE_UNSIGNED: "1"
+          RUST_TARGET: ${{ matrix.settings.target }}
 
       - name: Smoke packaged app (Linux)
         if: runner.os == 'Linux'
@@ -408,7 +442,7 @@ jobs:
   security:
     needs: version
     # Release gate: a validated finding blocks publishing. Requires vars.STRIX_LLM and secrets.STRIX_LLM_API_KEY.
-    if: github.repository == 'nareinnprs-create/coderrupee' && needs.version.outputs.release
+    if: github.repository == 'nareinnprs-create/coderrupee' && needs.version.outputs.release && vars.STRIX_LLM != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:

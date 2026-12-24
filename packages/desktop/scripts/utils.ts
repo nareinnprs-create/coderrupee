@@ -113,10 +113,24 @@ export function windowsify(path: string) {
 
 export const CLI_VERSION_FILE = "resources/coderrupee-cli.version"
 
-export function distCliBinaryPath(platform = process.platform, arch = process.arch) {
-  const os = platform === "win32" ? "windows" : platform
-  const name = `coderrupee-${os}-${arch}`
-  return `../coderrupee/dist/${name}/bin/${platform === "win32" ? "coderrupee.exe" : "coderrupee"}`
+export function distCliBinaryPath(platform?: NodeJS.Platform, arch?: string) {
+  const targetPlatform = RUST_TARGET?.includes("windows")
+    ? "win32"
+    : RUST_TARGET?.includes("darwin")
+      ? "darwin"
+      : RUST_TARGET?.includes("linux")
+        ? "linux"
+        : undefined
+  const targetArch = RUST_TARGET?.startsWith("aarch64")
+    ? "arm64"
+    : RUST_TARGET?.startsWith("x86_64")
+      ? "x64"
+      : undefined
+  const resolvedPlatform = platform ?? targetPlatform ?? process.platform
+  const resolvedArch = arch ?? targetArch ?? process.arch
+  const os = resolvedPlatform === "win32" ? "windows" : resolvedPlatform
+  const name = `coderrupee-${os}-${resolvedArch}`
+  return `../coderrupee/dist/${name}/bin/${resolvedPlatform === "win32" ? "coderrupee.exe" : "coderrupee"}`
 }
 
 export function cliVersionFromBinary(binaryPath: string) {
