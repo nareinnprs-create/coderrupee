@@ -386,6 +386,7 @@ jobs:
         working-directory: packages/desktop
         timeout-minutes: 60
         env:
+          CODERRUPEE_VERSION: ${{ needs.version.outputs.version }}
           CODERRUPEE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
           CODERRUPEE_UNSIGNED: "1"
           RUST_TARGET: ${{ matrix.settings.target }}
