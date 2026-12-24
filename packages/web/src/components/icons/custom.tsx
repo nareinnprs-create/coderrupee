@@ -36,16 +36,17 @@ export function IconGemini(props: JSX.SvgSVGAttributes<SVGSVGElement>) {
   )
 }
 
-export function IconOpencode(props: JSX.SvgSVGAttributes<SVGSVGElement>) {
+export function IconCoderRupee(props: JSX.SvgSVGAttributes<SVGSVGElement>) {
   return (
     <svg {...props} viewBox="0 0 70 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2" y="2" width="66" height="66" rx="14" fill="#0f1222" />
       <path
-        fill-rule="evenodd"
-        clip-rule="evenodd"
-        d="M0 13H35V58H0V13ZM26.25 22.1957H8.75V48.701H26.25V22.1957Z"
-        fill="currentColor"
+        d="M23 51V19h15a10.5 10.5 0 0 1 0 21h-7l13 11"
+        stroke="#ff6b5e"
+        stroke-width="5.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       />
-      <path d="M43.75 13H70V22.1957H52.5V48.701H70V57.8967H43.75V13Z" fill="currentColor" />
     </svg>
   )
 }
