@@ -1,6 +1,6 @@
 export * as Credential from "./credential"
 
-import { asc, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { Context, Effect, Layer, Option, Schema } from "effect"
 import { Credential } from "@coderrupee/schema/credential"
 import { Integration } from "@coderrupee/schema/integration"
