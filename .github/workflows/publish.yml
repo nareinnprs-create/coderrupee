@@ -561,7 +561,20 @@ jobs:
           path: /tmp/desktop
           merge-multiple: true
 
-
+      - name: Overlay ad-hoc signed macOS CLI assets
+        if: needs.version.outputs.release && github.ref_name != 'beta'
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          # macOS jobs re-sign the CLI and re-upload the release zip; npm and the
+          # Homebrew checksums must use those signed bytes, not the cross-built ones.
+          for d in coderrupee-darwin-x64 coderrupee-darwin-arm64; do
+            gh release download "v${{ needs.version.outputs.version }}" --pattern "$d.zip" --dir packages/coderrupee/dist --clobber --repo "${{ needs.version.outputs.repo }}"
+            rm -rf "/tmp/$d" && mkdir -p "/tmp/$d"
+            unzip -q "packages/coderrupee/dist/$d.zip" -d "/tmp/$d"
+            cp "/tmp/$d/coderrupee" "packages/coderrupee/dist/$d/bin/coderrupee"
+            chmod +x "packages/coderrupee/dist/$d/bin/coderrupee"
+          done
 
       - name: Cache apt packages (AUR)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0

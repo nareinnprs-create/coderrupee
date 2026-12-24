@@ -78,7 +78,7 @@ const tasks = Object.entries(binaries).map(async ([name]) => {
   await publish(`./dist/${dirs[name]}`, name, binaries[name])
 })
 await Promise.all(tasks)
-await publish(`./dist/${pkg.name}`, "@coderrupee/cli", version)
+await publish(`./dist/${pkg.name}`, `${pkg.name}-ai`, version)
 
 const image = "ghcr.io/nareinnprs-create/coderrupee"
 const platforms = "linux/amd64,linux/arm64"
