@@ -96,7 +96,45 @@ See `EXTERNAL-ITEMS-2026-12-23.md` for full list: GitHub 2.6.7 release/feed publ
 
 ## Risks / notes
 - Code is unsigned; SmartScreen prompt remains until signing certs are configured.
-- Updater feed still points to stale GitHub `v1.2.4`; code now refuses downgrade and reports up-to-date; real auto-update requires publishing a 2.6.7 release.
-- `@coderrupee/plugin@2.6.7` is not published; project-local plugin auto-install logs a warning until packages are published/bundled.
+- ~~Updater feed still points to stale GitHub `v1.2.4`~~ — superseded by the 2.6.7 release below.
+- ~~`@coderrupee/plugin@2.6.7` is not published~~ — superseded by the 2.6.7 release below.
 - E2E full 117-test rerun after the final client alias fix was not repeated (all affected specs pass 34/34; earlier non-timeline 92 passed + 3 flaky retried); CPU-load flakiness can still require retries.
 - Native Rust/Rune host rewrite is not attempted; Electron + Rune UI emulation remains the architecture.
+
+---
+
+## Release publication (2026-12-24, unsigned, all OS)
+
+**Workflow:** Actions run `51625499350` (`publish.yml`, `workflow_dispatch`, ref `v2-completion`, sha `71936292d5`) — **success**.
+**Release:** https://github.com/nareinnprs-create/coderrupee/releases/tag/v2.6.7 — published `2026-12-24T17:13:38Z`, not draft, not prerelease, latest.
+**Tag:** `v2.6.7` -> `608f14d9293ec9fdb1b1456f8be26b6f42e62ba9` (`release: v2.6.7`, parent `71936292d5`). Release `targetCommitish` field still displays the draft's original target `5a63a5215a`; the tag commit is authoritative.
+
+**CI fixes made during release (commits `9a50436e7e`, `5a63a5215a`, `f181df04e8`, `2e3991c8dd`, `8b7040d13d`, `71936292d5`, `29bdc2d2a0`):**
+- `build-electron` now `needs: build-cli` and downloads target-specific CLI artifact into `packages/coderrupee/dist/<cli_dir>`.
+- Windows ARM64 desktop moved to native `windows-11-arm` runner with `--os=win32 --cpu=arm64`.
+- AppImage toolset pinned to `1.0.3` (static FUSE3-compatible runtime) for x64 + arm64.
+- macOS jobs ad-hoc sign the bundled CLI and re-upload refreshed darwin release zips; `syncLocalCliToResources` re-signs on macOS.
+- Signing branches forced off (`apple=false`, `azure=false`) and `CODERRUPEE_UNSIGNED=1` for all OS builds; `verify-build.ts` added after Build.
+- `installManifest` write restricted to Windows (no write into sealed macOS app bundle).
+- `postinstall.mjs` and `utils.ts` CLI package names aligned to `@coderrupee/coderrupee-*`; Homebrew formula class fixed to `Coderrupee`.
+- `setup-bun` cache key now `hashFiles('bun.lock')` (recursive `**/bun.lock` timed out on `macos-26-intel`).
+- Publish job gated on `needs.version.outputs.release != ''`; dead `release-unsigned-mac.yml` removed.
+- Follow-up `29bdc2d2a0`: publish job overlays ad-hoc signed macOS zips before npm/Homebrew checksum computation; `coderrupee-ai` idempotency check fixed.
+
+**Release assets (33):**
+- Windows: `coderrupee-desktop-win-x64.exe` 226,689,057; `coderrupee-desktop-win-arm64.exe` 209,685,891 (+ blockmaps); CLI `coderrupee-windows-{x64,x64-baseline,arm64}.zip`.
+- macOS: `coderrupee-desktop-mac-{x64,arm64}.{dmg,zip,app.tar.gz}` (+ blockmaps); CLI `coderrupee-darwin-{x64,x64-baseline,arm64}.zip`.
+- Linux: `coderrupee-desktop-linux-x86_64.{AppImage,rpm}`, `coderrupee-desktop-linux-amd64.deb`, `coderrupee-desktop-linux-arm64.{AppImage,deb,rpm}`, `coderrupee-desktop-linux-aarch64.rpm`; CLI `coderrupee-linux-{x64,x64-baseline,arm64}.tar.gz`.
+- Feeds: `latest.yml`, `latest-mac.yml`, `latest-linux.yml`, `latest-linux-arm64.yml` (all `version: 2.6.7`).
+
+**Unsigned verification:** Windows x64 and arm64 installer PEs parsed with security directory size 0 (no Authenticode); workflow imported no Apple/Azure certs (`apple=false`, `azure=false`) and built with `CODERRUPEE_UNSIGNED=1`. macOS CLI binaries carry ad-hoc `LC_CODE_SIGNATURE` and are re-signed ad-hoc on macOS runners. No Developer ID / Authenticode / notarization.
+
+**Published channels:**
+- npm: `coderrupee-ai@2.6.7`, `@coderrupee/sdk@2.6.7`, `@coderrupee/plugin@2.6.7`, `@coderrupee/ui@2.6.7`, and 9 `@coderrupee/coderrupee-*@2.6.7` platform packages; registry `latest` dist-tag verified `2.6.7`. `coderrupee-ai@2.6.7` tarball postinstall uses `@coderrupee/coderrupee-${platform}-${arch}`.
+- GHCR: `ghcr.io/nareinnprs-create/coderrupee:2.6.7` and `:latest`, OCI index with `linux/amd64` + `linux/arm64`.
+- Homebrew: `nareinnprs-create/homebrew-tap` `coderrupee.rb` `version "2.6.7"`, `class Coderrupee`; macOS sha256 corrected in tap commit `0263599e02` to signed release zips (`7db22a4b…` x64, `22779c12…` arm64); Linux sha256 match release assets.
+- GitHub `dev` branch fast-forwarded `c7d34312e` -> `da452dc90` with version sync commit from publish script.
+
+**Skipped by missing secrets (tracked in `EXTERNAL-ITEMS-2026-12-23.md`):** AUR (`AUR_KEY`), `latest.json` (`TAURI_SIGNING_PRIVATE_KEY`), STRIX security job (`vars.STRIX_LLM`), Windows/macOS signing certs, Chocolatey/Scoop.
+
+**Not verified:** Homebrew install on a real Mac, Linux AppImage/deb/rpm install on real x64/arm64 hosts, macOS Gatekeeper launch, and Windows ARM64 launch were not executed on hardware here; verification is from CI packaging, smoke steps, checksums, and artifact inspection.
