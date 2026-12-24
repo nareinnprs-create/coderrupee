@@ -29,7 +29,7 @@
     },
     "packages/ai": {
       "name": "@coderrupee/ai",
-      "version": "2.2.7",
+      "version": "2.6.7",
       "dependencies": {
         "@aws-sdk/credential-providers": "3.1057.0",
         "@coderrupee/schema": "workspace:*",
@@ -51,7 +51,7 @@
     },
     "packages/app": {
       "name": "@coderrupee/app",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/client": "workspace:*",
         "@coderrupee/core": "workspace:*",
@@ -127,7 +127,7 @@
     },
     "packages/cli": {
       "name": "@coderrupee/cli",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "bin": {
         "lildax": "./bin/lildax.cjs",
       },
@@ -152,6 +152,7 @@
     },
     "packages/client": {
       "name": "@coderrupee/client",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/protocol": "workspace:*",
         "@coderrupee/schema": "workspace:*",
@@ -180,7 +181,7 @@
     },
     "packages/codemode": {
       "name": "@coderrupee/codemode",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "acorn": "8.15.0",
         "effect": "catalog:",
@@ -194,7 +195,7 @@
     },
     "packages/coderrupee": {
       "name": "coderrupee",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "bin": {
         "coderrupee": "./bin/coderrupee",
       },
@@ -326,7 +327,7 @@
     },
     "packages/console/app": {
       "name": "@coderrupee/console-app",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@cloudflare/vite-plugin": "1.15.2",
         "@coderrupee/console-core": "workspace:*",
@@ -363,7 +364,7 @@
     },
     "packages/console/core": {
       "name": "@coderrupee/console-core",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@aws-sdk/client-sts": "3.782.0",
         "@coderrupee/console-mail": "workspace:*",
@@ -390,7 +391,7 @@
     },
     "packages/console/function": {
       "name": "@coderrupee/console-function",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@ai-sdk/anthropic": "3.0.82",
         "@ai-sdk/openai": "3.0.48",
@@ -413,7 +414,7 @@
     },
     "packages/console/mail": {
       "name": "@coderrupee/console-mail",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@jsx-email/all": "2.2.3",
         "@jsx-email/cli": "1.4.3",
@@ -425,6 +426,7 @@
     },
     "packages/console/resource": {
       "name": "@coderrupee/console-resource",
+      "version": "2.6.7",
       "dependencies": {
         "@cloudflare/workers-types": "catalog:",
       },
@@ -437,7 +439,7 @@
     },
     "packages/console/support": {
       "name": "@coderrupee/console-support",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@cloudflare/vite-plugin": "1.15.2",
         "@coderrupee/console-core": "workspace:*",
@@ -457,7 +459,7 @@
     },
     "packages/core": {
       "name": "@coderrupee/core",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "bin": {
         "coderrupee": "./bin/coderrupee",
       },
@@ -610,7 +612,7 @@
     },
     "packages/effect-drizzle-sqlite": {
       "name": "@coderrupee/effect-drizzle-sqlite",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
@@ -624,7 +626,7 @@
     },
     "packages/effect-sqlite-node": {
       "name": "@coderrupee/effect-sqlite-node",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "effect": "catalog:",
       },
@@ -636,7 +638,7 @@
     },
     "packages/enterprise": {
       "name": "@coderrupee/enterprise",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/client": "workspace:*",
         "@coderrupee/core": "workspace:*",
@@ -669,7 +671,7 @@
     },
     "packages/function": {
       "name": "@coderrupee/function",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@octokit/auth-app": "8.0.1",
         "@octokit/rest": "catalog:",
@@ -685,7 +687,7 @@
     },
     "packages/gui-plugins": {
       "name": "@coderrupee/gui-plugins",
-      "version": "2.2.7",
+      "version": "2.6.7",
       "dependencies": {
         "@betteroffice/docx": "0.4.3",
         "@betteroffice/fonts": "0.4.0",
@@ -732,7 +734,7 @@
     },
     "packages/http-recorder": {
       "name": "@coderrupee/http-recorder",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@effect/platform-node": "4.1.0",
         "@effect/platform-node-shared": "4.1.0",
@@ -751,6 +753,7 @@
     },
     "packages/httpapi-codegen": {
       "name": "@coderrupee/httpapi-codegen",
+      "version": "2.6.7",
       "dependencies": {
         "effect": "catalog:",
         "prettier": "3.6.2",
@@ -763,7 +766,7 @@
     },
     "packages/latex": {
       "name": "@coderrupee/latex",
-      "version": "2.2.7",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/plugin": "workspace:*",
         "@opentui/core": "catalog:",
@@ -777,7 +780,7 @@
     },
     "packages/llm": {
       "name": "@coderrupee/llm",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/schema": "workspace:*",
         "@smithy/eventstream-codec": "4.2.14",
@@ -796,7 +799,7 @@
     },
     "packages/merman": {
       "name": "@coderrupee/merman",
-      "version": "0.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/plugin": "workspace:*",
         "@opentui/core": "catalog:",
@@ -810,7 +813,7 @@
     },
     "packages/nav-menus": {
       "name": "@coderrupee/nav-menus",
-      "version": "2.2.7",
+      "version": "2.6.7",
       "devDependencies": {
         "@happy-dom/global-registrator": "20.0.11",
         "@types/bun": "catalog:",
@@ -821,7 +824,7 @@
     },
     "packages/patchmark": {
       "name": "@coderrupee/patchmark",
-      "version": "2.2.7",
+      "version": "2.6.7",
       "devDependencies": {
         "@tsconfig/bun": "catalog:",
         "@types/bun": "catalog:",
@@ -834,7 +837,7 @@
     },
     "packages/plugin": {
       "name": "@coderrupee/plugin",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@ai-sdk/provider": "3.0.8",
         "@coderrupee/ai": "workspace:*",
@@ -886,7 +889,7 @@
     },
     "packages/plugin-browser": {
       "name": "@coderrupee/plugin-browser",
-      "version": "2.2.7",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/plugin": "workspace:*",
         "@coderrupee/schema": "workspace:*",
@@ -901,6 +904,7 @@
     },
     "packages/protocol": {
       "name": "@coderrupee/protocol",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/schema": "workspace:*",
         "effect": "catalog:",
@@ -913,6 +917,7 @@
     },
     "packages/schema": {
       "name": "@coderrupee/schema",
+      "version": "2.6.7",
       "dependencies": {
         "@standard-schema/spec": "1.1.0",
         "effect": "catalog:",
@@ -925,6 +930,7 @@
     },
     "packages/script": {
       "name": "@coderrupee/script",
+      "version": "2.6.7",
       "dependencies": {
         "semver": "^7.6.3",
       },
@@ -935,6 +941,7 @@
     },
     "packages/sdk-next": {
       "name": "@coderrupee/sdk-next",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/client": "workspace:*",
         "@coderrupee/core": "workspace:*",
@@ -950,7 +957,7 @@
     },
     "packages/sdk/js": {
       "name": "@coderrupee/sdk",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "cross-spawn": "catalog:",
       },
@@ -965,7 +972,7 @@
     },
     "packages/server": {
       "name": "@coderrupee/server",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/core": "workspace:*",
         "@coderrupee/protocol": "workspace:*",
@@ -980,7 +987,7 @@
     },
     "packages/session-ui": {
       "name": "@coderrupee/session-ui",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/client": "workspace:*",
         "@coderrupee/core": "workspace:*",
@@ -1031,7 +1038,7 @@
     },
     "packages/simulation": {
       "name": "@coderrupee/simulation",
-      "version": "2.2.7",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/ai": "workspace:*",
         "@coderrupee/core": "workspace:*",
@@ -1052,7 +1059,7 @@
     },
     "packages/slack": {
       "name": "@coderrupee/slack",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/sdk": "workspace:*",
         "@slack/bolt": "^3.17.1",
@@ -1065,7 +1072,7 @@
     },
     "packages/stats/app": {
       "name": "@coderrupee/stats-app",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/stats-core": "workspace:*",
         "@coderrupee/ui": "workspace:*",
@@ -1092,7 +1099,7 @@
     },
     "packages/stats/core": {
       "name": "@coderrupee/stats-core",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@aws-sdk/client-athena": "3.933.0",
         "@planetscale/database": "1.19.0",
@@ -1111,7 +1118,7 @@
     },
     "packages/stats/server": {
       "name": "@coderrupee/stats-server",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@aws-sdk/client-firehose": "3.933.0",
         "@coderrupee/stats-core": "workspace:*",
@@ -1129,6 +1136,7 @@
     },
     "packages/stories": {
       "name": "@coderrupee/stories",
+      "version": "2.6.7",
       "devDependencies": {
         "@coderrupee/client": "workspace:*",
         "@coderrupee/session-ui": "workspace:*",
@@ -1147,6 +1155,7 @@
     },
     "packages/storybook": {
       "name": "@coderrupee/storybook",
+      "version": "2.6.7",
       "devDependencies": {
         "@coderrupee/session-ui": "workspace:*",
         "@coderrupee/ui": "workspace:*",
@@ -1171,7 +1180,7 @@
     },
     "packages/theme": {
       "name": "@coderrupee/theme",
-      "version": "2.2.7",
+      "version": "2.6.7",
       "dependencies": {
         "@opentui/core": "catalog:",
         "effect": "catalog:",
@@ -1185,7 +1194,7 @@
     },
     "packages/tui": {
       "name": "@coderrupee/tui",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/core": "workspace:*",
         "@coderrupee/merman": "workspace:*",
@@ -1212,7 +1221,7 @@
     },
     "packages/ui": {
       "name": "@coderrupee/ui",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@coderrupee/util": "workspace:*",
         "@kitlangton/solid-motion": "0.2.2",
@@ -1269,7 +1278,7 @@
     },
     "packages/util": {
       "name": "@coderrupee/util",
-      "version": "2.2.7",
+      "version": "2.6.7",
       "dependencies": {
         "@effect/opentelemetry": "catalog:",
         "@effect/platform-node": "catalog:",
@@ -1308,7 +1317,7 @@
     },
     "packages/web": {
       "name": "@coderrupee/web",
-      "version": "2.0.0",
+      "version": "2.6.7",
       "dependencies": {
         "@astrojs/cloudflare": "12.6.3",
         "@astrojs/markdown-remark": "6.3.1",

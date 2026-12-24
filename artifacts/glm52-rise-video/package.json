@@ -1,5 +1,6 @@
 {
   "name": "glm52-rise-video",
+  "version": "2.6.7",
   "private": true,
   "type": "module",
   "scripts": {
