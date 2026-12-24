@@ -207,7 +207,7 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
     Stream.runForEach((event) =>
       dispatch({
         type: event.type === "session.deleted" ? "session.deleted" : "session.moved",
-        sessionID: event.data.sessionID,
+        sessionID: (event.data as { sessionID: Session.ID }).sessionID,
       }),
     ),
     Effect.forkScoped({ startImmediately: true }),
