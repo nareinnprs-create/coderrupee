@@ -18,7 +18,7 @@ export const setOpenCodeEventAliases = (value: boolean | undefined) => {
 }
 export const openCodeEventAliasesEnabled = () => {
   if (aliasOverride !== undefined) return aliasOverride
-  const value = process.env.CODERRUPEE_OPENCODE_EVENT_ALIASES ?? process.env.CODERRUPEE_EVENT_ALIASES
+  const value = process.env.CODERRUPEE_EVENT_ALIASES ?? process.env.CODERRUPEE_OPENCODE_EVENT_ALIASES
   // Upstream OpenCode 2.6.7 emits session.*; dual-emit by default and allow explicit opt-out.
   return !(value === "0" || value?.toLowerCase() === "false")
 }

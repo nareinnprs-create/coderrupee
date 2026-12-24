@@ -1350,7 +1350,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "Інсталювати CLI...",
   "desktop.cli.installed.title": "CLI інстальовано",
-  "desktop.cli.installed.message": "CLI інстальовано в {{path}}\n\nПерезапустіть термінал, щоб використовувати команду «opencode2».",
+  "desktop.cli.installed.message": "CLI інстальовано в {{path}}\n\nПерезапустіть термінал, щоб використовувати команду «coderrupee».",
   "desktop.cli.failed.title": "Не вдалося інсталювати",
   "desktop.cli.failed.message": "Не вдалося інсталювати CLI: {{error}}",
   "desktop.onboarding.defaultProject": "Типовий проєкт",

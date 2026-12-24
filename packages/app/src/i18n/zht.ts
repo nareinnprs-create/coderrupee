@@ -1306,7 +1306,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "安裝 CLI...",
   "desktop.cli.installed.title": "CLI 已安裝",
-  "desktop.cli.installed.message": "CLI 已安裝至 {{path}}\n\n請重新啟動終端機，以使用「opencode2」命令。",
+  "desktop.cli.installed.message": "CLI 已安裝至 {{path}}\n\n請重新啟動終端機，以使用「coderrupee」命令。",
   "desktop.cli.failed.title": "安裝失敗",
   "desktop.cli.failed.message": "無法安裝 CLI：{{error}}",
   "desktop.onboarding.defaultProject": "預設專案",

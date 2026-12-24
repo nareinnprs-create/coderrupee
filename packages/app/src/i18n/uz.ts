@@ -1254,7 +1254,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "CLI o‘rnatish...",
   "desktop.cli.installed.title": "CLI o‘rnatildi",
-  "desktop.cli.installed.message": "CLI {{path}} manziliga o‘rnatildi\n\n'opencode2' buyrug‘idan foydalanish uchun terminalni qayta ishga tushiring.",
+  "desktop.cli.installed.message": "CLI {{path}} manziliga o‘rnatildi\n\n'coderrupee' buyrug‘idan foydalanish uchun terminalni qayta ishga tushiring.",
   "desktop.cli.failed.title": "O‘rnatish amalga oshmadi",
   "desktop.cli.failed.message": "CLI o‘rnatib bo‘lmadi: {{error}}",
   "desktop.onboarding.defaultProject": "Standart loyiha",

@@ -1282,7 +1282,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "Installer la CLI...",
   "desktop.cli.installed.title": "CLI installée",
-  "desktop.cli.installed.message": "La CLI a été installée dans {{path}}.\n\nRedémarrez votre terminal pour utiliser la commande 'opencode2'.",
+  "desktop.cli.installed.message": "La CLI a été installée dans {{path}}.\n\nRedémarrez votre terminal pour utiliser la commande 'coderrupee'.",
   "desktop.cli.failed.title": "Échec de l'installation",
   "desktop.cli.failed.message": "Échec de l'installation de la CLI : {{error}}",
   "desktop.onboarding.defaultProject": "Projet par défaut",

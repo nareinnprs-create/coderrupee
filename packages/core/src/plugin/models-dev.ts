@@ -172,8 +172,9 @@ export const ModelsDevPlugin = define({
         const data = yield* modelsDev.get()
         for (const item of Object.values(data)) {
           const integrationID = item.id === "opencode" ? "coderrupee" : item.id
+          const name = item.id === "opencode" ? "CoderRupee" : item.id === "opencode-go" ? "CoderRupee Go" : item.name
           integrations.update(integrationID, (integration) => {
-            integration.name = integrationID === "coderrupee" ? "CoderRupee" : item.name
+            integration.name = name
           })
           // GitHub Copilot authenticates through its OAuth device flow; a bare API key cannot work.
           if (item.id !== "github-copilot") {
@@ -182,7 +183,12 @@ export const ModelsDevPlugin = define({
               method: { type: "key" },
             })
           }
-          const env = item.id === "github-copilot" ? ["COPILOT_GITHUB_TOKEN"] : [...item.env]
+          const env =
+            item.id === "github-copilot"
+              ? ["COPILOT_GITHUB_TOKEN"]
+              : item.id === "opencode" || item.id === "opencode-go"
+                ? ["CODERRUPEE_API_KEY"]
+                : [...item.env]
           if (env.length > 0) {
             integrations.method.update({
               integrationID,
@@ -199,8 +205,9 @@ export const ModelsDevPlugin = define({
         const speeds = modelSpeedsEnabled(config ? yield* config.entries() : [])
         for (const item of Object.values(data)) {
           const providerID = ProviderV2.ID.make(item.id)
+          const name = item.id === "opencode" ? "CoderRupee" : item.id === "opencode-go" ? "CoderRupee Go" : item.name
           catalog.provider.update(providerID, (provider) => {
-            provider.name = item.name
+            provider.name = name
             provider.integrationID = Integration.ID.make(item.id === "opencode" ? "coderrupee" : item.id)
             provider.api = item.npm
               ? {

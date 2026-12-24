@@ -41,14 +41,6 @@ export function useSettingsCommand() {
       onSelect: () => settings.open("automations"),
     },
     {
-      id: "secrets.open",
-      title: language.t("command.secrets.open"),
-      description: language.t("command.secrets.open.description"),
-      category: language.t("command.category.settings"),
-      slash: "secret",
-      onSelect: () => settings.open("secrets"),
-    },
-    {
       id: "developer.open",
       title: language.t("command.developer.open"),
       description: language.t("command.developer.open.description"),

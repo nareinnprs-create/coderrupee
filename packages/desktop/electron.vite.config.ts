@@ -2,6 +2,7 @@ import { sentryVitePlugin } from "@sentry/vite-plugin"
 import { defineConfig } from "electron-vite"
 import appPlugin from "@coderrupee/app/vite"
 import * as fs from "node:fs/promises"
+import pkg from "./package.json"
 
 const CODERRUPEE_SERVER_DIST = "../coderrupee/dist/node"
 
@@ -98,6 +99,10 @@ const require = __cjs_mod__.createRequire(import.meta.url);
     },
   },
   renderer: {
+    define: {
+      "import.meta.env.VITE_CODERRUPEE_CHANNEL": JSON.stringify(channel),
+      "import.meta.env.VITE_CODERRUPEE_VERSION": JSON.stringify(process.env.CODERRUPEE_VERSION ?? pkg.version),
+    },
     plugins: [appPlugin, sentry],
     publicDir: "../../../app/public",
     root: "src/renderer",

@@ -62,17 +62,24 @@ if (Script.release && !Script.preview) {
   await $`git commit -am "release: ${tag}"`
   await $`git tag -d ${tag}`.nothrow()
   await $`git tag ${tag}`
-  await $`git push origin refs/tags/${tag} --force-with-lease --no-verify`
+  await $`git push origin refs/tags/${tag} --force --no-verify`
   await new Promise((resolve) => setTimeout(resolve, 5_000))
   await $`git fetch origin`
-  await $`git checkout -B dev origin/dev`
-  await prepareReleaseFiles()
-  await $`git commit -am "sync release versions for ${tag}"`
-  await $`git push origin HEAD:dev --no-verify`
 }
 
 if (Script.release) {
-  // CoderRupee clients resolve updates through GitHub's Latest release, so keep it on 1.x explicitly.
+  // Finalize the GitHub release before optional dev-branch sync so a failed sync never strands a draft.
   if (Script.preview) await $`gh release edit ${tag} --draft=false --prerelease --repo ${process.env.GH_REPO}`
   else await $`gh release edit ${tag} --draft=false --latest --repo ${process.env.GH_REPO}`
+}
+
+if (Script.release && !Script.preview) {
+  try {
+    await $`git checkout -B dev origin/dev`
+    await prepareReleaseFiles()
+    await $`git commit -am "sync release versions for ${tag}"`
+    await $`git push origin HEAD:dev --no-verify`
+  } catch (error) {
+    console.error("dev branch version sync failed; release is already published", error)
+  }
 }

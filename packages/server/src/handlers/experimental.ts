@@ -447,7 +447,11 @@ export const ExperimentalHandler = HttpApiBuilder.group(Api, "server.experimenta
           })
           const experimental = ctx.payload.experimental
           if (experimental && typeof experimental === "object" && !Array.isArray(experimental)) {
-            const value = (experimental as Record<string, unknown>).opencode_event_aliases
+            const fields = experimental as Record<string, unknown>
+            const value =
+              typeof fields.coderrupee_event_aliases === "boolean"
+                ? fields.coderrupee_event_aliases
+                : fields.opencode_event_aliases
             if (typeof value === "boolean") setOpenCodeEventAliases(value)
           }
           const location = yield* Location.Service

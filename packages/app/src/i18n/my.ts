@@ -1259,7 +1259,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "CLI ကို ထည့်သွင်းရန်...",
   "desktop.cli.installed.title": "CLI ထည့်သွင်းပြီးပါပြီ",
-  "desktop.cli.installed.message": "CLI ကို {{path}} တွင် ထည့်သွင်းပြီးပါပြီ\n\n'opencode2' အမိန့်ကို အသုံးပြုရန် Terminal ကို ပြန်လည်စတင်ပါ။",
+  "desktop.cli.installed.message": "CLI ကို {{path}} တွင် ထည့်သွင်းပြီးပါပြီ\n\n'coderrupee' အမိန့်ကို အသုံးပြုရန် Terminal ကို ပြန်လည်စတင်ပါ။",
   "desktop.cli.failed.title": "ထည့်သွင်းမှု မအောင်မြင်ပါ",
   "desktop.cli.failed.message": "CLI ကို ထည့်သွင်း၍ မရပါ: {{error}}",
   "desktop.onboarding.defaultProject": "မူရင်း ပရောဂျက်",

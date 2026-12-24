@@ -1254,7 +1254,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "تثبيت CLI...",
   "desktop.cli.installed.title": "تم تثبيت CLI",
-  "desktop.cli.installed.message": "تم تثبيت CLI في ⁨{{path}}⁩\n\nأعد تشغيل المحطة الطرفية لاستخدام الأمر 'opencode2'.",
+  "desktop.cli.installed.message": "تم تثبيت CLI في ⁨{{path}}⁩\n\nأعد تشغيل المحطة الطرفية لاستخدام الأمر 'coderrupee'.",
   "desktop.cli.failed.title": "فشل التثبيت",
   "desktop.cli.failed.message": "فشل تثبيت CLI: ⁨{{error}}⁩",
   "desktop.onboarding.defaultProject": "المشروع الافتراضي",

@@ -1248,7 +1248,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "Տեղադրել CLI-ն...",
   "desktop.cli.installed.title": "CLI-ն տեղադրված է",
-  "desktop.cli.installed.message": "CLI-ն տեղադրվել է {{path}} ուղում\n\nՎերագործարկեք տերմինալը՝ 'opencode2' հրամանն օգտագործելու համար։",
+  "desktop.cli.installed.message": "CLI-ն տեղադրվել է {{path}} ուղում\n\nՎերագործարկեք տերմինալը՝ 'coderrupee' հրամանն օգտագործելու համար։",
   "desktop.cli.failed.title": "Տեղադրումը ձախողվեց",
   "desktop.cli.failed.message": "Չհաջողվեց տեղադրել CLI-ն՝ {{error}}",
   "desktop.onboarding.defaultProject": "Կանխադրված նախագիծ",

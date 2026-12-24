@@ -30,12 +30,12 @@ export default function TermsOfService() {
               </p>
 
               <p>
-                Email: <a href="mailto:help@anoma.ly">help@anoma.ly</a>
+                Email: <a href="mailto:hello@coderrupee.ai">hello@coderrupee.ai</a>
               </p>
 
               <p>
                 These Terms of Use (the "Terms") are a binding contract between you and{" "}
-                <strong>ANOMALY INNOVATIONS, INC.</strong> ("CoderRupee," "we" and "us"). Your use of the Services in any
+                <strong>OPRAIZ TECHNOLOGY PVT LTD.</strong> ("CoderRupee," "we" and "us"). Your use of the Services in any
                 way means that you agree to all of these Terms, and these Terms will remain in effect while you use the
                 Services. These Terms include the provisions in this document as well as those in the Privacy Policy{" "}
                 <a href={language.route("/legal/privacy-policy")}>https://coderrupee.ai/legal/privacy-policy</a>.{" "}
@@ -114,7 +114,7 @@ export default function TermsOfService() {
                 attempt to register for or otherwise use the Services or send us any personal information. If we learn
                 we have collected personal information from a child under 13 years of age, we will delete that
                 information as quickly as possible. If you believe that a child under 13 years of age may have provided
-                us personal information, please contact us at <a href="mailto:help@anoma.ly">help@anoma.ly</a>.
+                us personal information, please contact us at <a href="mailto:hello@coderrupee.ai">hello@coderrupee.ai</a>.
               </p>
 
               <h2 id="what-are-the-basics">What are the basics of using CoderRupee?</h2>
@@ -320,7 +320,7 @@ export default function TermsOfService() {
                 specified time of the trial. You must stop using a Paid Service before the end of the trial period in
                 order to avoid being charged for that Paid Service. If you cancel prior to the end of the trial period
                 and are inadvertently charged for a Paid Service, please contact us at{" "}
-                <a href="mailto:help@anoma.ly">help@anoma.ly</a>.
+                <a href="mailto:hello@coderrupee.ai">hello@coderrupee.ai</a>.
               </p>
 
               <h2 id="what-if-i-want-to-stop">What if I want to stop using the Services?</h2>
@@ -358,7 +358,7 @@ export default function TermsOfService() {
                 procedures, costs, expenses, damages or liabilities arising out of use of, or in any way related to your
                 participation in, the Services. The CoderRupee Parties make no representations or warranties regarding
                 suggestions or recommendations of services or products offered or purchased through or in connection
-                with the Services. THE SERVICES AND CONTENT ARE PROVIDED BY OPENCODE (AND ITS LICENSORS AND SUPPLIERS)
+                with the Services. THE SERVICES AND CONTENT ARE PROVIDED BY CODERRUPEE (AND ITS LICENSORS AND SUPPLIERS)
                 ON AN "AS-IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING, WITHOUT
                 LIMITATION, IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT,
                 OR THAT USE OF THE SERVICES WILL BE UNINTERRUPTED OR ERROR-FREE. SOME STATES DO NOT ALLOW LIMITATIONS ON
@@ -369,12 +369,12 @@ export default function TermsOfService() {
               <p>
                 TO THE FULLEST EXTENT ALLOWED BY APPLICABLE LAW, UNDER NO CIRCUMSTANCES AND UNDER NO LEGAL THEORY
                 (INCLUDING, WITHOUT LIMITATION, TORT, CONTRACT, STRICT LIABILITY, OR OTHERWISE) SHALL ANY OF THE
-                OPENCODE PARTIES BE LIABLE TO YOU OR TO ANY OTHER PERSON FOR (A) ANY INDIRECT, SPECIAL, INCIDENTAL,
+                CODERRUPEE PARTIES BE LIABLE TO YOU OR TO ANY OTHER PERSON FOR (A) ANY INDIRECT, SPECIAL, INCIDENTAL,
                 PUNITIVE OR CONSEQUENTIAL DAMAGES OF ANY KIND, INCLUDING DAMAGES FOR LOST PROFITS, BUSINESS
                 INTERRUPTION, LOSS OF DATA, LOSS OF GOODWILL, WORK STOPPAGE, ACCURACY OF RESULTS, OR COMPUTER FAILURE OR
                 MALFUNCTION, (B) ANY SUBSTITUTE GOODS, SERVICES OR TECHNOLOGY, (C) ANY AMOUNT, IN THE AGGREGATE, IN
                 EXCESS OF THE GREATER OF (I) ONE-HUNDRED ($100) DOLLARS OR (II) THE AMOUNTS PAID AND/OR PAYABLE BY YOU
-                TO OPENCODE IN CONNECTION WITH THE SERVICES IN THE TWELVE (12) MONTH PERIOD PRECEDING THIS APPLICABLE
+                TO CODERRUPEE IN CONNECTION WITH THE SERVICES IN THE TWELVE (12) MONTH PERIOD PRECEDING THIS APPLICABLE
                 CLAIM OR (D) ANY MATTER BEYOND OUR REASONABLE CONTROL. SOME STATES DO NOT ALLOW THE EXCLUSION OR
                 LIMITATION OF INCIDENTAL OR CONSEQUENTIAL OR CERTAIN OTHER DAMAGES, SO THE ABOVE LIMITATION AND
                 EXCLUSIONS MAY NOT APPLY TO YOU.
@@ -447,11 +447,11 @@ export default function TermsOfService() {
 
               <h4>Waiver of Jury Trial</h4>
               <p>
-                YOU AND OPENCODE WAIVE ANY CONSTITUTIONAL AND STATUTORY RIGHTS TO GO TO COURT AND HAVE A TRIAL IN FRONT
+                YOU AND CODERRUPEE WAIVE ANY CONSTITUTIONAL AND STATUTORY RIGHTS TO GO TO COURT AND HAVE A TRIAL IN FRONT
                 OF A JUDGE OR JURY. You and CoderRupee are instead choosing to have claims and disputes resolved by
                 arbitration. Arbitration procedures are typically more limited, more efficient, and less costly than
                 rules applicable in court and are subject to very limited review by a court. In any litigation between
-                you and CoderRupee over whether to vacate or enforce an arbitration award, YOU AND OPENCODE WAIVE ALL
+                you and CoderRupee over whether to vacate or enforce an arbitration award, YOU AND CODERRUPEE WAIVE ALL
                 RIGHTS TO A JURY TRIAL, and elect instead to have the dispute be resolved by a judge.
               </p>
 
@@ -468,10 +468,10 @@ export default function TermsOfService() {
               <h4>Opt-out</h4>
               <p>
                 You have the right to opt out of the provisions of this Section by sending written notice of your
-                decision to opt out to the following address: 2443 Fillmore St #380-6343, San Francisco, CA 94115,
-                United States postmarked within thirty (30) days of first accepting these Terms. You must include (i)
-                your name and residence address, (ii) the email address and/or telephone number associated with your
-                account, and (iii) a clear statement that you want to opt out of these Terms' arbitration agreement.
+                decision to opt out to hello@coderrupee.ai within thirty (30) days of first accepting these Terms.
+                You must include (i) your name and residence address, (ii) the email address and/or telephone number
+                associated with your account, and (iii) a clear statement that you want to opt out of these Terms'
+                arbitration agreement.
               </p>
 
               <h4>Exclusive Venue</h4>

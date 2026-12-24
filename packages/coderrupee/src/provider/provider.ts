@@ -1476,6 +1476,7 @@ export function fromModelsDevProvider(provider: ModelsDev.Provider): Info {
 // aligned with models.dev so model resolution and saved configs keep working.
 const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
   opencode: "CoderRupee",
+  "opencode-go": "CoderRupee Go",
 }
 
 function modeOptions(model: Model, body: Record<string, unknown> | undefined) {

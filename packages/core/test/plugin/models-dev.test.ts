@@ -266,6 +266,14 @@ describe("ModelsDevPlugin", () => {
               api: "https://opencode.ai/inference/openai/v1",
               models: {},
             },
+            "opencode-go": {
+              id: "opencode-go",
+              name: "OpenCode Go",
+              env: ["OPENCODE_API_KEY"],
+              npm: "@ai-sdk/openai-compatible",
+              api: "https://opencode.ai/inference/go/openai/v1",
+              models: {},
+            },
           } satisfies Record<string, ModelsDev.Provider>),
         refresh: () => Effect.void,
       })
@@ -282,10 +290,15 @@ describe("ModelsDevPlugin", () => {
       expect(consoleIntegration?.name).toBe("CoderRupee")
       expect(consoleIntegration?.methods).toEqual([
         { type: "key" },
-        { type: "env", names: ["OPENCODE_API_KEY"] },
+        { type: "env", names: ["CODERRUPEE_API_KEY"] },
       ])
       const provider = yield* catalog.provider.get(ProviderV2.ID.opencode)
       expect(provider?.integrationID).toBe(Integration.ID.make("coderrupee"))
+      expect(provider?.name).toBe("CoderRupee")
+      const goIntegration = yield* integrations.get(Integration.ID.make("opencode-go"))
+      expect(goIntegration?.name).toBe("CoderRupee Go")
+      const goProvider = yield* catalog.provider.get(ProviderV2.ID.make("opencode-go"))
+      expect(goProvider?.name).toBe("CoderRupee Go")
     }),
   )
 

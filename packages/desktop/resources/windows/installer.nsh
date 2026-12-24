@@ -39,7 +39,10 @@
 !macroend
 
 ; install.json lives beside the executable in the install root (upstream shape).
+; electron-builder only writes InstallLocation to its own Software\<APP_GUID> key;
+; mirror it into the ARP uninstall entry so Windows and inventory tools see the install root.
 !macro customInstall
+  WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" InstallLocation "$INSTDIR"
   !insertmacro coderrupeeRunHelper '-Action manifest -Root "$INSTDIR" -AppId "${APP_ID}" -Channel "${CODERRUPEE_INSTALL_CHANNEL}"'
 !macroend
 

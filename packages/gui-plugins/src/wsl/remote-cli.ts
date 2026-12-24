@@ -15,7 +15,6 @@ export function discoverScript() {
   return `cli=""
 if [ -z "$cli" ] && command -v coderrupee >/dev/null 2>&1; then cli="$(command -v coderrupee)"; fi
 if [ -z "$cli" ] && [ -x "$HOME/.coderrupee/bin/coderrupee" ]; then cli="$HOME/.coderrupee/bin/coderrupee"; fi
-if [ -z "$cli" ] && [ -x "$HOME/.opencode/bin/opencode" ]; then cli="$HOME/.opencode/bin/opencode"; fi
 if [ -n "$cli" ]; then printf '%s\\n' "$cli"; fi
 `
 }

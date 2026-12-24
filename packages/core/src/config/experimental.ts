@@ -39,8 +39,11 @@ export const Experimental = Schema.StructWithRest(
   crash_reports: Schema.Boolean.pipe(Schema.optional).annotate({
     description: "Upload crash and session error reports to the control plane (default: off)",
   }),
-  opencode_event_aliases: Schema.Boolean.pipe(Schema.optional).annotate({
+  coderrupee_event_aliases: Schema.Boolean.pipe(Schema.optional).annotate({
     description: "Dual-emit OpenCode-compatible session.* aliases alongside session.next.* events (default: on)",
+  }),
+  opencode_event_aliases: Schema.Boolean.pipe(Schema.optional).annotate({
+    description: "Legacy alias for coderrupee_event_aliases.",
   }),
   mcp_apps: Schema.Boolean.pipe(Schema.optional).annotate({
     description: "Enable interactive MCP Apps (default: off)",

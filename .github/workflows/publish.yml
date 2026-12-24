@@ -597,6 +597,7 @@ jobs:
           ssh-keyscan -H aur.archlinux.org >> ~/.ssh/known_hosts || true
 
       - name: Upload desktop release assets
+        id: upload_desktop
         if: needs.version.outputs.release && github.ref_name != 'beta'
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
@@ -622,3 +623,15 @@ jobs:
           LATEST_YML_DIR: /tmp/latest-yml
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - name: Ensure release is published
+        if: always() && steps.upload_desktop.outcome == 'success' && needs.version.outputs.release != '' && github.ref_name != 'beta'
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          tag="v${{ needs.version.outputs.version }}"
+          state=$(gh release view "$tag" --json isDraft --jq .isDraft --repo "${{ needs.version.outputs.repo }}" 2>/dev/null || echo "missing")
+          echo "release $tag draft=$state"
+          if [ "$state" = "true" ]; then
+            gh release edit "$tag" --draft=false --latest --repo "${{ needs.version.outputs.repo }}"
+          fi

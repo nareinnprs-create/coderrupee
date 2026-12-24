@@ -39,8 +39,8 @@ export default {
   "error.installDistro": "Instalimi i shpërndarjes dështoi: {{distro}}",
   "error.installOpencode": "Instalimi i CoderRupee dështoi",
   "error.alreadyAdded": "{{distro}} është shtuar tashmë",
-  "error.opencodeMissing": "Opencode nuk është i instaluar në këtë shpërndarje",
-  "error.opencodeCannotRun": "Opencode është instaluar por nuk mund të ekzekutohet",
+  "error.opencodeMissing": "CoderRupee nuk është i instaluar në këtë shpërndarje",
+  "error.opencodeCannotRun": "CoderRupee është instaluar por nuk mund të ekzekutohet",
   "error.opencodeNotInstalled": "CoderRupee nuk është i instaluar në {{distro}}",
   "error.updateVersion":
     "Përditësimi i CoderRupee përfundoi, por {{distro}} ende raporton {{installed}}; pritet {{expected}}",

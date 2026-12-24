@@ -91,7 +91,11 @@ export const configV2Handlers = HttpApiBuilder.group(Api, "server.config", (hand
           if (!exit.value.changed) return HttpApiSchema.NoContent.make()
 
           if (typeof payload.experimental === "object" && payload.experimental !== null && !Array.isArray(payload.experimental)) {
-            const value = (payload.experimental as Record<string, unknown>).opencode_event_aliases
+            const experimental = payload.experimental as Record<string, unknown>
+            const value =
+              typeof experimental.coderrupee_event_aliases === "boolean"
+                ? experimental.coderrupee_event_aliases
+                : experimental.opencode_event_aliases
             if (typeof value === "boolean") setOpenCodeEventAliases(value)
           }
           yield* disposeAllInstancesAndEmitGlobalDisposed({ swallowErrors: true })

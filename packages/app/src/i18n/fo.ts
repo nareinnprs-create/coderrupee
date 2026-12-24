@@ -1237,7 +1237,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "Set CLI upp...",
   "desktop.cli.installed.title": "CLI er sett upp",
-  "desktop.cli.installed.message": "CLI varð sett upp í {{path}}\n\nEndurbyrja terminalin fyri at brúka 'opencode2'-stýriboðið.",
+  "desktop.cli.installed.message": "CLI varð sett upp í {{path}}\n\nEndurbyrja terminalin fyri at brúka 'coderrupee'-stýriboðið.",
   "desktop.cli.failed.title": "Uppsetingin miseydnaðist",
   "desktop.cli.failed.message": "Tað eydnaðist ikki at seta CLI upp: {{error}}",
   "desktop.onboarding.defaultProject": "Standardverkætlan",

@@ -1236,7 +1236,7 @@ export const dict: Record<string, string> = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "CLI ස්ථාපනය කරන්න...",
   "desktop.cli.installed.title": "CLI ස්ථාපනය කරන ලදී",
-  "desktop.cli.installed.message": "CLI {{path}} වෙත ස්ථාපනය කරන ලදී\n\n'opencode2' විධානය භාවිත කිරීමට ටර්මිනලය නැවත අරඹන්න.",
+  "desktop.cli.installed.message": "CLI {{path}} වෙත ස්ථාපනය කරන ලදී\n\n'coderrupee' විධානය භාවිත කිරීමට ටර්මිනලය නැවත අරඹන්න.",
   "desktop.cli.failed.title": "ස්ථාපනය අසාර්ථක විය",
   "desktop.cli.failed.message": "CLI ස්ථාපනය කිරීමට අසමත් විය: {{error}}",
   "desktop.onboarding.defaultProject": "පෙරනිමි ව්‍යාපෘතිය",

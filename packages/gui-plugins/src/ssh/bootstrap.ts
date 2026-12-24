@@ -13,19 +13,19 @@ case "$status" in
   *) url=$status ;;
 esac
 if [ -z "$url" ]; then exit 0; fi
-printf 'OPENCODE_SSH_STATUS=%s\\n' "$url"
+printf 'CODERRUPEE_SSH_STATUS=%s\\n' "$url"
 state="\${XDG_STATE_HOME:-$HOME/.local/state}"
-for file in "$state/coderrupee"/service*.json "$state/coderrupee/server.json" "$state/opencode"/service*.json "$state/opencode/server.json"; do
+for file in "$state/coderrupee"/service*.json "$state/coderrupee/server.json"; do
   if [ ! -f "$file" ]; then continue; fi
-  printf 'OPENCODE_SSH_REGISTRATION_BEGIN\\n'
+  printf 'CODERRUPEE_SSH_REGISTRATION_BEGIN\\n'
   cat "$file"
-  printf '\\nOPENCODE_SSH_REGISTRATION_END\\n'
+  printf '\\nCODERRUPEE_SSH_REGISTRATION_END\\n'
 done
-for file in "$state/coderrupee/password" "$state/opencode/password"; do
+for file in "$state/coderrupee/password"; do
   if [ ! -f "$file" ]; then continue; fi
-  printf 'OPENCODE_SSH_PASSWORD_BEGIN\\n'
+  printf 'CODERRUPEE_SSH_PASSWORD_BEGIN\\n'
   cat "$file"
-  printf '\\nOPENCODE_SSH_PASSWORD_END\\n'
+  printf '\\nCODERRUPEE_SSH_PASSWORD_END\\n'
 done
 `
 
@@ -53,19 +53,19 @@ const Registration = Schema.fromJsonString(
 export function parseRegistration(output: string) {
   const raw = output
     .split(/\r?\n/)
-    .findLast((line) => line.startsWith("OPENCODE_SSH_STATUS="))
-    ?.slice("OPENCODE_SSH_STATUS=".length)
+    .findLast((line) => line.startsWith("CODERRUPEE_SSH_STATUS="))
+    ?.slice("CODERRUPEE_SSH_STATUS=".length)
     ?.trim()
 
   if (!raw || raw === "stopped") return undefined
   const status = raw.startsWith("running ") ? raw.slice("running ".length).trim() : raw
   const password =
-    [...output.matchAll(/OPENCODE_SSH_PASSWORD_BEGIN\r?\n([\s\S]*?)\r?\nOPENCODE_SSH_PASSWORD_END/g)]
+    [...output.matchAll(/CODERRUPEE_SSH_PASSWORD_BEGIN\r?\n([\s\S]*?)\r?\nCODERRUPEE_SSH_PASSWORD_END/g)]
       .map((match) => match[1].trim())
       .find(Boolean) ?? ""
 
   for (const match of output.matchAll(
-    /OPENCODE_SSH_REGISTRATION_BEGIN\r?\n([\s\S]*?)\r?\nOPENCODE_SSH_REGISTRATION_END/g,
+    /CODERRUPEE_SSH_REGISTRATION_BEGIN\r?\n([\s\S]*?)\r?\nCODERRUPEE_SSH_REGISTRATION_END/g,
   )) {
     const result = Schema.decodeUnknownOption(Registration)(match[1])
 
@@ -135,7 +135,7 @@ export const bootstrap = Effect.fn("Ssh.bootstrap")(function* (input: {
 
     const target = output
       .split(/\r?\n/)
-      .findLast((line) => line.startsWith("OPENCODE_REMOTE_TARGET="))
+      .findLast((line) => line.startsWith("CODERRUPEE_REMOTE_TARGET="))
       ?.split("=")[1]
 
     const url = yield* Effect.try({ try: () => RemoteCli.archiveUrl(target ?? "", version), catch: SshFailure.from })

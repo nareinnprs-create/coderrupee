@@ -204,6 +204,7 @@ const cli = yargs(args)
 
     process.env.AGENT = "1"
     process.env.OPENCODE = "1"
+    process.env.CODERRUPEE = "1"
     process.env.CODERRUPEE_PID = String(process.pid)
   })
   .usage("")

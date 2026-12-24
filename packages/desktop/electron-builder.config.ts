@@ -172,6 +172,12 @@ const getBase = (appId: string): Configuration => ({
       to: "",
       filter: ["skills/**"],
     },
+    // Legal notices from the repo root, beside the app in resources/ on every platform.
+    {
+      from: rootDir,
+      to: "",
+      filter: ["THIRD_PARTY_NOTICES.md", "THIRDPARTY_LICENSES.txt"],
+    },
   ],
   // Version identity beside the executable (upstream ships opencode-cli.version at the install
   // root). install.json is written by the NSIS installer and refreshed by the app on launch.

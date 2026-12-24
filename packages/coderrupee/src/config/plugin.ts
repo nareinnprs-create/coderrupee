@@ -44,6 +44,12 @@ export async function resolvePluginSpec(
   configFilepath: string,
 ): Promise<ConfigPluginV1.Spec> {
   const spec = pluginSpecifier(plugin)
+  // Keep older configs that disabled the browser plugin under its previous OpenCode id working.
+  if (spec === "opencode.browser" || spec === "-opencode.browser") {
+    const mapped = spec.replace("opencode.browser", "coderrupee.browser")
+    if (Array.isArray(plugin)) return [mapped, plugin[1]]
+    return mapped
+  }
   if (!isPathPluginSpec(spec)) return plugin
 
   const base = path.dirname(configFilepath)

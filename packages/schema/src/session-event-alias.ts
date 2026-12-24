@@ -6,7 +6,8 @@ import { SessionEvent } from "./session-event.js"
 
 // CoderRupee stores durable session events under session.next.*. Upstream OpenCode 2.6.7
 // publishes session.* names; this alias layer mirrors those live names on the wire by default
-// (disable with experimental.opencode_event_aliases=false or CODERRUPEE_OPENCODE_EVENT_ALIASES=0).
+// (disable with experimental.coderrupee_event_aliases=false or CODERRUPEE_EVENT_ALIASES=0;
+// legacy experimental.opencode_event_aliases and CODERRUPEE_OPENCODE_EVENT_ALIASES still work).
 export const aliases: Readonly<Record<string, string>> = {
   "session.next.agent.switched": "session.agent.selected",
   "session.next.model.switched": "session.model.selected",

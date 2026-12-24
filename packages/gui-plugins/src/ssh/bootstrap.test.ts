@@ -4,12 +4,12 @@ import { RemoteCli } from "./remote-cli"
 
 test("ignores stopped services and registrations that do not match the healthy endpoint", () => {
   const registration = { url: "http://127.0.0.1:1234", password: "secret", version: "2.0.0", pid: 42 }
-  const frame = `OPENCODE_SSH_REGISTRATION_BEGIN\n${JSON.stringify(registration)}\nOPENCODE_SSH_REGISTRATION_END\n`
-  expect(parseRegistration(`OPENCODE_SSH_STATUS=stopped\n${frame}`)).toBeUndefined()
-  expect(parseRegistration(`OPENCODE_SSH_STATUS=http://127.0.0.1:9999\n${frame}`)).toBeUndefined()
+  const frame = `CODERRUPEE_SSH_REGISTRATION_BEGIN\n${JSON.stringify(registration)}\nCODERRUPEE_SSH_REGISTRATION_END\n`
+  expect(parseRegistration(`CODERRUPEE_SSH_STATUS=stopped\n${frame}`)).toBeUndefined()
+  expect(parseRegistration(`CODERRUPEE_SSH_STATUS=http://127.0.0.1:9999\n${frame}`)).toBeUndefined()
   expect(
     parseRegistration(
-      `OPENCODE_SSH_STATUS=${registration.url}\nOPENCODE_SSH_REGISTRATION_BEGIN\ninvalid\nOPENCODE_SSH_REGISTRATION_END\n`,
+      `CODERRUPEE_SSH_STATUS=${registration.url}\nCODERRUPEE_SSH_REGISTRATION_BEGIN\ninvalid\nCODERRUPEE_SSH_REGISTRATION_END\n`,
     ),
   ).toBeUndefined()
 })
@@ -17,13 +17,13 @@ test("ignores stopped services and registrations that do not match the healthy e
 test("reads the current CoderRupee service registration and separate password", () => {
   const registration = { id: "abc", url: "http://127.0.0.1:1234", version: "2.0.0", pid: 42 }
   const output = [
-    `OPENCODE_SSH_STATUS=${registration.url}`,
-    "OPENCODE_SSH_REGISTRATION_BEGIN",
+    `CODERRUPEE_SSH_STATUS=${registration.url}`,
+    "CODERRUPEE_SSH_REGISTRATION_BEGIN",
     JSON.stringify(registration),
-    "OPENCODE_SSH_REGISTRATION_END",
-    "OPENCODE_SSH_PASSWORD_BEGIN",
+    "CODERRUPEE_SSH_REGISTRATION_END",
+    "CODERRUPEE_SSH_PASSWORD_BEGIN",
     "secret",
-    "OPENCODE_SSH_PASSWORD_END",
+    "CODERRUPEE_SSH_PASSWORD_END",
     "",
   ].join("\n")
 
@@ -36,18 +36,18 @@ test("reads the current CoderRupee service registration and separate password", 
   expect(parseRegistration(output.replace(registration.url, "running http://127.0.0.1:1234"))?.password).toBe("secret")
   expect(
     parseRegistration(
-      `OPENCODE_SSH_STATUS=${registration.url}\nOPENCODE_SSH_REGISTRATION_BEGIN\n${JSON.stringify(registration)}\nOPENCODE_SSH_REGISTRATION_END\n`,
+      `CODERRUPEE_SSH_STATUS=${registration.url}\nCODERRUPEE_SSH_REGISTRATION_BEGIN\n${JSON.stringify(registration)}\nCODERRUPEE_SSH_REGISTRATION_END\n`,
     ),
   ).toBeUndefined()
 })
 
-test("uses CoderRupee remote CLI paths and keeps legacy OpenCode discovery as a fallback", () => {
+test("uses only CoderRupee remote CLI paths", () => {
   expect(binaryPath("2.0.0")).toBe("$HOME/.coderrupee/desktop-ssh/2.0.0/coderrupee")
   expect(discoverScript).toContain(".coderrupee/desktop-ssh")
   expect(discoverScript).toContain("*/coderrupee")
   expect(discoverScript).toContain('"$HOME/.coderrupee/bin/coderrupee"')
-  expect(discoverScript).toContain(".opencode/desktop-ssh")
-  expect(discoverScript).toContain('"$HOME/.opencode/bin/opencode"')
+  expect(discoverScript).not.toContain("opencode")
+  expect(discoverScript).not.toContain("OPENCODE")
   expect(discoverScript).toContain('"$state/coderrupee"/service*.json')
   expect(discoverScript).toContain('"$state/coderrupee/server.json"')
   expect(discoverScript).toContain('"$state/coderrupee/password"')

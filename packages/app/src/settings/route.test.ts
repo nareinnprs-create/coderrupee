@@ -57,7 +57,6 @@ describe("settings route", () => {
       subtab: undefined,
     })
     expect(parseSettingsView("?tab=automations")).toMatchObject({ type: "root", tab: "automations" })
-    expect(parseSettingsView("?tab=secrets")).toMatchObject({ type: "root", tab: "secrets" })
     expect(parseSettingsView("?tab=developer")).toMatchObject({ type: "root", tab: "developer" })
   })
 
@@ -111,6 +110,8 @@ describe("settings route", () => {
 
   test("falls back for invalid scope and tab combinations", () => {
     expect(parseSettingsView("?tab=unknown")).toEqual({ type: "root", tab: "general" })
+    expect(parseSettingsView("?tab=secrets")).toEqual({ type: "root", tab: "general" })
+    expect(parseSettingsView("?tab=secrets&server=local")).toEqual({ type: "root", tab: "general" })
     expect(parseSettingsView("?project=%2Fwork&tab=extensions")).toEqual({ type: "root", tab: "general" })
     expect(parseSettingsView("?tab=toString")).toEqual({ type: "root", tab: "general" })
     expect(parseSettingsView("?tab=extensions&subtab=toString")).toEqual({

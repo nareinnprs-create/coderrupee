@@ -1246,7 +1246,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "Nainstalovat CLI...",
   "desktop.cli.installed.title": "CLI nainstalováno",
-  "desktop.cli.installed.message": "CLI bylo nainstalováno do {{path}}\n\nChcete-li používat příkaz 'opencode2', restartujte terminál.",
+  "desktop.cli.installed.message": "CLI bylo nainstalováno do {{path}}\n\nChcete-li používat příkaz 'coderrupee', restartujte terminál.",
   "desktop.cli.failed.title": "Instalace se nezdařila",
   "desktop.cli.failed.message": "CLI se nepodařilo nainstalovat: {{error}}",
   "desktop.onboarding.defaultProject": "Výchozí projekt",

@@ -274,7 +274,7 @@ const program = Effect.gen(function* () {
 
 Effort lowers to `reasoning.effort`; `reasoning.enabled` and `reasoning.summary` are also available.
 Supported effort levels and toggles depend on the selected model. Omitted controls preserve its defaults.
-Venice's added system prompt is disabled by default, matching the previous OpenCode Venice SDK behavior.
+Venice's added system prompt is disabled by default, matching the previous CoderRupee Venice SDK behavior.
 
 Replay complete `response.message` values to retain signed/encrypted reasoning and Gemini thought
 signatures, including per-tool signatures. Venice's encrypted scalar trailers are excluded from visible
@@ -340,7 +340,7 @@ import {
   CloudflareWorkersAI,
   DigitalOcean,
   GoogleVertex,
-  OpenCode,
+  CoderRupee,
   OpenRouter,
   TypeSafeAI,
   VercelAIGateway,
@@ -349,7 +349,7 @@ import {
 TypeSafeAI.configure().decision("jev-latest")
 Azure.configure({ resourceName: "fixture" }).decision("gpt-6-luna")
 GoogleVertex.configure({ project: "vertex-project" }).decision("gemini-3.5-flash")
-OpenCode.configure().decision("jev-1.13")
+CoderRupee.configure().decision("jev-1.13")
 OpenRouter.configure().decision("typesafe/jev-1.13")
 VercelAIGateway.configure().decision("typesafe-ai/jev")
 Baseten.configure().decision("decision-models/baseten-elephant-9b-latest")
@@ -359,7 +359,7 @@ CloudflareAIGateway.configure({ accountId }).decision("typesafe/jev")
 ```
 
 OpenAI, Azure OpenAI and Vercel AI Gateway use OpenAI's `/v1/decisions` API. Google Vertex AI uses Google's
-`/decisions` API with its existing project or Express Mode auth. TypeSafe, OpenCode, OpenRouter, Baseten and
+`/decisions` API with its existing project or Express Mode auth. TypeSafe, CoderRupee, OpenRouter, Baseten and
 DigitalOcean use System One (`/systemone`), and Cloudflare sends the System One body through `/ai/run`.
 
 ## Embeddings
@@ -1644,7 +1644,7 @@ const gateway = CloudflareAIGateway.configure({
 
 For a provider that needs no key, such as a local server, pass `apiKey: false`: the package skips the environment lookup and sends no auth header (Amazon Bedrock and Google Vertex keep their own auth).
 
-Included LLM providers: OpenAI, Anthropic, Google (Gemini), Google Vertex, Amazon Bedrock (Converse and Mantle), Azure OpenAI, Alibaba, Baseten, Cerebras, Cohere, Cloudflare AI Gateway, Cloudflare Workers AI, DeepInfra, DeepSeek, DigitalOcean, Fireworks, Groq, Meta, MiniMax, Mistral, Moonshot, OpenRouter, TogetherAI, Venice, Vercel AI Gateway, xAI, Z.ai, and Z.ai Coding Plan. TypeSafe AI and OpenCode expose decision models only. Generic Chat Completions, Responses, and Anthropic Messages-compatible entrypoints support custom endpoints.
+Included LLM providers: OpenAI, Anthropic, Google (Gemini), Google Vertex, Amazon Bedrock (Converse and Mantle), Azure OpenAI, Alibaba, Baseten, Cerebras, Cohere, Cloudflare AI Gateway, Cloudflare Workers AI, DeepInfra, DeepSeek, DigitalOcean, Fireworks, Groq, Meta, MiniMax, Mistral, Moonshot, OpenRouter, TogetherAI, Venice, Vercel AI Gateway, xAI, Z.ai, and Z.ai Coding Plan. TypeSafe AI and CoderRupee expose decision models only. Generic Chat Completions, Responses, and Anthropic Messages-compatible entrypoints support custom endpoints.
 
 Each named provider owns its module, endpoint, authentication, and route setup. Providers with the same wire format compose the shared protocol directly:
 

@@ -39,6 +39,12 @@ export class Info extends Schema.Class<Info>("ConfigExperimental.Info")({
       description:
         "Settings for the generate_video tool, which is offered while a connected provider has a video model.",
     }),
+  coderrupee_event_aliases: Schema.Boolean.pipe(optional).annotate({
+    description: "Dual-emit OpenCode-compatible session.* aliases alongside session.next.* events. Default on.",
+  }),
+  opencode_event_aliases: Schema.Boolean.pipe(optional).annotate({
+    description: "Legacy alias for coderrupee_event_aliases.",
+  }),
   part_rows: Schema.Boolean.pipe(optional).annotate({
     description:
       "Write each assistant part as its own session_part row instead of rewriting the whole message on every event. Defaults to true; set false to fall back to whole-message writes.",

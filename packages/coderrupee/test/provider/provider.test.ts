@@ -14,7 +14,7 @@ import { Auth } from "@/auth"
 import { Config } from "@/config/config"
 import { Env } from "../../src/env"
 import { Plugin } from "../../src/plugin/index"
-import { Provider } from "@/provider/provider"
+import { fromModelsDevProvider, Provider } from "@/provider/provider"
 
 import { RuntimeFlags } from "@/effect/runtime-flags"
 import { Filesystem } from "@/util/filesystem"
@@ -83,6 +83,12 @@ const paid = (providers: Record<string, { models: Record<string, { cost: { input
 }
 
 const languageBaseURL = (language: unknown) => (language as { config: { baseURL: string } }).config.baseURL
+
+test("brands upstream opencode provider display names", () => {
+  const provider = (id: string, name: string) => ({ id, name, env: [], models: {} }) as ModelsDev.Provider
+  expect(fromModelsDevProvider(provider("opencode", "OpenCode")).name).toBe("CoderRupee")
+  expect(fromModelsDevProvider(provider("opencode-go", "OpenCode Go")).name).toBe("CoderRupee Go")
+})
 
 const it = testEffect(LayerNode.compile(LayerNode.group([Provider.node, Env.node, Plugin.node])))
 const experimentalModels = testEffect(providerLayer({ enableExperimentalModels: true }))

@@ -8,7 +8,6 @@ export type SettingsRootTab =
   | "projects"
   | "workspaces"
   | "automations"
-  | "secrets"
   | "providers"
   | "models"
   | "extensions"
@@ -27,7 +26,6 @@ export type SettingsServerTab =
   | "projects"
   | "workspaces"
   | "automations"
-  | "secrets"
   | "providers"
   | "models"
   | "extensions"
@@ -63,7 +61,6 @@ const rootTabs: Record<SettingsRootTab, true> = {
   projects: true,
   workspaces: true,
   automations: true,
-  secrets: true,
   providers: true,
   models: true,
   extensions: true,

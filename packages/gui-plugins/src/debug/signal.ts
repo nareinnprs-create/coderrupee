@@ -2,7 +2,7 @@ import path from "node:path"
 
 /** Where SIGUSR2 writes heap snapshots while memory diagnostics are on: a caller-chosen absolute folder, or none. */
 export function snapshotDirectory(env: NodeJS.ProcessEnv) {
-  const directory = env.OPENCODE_DESKTOP_HEAP_DIRECTORY
+  const directory = env.CODERRUPEE_DESKTOP_HEAP_DIRECTORY ?? env.OPENCODE_DESKTOP_HEAP_DIRECTORY
 
   return directory && path.isAbsolute(directory) ? directory : undefined
 }

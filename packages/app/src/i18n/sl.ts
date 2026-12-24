@@ -1246,7 +1246,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "Namesti CLI...",
   "desktop.cli.installed.title": "CLI je nameščen",
-  "desktop.cli.installed.message": "CLI je nameščen v {{path}}\n\nZa uporabo ukaza 'opencode2' znova zaženite terminal.",
+  "desktop.cli.installed.message": "CLI je nameščen v {{path}}\n\nZa uporabo ukaza 'coderrupee' znova zaženite terminal.",
   "desktop.cli.failed.title": "Namestitev ni uspela",
   "desktop.cli.failed.message": "CLI-ja ni bilo mogoče namestiti: {{error}}",
   "desktop.onboarding.defaultProject": "Privzeti projekt",

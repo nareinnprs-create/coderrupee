@@ -23,6 +23,7 @@ import {
   Azure,
   Baseten,
   Cartesia,
+  CoderRupee,
   CloudflareAIGateway,
   CloudflareWorkersAI,
   Deepgram,
@@ -157,6 +158,9 @@ describe("public exports", () => {
     expect(OpenRouter.decision).toBeFunction()
     expect(TypeSafeAI.decision).toBeFunction()
     expect(OpenCode.decision).toBeFunction()
+    expect(CoderRupee.decision).toBe(OpenCode.decision)
+    expect(CoderRupee.configure().id).toBe("opencode")
+    expect(CoderRupee.configure().decision("jev-1.13").route.id).toBe("system-one")
     expect(VercelAIGateway.decision("typesafe-ai/jev").route.id).toBe("openai-decisions")
     expect(Azure.decisionModel).toBeFunction()
     expect(Azure.configure({ resourceName: "fixture" }).decision).toBeFunction()

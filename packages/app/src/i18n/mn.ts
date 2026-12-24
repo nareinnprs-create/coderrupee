@@ -1251,7 +1251,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "CLI суулгах...",
   "desktop.cli.installed.title": "CLI суулгагдлаа",
-  "desktop.cli.installed.message": "CLI-г {{path}} замд суулгалаа\n\n'opencode2' командыг ашиглахын тулд терминалаа дахин эхлүүлнэ үү.",
+  "desktop.cli.installed.message": "CLI-г {{path}} замд суулгалаа\n\n'coderrupee' командыг ашиглахын тулд терминалаа дахин эхлүүлнэ үү.",
   "desktop.cli.failed.title": "Суулгалт амжилтгүй боллоо",
   "desktop.cli.failed.message": "CLI-г суулгаж чадсангүй: {{error}}",
   "desktop.onboarding.defaultProject": "Өгөгдмөл төсөл",

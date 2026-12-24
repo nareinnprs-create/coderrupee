@@ -1253,7 +1253,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "Инсталиране на CLI...",
   "desktop.cli.installed.title": "CLI е инсталиран",
-  "desktop.cli.installed.message": "CLI е инсталиран в {{path}}\n\nРестартирайте терминала, за да използвате командата 'opencode2'.",
+  "desktop.cli.installed.message": "CLI е инсталиран в {{path}}\n\nРестартирайте терминала, за да използвате командата 'coderrupee'.",
   "desktop.cli.failed.title": "Неуспешна инсталация",
   "desktop.cli.failed.message": "CLI не можа да бъде инсталиран: {{error}}",
   "desktop.onboarding.defaultProject": "Проект по подразбиране",

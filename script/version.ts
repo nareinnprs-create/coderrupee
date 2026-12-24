@@ -9,9 +9,12 @@ const sha = process.env.GITHUB_SHA ?? (await $`git rev-parse HEAD`.text()).trim(
 if (!Script.preview) {
   await $`bun script/changelog.ts --to ${sha}`.cwd(process.cwd())
   const file = `${process.cwd()}/UPCOMING_CHANGELOG.md`
-  const body = await Bun.file(file)
+  const notes = await Bun.file(file)
     .text()
     .catch(() => "No notable changes")
+  const body =
+    notes +
+    "\n\n---\n\n> These builds are unsigned on Windows, macOS and Linux. SmartScreen and Gatekeeper warnings may appear until signing certificates are configured."
   const dir = process.env.RUNNER_TEMP ?? "/tmp"
   const notesFile = `${dir}/coderrupee-release-notes.txt`
   await Bun.write(notesFile, body)

@@ -104,7 +104,7 @@ function createApi(directory: string) {
     if (path === "/api/plugin") {
       startup.listed += 1
       response.writeHead(200, { "content-type": "application/json" })
-      const data = loading() ? [] : [{ id: "opencode.browser", source: { type: "builtin" }, features: { server: true }, state: { status: "active" } }]
+      const data = loading() ? [] : [{ id: "coderrupee.browser", source: { type: "builtin" }, features: { server: true }, state: { status: "active" } }]
 
       return void response.end(JSON.stringify({ location: session.location, data }))
     }

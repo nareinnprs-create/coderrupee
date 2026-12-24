@@ -1244,7 +1244,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "CLI انسٹال کرو...",
   "desktop.cli.installed.title": "CLI انسٹال ہو گئی",
-  "desktop.cli.installed.message": "CLI ⁨{{path}}⁩ تے انسٹال ہو گئی\n\n'opencode2' کمانڈ ورتن لئی اپنا ٹرمینل دوبارہ شروع کرو۔",
+  "desktop.cli.installed.message": "CLI ⁨{{path}}⁩ تے انسٹال ہو گئی\n\n'coderrupee' کمانڈ ورتن لئی اپنا ٹرمینل دوبارہ شروع کرو۔",
   "desktop.cli.failed.title": "انسٹالیشن ناکام ہو گئی",
   "desktop.cli.failed.message": "CLI انسٹال نئیں ہو سکی: ⁨{{error}}⁩",
   "desktop.onboarding.defaultProject": "ڈیفالٹ پروجیکٹ",

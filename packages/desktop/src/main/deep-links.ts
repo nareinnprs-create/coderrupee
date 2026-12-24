@@ -1,8 +1,8 @@
 const deepLinkPrefix = "coderrupee://"
 const legacyDeepLinkPrefix = "opencode://"
 
-// Accept OpenCode's scheme as an alias and normalize it to CoderRupee's so the
-// existing renderer handlers route path and query unchanged. No network calls.
+// CoderRupee's scheme is primary; accept OpenCode's legacy scheme as an alias and
+// normalize it to CoderRupee's so renderer handlers route path and query unchanged. No network calls.
 export function normalizeDeepLink(input: string) {
   if (input.startsWith(deepLinkPrefix)) return input
   if (input.startsWith(legacyDeepLinkPrefix)) return deepLinkPrefix + input.slice(legacyDeepLinkPrefix.length)

@@ -1234,7 +1234,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "Paigalda CLI...",
   "desktop.cli.installed.title": "CLI on paigaldatud",
-  "desktop.cli.installed.message": "CLI paigaldati asukohta {{path}}\n\nKäsu 'opencode2' kasutamiseks taaskäivita terminal.",
+  "desktop.cli.installed.message": "CLI paigaldati asukohta {{path}}\n\nKäsu 'coderrupee' kasutamiseks taaskäivita terminal.",
   "desktop.cli.failed.title": "Paigaldamine ebaõnnestus",
   "desktop.cli.failed.message": "CLI paigaldamine ebaõnnestus: {{error}}",
   "desktop.onboarding.defaultProject": "Vaikeprojekt",

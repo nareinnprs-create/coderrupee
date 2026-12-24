@@ -1343,7 +1343,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "CLI'yi yükle...",
   "desktop.cli.installed.title": "CLI yüklendi",
-  "desktop.cli.installed.message": "CLI, {{path}} konumuna yüklendi.\n\n'opencode2' komutunu kullanmak için terminalinizi yeniden başlatın.",
+  "desktop.cli.installed.message": "CLI, {{path}} konumuna yüklendi.\n\n'coderrupee' komutunu kullanmak için terminalinizi yeniden başlatın.",
   "desktop.cli.failed.title": "Yükleme başarısız oldu",
   "desktop.cli.failed.message": "CLI yüklenemedi: {{error}}",
   "desktop.onboarding.defaultProject": "Varsayılan Proje",

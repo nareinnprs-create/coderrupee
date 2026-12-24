@@ -2300,6 +2300,7 @@ export type Config = {
       [key: string]: boolean
     }
     crash_reports?: boolean
+    coderrupee_event_aliases?: boolean
     opencode_event_aliases?: boolean
     mcp_apps?: boolean
     litellm_gateways?: boolean

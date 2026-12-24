@@ -541,18 +541,6 @@ export const serverSettings: Entry<SettingsServerTab | "servers">[] = [
     keywords: "trigger once daily weekdays weekends interval hourly minutes monthly event cron",
   },
   {
-    tab: "secrets",
-    label: "settings.tab.secrets",
-    keywords: "secrets environment variables write-only global project",
-  },
-  {
-    tab: "secrets",
-    label: "settings.secrets.row.scope.title",
-    target: "settings-secrets-scope",
-    description: "settings.secrets.row.scope.description",
-    keywords: "secret scope global project",
-  },
-  {
     tab: "extensions",
     subtab: "mcps",
     label: "settings.extensions.tab.mcps",

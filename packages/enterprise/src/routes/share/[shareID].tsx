@@ -189,7 +189,7 @@ export default function () {
               modelParam = "unknown"
             }
             const version = `v${info().version}`
-            return `https://social-cards.sst.dev/coderrupee-share/${encodedTitle}.png?model=${modelParam}&version=${version}&id=${data().shareID}`
+            return `/social-share.png`
           })
 
           return (

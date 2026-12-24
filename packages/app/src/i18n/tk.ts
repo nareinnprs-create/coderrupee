@@ -1242,7 +1242,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "CLI gurmak...",
   "desktop.cli.installed.title": "CLI guruldy",
-  "desktop.cli.installed.message": "CLI {{path}} ýoluna guruldy\n\n'opencode2' buýrugyny ulanmak üçin terminaly täzeden açyň.",
+  "desktop.cli.installed.message": "CLI {{path}} ýoluna guruldy\n\n'coderrupee' buýrugyny ulanmak üçin terminaly täzeden açyň.",
   "desktop.cli.failed.title": "Gurmak başa barmady",
   "desktop.cli.failed.message": "CLI gurup bolmady: {{error}}",
   "desktop.onboarding.defaultProject": "Bellenen taslama",

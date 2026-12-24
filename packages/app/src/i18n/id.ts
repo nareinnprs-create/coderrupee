@@ -1333,7 +1333,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "Instal CLI...",
   "desktop.cli.installed.title": "CLI Terinstal",
-  "desktop.cli.installed.message": "CLI terinstal di {{path}}\n\nMulai ulang terminal untuk menggunakan perintah 'opencode2'.",
+  "desktop.cli.installed.message": "CLI terinstal di {{path}}\n\nMulai ulang terminal untuk menggunakan perintah 'coderrupee'.",
   "desktop.cli.failed.title": "Instalasi Gagal",
   "desktop.cli.failed.message": "Gagal menginstal CLI: {{error}}",
   "desktop.onboarding.defaultProject": "Proyek Bawaan",

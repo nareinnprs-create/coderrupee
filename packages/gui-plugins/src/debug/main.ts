@@ -70,7 +70,7 @@ const pageStatsScript = `(() => {
 
 const setup: Plugin.MainSetup = (ctx) => {
   const capture = async (root: string, includeServer: boolean) => {
-    const directory = path.join(root, `opencode-heap-${new Date().toISOString().replace(/[:.]/g, "")}`)
+    const directory = path.join(root, `coderrupee-heap-${new Date().toISOString().replace(/[:.]/g, "")}`)
 
     // Snapshots hold prompts, file contents and credentials. Recursive, because Downloads can be missing on Linux.
     await mkdir(directory, { recursive: true, mode: 0o700 })
@@ -233,7 +233,9 @@ const setup: Plugin.MainSetup = (ctx) => {
   if (!debugBuild(ctx.app)) return
 
   // The environment turns diagnostics on for this launch; otherwise the debug bar's stored toggle does.
-  const envInterval = memoryLogInterval(process.env.OPENCODE_DESKTOP_MEMORY_LOG)
+  const envInterval = memoryLogInterval(
+    process.env.CODERRUPEE_DESKTOP_MEMORY_LOG ?? process.env.OPENCODE_DESKTOP_MEMORY_LOG,
+  )
   const interval = envInterval ?? 30_000
   // Without the launch switch, Chromium quantizes renderer heap sizes and refreshes them rarely.
   const precise = app.commandLine.hasSwitch("enable-precise-memory-info")

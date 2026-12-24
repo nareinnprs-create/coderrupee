@@ -14,7 +14,7 @@ function isConsoleIntegration(provider: Provider) {
 export function consoleProviderGroup<T extends Provider>(providers: readonly T[]) {
   const root = providers.find((provider) => CONSOLE_ROOT_IDS.has(provider.id) && isConsoleIntegration(provider))
   if (!root) return
-  const suffix = root.name.endsWith(" / CoderRupee") ? " / CoderRupee" : " / OpenCode"
+  const suffix = " / CoderRupee"
 
   if (!root.name.endsWith(suffix)) return
   const workspace = root.name.slice(0, -suffix.length).trim()

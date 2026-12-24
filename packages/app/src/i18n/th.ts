@@ -1321,7 +1321,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "ติดตั้ง CLI...",
   "desktop.cli.installed.title": "ติดตั้ง CLI แล้ว",
-  "desktop.cli.installed.message": "ติดตั้ง CLI ไปยัง {{path}} แล้ว\n\nโปรดเริ่มเทอร์มินัลใหม่เพื่อใช้คำสั่ง 'opencode2'",
+  "desktop.cli.installed.message": "ติดตั้ง CLI ไปยัง {{path}} แล้ว\n\nโปรดเริ่มเทอร์มินัลใหม่เพื่อใช้คำสั่ง 'coderrupee'",
   "desktop.cli.failed.title": "การติดตั้งล้มเหลว",
   "desktop.cli.failed.message": "ติดตั้ง CLI ไม่สำเร็จ: {{error}}",
   "desktop.onboarding.defaultProject": "โปรเจกต์เริ่มต้น",

@@ -32,7 +32,7 @@ export namespace AWS {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          FromEmailAddress: `CoderRupee Zen <contact@anoma.ly>`,
+          FromEmailAddress: `CoderRupee Zen <noreply@coderrupee.ai>`,
           Destination: {
             ToAddresses: [input.to],
           },

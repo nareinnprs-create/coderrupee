@@ -1252,7 +1252,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "CLI をインストール...",
   "desktop.cli.installed.title": "CLI をインストールしました",
-  "desktop.cli.installed.message": "CLI を {{path}} にインストールしました\n\n「opencode2」コマンドを使用するには、ターミナルを再起動してください。",
+  "desktop.cli.installed.message": "CLI を {{path}} にインストールしました\n\n「coderrupee」コマンドを使用するには、ターミナルを再起動してください。",
   "desktop.cli.failed.title": "インストールに失敗しました",
   "desktop.cli.failed.message": "CLI をインストールできませんでした: {{error}}",
   "desktop.onboarding.defaultProject": "デフォルトプロジェクト",

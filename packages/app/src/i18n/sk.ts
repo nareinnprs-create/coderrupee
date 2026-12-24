@@ -1242,7 +1242,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "Nainštalovať CLI...",
   "desktop.cli.installed.title": "CLI je nainštalované",
-  "desktop.cli.installed.message": "CLI bolo nainštalované do {{path}}\n\nAk chcete používať príkaz 'opencode2', reštartujte terminál.",
+  "desktop.cli.installed.message": "CLI bolo nainštalované do {{path}}\n\nAk chcete používať príkaz 'coderrupee', reštartujte terminál.",
   "desktop.cli.failed.title": "Inštalácia zlyhala",
   "desktop.cli.failed.message": "CLI sa nepodarilo nainštalovať: {{error}}",
   "desktop.onboarding.defaultProject": "Predvolený projekt",

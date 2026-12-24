@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test"
 import { discoverScript, installScript, parseVersion, quote, versionScript } from "./remote-cli"
 
-test("discovers CoderRupee CLI with a legacy OpenCode fallback", () => {
+test("discovers only the CoderRupee CLI", () => {
   const script = discoverScript()
 
   expect(script).toContain("command -v coderrupee")
   expect(script).toContain('"$HOME/.coderrupee/bin/coderrupee"')
-  expect(script).toContain('"$HOME/.opencode/bin/opencode"')
+  expect(script).not.toContain("opencode")
 })
 
 test("installs CoderRupee from the hosted installer and verifies the installed path", () => {

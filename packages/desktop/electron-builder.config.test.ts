@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { existsSync } from "node:fs"
+import path from "node:path"
 import type { Configuration } from "electron-builder"
 
 const legacyDesktopEntry = "resources/linux/coderrupee-desktop.desktop"
@@ -178,6 +179,18 @@ test("copies the CoderRupee icons beside the packaged app for tray, badge, and n
   expect(config.mac?.icon).toBe("resources/icons/icon.icns")
 })
 
+for (const channel of channels) {
+  test(`packages the repo legal notices in resources for ${channel.channel}`, async () => {
+    const config = await load(channel.channel)
+    const rootDir = path.resolve(import.meta.dir, "../..")
+    const notices = ["THIRD_PARTY_NOTICES.md", "THIRDPARTY_LICENSES.txt"]
+    const entry = { from: rootDir, to: "", filter: notices }
+
+    expect(config.extraResources).toContainEqual(entry)
+    for (const name of notices) expect(existsSync(path.join(rootDir, name))).toBe(true)
+  })
+}
+
 test("verifies downloaded Windows updates only for signed builds", async () => {
   expect((await load("prod")).win?.verifyUpdateCodeSignature).toBe(true)
   expect((await load("prod", { CODERRUPEE_UNSIGNED: "1" })).win?.verifyUpdateCodeSignature).toBe(false)
@@ -199,6 +212,8 @@ test("wires the Windows installer hook", async () => {
   expect(hook).toContain("customInstall")
   expect(hook).toContain("installer-helper.ps1")
   expect(hook).toContain('-Action manifest -Root "$INSTDIR"')
+  // ARP uninstall entry carries the install root for Windows and inventory tools.
+  expect(hook).toContain('WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" InstallLocation "$INSTDIR"')
   // Uninstall cleanup: appdata, updater cache, and PATH shim, but only for real uninstalls.
   expect(hook).toContain("customUnInstall")
   expect(hook).toContain("${ifNot} ${isUpdated}")

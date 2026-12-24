@@ -4,6 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { Context } from "effect"
 import { Global } from "@coderrupee/core/global"
+import { openCodeEventAliasesEnabled, setOpenCodeEventAliases } from "@coderrupee/core/event"
 import { GlobalBus } from "@/bus/global"
 import { resetDatabase } from "../fixture/db"
 import { disposeAllInstances, tmpdir } from "../fixture/fixture"
@@ -165,6 +166,38 @@ describe("v2 config and provider HttpApi", () => {
         }),
       })
       expect(invalid.status).toBe(400)
+    },
+    60_000,
+  )
+
+  test(
+    "experimental event alias config prefers coderrupee_event_aliases and keeps the legacy key",
+    async () => {
+      await using project = await tmpdir({ git: true })
+      const globalFile = path.join(globalDir, "coderrupee.jsonc")
+      await writeFile(globalFile, "{\n}\n")
+      try {
+        const preferred = await request("/api/experimental/config", project.path, {
+          method: "PATCH",
+          ...json,
+          body: JSON.stringify({
+            experimental: { coderrupee_event_aliases: false, opencode_event_aliases: true },
+          }),
+        })
+        expect(preferred.status).toBe(204)
+        expect(openCodeEventAliasesEnabled()).toBe(false)
+        expect(await readFile(globalFile, "utf8")).toContain('"coderrupee_event_aliases": false')
+
+        const legacy = await request("/api/experimental/config", project.path, {
+          method: "PATCH",
+          ...json,
+          body: JSON.stringify({ experimental: { opencode_event_aliases: false } }),
+        })
+        expect(legacy.status).toBe(204)
+        expect(openCodeEventAliasesEnabled()).toBe(false)
+      } finally {
+        setOpenCodeEventAliases(undefined)
+      }
     },
     60_000,
   )

@@ -43,7 +43,7 @@ export const dict = {
   "footer.youtube": "YouTube",
   "footer.homeAria": "Inicio de CoderRupee",
   "footer.status": "Todos los sistemas están operativos",
-  "footer.copyright": "© 2026 Anomaly Innovations Inc.",
+  "footer.copyright": "© 2026 Opraiz Technology Pvt Ltd.",
   "bridge.learnMore": "MÁS INFORMACIÓN",
   "modal.closeNewsletter": "Cerrar suscripción al boletín",
   "modal.title": "Boletín de CoderRupee",

@@ -44,21 +44,6 @@ ${
 fi
 `
     : ""
-}${
-  options.fromPath
-    ? `if [ -z "$cli" ] && command -v opencode >/dev/null 2>&1; then cli="$(command -v opencode)"; fi`
-    : ""
-}
-if [ -z "$cli" ] && [ -x "$HOME/.opencode/bin/opencode" ]; then cli="$HOME/.opencode/bin/opencode"; fi
-${
-  options.cache
-    ? `if [ -z "$cli" ]; then
-  for binary in "$HOME"/${quote(".opencode/desktop-ssh")}/${quote(options.cache.prefix)}*/opencode; do
-    if [ -x "$binary" ]; then cli="$binary"; fi
-  done
-fi
-`
-    : ""
 }if [ -n "$cli" ]; then printf '%s\\n' "$cli"; fi
 `
 }
@@ -93,7 +78,7 @@ if [ "$arch" = x64 ]; then target="$target-baseline"; fi
 if [ "$os" = linux ]; then
   if [ -f /etc/alpine-release ] || (ldd --version 2>&1 | grep -qi musl); then target="$target-musl"; fi
 fi
-printf 'OPENCODE_REMOTE_TARGET=%s\\n' "$target"
+printf 'CODERRUPEE_REMOTE_TARGET=%s\\n' "$target"
 `
 
 export function archiveUrl(target: string, version: string) {

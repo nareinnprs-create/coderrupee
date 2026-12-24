@@ -1250,7 +1250,7 @@ export const dict = {
   "dialog.checkpoints.restore": "Restore",
   "desktop.menu.installCli": "CLI 설치...",
   "desktop.cli.installed.title": "CLI 설치됨",
-  "desktop.cli.installed.message": "CLI가 {{path}}에 설치되었습니다\n\n'opencode2' 명령을 사용하려면 터미널을 다시 시작하세요.",
+  "desktop.cli.installed.message": "CLI가 {{path}}에 설치되었습니다\n\n'coderrupee' 명령을 사용하려면 터미널을 다시 시작하세요.",
   "desktop.cli.failed.title": "설치 실패",
   "desktop.cli.failed.message": "CLI 설치 실패: {{error}}",
   "desktop.onboarding.defaultProject": "기본 프로젝트",
