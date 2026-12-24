@@ -20,37 +20,37 @@ export function resolveChannel(): Channel {
 export const CLI_BINARIES: Array<{ rustTarget: string; package: string; os: string; cpu: string }> = [
   {
     rustTarget: "aarch64-apple-darwin",
-    package: "@coderrupee/cli-darwin-arm64",
+    package: "@coderrupee/coderrupee-darwin-arm64",
     os: "darwin",
     cpu: "arm64",
   },
   {
     rustTarget: "x86_64-apple-darwin",
-    package: "@coderrupee/cli-darwin-x64-baseline",
+    package: "@coderrupee/coderrupee-darwin-x64",
     os: "darwin",
     cpu: "x64",
   },
   {
     rustTarget: "aarch64-pc-windows-msvc",
-    package: "@coderrupee/cli-windows-arm64",
+    package: "@coderrupee/coderrupee-windows-arm64",
     os: "win32",
     cpu: "arm64",
   },
   {
     rustTarget: "x86_64-pc-windows-msvc",
-    package: "@coderrupee/cli-windows-x64-baseline",
+    package: "@coderrupee/coderrupee-windows-x64",
     os: "win32",
     cpu: "x64",
   },
   {
     rustTarget: "x86_64-unknown-linux-gnu",
-    package: "@coderrupee/cli-linux-x64-baseline",
+    package: "@coderrupee/coderrupee-linux-x64",
     os: "linux",
     cpu: "x64",
   },
   {
     rustTarget: "aarch64-unknown-linux-gnu",
-    package: "@coderrupee/cli-linux-arm64",
+    package: "@coderrupee/coderrupee-linux-arm64",
     os: "linux",
     cpu: "arm64",
   },
@@ -81,7 +81,7 @@ export async function downloadCliToResources() {
   try {
     await $`bun install --no-save --cwd ${directory} ${`${cli.package}@${version}`} ${`--os=${cli.os}`} ${`--cpu=${cli.cpu}`}`
     await copyFile(
-      join(directory, "node_modules", cli.package, "bin", cli.os === "win32" ? "coderrupee2.exe" : "coderrupee2"),
+      join(directory, "node_modules", cli.package, "bin", cli.os === "win32" ? "coderrupee.exe" : "coderrupee"),
       dest,
     )
   } catch (error) {
@@ -187,6 +187,8 @@ export async function syncLocalCliToResources(channel: Channel) {
     await rm(dest, { force: true })
     await rename(temp, dest)
   }
+  // Cross-compiled macOS binaries lose their ad-hoc signature when embedded; re-sign on macOS.
+  if (process.platform === "darwin") await $`codesign --force --sign - ${dest}`.nothrow()
   await writeFile(CLI_VERSION_FILE, `${version}\n`, "utf8")
   console.log(`Synced bundled CLI ${version} from ${source} to ${dest}${upToDate ? " (unchanged)" : ""}`)
   return true

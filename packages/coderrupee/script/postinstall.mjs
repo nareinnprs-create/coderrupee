@@ -24,7 +24,7 @@ const archMap = {
 
 const platform = platformMap[os.platform()] ?? os.platform()
 const arch = archMap[os.arch()] ?? os.arch()
-const base = `@coderrupee/${platform}-${arch}`
+const base = `@coderrupee/coderrupee-${platform}-${arch}`
 const sourceBinary = platform === "windows" ? "coderrupee.exe" : "coderrupee"
 const targetBinary = path.join(__dirname, "bin", "coderrupee.exe")
 

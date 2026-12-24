@@ -273,11 +273,15 @@ const main = Effect.gen(function* () {
     profileError = error instanceof Error ? error.message : String(error)
   }
   try {
-    installManifestUpdated = ensureInstallManifest({
-      packaged: app.isPackaged,
-      channel: CHANNEL,
-      root: dirname(process.execPath),
-    })
+    // Windows install root is writable and matches the NSIS-written manifest; on macOS the
+    // app bundle is sealed (and read-only on Linux AppImage), so do not write inside it.
+    installManifestUpdated =
+      process.platform === "win32" &&
+      ensureInstallManifest({
+        packaged: app.isPackaged,
+        channel: CHANNEL,
+        root: dirname(process.execPath),
+      })
   } catch (error) {
     manifestError = error instanceof Error ? error.message : String(error)
   }

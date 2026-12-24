@@ -103,6 +103,8 @@ function linuxExecutableName(appId: string): string {
 
 const getBase = (appId: string): Configuration => ({
   artifactName: "coderrupee-desktop-${os}-${arch}.${ext}",
+  // Static-runtime AppImage toolset (FUSE3-compatible runtime) for both x64 and arm64.
+  toolsets: { appimage: "1.0.3" },
   directories: {
     output: "dist",
     buildResources: "resources",

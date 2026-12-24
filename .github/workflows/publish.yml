@@ -53,12 +53,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
 
       - id: signing
-        env:
-          HAS_APPLE_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
-          HAS_AZURE_CERT: ${{ secrets.AZURE_CLIENT_ID != '' }}
+        # Release policy: ship unsigned artifacts on every OS until signing certs are approved.
         run: |
-          echo "apple=$HAS_APPLE_CERT" >> "$GITHUB_OUTPUT"
-          echo "azure=$HAS_AZURE_CERT" >> "$GITHUB_OUTPUT"
+          echo "apple=false" >> "$GITHUB_OUTPUT"
+          echo "azure=false" >> "$GITHUB_OUTPUT"
     outputs:
       version: ${{ steps.version.outputs.version }}
       release: ${{ steps.version.outputs.release }}
@@ -257,23 +255,29 @@ jobs:
             target: x86_64-apple-darwin
             platform_flag: --mac --x64
             bun_install_flags: --os=darwin --cpu=x64
+            cli_dir: coderrupee-darwin-x64
           - host: macos-26
             target: aarch64-apple-darwin
             platform_flag: --mac --arm64
             bun_install_flags: --os=darwin --cpu=arm64
-          # github-hosted: blacksmith lacks ARM64 MSVC cross-compilation toolchain
-          - host: "windows-2025"
+            cli_dir: coderrupee-darwin-arm64
+          - host: "windows-11-arm"
             target: aarch64-pc-windows-msvc
             platform_flag: --win --arm64
+            bun_install_flags: --os=win32 --cpu=arm64
+            cli_dir: coderrupee-windows-arm64
           - host: "windows-2025"
             target: x86_64-pc-windows-msvc
             platform_flag: --win
+            cli_dir: coderrupee-windows-x64
           - host: "ubuntu-24.04"
             target: x86_64-unknown-linux-gnu
             platform_flag: --linux
+            cli_dir: coderrupee-linux-x64
           - host: "ubuntu-24.04-arm"
             target: aarch64-unknown-linux-gnu
             platform_flag: --linux --arm64
+            cli_dir: coderrupee-linux-arm64
     runs-on: ${{ matrix.settings.host }}
     steps:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
@@ -297,7 +301,20 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: coderrupee-cli-${{ matrix.settings.target }}
-          path: packages/coderrupee/dist
+          path: packages/coderrupee/dist/${{ matrix.settings.cli_dir }}
+
+      - name: Ad-hoc sign macOS CLI and refresh release zip
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CLI="packages/coderrupee/dist/${{ matrix.settings.cli_dir }}/bin/coderrupee"
+          codesign --force --sign - "$CLI"
+          (cd "packages/coderrupee/dist/${{ matrix.settings.cli_dir }}/bin" && zip -r "../../${{ matrix.settings.cli_dir }}.zip" *)
+          if [[ "${{ needs.version.outputs.release }}" != "" ]]; then
+            gh release upload "v${{ needs.version.outputs.version }}" "packages/coderrupee/dist/${{ matrix.settings.cli_dir }}.zip" --clobber --repo "${{ needs.version.outputs.repo }}"
+          fi
 
       - name: Azure login
         if: runner.os == 'Windows' && needs.version.outputs.has-azure-cert == 'true'
@@ -339,7 +356,7 @@ jobs:
           RUST_TARGET: ${{ matrix.settings.target }}
 
       - name: Build
-        run: bun run build
+        run: bun x electron-vite build
         working-directory: packages/desktop
         env:
           NODE_OPTIONS: --max-old-space-size=4096
@@ -354,6 +371,14 @@ jobs:
           VITE_SENTRY_DSN: ${{ vars.WEB_SENTRY_DSN }}
           VITE_SENTRY_ENVIRONMENT: ${{ (github.ref_name == 'beta' && 'beta') || 'production' }}
           VITE_SENTRY_RELEASE: desktop@${{ needs.version.outputs.version }}
+
+      - name: Verify baked channel and unsigned flags
+        run: bun ./scripts/verify-build.ts
+        working-directory: packages/desktop
+        env:
+          CODERRUPEE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
+          CODERRUPEE_UNSIGNED: "1"
+          RUST_TARGET: ${{ matrix.settings.target }}
 
       - name: Package
         if: needs.version.outputs.release
@@ -477,7 +502,7 @@ jobs:
       - sign-cli-windows
       - build-electron
       - security
-    if: always() && !failure() && !cancelled()
+    if: always() && !failure() && !cancelled() && needs.version.outputs.release != ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
